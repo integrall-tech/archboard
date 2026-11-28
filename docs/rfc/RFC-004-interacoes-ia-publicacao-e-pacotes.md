@@ -1,0 +1,128 @@
+# RFC-004 — Interações, IA, publicação e pacotes
+
+- **Status:** Aceito
+- **Data:** 2026-11-28
+- **ADRs relacionados:** 006, 008, 009, 012
+
+## 1. Interações
+
+Três níveis, do mais simples ao mais livre.
+
+### 1.1 Variáveis globais
+
+```json
+{ "key": "filial", "type": "string", "default": null, "source": "url|host|control", "label": "Filial" }
+```
+
+Tipos: `string`, `number`, `boolean`, `date`, `dateRange`, `list`. Entram nos parâmetros dos datasets e em textos com `{{chave}}`. O hospedeiro pode passar valores pela propriedade `variables` do visualizador.
+
+### 1.2 Filtros globais
+
+Um controle grava numa variável e lista os widgets alvo. Filtro cruzado: um widget de gráfico declara o evento `select`; a configuração do widget liga esse evento a uma variável, sem abrir o blueprint.
+
+### 1.3 Blueprint
+
+Grafo de nós e ligações salvo em `blueprint`.
+
+```json
+{
+  "nodes": [
+    { "id": "n1", "kind": "widget", "ref": "w4", "x": 80, "y": 60 },
+    { "id": "n2", "kind": "condition", "expr": "valor.total > 100000", "x": 320, "y": 60 },
+    { "id": "n3", "kind": "visibility", "targets": ["w9"], "x": 560, "y": 40 }
+  ],
+  "edges": [
+    { "from": "n1:click", "to": "n2:in" },
+    { "from": "n2:true", "to": "n3:show" }
+  ]
+}
+```
+
+| Nó | Portas de entrada | Portas de saída |
+| --- | --- | --- |
+| `widget` | Uma por ação do widget | Uma por evento do widget |
+| `condition` | `in` | `true`, `false` |
+| `transform` | `in` | `out` |
+| `variable` | `set` | `changed` |
+| `timer` | `start`, `stop` | `tick` |
+| `visibility` | `show`, `hide`, `toggle` | — |
+| `popup` | `open`, `close` | `closed` |
+| `navigate` | `go` | — |
+| `stream` | — | `message` |
+
+Regras de execução:
+
+- O grafo roda no visualizador, no navegador.
+- Ciclos são permitidos só se passarem por um `timer`. O validador recusa os demais.
+- Cada disparo tem limite de 200 passos; ao estourar, o fluxo para e o erro vai ao console do painel.
+- Expressões seguem o ADR-008.
+- `navigate` só aceita rotas declaradas pelo hospedeiro ou outros painéis publicados.
+
+## 2. Assistente de IA
+
+### 2.1 Fluxo
+
+1. O usuário escreve o pedido na gaveta do assistente.
+2. O agente consulta os catálogos e o contexto do painel.
+3. O agente envia um patch. O núcleo valida.
+4. O designer mostra o patch numa camada de rascunho, com os widgets novos ou alterados destacados.
+5. O usuário aceita, pede ajuste ou descarta. Aceitar aplica os comandos e cria um passo único de desfazer.
+
+### 2.2 Formato do patch
+
+```json
+{
+  "summary": "Adiciona ranking de vendedores e filtro por filial",
+  "ops": [
+    { "op": "addWidget", "widget": { "type": "ranking", "placement": { "lg": { "x": 12, "y": 0, "w": 12, "h": 12 } },
+        "data": { "dataset": "vendas.por-vendedor", "mapping": { "label": "vendedor", "value": "total" } },
+        "props": { "title": "Ranking de vendedores", "limit": 10 } } },
+    { "op": "addVariable", "variable": { "key": "filial", "type": "string" } },
+    { "op": "updateWidget", "id": "w1", "set": { "data.params.filial": "{{filial}}" } }
+  ]
+}
+```
+
+Operações: `addWidget`, `updateWidget`, `moveWidget`, `removeWidget`, `addVariable`, `addFilter`, `setTheme`, `setLayout`, `setBlueprint`.
+
+### 2.3 Sessão
+
+`POST /assistant/sessions` cria a conversa; `POST /assistant/sessions/{id}/messages` envia a mensagem e responde em SSE com eventos `text`, `tool`, `draft`, `question`, `done`, `error`.
+
+### 2.4 Limites
+
+- Sem ferramenta de aplicar, publicar, criar dataset ou ler linhas de dados.
+- Orçamento de tokens e de chamadas de ferramenta por mensagem, configurável por tenant.
+- Toda sessão é registrada em auditoria com o patch proposto e a decisão do usuário.
+
+## 3. Publicação
+
+| Estado | Tabela | Quem vê |
+| --- | --- | --- |
+| Rascunho | `dashboard` | Autores |
+| Versão | `dashboard_version` | Autores, para histórico e restauração |
+| Publicação | `dashboard_release` | Destinatários definidos em `release_target` |
+
+- Publicar copia o JSON e a lista de datasets usados. Edições posteriores não afetam o que está no ar.
+- O destino combina papéis, usuários e um `slot` do hospedeiro (por exemplo `home.vendedor`).
+- O hospedeiro pergunta "qual publicação está no slot X para este usuário" e monta o visualizador.
+- Reverter reativa uma publicação anterior e registra quem fez.
+- Telão: `POST /dashboards/{id}/releases/{rid}/display-tokens` gera um link com token de escopo fixo, validade e revogação.
+
+Validação antes de publicar: todos os datasets existem e são publicáveis, todos os tipos de widget estão registrados, o blueprint passa no validador, nenhum `iframe` aponta para origem não permitida.
+
+## 4. Templates
+
+Um template é um painel sem tenant. Datasets aparecem por chave. Ao aplicar, o editor lista as chaves que existem no tenant e as que faltam, e deixa os widgets sem dataset em estado "sem dados", sem falhar.
+
+Níveis: templates do produto (entregues pelo hospedeiro por arquivo ou bean) e templates do tenant.
+
+## 5. Pacotes
+
+Formato no ADR-012. Fluxo de importação:
+
+1. `POST /packages/analyze` recebe o ZIP e devolve o relatório: painéis novos, painéis em conflito, datasets ausentes, recursos, migrações de formato que serão aplicadas.
+2. O usuário escolhe, por painel, entre criar cópia, substituir ou ignorar.
+3. `POST /packages/import` grava tudo numa transação.
+
+Limites: tamanho máximo do ZIP, proteção contra caminhos fora da raiz e contra descompressão excessiva, tipos de arquivo de recurso restritos a imagens e fontes.

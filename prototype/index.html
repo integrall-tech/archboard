@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo do ArchBoard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: barra de aplicação fixa no topo; cada tela ocupa o restante. Designer em três colunas (biblioteca, canvas, propriedades). */
+:root{
+  --bg:#f3f5f6; --surface:#ffffff; --surface-2:#eaeef0; --line:#d5dcdf; --ink:#162127; --ink-2:#56666e;
+  --accent:#0b7285; --accent-soft:#d9eef2; --draft:#b7791f; --draft-soft:#fbf0d9;
+  --good:#2b8a3e; --warn:#b7791f; --bad:#c92a2a;
+  --c1:#0b7285; --c2:#5f3dc4; --c3:#d9480f; --c4:#2b8a3e; --c5:#a61e4d;
+  --font: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0f1719; --surface:#182226; --surface-2:#212e33; --line:#2f4046; --ink:#e6eef0; --ink-2:#9db0b7;
+  --accent:#4cc3d6; --accent-soft:#143a42; --draft:#f0b354; --draft-soft:#3a2d12;
+  --good:#69db7c; --warn:#f0b354; --bad:#ff8787;
+  --c1:#4cc3d6; --c2:#b197fc; --c3:#ffa94d; --c4:#69db7c; --c5:#f783ac; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0f1719; --surface:#182226; --surface-2:#212e33; --line:#2f4046; --ink:#e6eef0; --ink-2:#9db0b7;
+  --accent:#4cc3d6; --accent-soft:#143a42; --draft:#f0b354; --draft-soft:#3a2d12;
+  --good:#69db7c; --warn:#f0b354; --bad:#ff8787;
+  --c1:#4cc3d6; --c2:#b197fc; --c3:#ffa94d; --c4:#69db7c; --c5:#f783ac; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);display:flex;flex-direction:column}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.appbar{display:flex;align-items:center;gap:16px;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-weight:600;letter-spacing:.01em}
+.brand small{display:block;font-weight:400;color:var(--ink-2);font-size:12px}
+.nav{display:flex;gap:2px;flex-wrap:wrap}
+.nav a{padding:6px 10px;border-radius:var(--r);color:var(--ink-2);text-decoration:none}
+.nav a[aria-current="page"]{background:var(--accent-soft);color:var(--ink);font-weight:500}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+.chip.draft{background:var(--draft-soft);border-color:var(--draft);color:var(--ink)}
+.chip.ok{border-color:var(--good);color:var(--good)}
+.chip.type{font-family:var(--mono)}
+.spacer{flex:1}
+main{flex:1;min-height:0;display:flex}
+section[data-screen]{display:none;flex:1;min-width:0;min-height:0}
+section[data-screen].on{display:flex;flex-direction:column}
+.page{padding:20px 24px;overflow:auto;flex:1}
+.page h1{font-size:20px;margin:0 0 4px;font-weight:600;text-wrap:balance}
+.page .lead{color:var(--ink-2);margin:0 0 16px;max-width:65ch}
+.btn{border:1px solid var(--line);background:var(--surface);padding:6px 12px;border-radius:var(--r)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:500}
+.btn.ghost{background:transparent}
+.btn.sm{padding:3px 8px;font-size:13px}
+a.btn{text-decoration:none;display:inline-block}
+.btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;font-weight:500;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em}
+tr.sel td{background:var(--accent-soft)}
+tbody tr{cursor:pointer}
+/* editor */
+.edwrap{flex:1;min-height:0;overflow-x:auto;display:flex;flex-direction:column}
+.editor{flex:1;min-height:0;min-width:1040px;display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:232px 1fr 288px}
+.edhead{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.edhead .name{font-weight:600;margin-right:8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:5px 10px;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);font-weight:500}
+.panel{background:var(--surface);overflow:auto;min-height:0}
+.panel.left{border-right:1px solid var(--line)}
+.panel.right{border-left:1px solid var(--line)}
+.tabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
+.tabs button{flex:1;border:0;background:none;padding:8px 4px;border-bottom:2px solid transparent;color:var(--ink-2);font-size:13px}
+.tabs button[aria-selected="true"]{border-bottom-color:var(--accent);color:var(--ink);font-weight:500}
+.pbody{padding:12px}
+.pbody h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);margin:14px 0 6px;font-weight:500}
+.pbody h3:first-child{margin-top:0}
+.lib{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.lib button{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:8px 6px;text-align:left;font-size:13px}
+.lib button:hover{border-color:var(--accent)}
+.lib .ico{display:block;font-family:var(--mono);font-size:11px;color:var(--ink-2)}
+.layers{list-style:none;margin:0;padding:0}
+.layers li{display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:var(--r);cursor:pointer}
+.layers li.sel{background:var(--accent-soft)}
+.layers small{color:var(--ink-2);font-family:var(--mono)}
+.field{display:grid;gap:3px;margin-bottom:10px}
+.field label{font-size:12px;color:var(--ink-2)}
+.field input,.field select{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:5px 8px;width:100%}
+.field input[type=checkbox],.field input[type=radio]{width:auto;padding:0}
+.checks label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin:0}
+.kv dt{color:var(--ink-2)} .kv dd{margin:0}
+.stagewrap{background:var(--surface-2);overflow:auto;min-height:0;padding:16px}
+.edfoot{grid-column:1/-1;display:flex;gap:16px;padding:5px 12px;background:var(--surface);border-top:1px solid var(--line);color:var(--ink-2);font-size:12px;flex-wrap:wrap}
+/* grade */
+.board{margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:12px;--bg:#f3f5f6;--surface:#fff;--line:#d5dcdf;--ink:#162127;--ink-2:#56666e;--surface-2:#eaeef0;color:var(--ink)}
+.board.dark{--bg:#0f1719;--surface:#182226;--line:#2f4046;--ink:#e6eef0;--ink-2:#9db0b7;--surface-2:#212e33;--c1:#4cc3d6;--c2:#b197fc;--c3:#ffa94d;--c4:#69db7c;--c5:#f783ac;--good:#69db7c;--bad:#ff8787}
+.board.bp-md{max-width:860px}.board.bp-xs{max-width:390px}
+.grid{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));grid-auto-rows:26px;gap:8px}
+.bp-xs .grid{grid-template-columns:1fr}
+.bp-xs .grid .w{grid-column:1/-1 !important;grid-row:auto/span var(--h) !important}
+.w{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;position:relative}
+.editing .w{cursor:pointer}
+.w.sel{outline:2px solid var(--accent);outline-offset:1px}
+.w.ghost{border:2px dashed var(--draft);background:var(--draft-soft)}
+.w h4{margin:0 0 6px;font-size:13px;font-weight:500;color:var(--ink-2);display:flex;justify-content:space-between;gap:8px}
+.w .body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.kpi .v{font:500 24px/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.delta{font-size:12px;font-family:var(--mono)} .delta.up{color:var(--good)} .delta.down{color:var(--bad)}
+.linechart{flex:1;min-height:0;display:flex;flex-direction:column}
+.linechart svg{flex:1;min-height:0;width:100%}
+.axis{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--ink-2);padding-top:4px}
+.donut{display:flex;gap:14px;align-items:center;min-height:0;flex:1}
+.donut svg{height:100%;max-height:170px;aspect-ratio:1;flex:none}
+.legend{list-style:none;margin:0;padding:0;font-size:13px;display:grid;gap:4px;min-width:0}
+.legend li{display:flex;gap:8px;align-items:center}
+.sw{width:10px;height:10px;border-radius:2px;flex:none}
+.rows{display:grid;gap:6px;font-size:13px}
+.row{display:grid;grid-template-columns:22px minmax(0,1.1fr) minmax(0,1.6fr) auto;gap:8px;align-items:center}
+.row.meta{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) auto}
+.track{height:8px;background:var(--surface-2);border-radius:4px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--c1)}
+.track b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.gauge{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1}
+.gauge svg{width:100%;max-width:200px}
+/* canvas livre */
+.rulerbox{position:relative;margin:0 auto;padding:18px 0 0 18px;background:
+  repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 50px) 18px 0/100% 18px no-repeat,
+  repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 50px) 0 18px/18px 100% no-repeat}
+.stagehold{position:relative;overflow:hidden;border:1px solid var(--line)}
+.stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:#081318;color:#dcebf0;
+  --surface:#0e222a;--line:#1f4250;--ink:#dcebf0;--ink-2:#8fb0bb;--surface-2:#16323c;--c1:#4cc3d6;--c2:#b197fc;--c3:#ffa94d;--c4:#69db7c;--c5:#f783ac;--good:#69db7c;--bad:#ff8787;--bg:#081318}
+.stage .w{position:absolute;font-size:22px;padding:22px 26px;border-radius:10px}
+.stage .w h4{font-size:20px;margin-bottom:12px}
+.stage .kpi .v{font-size:50px;white-space:nowrap}
+.stage .delta,.stage .axis{font-size:17px}
+.stage .rows,.stage .legend{font-size:21px;gap:12px}
+.stage .track{height:14px;border-radius:7px}
+.stage .donut svg{max-height:200px}
+.stage .donut .legend{font-size:18px}
+.stage .donut{gap:22px}
+.stage .title{background:none;border:0;border-bottom:2px solid var(--c1);border-radius:0;font:600 40px/1.1 var(--font);justify-content:center}
+.stage .title small{font:400 20px var(--mono);color:var(--ink-2)}
+.guide{position:absolute;background:var(--c3);pointer-events:none;display:none;z-index:5}
+.guide.v{width:2px;top:0;bottom:0}.guide.h{height:2px;left:0;right:0}
+.stage .w.sel{outline:4px solid var(--c1)}
+.live{color:var(--c4);font:500 17px var(--mono)}
+/* blueprint */
+.bp{flex:1;min-height:0;display:grid;grid-template-columns:1fr 288px;min-width:900px}
+.bp svg{width:100%;height:100%;min-height:440px;background:var(--surface-2)}
+.bp .node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.25}
+.bp .node.sel rect{stroke:var(--accent);stroke-width:2.5}
+.bp .node{cursor:pointer}
+.bp text{fill:var(--ink);font:13px var(--font)} .bp text.k{fill:var(--ink-2);font:11px var(--mono)}
+.bp path.e{fill:none;stroke:var(--ink-2);stroke-width:1.5}
+/* assistente e diálogos */
+.drawer{position:fixed;right:0;top:0;bottom:0;width:min(380px,100%);background:var(--surface);border-left:1px solid var(--line);display:none;flex-direction:column;z-index:20;box-shadow:-8px 0 24px rgb(0 0 0/.18)}
+.drawer.on{display:flex}
+.drawer header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:600}
+.chat{flex:1;overflow:auto;padding:14px;display:grid;gap:10px;align-content:start}
+.msg{padding:8px 10px;border-radius:var(--r);max-width:92%}
+.msg.u{background:var(--accent-soft);justify-self:end}
+.msg.a{background:var(--surface-2)}
+.msg.d{border:1px dashed var(--draft);background:var(--draft-soft)}
+.msg .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.drawer form{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
+.drawer input{flex:1;border:1px solid var(--line);border-radius:var(--r);padding:6px 8px;background:var(--surface);min-width:0}
+.scrim{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+.scrim.on{display:flex}
+.dialog{background:var(--surface);border-radius:8px;border:1px solid var(--line);width:min(520px,100%);max-height:100%;overflow:auto;padding:18px}
+.dialog h2{margin:0 0 10px;font-size:17px}
+.dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.checks{display:grid;gap:6px;margin:6px 0 12px}
+.vlist{list-style:none;padding:0;margin:0 0 6px;display:grid;gap:4px;font-size:13px}
+.vlist li::before{content:"✓ ";color:var(--good)} .vlist li.miss::before{content:"! ";color:var(--warn)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:var(--r);display:none;z-index:40}
+.toast.on{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.tpl{padding:12px;display:grid;gap:8px}
+.tpl .thumb{height:92px;border-radius:4px;background:var(--surface-2);display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 2fr;gap:4px;padding:6px}
+.tpl .thumb i{background:var(--accent-soft);border-radius:2px}
+.tpl .thumb i:nth-child(5){grid-column:span 3}
+.split{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.split{grid-template-columns:1fr}}
+pre{background:var(--surface-2);padding:10px;border-radius:var(--r);overflow-x:auto;font:12px/1.5 var(--mono);margin:6px 0 0;white-space:pre-wrap}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:end}
+.filters .field{margin:0;min-width:170px}
+</style>
+</head>
+<body>
+<header class="appbar" data-testid="appbar">
+  <div class="brand">ArchBoard<small>Protótipo navegável · contrato de tela</small></div>
+  <nav class="nav" aria-label="Telas">
+    <a href="#paineis">Painéis</a><a href="#designer">Designer em grade</a><a href="#canvas">Canvas livre</a>
+    <a href="#blueprint">Blueprint</a><a href="#dados">Datasets</a><a href="#modelos">Templates e pacotes</a>
+    <a href="#visualizador">Visualizador</a><a href="#telao">Telão</a><a href="#parametros">Parâmetros</a>
+  </nav>
+  <span class="spacer"></span>
+  <span class="chip" data-testid="fixture-chip">Dados fictícios · <span id="fx-empresa"></span></span>
+</header>
+<main>
+
+<section data-screen="dashboards-list" id="s-paineis">
+  <div class="page">
+    <h1>Painéis</h1>
+    <p class="lead">Rascunhos e publicações do tenant. Abra um painel para editar ou crie um novo escolhendo o modo de layout.</p>
+    <p><button class="btn primary" data-testid="new-dashboard" id="btn-new">Novo painel</button></p>
+    <div class="card tablewrap"><table data-testid="dashboards-table"><thead><tr><th>Nome</th><th>Modo</th><th>Estado</th><th>Destino</th><th>Alterado</th><th>Autor</th></tr></thead><tbody id="list-body"></tbody></table></div>
+  </div>
+</section>
+
+<section data-screen="designer-grid" id="s-designer">
+  <div class="edwrap"><div class="editor">
+    <div class="edhead" data-testid="designer-header">
+      <span class="name" data-testid="dashboard-name">Vendas do mês</span>
+      <button class="btn sm" id="undo" data-testid="undo">Desfazer</button>
+      <span class="seg" role="group" aria-label="Breakpoint"><button data-bp="lg" aria-pressed="true">Computador</button><button data-bp="md" aria-pressed="false">Tablet</button><button data-bp="xs" aria-pressed="false">Celular</button></span>
+      <span class="seg" role="group" aria-label="Tema do painel"><button data-th="light" aria-pressed="true">Claro</button><button data-th="dark" aria-pressed="false">Escuro</button></span>
+      <span class="spacer"></span>
+      <button class="btn sm" id="open-ai" data-testid="open-assistant">Assistente</button>
+      <a class="btn sm" href="#blueprint">Blueprint</a>
+      <a class="btn sm" href="#visualizador">Pré-visualizar</a>
+      <button class="btn sm primary" id="open-pub" data-testid="open-publish">Publicar</button>
+    </div>
+    <aside class="panel left" data-testid="left-panel">
+      <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-lt="lib">Componentes</button><button role="tab" aria-selected="false" data-lt="layers">Camadas</button><button role="tab" aria-selected="false" data-lt="vars">Variáveis</button></div>
+      <div class="pbody" id="left-body"></div>
+    </aside>
+    <div class="stagewrap" data-testid="canvas-grid"><div class="board editing" id="board"><div class="grid" id="grid"></div></div></div>
+    <aside class="panel right" data-testid="right-panel">
+      <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-rt="data">Dados</button><button role="tab" aria-selected="false" data-rt="style">Estilo</button><button role="tab" aria-selected="false" data-rt="inter">Interação</button></div>
+      <div class="pbody" id="right-body"></div>
+    </aside>
+    <div class="edfoot" data-testid="designer-footer"><span>Grade de 24 colunas</span><span id="ft-bp">Breakpoint: lg</span><span id="ft-count"></span><span id="ft-save">Rascunho salvo</span></div>
+  </div></div>
+</section>
+
+<section data-screen="designer-canvas" id="s-canvas">
+  <div class="edwrap"><div class="editor">
+    <div class="edhead" data-testid="canvas-header">
+      <span class="name">Telão da sala de vendas</span>
+      <span class="chip type">1920 × 1080</span>
+      <span class="chip">Arraste um widget para mover; guias laranja mostram o encaixe</span>
+      <span class="spacer"></span>
+      <a class="btn sm" href="#telao">Exibir</a>
+      <button class="btn sm primary" data-pub>Publicar</button>
+    </div>
+    <aside class="panel left"><div class="pbody"><h3>Camadas</h3><ul class="layers" id="cv-layers" data-testid="canvas-layers"></ul></div></aside>
+    <div class="stagewrap" id="cv-wrap"><div class="rulerbox" id="cv-ruler"><div class="stagehold" id="cv-hold"><div class="stage" id="cv-stage" data-testid="canvas-stage"><div class="guide v" id="gv"></div><div class="guide h" id="gh"></div></div></div></div></div>
+    <aside class="panel right"><div class="pbody" id="cv-props" data-testid="canvas-props"></div></aside>
+    <div class="edfoot"><span>Canvas livre</span><span id="cv-zoom"></span><span>Encaixe: 8 px</span></div>
+  </div></div>
+</section>
+
+<section data-screen="blueprint" id="s-blueprint">
+  <div class="edwrap"><div class="bp">
+    <svg viewBox="0 0 900 440" data-testid="blueprint-canvas" role="img" aria-label="Grafo de interações do painel Vendas do mês" id="bp-svg"></svg>
+    <aside class="panel right"><div class="pbody" id="bp-props" data-testid="blueprint-props"></div></aside>
+  </div></div>
+</section>
+
+<section data-screen="datasets" id="s-dados">
+  <div class="page">
+    <h1>Datasets</h1>
+    <p class="lead">O painel referencia datasets por chave. O SQL, a URL e as credenciais ficam no servidor, e o escopo por tenant e por usuário é aplicado em toda execução.</p>
+    <div class="split">
+      <div class="card tablewrap"><table data-testid="datasets-table"><thead><tr><th>Chave</th><th>Tipo</th><th>Escopo</th><th>Cache</th><th>Usado em</th></tr></thead><tbody id="ds-body"></tbody></table></div>
+      <div class="card"><div class="pbody" id="ds-detail" data-testid="dataset-detail"></div></div>
+    </div>
+  </div>
+</section>
+
+<section data-screen="templates" id="s-modelos">
+  <div class="page">
+    <h1>Templates e pacotes</h1>
+    <p class="lead">Um template é um painel sem tenant. Ao aplicar, o editor mostra quais datasets já existem e quais faltam.</p>
+    <div class="cards" id="tpl-cards" data-testid="template-cards"></div>
+    <h1 style="margin-top:24px">Pacotes</h1>
+    <p class="lead">A importação analisa o arquivo e mostra o relatório antes de gravar.</p>
+    <p><button class="btn" id="btn-import" data-testid="open-import">Analisar pacote de exemplo</button> <button class="btn" data-toast="Pacote exportado (simulado)">Exportar selecionados</button></p>
+  </div>
+</section>
+
+<section data-screen="viewer" id="s-visualizador">
+  <div class="page">
+    <div class="filters" data-testid="viewer-filters">
+      <div class="field"><label for="f-periodo">Período</label><select id="f-periodo"><option>Novembro de 2026</option></select></div>
+      <div class="field"><label for="f-filial">Filial</label><select id="f-filial"></select></div>
+      <span class="chip ok">Publicado · v3</span><span class="chip">Atualiza a cada 5 min</span>
+    </div>
+    <div class="board" id="vboard"><div class="grid" id="vgrid" data-testid="viewer-grid"></div></div>
+  </div>
+</section>
+
+<section data-screen="display" id="s-telao">
+  <div class="page" style="padding:0;background:#081318"><div class="stagehold" id="dp-hold" style="border:0"><div class="stage" id="dp-stage" data-testid="display-stage"></div></div></div>
+</section>
+<section data-screen="tenant-settings" id="s-parametros">
+  <div class="page">
+    <h1>Parâmetros do tenant</h1>
+    <p class="lead">O que varia entre clientes é configuração. Cada parâmetro tem padrão e limite; as regras de segurança não aparecem aqui porque não podem ser desligadas.</p>
+    <div id="set-groups" data-testid="settings-groups" class="cards" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))"></div>
+  </div>
+</section>
+</main>
+
+<aside class="drawer" id="drawer" data-testid="assistant" aria-label="Assistente">
+  <header><span>Assistente</span><button class="btn sm ghost" id="close-ai">Fechar</button></header>
+  <div class="chat" id="chat"><div class="msg a">Descreva o que o painel precisa mostrar. Eu proponho as alterações e você decide se entram.</div></div>
+  <form id="ai-form"><input id="ai-input" aria-label="Pedido ao assistente" value="Adicione um medidor com o atingimento da meta do mês"><button class="btn primary">Enviar</button></form>
+</aside>
+
+<div class="scrim" id="scrim"><div class="dialog" id="dialog" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script id="fixtures" type="application/json">
+{
+  "empresa": "Distribuidora Aurora",
+  "periodo": "Novembro de 2026",
+  "filiais": [
+    { "id": "todas", "nome": "Todas as filiais", "fator": 1 },
+    { "id": "mga", "nome": "Maringá", "fator": 0.58 },
+    { "id": "ldb", "nome": "Londrina", "fator": 0.42 }
+  ],
+  "kpis": {
+    "faturamento": { "titulo": "Faturamento", "valor": 1284300, "formato": "moeda", "variacao": 8.4 },
+    "pedidos": { "titulo": "Pedidos", "valor": 3412, "formato": "inteiro", "variacao": 5.1 },
+    "ticket": { "titulo": "Ticket médio", "valor": 376.41, "formato": "moeda2", "variacao": 3.1, "fixo": true },
+    "positivacao": { "titulo": "Positivação", "valor": 71, "formato": "pct", "variacao": -1.8, "fixo": true }
+  },
+  "porDia": [
+    { "dia": "15", "valor": 41200 }, { "dia": "16", "valor": 44850 }, { "dia": "17", "valor": 39900 }, { "dia": "18", "valor": 47300 },
+    { "dia": "19", "valor": 52100 }, { "dia": "20", "valor": 49800 }, { "dia": "21", "valor": 28400 }, { "dia": "22", "valor": 45600 },
+    { "dia": "23", "valor": 51900 }, { "dia": "24", "valor": 55200 }, { "dia": "25", "valor": 58700 }, { "dia": "26", "valor": 61300 },
+    { "dia": "27", "valor": 57900 }, { "dia": "28", "valor": 33500 }
+  ],
+  "porFamilia": [
+    { "familia": "Bebidas", "valor": 436662 }, { "familia": "Frios", "valor": 295389 }, { "familia": "Mercearia", "valor": 269703 },
+    { "familia": "Limpeza", "valor": 154116 }, { "familia": "Congelados", "valor": 128430 }
+  ],
+  "ranking": [
+    { "vendedor": "Ana Prado", "total": 184320 }, { "vendedor": "Bruno Tavares", "total": 171905 }, { "vendedor": "Carla Nunes", "total": 158440 },
+    { "vendedor": "Diego Rocha", "total": 142310 }, { "vendedor": "Elisa Moraes", "total": 131275 }, { "vendedor": "Fábio Lins", "total": 118960 }
+  ],
+  "metas": [
+    { "supervisor": "Equipe Norte", "realizado": 412000, "meta": 480000 }, { "supervisor": "Equipe Sul", "realizado": 388500, "meta": 410000 },
+    { "supervisor": "Equipe Oeste", "realizado": 301800, "meta": 390000 }, { "supervisor": "Equipe Centro", "realizado": 182000, "meta": 200000 }
+  ],
+  "paineis": [
+    { "nome": "Vendas do mês", "modo": "Grade", "estado": "Publicado · v3", "destino": "Gestor comercial · home.gestor", "alterado": "28/11/2026 17:42", "autor": "Marina Reis", "rota": "designer" },
+    { "nome": "Telão da sala de vendas", "modo": "Canvas livre", "estado": "Publicado · v1", "destino": "Link de exibição", "alterado": "27/11/2026 10:05", "autor": "Marina Reis", "rota": "canvas" },
+    { "nome": "Carteira do vendedor", "modo": "Grade", "estado": "Rascunho", "destino": "—", "alterado": "26/11/2026 15:20", "autor": "Otávio Pires", "rota": "designer" },
+    { "nome": "Diretoria · visão semanal", "modo": "Grade", "estado": "Publicado · v7", "destino": "Diretoria · home.diretoria", "alterado": "21/11/2026 09:12", "autor": "Otávio Pires", "rota": "designer" }
+  ],
+  "datasets": [
+    { "chave": "vendas.total", "nome": "Totais de venda do período", "tipo": "sql", "escopo": "Tenant + vendedor", "cache": "5 min", "usos": 4,
+      "params": ["periodo (dateRange, obrigatório)", "filial (string)"], "saida": ["total · medida · BRL", "pedidos · medida", "ticket · medida · BRL", "positivacao · medida · %"] },
+    { "chave": "vendas.por-dia", "nome": "Faturamento por dia", "tipo": "sql", "escopo": "Tenant + vendedor", "cache": "5 min", "usos": 2,
+      "params": ["periodo (dateRange, obrigatório)", "filial (string)"], "saida": ["dia · tempo", "valor · medida · BRL"] },
+    { "chave": "vendas.por-familia", "nome": "Vendas por família de produto", "tipo": "sql", "escopo": "Tenant + vendedor", "cache": "5 min", "usos": 2,
+      "params": ["periodo (dateRange, obrigatório)", "filial (string)"], "saida": ["familia · dimensão", "valor · medida · BRL"] },
+    { "chave": "vendas.por-vendedor", "nome": "Vendas por vendedor", "tipo": "sql", "escopo": "Tenant + vendedor", "cache": "5 min", "usos": 2,
+      "params": ["periodo (dateRange, obrigatório)", "filial (string)"], "saida": ["vendedor · dimensão", "total · medida · BRL"] },
+    { "chave": "metas.supervisor", "nome": "Meta e realizado por supervisor", "tipo": "provider", "escopo": "Tenant + equipe", "cache": "15 min", "usos": 2,
+      "params": ["periodo (dateRange, obrigatório)"], "saida": ["supervisor · dimensão", "realizado · medida · BRL", "meta · medida · BRL"] },
+    { "chave": "pedidos.ao-vivo", "nome": "Pedidos entrando agora", "tipo": "stream", "escopo": "Tenant", "cache": "—", "usos": 1,
+      "params": [], "saida": ["pedidos · medida", "hora · tempo"] }
+  ],
+  "templates": [
+    { "nome": "Visão do gestor comercial", "modo": "Grade", "widgets": 8, "faltam": 0 },
+    { "nome": "Carteira do vendedor", "modo": "Grade", "widgets": 6, "faltam": 1 },
+    { "nome": "Telão de vendas", "modo": "Canvas livre", "widgets": 7, "faltam": 0 },
+    { "nome": "Diretoria semanal", "modo": "Grade", "widgets": 10, "faltam": 2 }
+  ],
+  "parametros": [
+    { "grupo": "Dados", "itens": [
+      { "chave": "datasets.authoring", "rotulo": "Quem cria datasets", "tipo": "opcao", "opcoes": ["platform", "tenant-admin"], "valor": "platform", "padrao": "platform" },
+      { "chave": "data.max-rows", "rotulo": "Linhas por consulta", "tipo": "numero", "valor": 5000, "padrao": 5000, "limite": "teto da instalação: 50.000" },
+      { "chave": "data.timeout", "rotulo": "Tempo por consulta (s)", "tipo": "numero", "valor": 10, "padrao": 15, "limite": "teto da instalação: 60" },
+      { "chave": "data.min-refresh", "rotulo": "Menor atualização de painel (s)", "tipo": "numero", "valor": 30, "padrao": 30, "limite": "piso da instalação: 10" } ] },
+    { "grupo": "Editor e layout", "itens": [
+      { "chave": "layout.modes-enabled", "rotulo": "Modos de layout", "tipo": "opcao", "opcoes": ["grid, canvas", "grid", "canvas"], "valor": "grid, canvas", "padrao": "grid, canvas" },
+      { "chave": "theme.default-scheme", "rotulo": "Esquema de painéis novos", "tipo": "opcao", "opcoes": ["inherit", "light", "dark"], "valor": "inherit", "padrao": "inherit" },
+      { "chave": "export.image.enabled", "rotulo": "Exportar painel como imagem", "tipo": "booleano", "valor": true, "padrao": true } ] },
+    { "grupo": "Interações e IA", "itens": [
+      { "chave": "blueprint.enabled", "rotulo": "Blueprint", "tipo": "booleano", "valor": true, "padrao": true },
+      { "chave": "blueprint.max-steps", "rotulo": "Passos por disparo", "tipo": "numero", "valor": 200, "padrao": 200 },
+      { "chave": "assistant.enabled", "rotulo": "Assistente de IA", "tipo": "booleano", "valor": true, "padrao": true },
+      { "chave": "assistant.send-data-samples", "rotulo": "Enviar amostras de dados ao modelo", "tipo": "booleano", "valor": false, "padrao": false } ] },
+    { "grupo": "Publicação e app", "itens": [
+      { "chave": "publish.self-publish", "rotulo": "Autor publica sem publicador", "tipo": "booleano", "valor": false, "padrao": false },
+      { "chave": "display.token-max-days", "rotulo": "Validade máxima de link de telão (dias)", "tipo": "numero", "valor": 30, "padrao": 90 },
+      { "chave": "mobile.unsupported-widget", "rotulo": "Widget sem versão nativa no app", "tipo": "opcao", "opcoes": ["notice", "hide", "webview"], "valor": "notice", "padrao": "notice" },
+      { "chave": "stream.max-subscriptions", "rotulo": "Assinaturas de tempo real", "tipo": "numero", "valor": 20, "padrao": 20 } ] }
+  ],
+  "pacote": { "arquivo": "paineis-homologacao.zip", "novos": ["Cobertura de clientes"], "conflitos": ["Vendas do mês"], "datasetsAusentes": ["clientes.cobertura"], "migracoes": 0 }
+}
+</script>
+<script>
+const FX = JSON.parse(document.getElementById('fixtures').textContent);
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const nf = new Intl.NumberFormat('pt-BR'), nf2 = new Intl.NumberFormat('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const fmt = (v, f) => f === 'moeda' ? 'R$ ' + nf.format(Math.round(v)) : f === 'moeda2' ? 'R$ ' + nf2.format(v) : f === 'pct' ? nf.format(v) + '%' : nf.format(Math.round(v));
+const short = v => 'R$ ' + nf.format(Math.round(v / 1000)) + ' mil';
+const C = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)'];
+$('#fx-empresa').textContent = FX.empresa;
+let fator = 1;
+
+/* ---------- widgets ---------- */
+const metaTotal = () => { const r = FX.metas.reduce((a, m) => a + m.realizado, 0), m = FX.metas.reduce((a, m) => a + m.meta, 0); return Math.round(r / m * 1000) / 10; };
+const R = {
+  kpi(w) { const k = FX.kpis[w.key], v = k.fixo ? k.valor : k.valor * fator, up = k.variacao >= 0;
+    return `<div class="body kpi" data-testid="kpi-${w.key}"><div class="v">${fmt(v, k.formato)}</div><div class="delta ${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${nf.format(Math.abs(k.variacao))}${k.formato === 'pct' ? ' p.p.' : '%'} vs. outubro</div></div>`; },
+  line() { const d = FX.porDia.map(p => p.valor * fator), max = Math.max(...d), n = d.length;
+    const pts = d.map((v, i) => `${(i / (n - 1) * 100).toFixed(2)},${(100 - v / max * 92).toFixed(2)}`).join(' ');
+    return `<div class="linechart" data-testid="chart-por-dia"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,100 ${pts} 100,100" fill="var(--c1)" opacity=".14"/><polyline points="${pts}" fill="none" stroke="var(--c1)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="axis"><span>dia ${FX.porDia[0].dia}</span><span>pico ${short(max)}</span><span>dia ${FX.porDia[n - 1].dia}</span></div></div>`; },
+  donut() { const tot = FX.porFamilia.reduce((a, f) => a + f.valor, 0); let off = 0; const L = 2 * Math.PI * 38;
+    const arcs = FX.porFamilia.map((f, i) => { const len = f.valor / tot * L, s = `<circle cx="50" cy="50" r="38" fill="none" stroke="${C[i]}" stroke-width="14" stroke-dasharray="${len.toFixed(2)} ${(L - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 50 50)"/>`; off += len; return s; }).join('');
+    return `<div class="donut" data-testid="chart-por-familia"><svg viewBox="0 0 100 100" aria-hidden="true">${arcs}</svg><ul class="legend">${FX.porFamilia.map((f, i) => `<li><span class="sw" style="background:${C[i]}"></span><span>${f.familia}</span><span class="num">${Math.round(f.valor / tot * 100)}%</span></li>`).join('')}</ul></div>`; },
+  ranking() { const max = FX.ranking[0].total;
+    return `<div class="rows" data-testid="ranking-vendedores">${FX.ranking.map((r, i) => `<div class="row"><span class="num">${i + 1}</span><span>${r.vendedor}</span><span class="track"><i style="width:${r.total / max * 100}%"></i></span><span class="num">${short(r.total * fator)}</span></div>`).join('')}</div>`; },
+  bar() { const max = Math.max(...FX.metas.map(m => m.meta));
+    return `<div class="rows" data-testid="metas-supervisor">${FX.metas.map(m => `<div class="row meta"><span>${m.supervisor}</span><span class="track"><i style="width:${m.realizado / max * 100}%"></i><b style="left:${m.meta / max * 100}%" title="Meta"></b></span><span class="num">${Math.round(m.realizado / m.meta * 100)}%</span></div>`).join('')}</div>`; },
+  gauge() { const p = metaTotal(), L = Math.PI * 40, len = p / 100 * L;
+    return `<div class="gauge" data-testid="gauge-meta"><svg viewBox="0 0 100 58" aria-hidden="true"><path d="M10 50A40 40 0 0 1 90 50" fill="none" stroke="var(--surface-2)" stroke-width="10" stroke-linecap="round"/><path d="M10 50A40 40 0 0 1 90 50" fill="none" stroke="var(--c4)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)} ${L.toFixed(1)}"/></svg><div class="kpi"><div class="v">${nf.format(p)}%</div></div><div class="delta">da meta de R$ 1.480.000</div></div>`; },
+  title() { return `<span>${FX.empresa} · vendas ao vivo</span><small>${FX.periodo}</small>`; },
+  live() { return `<div class="body kpi" data-testid="kpi-ao-vivo"><div class="v" data-live>${nf.format(live)}</div><div class="live">● fluxo pedidos.ao-vivo (simulado)</div></div>`; }
+};
+const TYPES = { kpi: 'Cartão de KPI', line: 'Linha', donut: 'Rosca', ranking: 'Ranking', bar: 'Barras com meta', gauge: 'Medidor', title: 'Título de painel', live: 'Contador' };
+const DS = { kpi: 'vendas.total', line: 'vendas.por-dia', donut: 'vendas.por-familia', ranking: 'vendas.por-vendedor', bar: 'metas.supervisor', gauge: 'metas.supervisor', live: 'pedidos.ao-vivo' };
+let live = 3412;
+const widgetHtml = (w, extra = '', style = '') => `<div class="w ${extra}" data-id="${w.id}" data-testid="widget-${w.id}" style="${style}">${w.type === 'title' ? '' : `<h4><span>${w.title}</span></h4>`}${w.type === 'title' ? R.title() : (w.type === 'kpi' || w.type === 'live' || w.type === 'gauge' ? R[w.type](w) : `<div class="body">${R[w.type](w)}</div>`)}</div>`;
+
+/* ---------- painel em grade ---------- */
+const grid0 = () => [
+  { id: 'w1', type: 'kpi', key: 'faturamento', title: 'Faturamento', x: 0, y: 0, w: 6, h: 3 },
+  { id: 'w2', type: 'kpi', key: 'pedidos', title: 'Pedidos', x: 6, y: 0, w: 6, h: 3 },
+  { id: 'w3', type: 'kpi', key: 'ticket', title: 'Ticket médio', x: 12, y: 0, w: 6, h: 3 },
+  { id: 'w4', type: 'kpi', key: 'positivacao', title: 'Positivação', x: 18, y: 0, w: 6, h: 3 },
+  { id: 'w5', type: 'line', title: 'Faturamento por dia', x: 0, y: 3, w: 14, h: 8 },
+  { id: 'w6', type: 'donut', title: 'Vendas por família', x: 14, y: 3, w: 10, h: 8 },
+  { id: 'w7', type: 'ranking', title: 'Ranking de vendedores', x: 0, y: 11, w: 12, h: 8 },
+  { id: 'w8', type: 'bar', title: 'Meta por supervisor', x: 12, y: 11, w: 12, h: 8 }
+];
+const S = { widgets: grid0(), sel: 'w5', undo: [], draft: null, lt: 'lib', rt: 'data', seq: 9 };
+const place = w => `grid-column:${w.x + 1}/span ${w.w};grid-row:${w.y + 1}/span ${w.h};--h:${w.h}`;
+const bottom = () => Math.max(...S.widgets.map(w => w.y + w.h));
+function drawGrid() {
+  $('#grid').innerHTML = S.widgets.map(w => widgetHtml(w, w.id === S.sel ? 'sel' : '', place(w))).join('') + (S.draft ? widgetHtml(S.draft, 'ghost', place(S.draft)) : '');
+  $('#ft-count').textContent = S.widgets.length + ' widgets' + (S.draft ? ' · 1 em rascunho da IA' : '');
+  drawLeft(); drawRight();
+}
+function drawLeft() {
+  $$('[data-lt]').forEach(b => b.setAttribute('aria-selected', b.dataset.lt === S.lt));
+  const el = $('#left-body');
+  if (S.lt === 'lib') el.innerHTML = `<h3>Indicadores</h3><div class="lib"><button data-add="kpi"><span class="ico">kpi-card</span>Cartão de KPI</button><button data-add="gauge"><span class="ico">gauge</span>Medidor</button></div><h3>Gráficos</h3><div class="lib"><button data-add="line"><span class="ico">line</span>Linha</button><button data-add="donut"><span class="ico">donut</span>Rosca</button><button data-add="bar"><span class="ico">bar</span>Barras</button></div><h3>Tabelas</h3><div class="lib"><button data-add="ranking"><span class="ico">ranking</span>Ranking</button></div><p style="color:var(--ink-2);font-size:12px">No protótipo, clicar adiciona o widget ao fim da grade. No produto, o widget é arrastado.</p>`;
+  else if (S.lt === 'layers') el.innerHTML = `<ul class="layers" data-testid="layers">${S.widgets.map(w => `<li data-pick="${w.id}" class="${w.id === S.sel ? 'sel' : ''}"><span>${w.title}</span><small>${w.id}</small></li>`).join('')}</ul>`;
+  else el.innerHTML = `<h3>Variáveis globais</h3><dl class="kv"><dt>periodo</dt><dd>dateRange · mês atual</dd><dt>filial</dt><dd>string · todas</dd></dl><h3>Filtros globais</h3><dl class="kv"><dt>Período</dt><dd>afeta 8 widgets</dd><dt>Filial</dt><dd>afeta 7 widgets</dd></dl>`;
+}
+function drawRight() {
+  $$('[data-rt]').forEach(b => b.setAttribute('aria-selected', b.dataset.rt === S.rt));
+  const w = S.widgets.find(x => x.id === S.sel), el = $('#right-body');
+  if (!w) { el.innerHTML = `<h3>Painel</h3><dl class="kv"><dt>Modo</dt><dd>Grade · 24 colunas</dd><dt>Espaçamento</dt><dd>8 px</dd><dt>Atualização</dt><dd>5 min</dd><dt>Paleta</dt><dd>Padrão</dd></dl><p style="color:var(--ink-2)">Selecione um widget para configurar.</p>`; return; }
+  const ds = FX.datasets.find(d => d.chave === DS[w.type]);
+  if (S.rt === 'data') el.innerHTML = `<h3>${TYPES[w.type]} · ${w.id}</h3><div class="field"><label for="p-ds">Dataset</label><select id="p-ds"><option>${ds.chave}</option></select></div><dl class="kv"><dt>Tipo</dt><dd><span class="chip type">${ds.tipo}</span></dd><dt>Escopo</dt><dd>${ds.escopo}</dd><dt>Cache</dt><dd>${ds.cache}</dd></dl><h3>Parâmetros</h3><dl class="kv"><dt>periodo</dt><dd class="num">{{periodo}}</dd>${ds.params.length > 1 ? '<dt>filial</dt><dd class="num">{{filial}}</dd>' : ''}</dl><h3>Campos de saída</h3><pre>${ds.saida.join('\n')}</pre><p><button class="btn sm" data-del>Excluir widget</button></p>`;
+  else if (S.rt === 'style') el.innerHTML = `<div class="field"><label for="p-title">Título</label><input id="p-title" value="${w.title}"></div><dl class="kv"><dt>Coluna</dt><dd class="num">${w.x}</dd><dt>Linha</dt><dd class="num">${w.y}</dd><dt>Largura</dt><dd class="num">${w.w} col.</dd><dt>Altura</dt><dd class="num">${w.h} lin.</dd><dt>Formato</dt><dd>Padrão do dataset</dd></dl>`;
+  else el.innerHTML = `<h3>Filtro cruzado</h3><div class="field"><label for="p-ev">Ao selecionar um item</label><select id="p-ev"><option>Não faz nada</option><option ${w.type === 'ranking' ? 'selected' : ''}>Gravar em variável: vendedor</option></select></div><h3>Blueprint</h3><p style="color:var(--ink-2)">${w.type === 'ranking' ? 'Este widget participa de 1 fluxo.' : 'Este widget não participa de fluxos.'}</p><a class="btn sm" href="#blueprint">Abrir blueprint</a>`;
+}
+const snap = () => S.undo.push(JSON.stringify(S.widgets));
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-add],[data-pick],[data-del],[data-lt],[data-rt],[data-bp],[data-th],[data-toast],[data-pub],[data-accept],[data-discard],[data-close]');
+  const wEl = e.target.closest('#grid .w');
+  if (!t && wEl) { S.sel = wEl.dataset.id; drawGrid(); return; }
+  if (!t) { if (e.target.closest('#grid') || e.target.id === 'board') { S.sel = null; drawGrid(); } return; }
+  const d = t.dataset;
+  if ('close' in d) closeDialog();
+  if (d.toast) toast(d.toast);
+  if (d.add) { snap(); const id = 'w' + S.seq++; S.widgets.push({ id, type: d.add, key: 'faturamento', title: TYPES[d.add], x: 0, y: bottom(), w: d.add === 'kpi' ? 6 : 12, h: d.add === 'kpi' ? 3 : 7 }); S.sel = id; drawGrid(); toast('Widget adicionado'); }
+  else if (d.pick) { S.sel = d.pick; drawGrid(); }
+  else if ('del' in d) { snap(); S.widgets = S.widgets.filter(w => w.id !== S.sel); S.sel = null; drawGrid(); toast('Widget excluído · use Desfazer para voltar'); }
+  else if (d.lt) { S.lt = d.lt; drawLeft(); }
+  else if (d.rt) { S.rt = d.rt; drawRight(); }
+  else if (d.bp) { $$('[data-bp]').forEach(b => b.setAttribute('aria-pressed', b === t)); $('#board').className = 'board editing bp-' + d.bp + ($('#board').classList.contains('dark') ? ' dark' : ''); $('#ft-bp').textContent = 'Breakpoint: ' + d.bp; }
+  else if (d.th) { $$('[data-th]').forEach(b => b.setAttribute('aria-pressed', b === t)); $('#board').classList.toggle('dark', d.th === 'dark'); }
+  else if ('pub' in d) openPublish();
+  else if ('accept' in d) { snap(); S.widgets.push({ ...S.draft, id: 'w' + S.seq++ }); S.draft = null; drawGrid(); say('a', 'Aplicado. A alteração entrou como um passo de desfazer.'); toast('Rascunho aceito'); }
+  else if ('discard' in d) { S.draft = null; drawGrid(); say('a', 'Descartado. O painel ficou como estava.'); }
+});
+$('#undo').onclick = () => { const p = S.undo.pop(); if (!p) return toast('Nada para desfazer'); S.widgets = JSON.parse(p); S.sel = null; drawGrid(); };
+document.addEventListener('input', e => { if (e.target.id === 'p-title') { const w = S.widgets.find(x => x.id === S.sel); w.title = e.target.value; $(`#grid [data-id="${w.id}"] h4 span`).textContent = w.title; } });
+
+/* ---------- assistente ---------- */
+const say = (k, html) => { const c = $('#chat'); c.insertAdjacentHTML('beforeend', `<div class="msg ${k}">${html}</div>`); c.scrollTop = c.scrollHeight; };
+$('#open-ai').onclick = () => $('#drawer').classList.add('on');
+$('#close-ai').onclick = () => $('#drawer').classList.remove('on');
+$('#ai-form').onsubmit = e => { e.preventDefault(); const q = $('#ai-input').value.trim(); if (!q) return; say('u', q.replace(/</g, '&lt;')); $('#ai-input').value = '';
+  S.draft = { id: 'rascunho', type: 'gauge', title: 'Meta do mês', x: 0, y: bottom(), w: 8, h: 7 }; drawGrid();
+  say('a', 'Encontrei o dataset <span class="num">metas.supervisor</span>, que tem realizado e meta. Proponho um medidor com o total.');
+  say('d', `<strong>Rascunho</strong><br>+ Medidor "Meta do mês" · 8 × 7 · metas.supervisor<div class="acts"><button class="btn sm primary" data-accept data-testid="draft-accept">Aceitar</button><button class="btn sm" data-discard data-testid="draft-discard">Descartar</button></div>`); };
+
+/* ---------- diálogos ---------- */
+const openDialog = html => { $('#dialog').innerHTML = html; $('#scrim').classList.add('on'); };
+const closeDialog = () => $('#scrim').classList.remove('on');
+$('#scrim').addEventListener('click', e => { if (e.target.id === 'scrim') closeDialog(); });
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); };
+function openPublish() { openDialog(`<div data-testid="publish-dialog"><h2>Publicar "Vendas do mês"</h2><ul class="vlist"><li>8 widgets com dataset válido</li><li>Todos os datasets têm regra de tenant</li><li>Blueprint sem erros</li></ul><div class="field"><label>Quem vê</label><div class="checks"><label><input type="checkbox" id="r1" checked> Gestor comercial</label><label><input type="checkbox" id="r2"> Supervisor</label><label><input type="checkbox" id="r3"> Diretoria</label></div></div><div class="field"><label for="slot">Onde aparece</label><select id="slot"><option>home.gestor</option><option>home.supervisor</option><option>menu.indicadores</option></select></div><div class="acts"><button class="btn" data-close>Cancelar</button><button class="btn primary" data-close data-toast="Publicado como v4 (simulado)">Publicar v4</button></div></div>`); }
+$('#open-pub').onclick = openPublish;
+$('#btn-new').onclick = () => openDialog(`<div data-testid="new-dialog"><h2>Novo painel</h2><div class="field"><label for="n-name">Nome</label><input id="n-name" value="Painel sem título"></div><div class="field"><label>Modo de layout</label><div class="checks"><label><input type="radio" name="m" id="m1" checked> Grade responsiva: computador, tablet e celular</label><label><input type="radio" name="m" id="m2"> Canvas livre: telão de tamanho fixo</label></div></div><div class="acts"><button class="btn" data-close>Cancelar</button><a class="btn primary" href="#designer" data-close>Criar</a></div></div>`);
+$('#btn-import').onclick = () => { const p = FX.pacote; openDialog(`<div data-testid="import-report"><h2>Relatório de importação</h2><p class="num">${p.arquivo}</p><ul class="vlist"><li>Novo: ${p.novos.join(', ')}</li><li class="miss">Conflito: ${p.conflitos.join(', ')}</li><li class="miss">Dataset ausente: ${p.datasetsAusentes.join(', ')}</li><li>${p.migracoes} migrações de formato</li></ul><div class="field"><label for="conf">Para "Vendas do mês"</label><select id="conf"><option>Criar cópia</option><option>Substituir</option><option>Ignorar</option></select></div><div class="acts"><button class="btn" data-close>Cancelar</button><button class="btn primary" data-close data-toast="Importação concluída (simulada)">Importar</button></div></div>`); };
+
+/* ---------- listas ---------- */
+$('#list-body').innerHTML = FX.paineis.map(p => `<tr data-go="${p.rota}"><td>${p.nome}</td><td>${p.modo}</td><td><span class="chip ${p.estado.startsWith('Pub') ? 'ok' : 'draft'}">${p.estado}</span></td><td>${p.destino}</td><td class="num">${p.alterado}</td><td>${p.autor}</td></tr>`).join('');
+$('#list-body').onclick = e => { const r = e.target.closest('tr'); if (r) location.hash = r.dataset.go; };
+let dsSel = 0;
+function drawDs() {
+  $('#ds-body').innerHTML = FX.datasets.map((d, i) => `<tr class="${i === dsSel ? 'sel' : ''}" data-i="${i}"><td class="num">${d.chave}</td><td><span class="chip type">${d.tipo}</span></td><td>${d.escopo}</td><td>${d.cache}</td><td class="num">${d.usos} widgets</td></tr>`).join('');
+  const d = FX.datasets[dsSel];
+  $('#ds-detail').innerHTML = `<h3>${d.nome}</h3><dl class="kv"><dt>Chave</dt><dd class="num">${d.chave}</dd><dt>Tipo</dt><dd>${d.tipo}</dd><dt>Escopo</dt><dd>${d.escopo}</dd><dt>Limites</dt><dd>500 linhas · 10 s</dd></dl><h3>Parâmetros</h3><pre>${d.params.join('\n') || 'nenhum'}</pre><h3>Campos de saída</h3><pre>${d.saida.join('\n')}</pre><h3>Parâmetros reservados</h3><pre>:tenantId  :userId  :scope.vendedorId
+injetados pelo servidor; o cliente não pode enviá-los</pre>`;
+}
+$('#ds-body').onclick = e => { const r = e.target.closest('tr'); if (r) { dsSel = +r.dataset.i; drawDs(); } };
+$('#tpl-cards').innerHTML = FX.templates.map(t => `<div class="card tpl"><div class="thumb"><i></i><i></i><i></i><i></i><i></i><i></i></div><strong>${t.nome}</strong><span style="color:var(--ink-2)">${t.modo} · ${t.widgets} widgets</span><span class="chip ${t.faltam ? 'draft' : 'ok'}">${t.faltam ? t.faltam + ' dataset(s) ausente(s)' : 'Todos os datasets presentes'}</span><button class="btn sm" data-toast="Painel criado a partir do template (simulado)">Aplicar</button></div>`).join('');
+
+/* ---------- visualizador ---------- */
+$('#f-filial').innerHTML = FX.filiais.map(f => `<option value="${f.fator}">${f.nome}</option>`).join('');
+const drawViewer = () => { $('#vgrid').innerHTML = grid0().concat({ id: 'w9', type: 'gauge', title: 'Meta do mês', x: 0, y: 19, w: 8, h: 7 }).map(w => widgetHtml(w, '', place(w))).join(''); };
+$('#f-filial').onchange = e => { fator = +e.target.value; drawViewer(); };
+
+/* ---------- canvas livre ---------- */
+const CV = [
+  { id: 'c0', type: 'title', title: 'Título', x: 40, y: 32, w: 1840, h: 96 },
+  { id: 'c1', type: 'kpi', key: 'faturamento', title: 'Faturamento', x: 40, y: 160, w: 440, h: 220 },
+  { id: 'c2', type: 'live', title: 'Pedidos hoje', x: 504, y: 160, w: 440, h: 220 },
+  { id: 'c3', type: 'gauge', title: 'Meta do mês', x: 968, y: 160, w: 440, h: 420 },
+  { id: 'c4', type: 'donut', title: 'Vendas por família', x: 1432, y: 160, w: 448, h: 420 },
+  { id: 'c5', type: 'line', title: 'Faturamento por dia', x: 40, y: 404, w: 904, h: 636 },
+  { id: 'c6', type: 'ranking', title: 'Ranking de vendedores', x: 968, y: 604, w: 912, h: 436 }
+];
+let cvSel = 'c3', cvScale = 1;
+const abs = w => `left:${w.x}px;top:${w.y}px;width:${w.w}px;height:${w.h}px`;
+function drawCanvas() {
+  const st = $('#cv-stage'); $$('.w', st).forEach(n => n.remove());
+  st.insertAdjacentHTML('beforeend', CV.map(w => widgetHtml(w, (w.type === 'title' ? 'title ' : '') + (w.id === cvSel ? 'sel' : ''), abs(w))).join(''));
+  $('#cv-layers').innerHTML = CV.map(w => `<li data-cv="${w.id}" class="${w.id === cvSel ? 'sel' : ''}"><span>${w.title}</span><small>${w.id}</small></li>`).join('');
+  const w = CV.find(x => x.id === cvSel);
+  $('#cv-props').innerHTML = w ? `<h3>${TYPES[w.type]} · ${w.id}</h3><dl class="kv"><dt>X</dt><dd class="num" data-testid="prop-x">${w.x}</dd><dt>Y</dt><dd class="num" data-testid="prop-y">${w.y}</dd><dt>Largura</dt><dd class="num">${w.w}</dd><dt>Altura</dt><dd class="num">${w.h}</dd><dt>Rotação</dt><dd class="num">0°</dd><dt>Dataset</dt><dd class="num">${DS[w.type] || '—'}</dd></dl><h3>Organizar</h3><p><button class="btn sm" data-toast="Alinhado à esquerda (simulado)">Alinhar</button> <button class="btn sm" data-toast="Agrupado (simulado)">Agrupar</button> <button class="btn sm" data-toast="Trazido para frente (simulado)">Para frente</button></p>` : '<p style="color:var(--ink-2)">Selecione um widget.</p>';
+  $('#dp-stage').innerHTML = CV.map(w => widgetHtml(w, w.type === 'title' ? 'title' : '', abs(w))).join('');
+}
+function fitStages() {
+  const wrap = $('#cv-wrap'); if (wrap.clientWidth) { cvScale = Math.max(.2, (wrap.clientWidth - 52) / 1920); $('#cv-stage').style.transform = `scale(${cvScale})`; const h = $('#cv-hold'); h.style.width = 1920 * cvScale + 'px'; h.style.height = 1080 * cvScale + 'px'; $('#cv-ruler').style.width = 1920 * cvScale + 20 + 'px'; $('#cv-zoom').textContent = 'Zoom: ' + Math.round(cvScale * 100) + '%'; }
+  const dh = $('#dp-hold'), pw = dh.parentElement.clientWidth; if (pw) { const s = pw / 1920; $('#dp-stage').style.transform = `scale(${s})`; dh.style.width = pw + 'px'; dh.style.height = 1080 * s + 'px'; }
+}
+$('#cv-layers').onclick = e => { const li = e.target.closest('[data-cv]'); if (li) { cvSel = li.dataset.cv; drawCanvas(); } };
+let drag = null;
+$('#cv-stage').addEventListener('pointerdown', e => { const el = e.target.closest('.w'); if (!el) return; cvSel = el.dataset.id; drawCanvas(); const w = CV.find(x => x.id === cvSel); drag = { w, sx: e.clientX, sy: e.clientY, ox: w.x, oy: w.y }; $('#cv-stage').setPointerCapture(e.pointerId); e.preventDefault(); });
+$('#cv-stage').addEventListener('pointermove', e => { if (!drag) return; const w = drag.w; let x = drag.ox + (e.clientX - drag.sx) / cvScale, y = drag.oy + (e.clientY - drag.sy) / cvScale, gx = null, gy = null;
+  for (const o of CV) { if (o === w) continue; for (const c of [o.x, o.x + o.w]) { if (Math.abs(x - c) < 8) { x = c; gx = c; } if (Math.abs(x + w.w - c) < 8) { x = c - w.w; gx = c; } } for (const c of [o.y, o.y + o.h]) { if (Math.abs(y - c) < 8) { y = c; gy = c; } if (Math.abs(y + w.h - c) < 8) { y = c - w.h; gy = c; } } }
+  w.x = Math.round(Math.max(0, Math.min(1920 - w.w, x))); w.y = Math.round(Math.max(0, Math.min(1080 - w.h, y)));
+  const el = $(`#cv-stage [data-id="${w.id}"]`); el.style.left = w.x + 'px'; el.style.top = w.y + 'px';
+  $('#gv').style.cssText = gx === null ? '' : `display:block;left:${gx}px`; $('#gh').style.cssText = gy === null ? '' : `display:block;top:${gy}px`;
+  const px = $('[data-testid="prop-x"]'), py = $('[data-testid="prop-y"]'); if (px) { px.textContent = w.x; py.textContent = w.y; } });
+const endDrag = () => { if (!drag) return; drag = null; $('#gv').style.cssText = ''; $('#gh').style.cssText = ''; drawCanvas(); };
+$('#cv-stage').addEventListener('pointerup', endDrag); $('#cv-stage').addEventListener('pointercancel', endDrag);
+setInterval(() => { live += 1 + (live % 3); $$('[data-live]').forEach(n => n.textContent = nf.format(live)); }, 4000);
+
+/* ---------- blueprint ---------- */
+const BP = [
+  { id: 'n1', k: 'widget', t: 'Ranking de vendedores', s: 'evento: selecionar', x: 30, y: 60, d: 'Emite o vendedor da linha selecionada.' },
+  { id: 'n2', k: 'condition', t: 'Condição', s: 'valor.total > 100000', x: 320, y: 60, d: 'Desvia por uma comparação escrita na linguagem de expressões restrita.' },
+  { id: 'n3', k: 'popup', t: 'Popup', s: 'Detalhe do vendedor', x: 650, y: 20, d: 'Abre o grupo "Detalhe do vendedor" em sobreposição.' },
+  { id: 'n4', k: 'variable', t: 'Variável global', s: 'vendedor = valor.vendedor', x: 650, y: 130, d: 'Grava a variável vendedor; os widgets ligados a ela recarregam.' },
+  { id: 'n5', k: 'timer', t: 'Temporizador', s: 'a cada 60 s', x: 30, y: 300, d: 'Dispara em intervalo fixo.' },
+  { id: 'n6', k: 'widget', t: 'Faturamento', s: 'ação: recarregar', x: 320, y: 300, d: 'Recarrega os dados do cartão de KPI.' }
+];
+const BE = [['n1', 'n2', ''], ['n2', 'n3', 'verdadeiro'], ['n2', 'n4', 'falso'], ['n5', 'n6', 'tick']];
+let bpSel = 'n2';
+function drawBp() {
+  const by = id => BP.find(n => n.id === id);
+  const edges = BE.map(([a, b, l]) => { const A = by(a), B = by(b), x1 = A.x + 230, y1 = A.y + 32, x2 = B.x, y2 = B.y + 32, m = (x1 + x2) / 2; return `<path class="e" d="M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2 - 6} ${y2}" marker-end="url(#ar)"/>${l ? `<text class="k" x="${m - 4}" y="${y2 < y1 ? y2 - 14 : y2 > y1 ? y2 + 20 : y1 - 8}" text-anchor="middle">${l}</text>` : ''}`; }).join('');
+  const nodes = BP.map(n => `<g class="node ${n.id === bpSel ? 'sel' : ''}" data-n="${n.id}" data-testid="node-${n.id}" tabindex="0"><rect x="${n.x}" y="${n.y}" width="230" height="64" rx="8"/><text class="k" x="${n.x + 12}" y="${n.y + 20}">${n.k}</text><text x="${n.x + 12}" y="${n.y + 38}" font-weight="600">${n.t}</text><text class="k" x="${n.x + 12}" y="${n.y + 54}">${n.s}</text></g>`).join('');
+  $('#bp-svg').innerHTML = `<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink-2)"/></marker></defs>${edges}${nodes}`;
+  const n = by(bpSel);
+  $('#bp-props').innerHTML = `<h3>${n.t} · ${n.id}</h3><dl class="kv"><dt>Tipo</dt><dd class="num">${n.k}</dd><dt>Configuração</dt><dd class="num">${n.s}</dd></dl><p>${n.d}</p>${n.k === 'condition' ? '<div class="field"><label for="bp-ex">Expressão</label><input id="bp-ex" class="num" value="valor.total > 100000"></div><span class="chip ok">Expressão válida</span><p style="color:var(--ink-2);font-size:12px">Sem JavaScript: só comparações, aritmética e funções de texto, número e data.</p>' : ''}<h3>Validação do grafo</h3><ul class="vlist"><li>Todas as portas existem</li><li>Nenhum ciclo sem temporizador</li><li>6 nós, 4 ligações</li></ul><a class="btn sm" href="#designer">Voltar ao designer</a>`;
+}
+$('#bp-svg').addEventListener('click', e => { const g = e.target.closest('[data-n]'); if (g) { bpSel = g.dataset.n; drawBp(); } });
+
+/* ---------- parâmetros ---------- */
+$('#set-groups').innerHTML = FX.parametros.map(g => `<div class="card"><div class="pbody"><h3>${g.grupo}</h3>${g.itens.map(i => { const id = 'set-' + i.chave.replace(/[^a-z]/g, '-'), mod = i.valor !== i.padrao;
+  const ctl = i.tipo === 'booleano' ? `<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="${id}" ${i.valor ? 'checked' : ''} style="width:auto"> ${i.valor ? 'Ligado' : 'Desligado'}</label>` : i.tipo === 'opcao' ? `<select id="${id}">${i.opcoes.map(o => `<option ${o === i.valor ? 'selected' : ''}>${o}</option>`).join('')}</select>` : `<input id="${id}" type="number" class="num" value="${i.valor}">`;
+  return `<div class="field" data-testid="setting-${i.chave}"><label for="${id}">${i.rotulo} · <span class="num">${i.chave}</span></label>${ctl}<span style="font-size:12px;color:var(--ink-2)"><span class="chip ${mod ? 'draft' : ''}">${mod ? 'Alterado pelo tenant' : 'Padrão'}</span> ${mod ? 'padrão: ' + i.padrao : ''} ${i.limite ? '· ' + i.limite : ''}</span></div>`; }).join('')}</div></div>`).join('');
+
+/* ---------- rotas ---------- */
+const ROUTES = { paineis: 's-paineis', designer: 's-designer', canvas: 's-canvas', blueprint: 's-blueprint', dados: 's-dados', modelos: 's-modelos', visualizador: 's-visualizador', telao: 's-telao', parametros: 's-parametros' };
+function route() {
+  const key = ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : 'designer';
+  $$('section[data-screen]').forEach(s => s.classList.toggle('on', s.id === ROUTES[key]));
+  $$('.nav a').forEach(a => a.getAttribute('href') === '#' + key ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (key !== 'designer') $('#drawer').classList.remove('on');
+  fitStages();
+}
+addEventListener('hashchange', route); addEventListener('resize', fitStages);
+drawGrid(); drawDs(); drawViewer(); drawCanvas(); drawBp(); route();
+</script>
+</body>
+</html>

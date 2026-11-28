@@ -1,0 +1,500 @@
+{
+  "empresa": "Distribuidora Aurora",
+  "periodo": "Novembro de 2026",
+  "filiais": [
+    {
+      "id": "todas",
+      "nome": "Todas as filiais",
+      "fator": 1
+    },
+    {
+      "id": "mga",
+      "nome": "Maringá",
+      "fator": 0.58
+    },
+    {
+      "id": "ldb",
+      "nome": "Londrina",
+      "fator": 0.42
+    }
+  ],
+  "kpis": {
+    "faturamento": {
+      "titulo": "Faturamento",
+      "valor": 1284300,
+      "formato": "moeda",
+      "variacao": 8.4
+    },
+    "pedidos": {
+      "titulo": "Pedidos",
+      "valor": 3412,
+      "formato": "inteiro",
+      "variacao": 5.1
+    },
+    "ticket": {
+      "titulo": "Ticket médio",
+      "valor": 376.41,
+      "formato": "moeda2",
+      "variacao": 3.1,
+      "fixo": true
+    },
+    "positivacao": {
+      "titulo": "Positivação",
+      "valor": 71,
+      "formato": "pct",
+      "variacao": -1.8,
+      "fixo": true
+    }
+  },
+  "porDia": [
+    {
+      "dia": "15",
+      "valor": 41200
+    },
+    {
+      "dia": "16",
+      "valor": 44850
+    },
+    {
+      "dia": "17",
+      "valor": 39900
+    },
+    {
+      "dia": "18",
+      "valor": 47300
+    },
+    {
+      "dia": "19",
+      "valor": 52100
+    },
+    {
+      "dia": "20",
+      "valor": 49800
+    },
+    {
+      "dia": "21",
+      "valor": 28400
+    },
+    {
+      "dia": "22",
+      "valor": 45600
+    },
+    {
+      "dia": "23",
+      "valor": 51900
+    },
+    {
+      "dia": "24",
+      "valor": 55200
+    },
+    {
+      "dia": "25",
+      "valor": 58700
+    },
+    {
+      "dia": "26",
+      "valor": 61300
+    },
+    {
+      "dia": "27",
+      "valor": 57900
+    },
+    {
+      "dia": "28",
+      "valor": 33500
+    }
+  ],
+  "porFamilia": [
+    {
+      "familia": "Bebidas",
+      "valor": 436662
+    },
+    {
+      "familia": "Frios",
+      "valor": 295389
+    },
+    {
+      "familia": "Mercearia",
+      "valor": 269703
+    },
+    {
+      "familia": "Limpeza",
+      "valor": 154116
+    },
+    {
+      "familia": "Congelados",
+      "valor": 128430
+    }
+  ],
+  "ranking": [
+    {
+      "vendedor": "Ana Prado",
+      "total": 184320
+    },
+    {
+      "vendedor": "Bruno Tavares",
+      "total": 171905
+    },
+    {
+      "vendedor": "Carla Nunes",
+      "total": 158440
+    },
+    {
+      "vendedor": "Diego Rocha",
+      "total": 142310
+    },
+    {
+      "vendedor": "Elisa Moraes",
+      "total": 131275
+    },
+    {
+      "vendedor": "Fábio Lins",
+      "total": 118960
+    }
+  ],
+  "metas": [
+    {
+      "supervisor": "Equipe Norte",
+      "realizado": 412000,
+      "meta": 480000
+    },
+    {
+      "supervisor": "Equipe Sul",
+      "realizado": 388500,
+      "meta": 410000
+    },
+    {
+      "supervisor": "Equipe Oeste",
+      "realizado": 301800,
+      "meta": 390000
+    },
+    {
+      "supervisor": "Equipe Centro",
+      "realizado": 182000,
+      "meta": 200000
+    }
+  ],
+  "paineis": [
+    {
+      "nome": "Vendas do mês",
+      "modo": "Grade",
+      "estado": "Publicado · v3",
+      "destino": "Gestor comercial · home.gestor",
+      "alterado": "28/11/2026 17:42",
+      "autor": "Marina Reis",
+      "rota": "designer"
+    },
+    {
+      "nome": "Telão da sala de vendas",
+      "modo": "Canvas livre",
+      "estado": "Publicado · v1",
+      "destino": "Link de exibição",
+      "alterado": "27/11/2026 10:05",
+      "autor": "Marina Reis",
+      "rota": "canvas"
+    },
+    {
+      "nome": "Carteira do vendedor",
+      "modo": "Grade",
+      "estado": "Rascunho",
+      "destino": "—",
+      "alterado": "26/11/2026 15:20",
+      "autor": "Otávio Pires",
+      "rota": "designer"
+    },
+    {
+      "nome": "Diretoria · visão semanal",
+      "modo": "Grade",
+      "estado": "Publicado · v7",
+      "destino": "Diretoria · home.diretoria",
+      "alterado": "21/11/2026 09:12",
+      "autor": "Otávio Pires",
+      "rota": "designer"
+    }
+  ],
+  "datasets": [
+    {
+      "chave": "vendas.total",
+      "nome": "Totais de venda do período",
+      "tipo": "sql",
+      "escopo": "Tenant + vendedor",
+      "cache": "5 min",
+      "usos": 4,
+      "params": [
+        "periodo (dateRange, obrigatório)",
+        "filial (string)"
+      ],
+      "saida": [
+        "total · medida · BRL",
+        "pedidos · medida",
+        "ticket · medida · BRL",
+        "positivacao · medida · %"
+      ]
+    },
+    {
+      "chave": "vendas.por-dia",
+      "nome": "Faturamento por dia",
+      "tipo": "sql",
+      "escopo": "Tenant + vendedor",
+      "cache": "5 min",
+      "usos": 2,
+      "params": [
+        "periodo (dateRange, obrigatório)",
+        "filial (string)"
+      ],
+      "saida": [
+        "dia · tempo",
+        "valor · medida · BRL"
+      ]
+    },
+    {
+      "chave": "vendas.por-familia",
+      "nome": "Vendas por família de produto",
+      "tipo": "sql",
+      "escopo": "Tenant + vendedor",
+      "cache": "5 min",
+      "usos": 2,
+      "params": [
+        "periodo (dateRange, obrigatório)",
+        "filial (string)"
+      ],
+      "saida": [
+        "familia · dimensão",
+        "valor · medida · BRL"
+      ]
+    },
+    {
+      "chave": "vendas.por-vendedor",
+      "nome": "Vendas por vendedor",
+      "tipo": "sql",
+      "escopo": "Tenant + vendedor",
+      "cache": "5 min",
+      "usos": 2,
+      "params": [
+        "periodo (dateRange, obrigatório)",
+        "filial (string)"
+      ],
+      "saida": [
+        "vendedor · dimensão",
+        "total · medida · BRL"
+      ]
+    },
+    {
+      "chave": "metas.supervisor",
+      "nome": "Meta e realizado por supervisor",
+      "tipo": "provider",
+      "escopo": "Tenant + equipe",
+      "cache": "15 min",
+      "usos": 2,
+      "params": [
+        "periodo (dateRange, obrigatório)"
+      ],
+      "saida": [
+        "supervisor · dimensão",
+        "realizado · medida · BRL",
+        "meta · medida · BRL"
+      ]
+    },
+    {
+      "chave": "pedidos.ao-vivo",
+      "nome": "Pedidos entrando agora",
+      "tipo": "stream",
+      "escopo": "Tenant",
+      "cache": "—",
+      "usos": 1,
+      "params": [],
+      "saida": [
+        "pedidos · medida",
+        "hora · tempo"
+      ]
+    }
+  ],
+  "templates": [
+    {
+      "nome": "Visão do gestor comercial",
+      "modo": "Grade",
+      "widgets": 8,
+      "faltam": 0
+    },
+    {
+      "nome": "Carteira do vendedor",
+      "modo": "Grade",
+      "widgets": 6,
+      "faltam": 1
+    },
+    {
+      "nome": "Telão de vendas",
+      "modo": "Canvas livre",
+      "widgets": 7,
+      "faltam": 0
+    },
+    {
+      "nome": "Diretoria semanal",
+      "modo": "Grade",
+      "widgets": 10,
+      "faltam": 2
+    }
+  ],
+  "parametros": [
+    {
+      "grupo": "Dados",
+      "itens": [
+        {
+          "chave": "datasets.authoring",
+          "rotulo": "Quem cria datasets",
+          "tipo": "opcao",
+          "opcoes": [
+            "platform",
+            "tenant-admin"
+          ],
+          "valor": "platform",
+          "padrao": "platform"
+        },
+        {
+          "chave": "data.max-rows",
+          "rotulo": "Linhas por consulta",
+          "tipo": "numero",
+          "valor": 5000,
+          "padrao": 5000,
+          "limite": "teto da instalação: 50.000"
+        },
+        {
+          "chave": "data.timeout",
+          "rotulo": "Tempo por consulta (s)",
+          "tipo": "numero",
+          "valor": 10,
+          "padrao": 15,
+          "limite": "teto da instalação: 60"
+        },
+        {
+          "chave": "data.min-refresh",
+          "rotulo": "Menor atualização de painel (s)",
+          "tipo": "numero",
+          "valor": 30,
+          "padrao": 30,
+          "limite": "piso da instalação: 10"
+        }
+      ]
+    },
+    {
+      "grupo": "Editor e layout",
+      "itens": [
+        {
+          "chave": "layout.modes-enabled",
+          "rotulo": "Modos de layout",
+          "tipo": "opcao",
+          "opcoes": [
+            "grid, canvas",
+            "grid",
+            "canvas"
+          ],
+          "valor": "grid, canvas",
+          "padrao": "grid, canvas"
+        },
+        {
+          "chave": "theme.default-scheme",
+          "rotulo": "Esquema de painéis novos",
+          "tipo": "opcao",
+          "opcoes": [
+            "inherit",
+            "light",
+            "dark"
+          ],
+          "valor": "inherit",
+          "padrao": "inherit"
+        },
+        {
+          "chave": "export.image.enabled",
+          "rotulo": "Exportar painel como imagem",
+          "tipo": "booleano",
+          "valor": true,
+          "padrao": true
+        }
+      ]
+    },
+    {
+      "grupo": "Interações e IA",
+      "itens": [
+        {
+          "chave": "blueprint.enabled",
+          "rotulo": "Blueprint",
+          "tipo": "booleano",
+          "valor": true,
+          "padrao": true
+        },
+        {
+          "chave": "blueprint.max-steps",
+          "rotulo": "Passos por disparo",
+          "tipo": "numero",
+          "valor": 200,
+          "padrao": 200
+        },
+        {
+          "chave": "assistant.enabled",
+          "rotulo": "Assistente de IA",
+          "tipo": "booleano",
+          "valor": true,
+          "padrao": true
+        },
+        {
+          "chave": "assistant.send-data-samples",
+          "rotulo": "Enviar amostras de dados ao modelo",
+          "tipo": "booleano",
+          "valor": false,
+          "padrao": false
+        }
+      ]
+    },
+    {
+      "grupo": "Publicação e app",
+      "itens": [
+        {
+          "chave": "publish.self-publish",
+          "rotulo": "Autor publica sem publicador",
+          "tipo": "booleano",
+          "valor": false,
+          "padrao": false
+        },
+        {
+          "chave": "display.token-max-days",
+          "rotulo": "Validade máxima de link de telão (dias)",
+          "tipo": "numero",
+          "valor": 30,
+          "padrao": 90
+        },
+        {
+          "chave": "mobile.unsupported-widget",
+          "rotulo": "Widget sem versão nativa no app",
+          "tipo": "opcao",
+          "opcoes": [
+            "notice",
+            "hide",
+            "webview"
+          ],
+          "valor": "notice",
+          "padrao": "notice"
+        },
+        {
+          "chave": "stream.max-subscriptions",
+          "rotulo": "Assinaturas de tempo real",
+          "tipo": "numero",
+          "valor": 20,
+          "padrao": 20
+        }
+      ]
+    }
+  ],
+  "pacote": {
+    "arquivo": "paineis-homologacao.zip",
+    "novos": [
+      "Cobertura de clientes"
+    ],
+    "conflitos": [
+      "Vendas do mês"
+    ],
+    "datasetsAusentes": [
+      "clientes.cobertura"
+    ],
+    "migracoes": 0
+  }
+}

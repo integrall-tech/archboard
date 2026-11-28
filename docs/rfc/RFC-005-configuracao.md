@@ -1,0 +1,124 @@
+# RFC-005 — Catálogo de configuração
+
+- **Status:** Aceito
+- **Data:** 2026-11-28
+- **ADRs relacionados:** 015, 007, 011, 014
+
+## 1. Resumo
+
+Este é o catálogo dos parâmetros do ArchBoard, por nível. Os valores padrão são ponto de partida e podem ser revistos sem mudar código.
+
+## 2. Instalação (`application.yml`, prefixo `archboard.`)
+
+| Chave | Tipo | Padrão | Efeito |
+| --- | --- | --- | --- |
+| `schema` | texto | `archboard` | Schema do banco |
+| `api-path` | texto | `/api/archboard/v1` | Caminho base da API |
+| `locales` | lista | `pt-BR, en-US, es` | Idiomas disponíveis |
+| `default-locale` | texto | `pt-BR` | Idioma inicial |
+| `stream.transport` | `sse` ou `websocket` | `sse` | Transporte do tempo real até o cliente |
+| `stream.grace-period` | duração | `30s` | Espera antes de encerrar assinatura sem espectadores |
+| `data.max-rows-ceiling` | inteiro | `50000` | Teto de linhas que um tenant pode configurar |
+| `data.timeout-ceiling` | duração | `60s` | Teto de tempo de consulta |
+| `data.min-refresh-floor` | duração | `10s` | Piso do intervalo de atualização |
+| `cache.store` | `memory`, `redis` ou `custom` | `memory` | Onde fica o cache |
+| `assets.store` | `disk`, `s3` ou `custom` | `disk` | Onde ficam imagens e fontes |
+| `assets.max-size` | tamanho | `5MB` | Tamanho máximo por arquivo |
+| `packages.max-size` | tamanho | `50MB` | Tamanho máximo do pacote importado |
+| `security.block-private-hosts` | booleano | `true` | Bloqueia endereços privados em datasets HTTP |
+| `assistant.available` | booleano | `true` | Se a IA existe na instalação |
+| `audit.retention-days` | inteiro | `365` | Retenção da auditoria |
+| `settings.provider` | `table` ou `custom` | `table` | Origem dos parâmetros de tenant |
+
+## 3. Tenant (`tenant_setting`)
+
+### Dados
+
+| Chave | Tipo | Padrão | Efeito |
+| --- | --- | --- | --- |
+| `datasets.authoring` | `platform` ou `tenant-admin` | `platform` | Quem pode criar e alterar datasets |
+| `datasets.allowed-types` | lista | `sql, http, provider, static, stream` | Tipos de dataset permitidos |
+| `data.max-rows` | inteiro | `5000` | Linhas por consulta |
+| `data.timeout` | duração | `15s` | Tempo por consulta |
+| `data.min-refresh` | duração | `30s` | Menor intervalo de atualização de painel |
+| `data.default-cache-ttl` | duração | `5m` | Cache quando o dataset não define |
+| `http.allowed-hosts` | lista | vazia | Hosts que datasets HTTP podem chamar |
+| `stream.max-subscriptions` | inteiro | `20` | Assinaturas simultâneas |
+| `stream.max-messages-per-second` | inteiro | `10` | Mensagens entregues por segundo, por dataset |
+
+### Editor e layout
+
+| Chave | Tipo | Padrão | Efeito |
+| --- | --- | --- | --- |
+| `layout.modes-enabled` | lista | `grid, canvas` | Modos de layout disponíveis |
+| `layout.grid.columns` | inteiro | `24` | Colunas da grade em painéis novos |
+| `layout.grid.row-height` | inteiro | `16` | Altura da linha em pixels |
+| `layout.grid.gap` | inteiro | `8` | Espaçamento em pixels |
+| `layout.grid.breakpoints` | mapa | `lg 1200, md 996, sm 768, xs 480` | Larguras de quebra |
+| `layout.canvas.presets` | lista | `1920x1080, 3840x2160, 1080x1920` | Tamanhos de tela oferecidos |
+| `layout.canvas.snap` | inteiro | `8` | Distância de encaixe em pixels |
+| `editor.undo-steps` | inteiro | `100` | Passos de desfazer |
+| `editor.autosave` | duração | `5s` | Espera antes do salvamento automático |
+| `widgets.enabled-types` | lista | `*` | Tipos de widget disponíveis na biblioteca |
+| `widgets.iframe-allowed-origins` | lista | vazia | Origens aceitas pelo widget `iframe` |
+| `theme.default-scheme` | `light`, `dark` ou `inherit` | `inherit` | Esquema de painéis novos |
+| `theme.palettes` | lista | paleta padrão | Paletas categóricas do tenant |
+| `maps.geojson` | lista de recursos | UF e municípios do Brasil | Recortes geográficos disponíveis |
+
+### Interações e IA
+
+| Chave | Tipo | Padrão | Efeito |
+| --- | --- | --- | --- |
+| `blueprint.enabled` | booleano | `true` | Liga o blueprint |
+| `blueprint.max-steps` | inteiro | `200` | Passos por disparo |
+| `blueprint.max-expression-depth` | inteiro | `32` | Profundidade de expressão |
+| `blueprint.navigate-routes` | lista | vazia | Rotas do hospedeiro aceitas pelo nó de navegação |
+| `assistant.enabled` | booleano | `true` | Liga o assistente |
+| `assistant.provider` | texto | o da instalação | Provedor de modelo |
+| `assistant.model` | texto | o da instalação | Modelo |
+| `assistant.max-tokens-per-message` | inteiro | `20000` | Orçamento de tokens |
+| `assistant.max-tool-calls` | inteiro | `12` | Chamadas de ferramenta por mensagem |
+| `assistant.send-data-samples` | booleano | `false` | Permite enviar amostras de dados ao modelo |
+
+### Publicação, pacotes e app
+
+| Chave | Tipo | Padrão | Efeito |
+| --- | --- | --- | --- |
+| `publish.self-publish` | booleano | `false` | Autor publica sem o papel de publicador |
+| `publish.slots` | lista | vazia | Locais de exibição que o hospedeiro oferece |
+| `display.token-max-days` | inteiro | `90` | Validade máxima de link de telão |
+| `export.image.enabled` | booleano | `true` | Exportar painel como imagem |
+| `templates.product-enabled` | booleano | `true` | Mostra os templates do produto |
+| `packages.import-enabled` | booleano | `true` | Permite importar pacotes |
+| `packages.export-enabled` | booleano | `true` | Permite exportar pacotes |
+| `mobile.unsupported-widget` | `notice`, `hide` ou `webview` | `notice` | O que o app faz com widget sem versão nativa |
+| `mobile.offline-cache` | booleano | `true` | Guarda a última publicação e os últimos dados no aparelho |
+
+## 4. Painel (JSON)
+
+Já descritos na RFC-003: modo de layout, tamanho de canvas, tema, paleta, fundo, intervalo de atualização, variáveis, filtros. O intervalo de atualização respeita `data.min-refresh`; o modo respeita `layout.modes-enabled`.
+
+## 5. Interface `SettingsProvider`
+
+```java
+public interface SettingsProvider {
+    <T> T get(String tenantId, SettingKey<T> key);      // já com o padrão aplicado
+    Map<String, Object> all(String tenantId);
+    void set(String tenantId, SettingKey<?> key, Object value, Scope actor);
+}
+```
+
+A implementação padrão lê `tenant_setting`, mantém cache curto e publica evento de alteração. O hospedeiro pode fornecer a sua.
+
+## 6. API e tela
+
+- `GET /settings` devolve o catálogo com chave, tipo, padrão, faixa, valor atual e origem (padrão, tenant ou instalação).
+- `PUT /settings/{chave}` altera um parâmetro de tenant; exige `DASH_ADMIN`.
+- A tela de parâmetros é gerada do catálogo, agrupada como nas tabelas acima. Ver a tela `tenant-settings` do protótipo.
+
+## 7. Regras
+
+1. Chave desconhecida é recusada.
+2. Valor fora da faixa ou acima do teto da instalação é recusado, e a mensagem cita o limite.
+3. Reduzir um limite não altera painéis existentes; a validação de publicação passa a apontar os que excedem.
+4. Desligar um recurso (blueprint, assistente, tipo de widget) esconde o recurso no editor; painéis publicados que o usam continuam funcionando, salvo no caso do assistente, que para de responder.

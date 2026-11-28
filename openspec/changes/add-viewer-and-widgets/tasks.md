@@ -1,0 +1,43 @@
+# Tasks: add-viewer-and-widgets
+
+## 1. Pacote
+
+- [ ] 1.1 Criar o pacote `archboard-react` com build de biblioteca e tipos
+- [ ] 1.2 Spike: react-grid-layout 2.3.x com React 19 e Mantine; registrar resultado no ADR-010
+- [ ] 1.3 `ArchBoardProvider`: URL base, token, tema, idioma, widgets
+- [ ] 1.4 Cliente da API com tratamento de `problem+json`
+- [ ] 1.5 Infraestrutura de i18n com pt-BR, en-US e es
+
+## 2. Contrato e registro
+
+- [ ] 2.1 Tipos `WidgetDefinition`, `WidgetRenderProps`, `DataContract`, `ConfigSchema`
+- [ ] 2.2 Registro de widgets por instância de provider
+- [ ] 2.3 Invólucro de widget com estados de carregamento, vazio e erro, e limite de erro por widget
+
+## 3. Visualizador
+
+- [ ] 3.1 Renderização em grade por breakpoint
+- [ ] 3.2 Resolução de variáveis e parâmetros `{{chave}}`
+- [ ] 3.3 Agendador de dados: uma chamada por (dataset, parâmetros), compartilhada entre widgets
+- [ ] 3.4 Atualização automática, pausada com a aba oculta
+- [ ] 3.5 Recusa de `schemaVersion` maior que a conhecida, com mensagem
+
+## 4. Tema
+
+- [ ] 4.1 Tema VChart e VTable derivado dos tokens Mantine
+- [ ] 4.2 Paletas categóricas e esquema claro, escuro e herdado
+
+## 5. Widgets
+
+- [ ] 5.1 Indicadores: `kpi-card`, `counter`, `gauge`, `ring-progress`
+- [ ] 5.2 Gráficos: `line`, `area`, `column`, `bar`, `stacked`, `grouped`, `pie`, `donut`, `radar`, `scatter`, `funnel`, `combo`
+- [ ] 5.3 Tabelas: `data-table`, `ranking`, `pivot`
+- [ ] 5.4 Conteúdo: `rich-text`, `image`, `date-time`, `marquee`, `iframe` com lista de origens
+- [ ] 5.5 Estrutura: `tabs`, `container`, `carousel`
+- [ ] 5.6 Mapa `choropleth-br`
+
+## 6. Testes
+
+- [ ] 6.1 Teste visual por widget nos dois temas
+- [ ] 6.2 E2E do visualizador com os dados de `prototype/fixtures.json`
+- [ ] 6.3 Teste de acessibilidade: teclado e contraste
