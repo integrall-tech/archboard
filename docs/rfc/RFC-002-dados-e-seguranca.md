@@ -2,7 +2,7 @@
 
 - **Status:** Aceito
 - **Data:** 2026-11-28
-- **ADRs relacionados:** 007, 011
+- **ADRs relacionados:** 007, 011, 015, 016
 
 ## 1. Resumo
 
@@ -16,7 +16,7 @@ O navegador pede dados por chave de dataset. O núcleo valida, injeta o escopo e
   "name": "Vendas por vendedor",
   "type": "sql",
   "connection": "erp-leitura",
-  "scope": { "tenant": "required", "user": "by-attribute", "attribute": "vendedorId" },
+  "scope": { "tenant": "required", "user": "by-attribute", "attribute": "vendedorId", "bypassRoles": ["gestor-comercial"] },
   "params": [
     { "name": "periodo", "type": "dateRange", "required": true },
     { "name": "filial", "type": "string", "required": false }
@@ -72,27 +72,34 @@ Passos no núcleo, nesta ordem:
 3. Conferir permissão de ver o painel e de usar o dataset.
 4. Validar `params` contra o esquema. Nome reservado (`tenantId`, `userId`, `scope.*`) no corpo causa erro 400.
 5. Montar a chave de cache: tenant, dataset, parâmetros normalizados, parte do escopo que o dataset usa.
-6. Executar com limites; truncar em `maxRows` e marcar `truncated`.
+6. Executar com limites; truncar no limite efetivo de linhas e marcar `truncated`. O limite efetivo de linhas e de tempo é o menor entre o do dataset e o do tenant.
 7. Registrar auditoria.
 
 ## 5. Invariantes de segurança
 
 1. Todo dataset declara `scope.tenant`. O valor `required` exige que a definição use `:tenantId`; o núcleo confere isso ao salvar.
-2. Dataset `sql` só aceita uma instrução, iniciada por `select` ou `with`, analisada por parser SQL. Texto com `;` fora de literal é recusado.
-3. A conexão de dataset `sql` usa usuário de banco somente leitura. O núcleo recusa conexão cujo teste de escrita tenha sucesso.
+2. Dataset `sql` só aceita uma instrução, iniciada por `select` ou `with`, conferida por analisador léxico próprio (ADR-016). Texto com `;` fora de literal é recusado.
+3. Toda execução de dataset `sql` roda em transação somente leitura, imposta pelo núcleo. No cadastro de uma conexão PostgreSQL, o núcleo inspeciona os privilégios do usuário (CREATE no schema; INSERT, UPDATE e DELETE em tabelas) e recusa a conexão se houver escrita, conforme o parâmetro `data.require-readonly-user` (padrão ligado). O núcleo nunca cria objetos no banco de origem.
 4. Dataset `http` só chama hosts da lista permitida do tenant. Endereços privados e de metadados de nuvem são bloqueados por padrão.
 5. Segredos ficam cifrados em repouso e nunca voltam em resposta de API.
-6. Um autor vê só os datasets do próprio tenant e os globais.
+6. Um autor vê só os datasets do próprio tenant e os da plataforma. Datasets da plataforma ficam em tabela própria, sem tenant, gravada só por `PLATFORM_ADMIN`. A busca por chave olha o tenant e depois a plataforma; criar no tenant uma chave que já existe na plataforma é recusado.
 7. Token de exibição de telão carrega um escopo fixo definido na publicação, é revogável e não permite edição.
 
-## 5.1 Quem cria datasets
+## 5.1 Escopo por atributo
 
-Depende do parâmetro de tenant `datasets.authoring` (RFC-005): `platform`, em que só a equipe da plataforma cria, ou `tenant-admin`, em que o papel `DATASET_ADMIN` do tenant também cria, limitado a `datasets.allowed-types`. As invariantes da seção 5 valem nos dois casos.
+- Dataset com `scope.user = by-attribute` exige o atributo no escopo do usuário. Sem o atributo, a execução é recusada com 403.
+- Exceção: usuário com um papel listado em `scope.bypassRoles` do dataset. Só nesse caso o núcleo liga o parâmetro como nulo, e o SQL pode tratar o nulo como "todos".
+- Atributo do tipo lista (uma carteira de clientes) é ligado como array em PostgreSQL, para uso com `= any(:scope.carteira)`. Em outros bancos, é expandido em lista `IN` até `archboard.data.max-list-size` elementos, e acima disso a execução é recusada. Lista vazia devolve zero linhas.
+- As variáveis de sessão `app.tenant_id` e `app.user_id` só são definidas quando a conexão é PostgreSQL, detectado pelos metadados da conexão.
+
+## 5.2 Quem cria datasets
+
+Depende do parâmetro de tenant `datasets.authoring` (RFC-005): `platform`, em que só o papel `PLATFORM_ADMIN` cria, ou `tenant-admin`, em que o papel `DATASET_ADMIN` do tenant também cria, limitado a `datasets.allowed-types`. As invariantes da seção 5 valem nos dois casos.
 
 ## 6. Cache
 
 - Chave por (tenant, dataset, parâmetros, escopo usado).
-- TTL do dataset; o painel pode pedir intervalo de atualização maior, nunca menor que o mínimo do dataset.
+- TTL do dataset; quando o dataset não define, vale `data.default-cache-ttl` do tenant. O intervalo de atualização do painel nunca fica abaixo de `data.min-refresh`.
 - Invalidação por prefixo de dataset, disponível ao `DATASET_ADMIN` e por API para o hospedeiro.
 - Requisições iguais simultâneas compartilham uma execução.
 
@@ -112,3 +119,6 @@ Ver ADR-011. O widget declara na definição se aceita `stream`. O visualizador 
 - Chamada a dataset que o painel não referencia é recusada.
 - Dataset `sql` com segunda instrução é recusado ao salvar.
 - Dataset `http` apontando para endereço privado é recusado.
+- Usuário sem o atributo de escopo recebe 403; com papel de bypass, vê todas as linhas do tenant.
+- Tentativa de escrita dentro de um dataset `sql` falha pela transação somente leitura.
+- Conexão PostgreSQL com privilégio de escrita é recusada no cadastro.

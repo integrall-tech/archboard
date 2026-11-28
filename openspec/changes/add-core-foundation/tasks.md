@@ -9,8 +9,9 @@
 ## 2. Modelo
 
 - [ ] 2.1 Escrever o JSON Schema do painel, versão 1
-- [ ] 2.2 Gerar classes Java e tipos TypeScript a partir do esquema
-- [ ] 2.3 Validador de painel no núcleo, com erros por caminho JSON
+- [ ] 2.2 Gerar classes Java e tipos TypeScript (em `schema/generated/ts`) a partir do esquema; o CI falha se o gerado estiver desatualizado
+- [ ] 2.3 Validador de painel no núcleo pelo modelo tipado, com erros por caminho JSON (ADR-016)
+- [ ] 2.5 Teste de concordância entre o validador e o JSON Schema, com networknt em escopo de teste
 - [ ] 2.4 Infraestrutura de migração de formato, com preservação de campos desconhecidos
 
 ## 3. Extensão e persistência
@@ -25,7 +26,12 @@
 ## 4. Dados
 
 - [ ] 4.1 Modelo e validação de definição de dataset
-- [ ] 4.2 Executor `sql`: parser, instrução única, bind, somente leitura, limites
+- [ ] 4.2 Executor `sql`: analisador léxico por dialeto, instrução única, bind, transação somente leitura, limite efetivo
+- [ ] 4.8 Inspeção de privilégios no cadastro de conexão PostgreSQL (`data.require-readonly-user`)
+- [ ] 4.9 Escopo por atributo: recusa sem o atributo, `bypassRoles`, lista como array ou `IN`
+- [ ] 4.10 Tabela `platform_dataset`, papel `PLATFORM_ADMIN` e busca tenant → plataforma
+- [ ] 4.11 `SecretCipher` com AES-GCM, chave por variável de ambiente e identificador de chave
+- [ ] 4.12 Pool por conexão de dataset, conforme `archboard.data.pool.*`
 - [ ] 4.3 Executor `provider` e registro de beans `DatasetProvider`
 - [ ] 4.4 Executor `static`
 - [ ] 4.5 Injeção de parâmetros reservados e variáveis de sessão do PostgreSQL
@@ -36,7 +42,7 @@
 
 - [ ] 5.1 Catálogo de parâmetros com chave, tipo, padrão, faixa e nível (RFC-005)
 - [ ] 5.2 `SettingsProvider` com implementação em tabela `tenant_setting`, cache curto e evento de alteração
-- [ ] 5.3 Resolução painel, tenant, instalação, com tetos
+- [ ] 5.3 Resolução painel, tenant, `tenant-defaults` da instalação, catálogo, com tetos
 - [ ] 5.4 Endpoints `GET /settings` e `PUT /settings/{chave}`
 - [ ] 5.5 Teste de arquitetura: nenhuma invariante de segurança no catálogo; nenhuma leitura de propriedade fora do catálogo
 
@@ -44,12 +50,13 @@
 
 - [ ] 6.1 Endpoints de painéis, versões e publicações
 - [ ] 6.2 Endpoints de datasets e conexões
-- [ ] 6.3 Erros em `application/problem+json` com `code` estável
+- [ ] 6.3 Erros em `application/problem+json` com `code` estável, extensões com os valores e texto por `Accept-Language`
 
 ## 7. Testes
 
 - [ ] 7.1 Suíte de contrato para cada interface de extensão
 - [ ] 7.2 Testes de isolamento entre dois tenants com Testcontainers
 - [ ] 7.3 Testes de escopo por usuário (carteira do vendedor)
-- [ ] 7.4 Testes de recusa: parâmetro reservado, dataset não referenciado, segunda instrução SQL
-- [ ] 7.5 Aplicação de exemplo embarcando o starter
+- [ ] 7.4 Testes de recusa: parâmetro reservado, dataset não referenciado, segunda instrução SQL, usuário sem atributo de escopo, escrita em transação somente leitura, conexão com privilégio de escrita
+- [ ] 7.6 Testes do analisador léxico: comentários, literais, dollar-quoting e tentativas de escape
+- [ ] 7.5 Aplicação de exemplo embarcando o starter, com `ScopeResolver` de tokens fixos só em `examples/`

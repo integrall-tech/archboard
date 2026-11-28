@@ -12,13 +12,14 @@ Regras que valem para todo o código e toda a especificação. Um pacote de muda
 
 ## Invariantes de segurança
 
-1. Todo dado é isolado por tenant, no armazenamento e na execução de datasets.
+1. Todo dado de tenant é isolado por tenant, no armazenamento e na execução de datasets. Toda tabela de tenant tem `tenant_id NOT NULL`. Recursos da plataforma ficam em tabelas próprias, sem `tenant_id` e sem dados de tenant, gravadas só por `PLATFORM_ADMIN`.
 2. O escopo de tenant e de usuário vem do servidor. O cliente nunca o informa.
 3. O navegador nunca envia SQL, URL ou credencial.
 4. Segredos não saem do servidor: nem em API, nem em pacote, nem em log.
 5. Painéis não executam JavaScript fornecido por autores.
 6. A IA propõe; só uma pessoa aplica.
 7. Dados de tenant não vão a serviços externos sem opção explícita do tenant (LGPD).
+8. Datasets nunca escrevem no banco de origem: a execução é somente leitura e o núcleo não cria objetos nele.
 
 ## Invariantes de arquitetura
 

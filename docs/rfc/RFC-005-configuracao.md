@@ -29,6 +29,13 @@ Este é o catálogo dos parâmetros do ArchBoard, por nível. Os valores padrão
 | `assistant.available` | booleano | `true` | Se a IA existe na instalação |
 | `audit.retention-days` | inteiro | `365` | Retenção da auditoria |
 | `settings.provider` | `table` ou `custom` | `table` | Origem dos parâmetros de tenant |
+| `settings.cache-ttl` | duração | `30s` | Cache dos parâmetros de tenant |
+| `tenant-defaults.<chave>` | conforme a chave | — | Troca o padrão de uma chave de tenant para toda a instalação |
+| `secrets.cipher` | `aes-gcm` ou `custom` | `aes-gcm` | Cifra dos segredos de conexão (`SecretCipher`) |
+| `secrets.master-key` | texto, por variável de ambiente | — | Chave da cifra padrão, com identificador para rotação; sem ela, criar conexão com segredo é recusado |
+| `data.pool.max-size` | inteiro | `5` | Conexões por conexão de dataset; não se aplica a DataSource do hospedeiro |
+| `data.pool.idle-timeout` | duração | `5m` | Tempo ocioso antes de fechar conexão do pool |
+| `data.max-list-size` | inteiro | `1000` | Tamanho máximo da lista `IN` de atributo de escopo do tipo lista, em bancos que não são PostgreSQL; acima dele a execução é recusada |
 
 ## 3. Tenant (`tenant_setting`)
 
@@ -42,6 +49,7 @@ Este é o catálogo dos parâmetros do ArchBoard, por nível. Os valores padrão
 | `data.timeout` | duração | `15s` | Tempo por consulta |
 | `data.min-refresh` | duração | `30s` | Menor intervalo de atualização de painel |
 | `data.default-cache-ttl` | duração | `5m` | Cache quando o dataset não define |
+| `data.require-readonly-user` | booleano | `true` | Recusa conexão PostgreSQL cujo usuário tem privilégio de escrita |
 | `http.allowed-hosts` | lista | vazia | Hosts que datasets HTTP podem chamar |
 | `stream.max-subscriptions` | inteiro | `20` | Assinaturas simultâneas |
 | `stream.max-messages-per-second` | inteiro | `10` | Mensagens entregues por segundo, por dataset |
@@ -118,6 +126,7 @@ A implementação padrão lê `tenant_setting`, mantém cache curto e publica ev
 
 ## 7. Regras
 
+0. Ordem de resolução de uma chave de tenant: valor do tenant, `archboard.tenant-defaults.<chave>` da instalação, padrão do catálogo. O resultado fica sempre dentro do teto. Pares de teto: `data.max-rows` com `data.max-rows-ceiling`, `data.timeout` com `data.timeout-ceiling`, `data.min-refresh` com `data.min-refresh-floor`.
 1. Chave desconhecida é recusada.
 2. Valor fora da faixa ou acima do teto da instalação é recusado, e a mensagem cita o limite.
 3. Reduzir um limite não altera painéis existentes; a validação de publicação passa a apontar os que excedem.

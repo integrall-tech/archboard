@@ -57,6 +57,7 @@ public interface AssetStore     { /* put, get, delete por tenant */ }
 public interface DesignAssistant { /* ver RFC-004 */ }
 public interface AuditSink      { void record(AuditEvent event); }
 public interface SettingsProvider { /* parâmetros de tenant, ver RFC-005 */ }
+public interface SecretCipher   { /* cifra de segredos de conexão, ver RFC-005 */ }
 ```
 
 Implementações padrão que acompanham o starter: `DashboardStore` por JPA, `CacheStore` em memória, `AssetStore` em disco, `PermissionEvaluator` por papéis, `AuditSink` em tabela.
@@ -71,7 +72,8 @@ Implementações padrão que acompanham o starter: `DashboardStore` por JPA, `Ca
 | `DASH_AUTHOR` | Criar e editar painéis, usar datasets do catálogo, pedir publicação |
 | `DASH_PUBLISHER` | Publicar, reverter, definir destino |
 | `DATASET_ADMIN` | Criar e alterar datasets e conexões |
-| `DASH_ADMIN` | Tudo acima, templates do tenant, pacotes, configuração de IA |
+| `DASH_ADMIN` | Tudo acima, templates do tenant, pacotes, parâmetros do tenant |
+| `PLATFORM_ADMIN` | Recursos da plataforma: datasets globais, templates de produto, datasets de qualquer tenant quando `datasets.authoring` vale `platform` |
 
 O hospedeiro mapeia os próprios papéis para estes pelo `PermissionEvaluator`.
 
@@ -96,7 +98,7 @@ Base: `/api/archboard/v1`. Mesma nos dois modos.
 | `/assets` | Imagens e fontes |
 | `/settings` | Catálogo e valores de parâmetros (RFC-005) |
 
-Erros seguem RFC 9457 (`application/problem+json`), com `code` estável para o frontend traduzir.
+Erros seguem RFC 9457 (`application/problem+json`), com `code` estável e os valores da mensagem (o teto, a chave) como extensões, para o frontend traduzir. O texto vem de resource bundles do núcleo, escolhido por `Accept-Language`; sem o cabeçalho, vale `archboard.default-locale`.
 
 ## 6. Modo embarcado
 
@@ -123,10 +125,12 @@ archboard:
   schema: archboard
   api-path: /api/archboard/v1
   data:
-    max-rows: 5000
-    timeout: 15s
+    max-rows-ceiling: 50000
+    timeout-ceiling: 60s
+  tenant-defaults:
+    data.max-rows: 5000
   assistant:
-    enabled: true
+    available: true
 ```
 
 ## 7. Modo serviço
@@ -135,9 +139,11 @@ Uma imagem Docker com API, aplicação web e migrações. Identidade por JWT de 
 
 ## 8. Banco de dados
 
-PostgreSQL 15 ou superior. Schema próprio `archboard` (configurável), com tabela de histórico de migração separada da do hospedeiro. Toda tabela de negócio tem `tenant_id` não nulo e índice começando por ele.
+PostgreSQL 15 ou superior. Schema próprio `archboard` (configurável), com tabela de histórico de migração separada da do hospedeiro. Toda tabela de tenant tem `tenant_id` não nulo e índice começando por ele.
 
-Tabelas: `dashboard`, `dashboard_version`, `dashboard_release`, `release_target`, `dataset`, `connection`, `template`, `asset`, `assistant_session`, `audit_event`.
+Tabelas de tenant: `dashboard`, `dashboard_version`, `dashboard_release`, `release_target`, `dataset`, `connection`, `template`, `asset`, `assistant_session`, `tenant_setting`, `audit_event`.
+
+Tabelas da plataforma, sem `tenant_id` e gravadas só por `PLATFORM_ADMIN`: `platform_dataset` e `platform_template`.
 
 ## 9. Requisitos não funcionais
 

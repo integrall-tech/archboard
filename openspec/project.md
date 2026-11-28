@@ -6,7 +6,8 @@ ArchBoard: editor e visualizador de painéis de indicadores, entregue como bibli
 
 ## Stack
 
-- Java 17, Spring Boot 3.x, JPA, PostgreSQL 15+
+- Java 17 como alvo de compilação de `core`, `jpa`, `rest` e starter (`--release 17`); `archboard-archbase` em Java 25, exigência do Archbase 3.x [confirmado no pom do VendaX]
+- Spring Boot 4.1.1 e Jackson 3, a mesma linha do BOM do Archbase 3.4.4 usado pelo VendaX [confirmado no ~/.m2]; JPA; PostgreSQL 15+
 - React 19, TypeScript, Mantine, VisActor VChart e VTable, react-grid-layout v2
 - Flutter, pacote `archboard_flutter` (só visualizador)
 - Repositório único: `java/`, `web/`, `flutter/`, `schema/` (ADR-013)
@@ -22,7 +23,7 @@ ArchBoard: editor e visualizador de painéis de indicadores, entregue como bibli
 
 ## Invariantes
 
-1. Toda tabela de negócio tem `tenant_id` e toda consulta filtra por ele.
+1. Toda tabela de tenant tem `tenant_id NOT NULL` e toda consulta filtra por ele. Recursos da plataforma ficam em tabelas próprias.
 2. O navegador nunca envia SQL, URL ou credencial (ADR-007).
 3. `archboard-core` não depende de Spring nem de Archbase (ADR-003).
 4. Nenhuma dependência GPL, AGPL, SSPL ou source-available (ADR-010).

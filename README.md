@@ -7,7 +7,7 @@ Especificação do ArchBoard, o editor de painéis de indicadores: decisões, de
 | Pasta | O que há |
 | --- | --- |
 | `CONSTITUTION.md` | Princípios e invariantes do projeto |
-| `docs/adr/` | 15 ADRs, todos aceitos |
+| `docs/adr/` | 16 ADRs, todos aceitos |
 | `docs/rfc/` | 5 RFCs: arquitetura; dados e segurança; designer e widgets; interações, IA, publicação e pacotes; catálogo de configuração |
 | `docs/prototipo/contrato-de-telas.md` | Contrato de tela: telas, regiões e valores esperados |
 | `openspec/project.md` | Contexto do projeto e ordem dos pacotes |
@@ -18,7 +18,7 @@ Especificação do ArchBoard, o editor de painéis de indicadores: decisões, de
 ## Ordem de leitura
 
 1. `CONSTITUTION.md`.
-2. ADR-001 a ADR-015.
+2. ADR-001 a ADR-016.
 3. RFC-001 (arquitetura) e RFC-002 (dados e segurança).
 4. RFC-005, para ver o que é parâmetro.
 5. O protótipo, aberto no navegador.
@@ -50,6 +50,10 @@ Especificação do ArchBoard, o editor de painéis de indicadores: decisões, de
 | Editor de nós | `@xyflow/react` | ADR-010 |
 | Linguagem de expressões | Interpretador próprio em TypeScript, Java e Dart | ADR-008 |
 | Tempo real | Transporte configurável, padrão SSE | ADR-011 |
+| Validação no núcleo | Analisador léxico de SQL e validador de painel próprios, sem dependência nova | ADR-016 |
+| Escrita no banco de origem | Proibida: transação somente leitura e inspeção de privilégios | RFC-002 |
+| Escopo por atributo | Recusa sem o atributo, salvo papel de bypass do dataset | RFC-002 |
+| Recursos da plataforma | Tabelas próprias, papel `PLATFORM_ADMIN` | RFC-001, RFC-002 |
 | 3D, vídeo ao vivo, GIS | Pacotes de widgets opcionais, fora do núcleo da v1 | ADR-006 |
 | Exportação | Imagem na v1, por parâmetro; PDF depois | ADR-006, ADR-015 |
 
