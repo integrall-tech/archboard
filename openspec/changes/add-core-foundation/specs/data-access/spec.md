@@ -33,9 +33,50 @@ O núcleo SHALL obter tenant, usuário e atributos de escopo do `ScopeResolver` 
 - **WHEN** um dataset declara escopo por atributo `vendedorId` e um vendedor chama `/data`
 - **THEN** as linhas devolvidas pertencem apenas a esse vendedor
 
+#### Scenario: Atributo de escopo do tipo lista
+
+- **WHEN** o atributo de escopo usado pelo dataset é uma lista
+- **THEN** em PostgreSQL o núcleo liga a lista como array, e nos demais bancos a expande em `IN` até `archboard.data.max-list-size` elementos
+
+#### Scenario: Variáveis de sessão só em PostgreSQL
+
+- **WHEN** a conexão do dataset é PostgreSQL, conforme os metadados da conexão
+- **THEN** a transação recebe `SET LOCAL app.tenant_id` e `app.user_id` antes da consulta
+- **AND** em outros bancos nenhuma variável de sessão é definida
+
+#### Scenario: Usuário sem o atributo de escopo
+
+- **WHEN** um usuário sem o atributo `vendedorId` e sem papel de bypass chama um dataset com escopo por esse atributo
+- **THEN** o núcleo recusa com erro 403 e não executa a consulta
+
+#### Scenario: Papel de bypass
+
+- **WHEN** um usuário com um papel listado em `scope.bypassRoles` do dataset chama `/data`
+- **THEN** o núcleo liga o parâmetro de escopo como nulo e o usuário recebe as linhas de todo o tenant
+
+#### Scenario: Atributo do tipo lista vazio
+
+- **WHEN** o atributo de escopo é uma lista vazia
+- **THEN** a resposta não tem linhas
+
 ### Requirement: Dataset SQL restrito
 
-O núcleo SHALL aceitar em dataset `sql` uma única instrução de leitura com parâmetros por bind, executada em conexão somente leitura, com limite de linhas e de tempo.
+O núcleo SHALL aceitar em dataset `sql` uma única instrução de leitura com parâmetros por bind, executada em transação somente leitura imposta pelo núcleo, com limite de linhas e de tempo, e MUST NOT criar objetos no banco de origem.
+
+#### Scenario: Escrita dentro do dataset
+
+- **WHEN** a instrução de um dataset chama uma função que tenta gravar numa tabela
+- **THEN** o banco recusa a operação pela transação somente leitura e o widget recebe erro
+
+#### Scenario: Conexão com privilégio de escrita
+
+- **WHEN** um administrador cadastra uma conexão PostgreSQL cujo usuário tem INSERT em alguma tabela e `data.require-readonly-user` está ligado
+- **THEN** o núcleo recusa a conexão e informa o privilégio encontrado
+
+#### Scenario: Limite efetivo
+
+- **WHEN** o dataset declara 500 linhas e o tenant permite 5000
+- **THEN** a consulta devolve no máximo 500 linhas
 
 #### Scenario: Segunda instrução
 
@@ -49,12 +90,17 @@ O núcleo SHALL aceitar em dataset `sql` uma única instrução de leitura com p
 
 ### Requirement: Regra de tenant obrigatória
 
-O núcleo SHALL impedir a publicação de painel que use dataset sem regra de tenant declarada, salvo dataset marcado como global por administrador da plataforma.
+O núcleo SHALL impedir a publicação de painel que use dataset de tenant sem regra de tenant declarada. Datasets da plataforma SHALL ficar em armazenamento próprio, sem tenant, gravado apenas por `PLATFORM_ADMIN`.
 
 #### Scenario: Dataset sem regra de tenant
 
 - **WHEN** um painel usa um dataset `sql` cuja definição não referencia `:tenantId`
 - **THEN** a publicação é recusada e a mensagem nomeia o dataset
+
+#### Scenario: Chave já usada pela plataforma
+
+- **WHEN** um administrador de tenant cria um dataset com a chave de um dataset da plataforma
+- **THEN** o núcleo recusa a criação
 
 ### Requirement: Dataset em processo
 

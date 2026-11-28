@@ -19,7 +19,7 @@ O ArchBoard entra em produtos e clientes diferentes. Várias escolhas da especif
 | Tenant | Tabela `tenant_setting`, por API e tela | Administrador do tenant ou da plataforma | Quem cria datasets, limites, recursos ligados |
 | Painel | JSON do painel | Autor | Tema, intervalo de atualização, modo de layout |
 
-3. Resolução: o valor do painel vale dentro do limite do tenant; o do tenant vale dentro do teto da instalação. Valor fora do limite é recusado na gravação, com mensagem que cita o limite.
+3. Resolução: o valor do painel vale dentro do limite do tenant; o do tenant vale dentro do teto da instalação. A instalação também pode trocar o padrão de uma chave de tenant (`archboard.tenant-defaults.<chave>`); a ordem é valor do tenant, padrão da instalação, padrão do catálogo. Valor fora do limite é recusado na gravação, com mensagem que cita o limite.
 4. O núcleo lê parâmetros de tenant pela interface `SettingsProvider`. A implementação padrão usa a tabela; o hospedeiro pode trocar pela sua (por exemplo, um plano de controle de licenças e tenants).
 5. Cada parâmetro tem chave estável, tipo, padrão, faixa válida e nível, descritos num catálogo único em `archboard-core`. A tela de parâmetros, a validação e a documentação são geradas desse catálogo.
 6. Mudança de parâmetro de tenant gera evento de auditoria e vale sem reiniciar.

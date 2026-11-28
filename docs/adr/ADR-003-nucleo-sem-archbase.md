@@ -10,7 +10,7 @@ Os produtos da casa usam o Archbase. A biblioteca de dashboards, porém, deve po
 
 ## Decisão
 
-- `archboard-core` depende só do JDK 17 e de uma biblioteca de JSON.
+- `archboard-core` depende só do JDK 17 e de uma biblioteca de JSON (Jackson, ver ADR-016).
 - `archboard-jpa` e `archboard-rest` dependem de JPA e Spring MVC, sem Archbase.
 - `archboard-archbase` é um módulo à parte com as implementações de `ScopeResolver`, `PermissionEvaluator` e `AuditSink` sobre o Archbase.
 
