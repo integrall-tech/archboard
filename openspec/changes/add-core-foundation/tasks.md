@@ -1,5 +1,7 @@
 # Tasks: add-core-foundation
 
+Ordem de execução aprovada em 28/11/2026: grupos 1, 2, 3 (sem 3.6), 5, 4, 6, 7 e, por fim, 3.6. O grupo 5 vem antes do 4 porque os limites efetivos dos datasets são lidos do catálogo.
+
 ## 1. Estrutura
 
 - [ ] 1.1 Criar o repositório único `archboard` com a estrutura do ADR-013 e o projeto Maven com os cinco módulos
