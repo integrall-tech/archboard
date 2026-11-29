@@ -14,6 +14,11 @@
     <name>ArchBoard Core</name>
     <description>Núcleo: modelo do painel, datasets, escopo, configuração e interfaces de extensão. Só JDK 17 e Jackson (ADR-003, ADR-016).</description>
 
+    <properties>
+        <!-- Publicado no Maven Central (ADR-019). -->
+        <archboard.publish.skip>false</archboard.publish.skip>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>tools.jackson.core</groupId>
@@ -68,6 +73,15 @@
                         <goals>
                             <goal>test-jar</goal>
                         </goals>
+                        <!-- Publicado: leva as suítes de contrato para o hospedeiro. As classes de amostra com
+                             pacotes de terceiros (que só servem ao teste das regras de arquitetura) ficam de fora. -->
+                        <configuration>
+                            <excludes>
+                                <exclude>br/com/archbase/**</exclude>
+                                <exclude>org/springframework/**</exclude>
+                                <exclude>tech/integrall/archboard/core/arquitetura/amostra/**</exclude>
+                            </excludes>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
