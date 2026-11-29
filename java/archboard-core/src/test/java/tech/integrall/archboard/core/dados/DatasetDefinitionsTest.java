@@ -127,6 +127,14 @@ class DatasetDefinitionsTest {
     }
 
     @Test
+    void estaticoDaPlataformaSoPodeSerGlobal() {
+        String estatico = "{\"key\": \"m\", \"name\": \"M\", \"type\": \"static\", \"scope\": {\"tenant\": \"required\"},"
+                + " \"definition\": {\"rows\": []}}";
+        recusa(estatico, true, "$.scope.tenant", "dataset.static.platform-must-be-global");
+        assertThat(ler(estatico.replace("required", "global"), true).scope().tenant()).isEqualTo(TenantRule.GLOBAL);
+    }
+
+    @Test
     void limitesPositivos() {
         recusa(VENDAS_POR_VENDEDOR.replace("\"maxRows\": 500", "\"maxRows\": 0"), false, "$.limits.maxRows", "minimum");
     }

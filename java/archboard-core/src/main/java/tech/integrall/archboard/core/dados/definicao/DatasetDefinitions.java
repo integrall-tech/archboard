@@ -88,6 +88,10 @@ public final class DatasetDefinitions {
             if (scope != null && scope.byAttribute()) {
                 v.add(Violation.of("$.scope.user", "dataset.scope.by-attribute-unsupported", "type", "static"));
             }
+            // Na plataforma, as mesmas linhas valem para todo tenant: só pode ser global, nunca "required".
+            if (platform && scope != null && scope.tenant() != TenantRule.GLOBAL) {
+                v.add(Violation.of("$.scope.tenant", "dataset.static.platform-must-be-global"));
+            }
         } else if (type == DatasetType.PROVIDER && definition != null) {
             if (!definition.path("provider").isString() || definition.path("provider").asString().isBlank()) {
                 v.add(Violation.of("$.definition.provider", "required"));

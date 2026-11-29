@@ -75,6 +75,20 @@ jobs:
           path: java/**/target/surefire-reports/
           if-no-files-found: ignore
 
+  exemplo:
+    name: Aplicação de exemplo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - run: mvn -B -f java/pom.xml install -DskipTests
+      # Sobe o hospedeiro de exemplo com PostgreSQL em contêiner e confere o painel fixo pela API.
+      - run: mvn -B -f examples/archboard-exemplo/pom.xml verify
+
   licencas:
     name: Licenças (ADR-010, ADR-017)
     runs-on: ubuntu-latest

@@ -56,9 +56,9 @@ Ordem de execução aprovada em 28/11/2026: grupos 1, 2, 3 (sem 3.6), 5, 4, 6, 7
 
 ## 7. Testes
 
-- [ ] 7.1 Suíte de contrato para cada interface de extensão
-- [ ] 7.2 Testes de isolamento entre dois tenants com Testcontainers
-- [ ] 7.3 Testes de escopo por usuário (carteira do vendedor)
-- [ ] 7.4 Testes de recusa: parâmetro reservado, dataset não referenciado, segunda instrução SQL, usuário sem atributo de escopo, escrita em transação somente leitura, conexão com privilégio de escrita
+- [x] 7.1 Suíte de contrato para cada interface de extensão (`AssetStore` e `DesignAssistant` entram com os pacotes que as criam)
+- [x] 7.2 Testes de isolamento entre dois tenants com Testcontainers
+- [x] 7.3 Testes de escopo por usuário (carteira do vendedor)
+- [x] 7.4 Testes de recusa: parâmetro reservado, dataset não referenciado, segunda instrução SQL, usuário sem atributo de escopo, escrita em transação somente leitura, conexão com privilégio de escrita
 - [x] 7.6 Testes do analisador léxico: comentários, literais, dollar-quoting e tentativas de escape
-- [ ] 7.5 Aplicação de exemplo embarcando o starter, com `ScopeResolver` de tokens fixos só em `examples/`
+- [x] 7.5 Aplicação de exemplo embarcando o starter, com `ScopeResolver` de tokens fixos só em `examples/`

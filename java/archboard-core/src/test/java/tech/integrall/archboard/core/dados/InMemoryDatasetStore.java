@@ -31,7 +31,8 @@ public final class InMemoryDatasetStore implements DatasetStore {
 
     @Override
     public boolean delete(String tenantId, String key) {
-        return tenants.getOrDefault(tenantId, Map.of()).remove(key) != null;
+        Map<String, String> m = tenants.get(tenantId);
+        return m != null && m.remove(key) != null;
     }
 
     @Override

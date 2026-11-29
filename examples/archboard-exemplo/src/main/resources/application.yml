@@ -1,0 +1,13 @@
+# Aplicação de exemplo. Banco: PostgreSQL 15+, pelas variáveis abaixo.
+spring:
+  datasource:
+    url: ${EXEMPLO_DB_URL:jdbc:postgresql://localhost:5432/archboard}
+    username: ${EXEMPLO_DB_USER:archboard}
+    password: ${EXEMPLO_DB_PASSWORD:archboard}
+
+# Parâmetros do ArchBoard: só chaves do catálogo (RFC-005). Aqui, os padrões bastam;
+# o exemplo deixa explícito o schema e um padrão de tenant.
+archboard:
+  schema: archboard
+  tenant-defaults:
+    data.max-rows: 1000

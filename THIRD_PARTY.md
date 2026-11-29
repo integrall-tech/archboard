@@ -106,6 +106,16 @@ Colunas: **Exceção** é o número da exceção do ADR-017 (`—` quando a lice
 | GitHub Actions `actions/checkout`, `actions/setup-java`, `actions/setup-node`, `actions/upload-artifact` | v7, v6, v7, v7 | MIT | — | LICENSE dos repositórios github.com/actions, 2026-11-29 [confirmado] |
 | `@fission-ai/openspec` (CLI, via npx no CI) | 1.13.2 | MIT | — | LICENSE de github.com/Fission-AI/OpenSpec, 2026-11-29 [confirmado] |
 
+### Aplicação de exemplo (`examples/`, não distribuída)
+
+O exemplo usa o Spring Boot como um hospedeiro usaria. Fora das dependências já listadas acima (todas MIT, Apache-2.0, BSD ou EDL-1.0), só estas pedem exceção:
+
+| Dependência | Versão | Licença | Exceção | Conferido em |
+| --- | --- | --- | --- | --- |
+| `ch.qos.logback:logback-classic` | 1.5.38 | EPL-2.0, opção usada; ou LGPL-2.1 | 3 | `LICENSE.txt` de github.com/qos-ch/logback, 2026-11-29 [confirmado] |
+| `ch.qos.logback:logback-core` | 1.5.38 | EPL-2.0, opção usada; ou LGPL-2.1 | 3 | `LICENSE.txt` de github.com/qos-ch/logback, 2026-11-29 [confirmado] |
+| `jakarta.annotation:jakarta.annotation-api` | 3.0.0 | EPL-2.0, opção usada; ou GPL-2.0 com CPE | 1 | `META-INF/LICENSE.md` do jar, 2026-11-29 [confirmado] |
+
 ## Dependências internas
 
 | Dependência | Licença | Observação |
