@@ -35,7 +35,8 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
 
 - Fluxo `feature/*` → `develop` → `main`. Nunca commit direto na `main`.
 - Um branch por grupo de tarefas do change package (ex.: `feature/core-1-estrutura`).
-- Remoto Bitbucket, com Bitbucket Pipelines: auditoria de licenças em todo pull request; build e publicação só na `main`, e só da parte alterada.
+- Remoto: github.com/integrall-tech/archboard (público). CI no GitHub Actions (`.github/workflows/`): OpenSpec, build, testes e licenças em todo pull request; build e publicação no GitHub Packages só na `main`, e só da parte alterada.
+- `main` e `develop` são protegidas: mudança entra só por pull request, com o CI verde. Abrir os pull requests com `gh pr create --base develop`.
 - Marcar cada item do `tasks.md` ao concluí-lo, junto com os testes correspondentes.
 - Depois de mexer em specs: `openspec validate --all --strict`.
 
