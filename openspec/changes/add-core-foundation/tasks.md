@@ -50,9 +50,9 @@ Ordem de execução aprovada em 28/11/2026: grupos 1, 2, 3 (sem 3.6), 5, 4, 6, 7
 
 ## 6. API
 
-- [ ] 6.1 Endpoints de painéis, versões e publicações
-- [ ] 6.2 Endpoints de datasets e conexões
-- [ ] 6.3 Erros em `application/problem+json` com `code` estável, extensões com os valores e texto por `Accept-Language`
+- [x] 6.1 Endpoints de painéis, versões e publicações
+- [x] 6.2 Endpoints de datasets e conexões
+- [x] 6.3 Erros em `application/problem+json` com `code` estável, extensões com os valores e texto por `Accept-Language`
 
 ## 7. Testes
 

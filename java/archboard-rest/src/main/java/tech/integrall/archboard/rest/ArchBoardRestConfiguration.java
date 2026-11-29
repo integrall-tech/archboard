@@ -41,6 +41,19 @@ public class ArchBoardRestConfiguration {
     }
 
     @Bean
+    DashboardController archBoardDashboardController(tech.integrall.archboard.core.painel.DashboardService dashboards) {
+        return new DashboardController(dashboards);
+    }
+
+    @Bean
+    DatasetController archBoardDatasetController(tech.integrall.archboard.core.dados.catalogo.DatasetService datasets,
+                                                 tech.integrall.archboard.core.dados.conexao.ConnectionService connections,
+                                                 tech.integrall.archboard.core.dados.DataService data,
+                                                 tech.integrall.archboard.core.permissao.PermissionEvaluator permissions) {
+        return new DatasetController(datasets, connections, data, permissions);
+    }
+
+    @Bean
     WebMvcConfigurer archBoardWebMvcConfigurer(InstallationSettings installation, ScopeResolver scopeResolver) {
         String apiPath = installation.get(SettingsCatalog.API_PATH);
         ScopeArgumentResolver scope = new ScopeArgumentResolver(scopeResolver);
