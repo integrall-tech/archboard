@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "name": "Mínimo",
+  "layout": {
+    "mode": "canvas",
+    "width": 1920,
+    "height": 1080
+  },
+  "widgets": [
+    {
+      "id": "w1",
+      "type": "kpi-card",
+      "typeVersion": 1,
+      "placement": {
+        "y": 0,
+        "w": 100,
+        "h": 100
+      },
+      "data": {
+        "dataset": "vendas.total",
+        "mapping": {
+          "value": "total"
+        }
+      }
+    }
+  ]
+}

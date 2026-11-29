@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "name": "Mínimo",
+  "widgets": [
+    {
+      "id": "w1",
+      "type": "kpi-card",
+      "typeVersion": 1,
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 3
+        }
+      },
+      "data": {
+        "dataset": "vendas.total",
+        "mapping": {
+          "value": "total"
+        }
+      }
+    }
+  ]
+}

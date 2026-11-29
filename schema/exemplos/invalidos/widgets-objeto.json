@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "name": "Mínimo",
+  "layout": {
+    "mode": "grid",
+    "columns": 24,
+    "rowHeight": 16,
+    "gap": 0,
+    "breakpoints": {}
+  },
+  "widgets": {}
+}

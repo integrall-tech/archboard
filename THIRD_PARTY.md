@@ -36,6 +36,10 @@ Colunas: **Exceção** é o número da exceção do ADR-017 (`—` quando a lice
 | `org.apiguardian:apiguardian-api` | 1.1.2 | Apache-2.0 | — | `META-INF/LICENSE` do jar, 2026-11-29 [confirmado] |
 | `org.jspecify:jspecify` | 1.0.1 | Apache-2.0 | — | `LICENSE` de github.com/jspecify/jspecify, 2026-11-29 [confirmado] |
 | `org.slf4j:slf4j-api` | 2.0.18 | MIT | — | `META-INF/LICENSE.txt` do jar, 2026-11-29 [confirmado] |
+| `com.networknt:json-schema-validator` | 3.0.9 | Apache-2.0 | — | `LICENSE` de github.com/networknt/json-schema-validator, 2026-11-29 [confirmado]; só no teste de concordância (ADR-016) |
+| `com.ethlo.time:itu` | 1.17.0 | Apache-2.0 | — | `LICENSE` de github.com/ethlo/itu, 2026-11-29 [confirmado] |
+| `tools.jackson.dataformat:jackson-dataformat-yaml` | 3.1.5 | Apache-2.0 | — | `META-INF/LICENSE` do jar, 2026-11-29 [confirmado] |
+| `org.snakeyaml:snakeyaml-engine` | 3.0.1 | Apache-2.0 | — | `LICENSE` de github.com/snakeyaml/snakeyaml-engine, 2026-11-29 [confirmado] |
 
 ### Ferramentas de build (não distribuídas)
 

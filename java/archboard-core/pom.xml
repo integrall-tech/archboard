@@ -19,10 +19,46 @@
             <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>
+        <!-- Só no teste de concordância entre o validador e o JSON Schema (ADR-016). -->
+        <dependency>
+            <groupId>com.networknt</groupId>
+            <artifactId>json-schema-validator</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
         <plugins>
+            <!-- Classes do modelo geradas do esquema canônico em schema/, só no build (ADR-016). -->
+            <plugin>
+                <groupId>org.jsonschema2pojo</groupId>
+                <artifactId>jsonschema2pojo-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <sourceDirectory>${project.basedir}/../../schema/painel</sourceDirectory>
+                    <targetPackage>tech.integrall.archboard.core.painel.modelo</targetPackage>
+                    <annotationStyle>jackson3</annotationStyle>
+                    <targetVersion>17</targetVersion>
+                    <!-- Campos desconhecidos ficam no mapa de propriedades adicionais e voltam na gravação (ADR-012). -->
+                    <includeAdditionalProperties>true</includeAdditionalProperties>
+                    <!-- Lista ausente fica nula: o validador precisa distinguir "não veio" de "veio vazia". -->
+                    <initializeCollections>false</initializeCollections>
+                    <includeGeneratedAnnotation>false</includeGeneratedAnnotation>
+                    <includeJsr303Annotations>false</includeJsr303Annotations>
+                    <includeJsr305Annotations>false</includeJsr305Annotations>
+                    <includeConstructors>false</includeConstructors>
+                    <includeHashcodeAndEquals>true</includeHashcodeAndEquals>
+                    <includeToString>true</includeToString>
+                    <usePrimitives>false</usePrimitives>
+                    <removeOldOutput>true</removeOldOutput>
+                </configuration>
+            </plugin>
             <!-- As regras de arquitetura ficam num test-jar, reaproveitado por jpa, rest e starter. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

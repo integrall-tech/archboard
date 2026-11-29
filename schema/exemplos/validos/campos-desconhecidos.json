@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "name": "Com campos de versão futura",
+  "layout": {
+    "mode": "grid",
+    "columns": 24,
+    "rowHeight": 16,
+    "gap": 0,
+    "breakpoints": {},
+    "x-densidade": "compacta"
+  },
+  "widgets": [
+    {
+      "id": "w1",
+      "type": "rich-text",
+      "typeVersion": 2,
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 0,
+          "w": 4,
+          "h": 2,
+          "x-ancora": "topo"
+        }
+      },
+      "data": {
+        "dataset": "texto.boas-vindas",
+        "x-amostra": true
+      },
+      "props": {
+        "html": "<p>Olá</p>"
+      },
+      "x-anotacao": null
+    }
+  ],
+  "x-futuro": {
+    "qualquer": [
+      1,
+      2,
+      3
+    ]
+  }
+}
