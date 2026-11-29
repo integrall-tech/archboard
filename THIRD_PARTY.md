@@ -43,6 +43,8 @@ Colunas: **Exceção** é o número da exceção do ADR-017 (`—` quando a lice
 | --- | --- | --- |
 | `org.apache.maven.plugins:maven-compiler-plugin`, `maven-surefire-plugin`, `maven-enforcer-plugin`, `maven-jar-plugin` | 3.15.0, 3.6.1, 3.7.0, gerida pelo Maven | Apache-2.0 [inferência: licença do projeto Apache Maven] |
 | `org.codehaus.mojo:license-maven-plugin` | 2.10.0 | Apache-2.0 [inferência: declarada no pom] |
+| GitHub Actions `actions/checkout`, `actions/setup-java`, `actions/setup-node`, `actions/upload-artifact` | v7, v6, v7, v7 | MIT [confirmado: LICENSE dos repositórios github.com/actions, 2026-11-29] |
+| `@fission-ai/openspec` (CLI, via npx no CI) | 1.13.2 | MIT [confirmado: LICENSE de github.com/Fission-AI/OpenSpec, 2026-11-29] |
 
 ## Dependências internas
 

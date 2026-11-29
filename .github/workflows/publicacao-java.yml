@@ -1,0 +1,33 @@
+# Build e publicação só na main e só da parte alterada (ADR-013).
+# Publica os módulos Java no GitHub Packages da organização.
+# web/ e flutter/ ganham workflows próprios nos pacotes 2 e 9.
+name: Publicação Java
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "java/**"
+      - "schema/**"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publicar:
+    name: Build e publicação Java
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+          server-id: github
+      - run: >
+          mvn -B -f java/pom.xml deploy
+          -DaltDeploymentRepository=github::https://maven.pkg.github.com/${{ github.repository }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
