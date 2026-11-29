@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>tech.integrall.archboard</groupId>
+    <artifactId>archboard-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>ArchBoard</name>
+    <description>Editor e visualizador de painéis de indicadores: núcleo, persistência, API e starter.</description>
+
+    <!--
+        O módulo archboard-archbase entra na tarefa 3.6, no fim do pacote add-core-foundation.
+        O archboard-server entra no pacote add-templates-packages-server.
+    -->
+    <modules>
+        <module>archboard-core</module>
+        <module>archboard-jpa</module>
+        <module>archboard-rest</module>
+        <module>archboard-spring-boot-starter</module>
+    </modules>
+
+    <properties>
+        <!-- Os hospedeiros rodam Java 17 ou mais novo; só archboard-archbase compila em 25 (exigência do Archbase 3.x). -->
+        <maven.compiler.release>17</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+
+        <!-- Mesma linha do BOM do Archbase 3.4.4 usado pelo VendaX (project.md). -->
+        <spring-boot.version>4.1.1</spring-boot.version>
+        <archunit.version>1.5.1</archunit.version>
+
+        <maven-compiler-plugin.version>3.15.0</maven-compiler-plugin.version>
+        <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
+        <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
+        <license-maven-plugin.version>2.10.0</license-maven-plugin.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring-boot.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>tech.integrall.archboard</groupId>
+                <artifactId>archboard-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>tech.integrall.archboard</groupId>
+                <artifactId>archboard-core</artifactId>
+                <version>${project.version}</version>
+                <type>test-jar</type>
+            </dependency>
+            <dependency>
+                <groupId>tech.integrall.archboard</groupId>
+                <artifactId>archboard-jpa</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>tech.integrall.archboard</groupId>
+                <artifactId>archboard-rest</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit-junit5</artifactId>
+                <version>${archunit.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <!-- Dependências de teste comuns a todos os módulos (ADR-017, exceção 2 para o JUnit). -->
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-launcher</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>${maven-compiler-plugin.version}</version>
+                    <configuration>
+                        <parameters>true</parameters>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>${maven-surefire-plugin.version}</version>
+                    <configuration>
+                        <!-- Teste pulado não é teste verde: sem testes num módulo que os declara, o build falha. -->
+                        <failIfNoTests>true</failIfNoTests>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-enforcer-plugin</artifactId>
+                    <version>${maven-enforcer-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>license-maven-plugin</artifactId>
+                    <version>${license-maven-plugin.version}</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>regras-gerais</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireMavenVersion>
+                                    <version>[3.9,)</version>
+                                </requireMavenVersion>
+                                <requireJavaVersion>
+                                    <version>[17,)</version>
+                                </requireJavaVersion>
+                                <dependencyConvergence/>
+                                <!-- ADR-017, exceção 3: implementação de log só em examples/; a biblioteca usa SLF4J e o hospedeiro escolhe. -->
+                                <bannedDependencies>
+                                    <message>Os módulos da biblioteca não levam Logback nem spring-boot-starter-logging (ADR-017).</message>
+                                    <searchTransitive>true</searchTransitive>
+                                    <excludes>
+                                        <exclude>ch.qos.logback</exclude>
+                                        <exclude>org.springframework.boot:spring-boot-starter-logging</exclude>
+                                    </excludes>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <!--
+            Auditoria de licenças (tarefa 1.3, ADR-010 e ADR-017). Roda no pipeline em todo pull request:
+            mvn -B -Plicencas verify
+            Três execuções, uma por regra do ADR-017:
+              1. compile e runtime, fora de jakarta.*: só MIT, Apache-2.0 e BSD;
+              2. APIs jakarta.*: também EPL-2.0 e EDL-1.0;
+              3. escopo de teste: também EPL.
+        -->
+        <profile>
+            <id>licencas</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>license-maven-plugin</artifactId>
+                        <configuration>
+                            <failOnMissing>true</failOnMissing>
+                            <failOnBlacklist>true</failOnBlacklist>
+                            <excludedGroups>^tech\.integrall\.archboard</excludedGroups>
+                            <licenseMergesUrl>file://${maven.multiModuleProjectDirectory}/licencas/fusoes.txt</licenseMergesUrl>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>licencas-producao</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>add-third-party</goal>
+                                </goals>
+                                <configuration>
+                                    <excludedScopes>test,system</excludedScopes>
+                                    <excludedGroups>^(tech\.integrall\.archboard|jakarta\.)</excludedGroups>
+                                    <includedLicenses>file://${maven.multiModuleProjectDirectory}/licencas/permitidas-producao.txt</includedLicenses>
+                                    <thirdPartyFilename>THIRD-PARTY-producao.txt</thirdPartyFilename>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>licencas-jakarta</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>add-third-party</goal>
+                                </goals>
+                                <configuration>
+                                    <excludedScopes>test,system</excludedScopes>
+                                    <includedGroups>^jakarta\.</includedGroups>
+                                    <includedLicenses>file://${maven.multiModuleProjectDirectory}/licencas/permitidas-jakarta.txt</includedLicenses>
+                                    <thirdPartyFilename>THIRD-PARTY-jakarta.txt</thirdPartyFilename>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>licencas-teste</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>add-third-party</goal>
+                                </goals>
+                                <configuration>
+                                    <includedScopes>test</includedScopes>
+                                    <includedLicenses>file://${maven.multiModuleProjectDirectory}/licencas/permitidas-teste.txt</includedLicenses>
+                                    <thirdPartyFilename>THIRD-PARTY-teste.txt</thirdPartyFilename>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>
