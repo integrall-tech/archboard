@@ -30,6 +30,7 @@ Colunas: **Exceção** é o número da exceção do ADR-017 (`—` quando a lice
 | `org.antlr:antlr4-runtime` | 4.13.2 | BSD-3-Clause | — | runtime (transitiva) | jpa | `LICENSE.txt` de github.com/antlr/antlr4, 2026-11-29 [confirmado] |
 | `org.flywaydb:flyway-core` | 12.4.0 | Apache-2.0 | — | compile | jpa | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
 | `org.flywaydb:flyway-database-postgresql` | 12.4.0 | Apache-2.0 | — | compile | jpa | `LICENSE` de github.com/flyway/flyway, 2026-11-29 [confirmado] |
+| `com.zaxxer:HikariCP` | 7.0.2 | Apache-2.0 | — | compile | jpa | `LICENSE` de github.com/brettwooldridge/HikariCP, 2026-11-29 [confirmado]; pool das conexões de dataset |
 | `org.springframework.boot:spring-boot` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | starter | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
 | `org.springframework.boot:spring-boot-autoconfigure` | 4.1.1 | Apache-2.0 | — | compile | starter | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
 | `org.springframework:spring-core` | 7.0.9 | Apache-2.0 | — | compile (transitiva) | starter | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |

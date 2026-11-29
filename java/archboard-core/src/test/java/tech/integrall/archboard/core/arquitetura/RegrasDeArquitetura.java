@@ -59,6 +59,7 @@ public final class RegrasDeArquitetura {
                 .should().onlyDependOnClassesThat().resideInAnyPackage(
                         "java..",
                         "javax.crypto..",
+                        "javax.sql..",
                         "tools.jackson..",
                         "com.fasterxml.jackson.annotation..",
                         pacote + "..")

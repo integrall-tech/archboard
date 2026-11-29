@@ -12,6 +12,9 @@ import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
 import org.hibernate.jpa.HibernatePersistenceProvider;
 import tech.integrall.archboard.jpa.entidade.AuditEventEntity;
+import tech.integrall.archboard.jpa.entidade.ConnectionEntity;
+import tech.integrall.archboard.jpa.entidade.DatasetEntity;
+import tech.integrall.archboard.jpa.entidade.PlatformDatasetEntity;
 import tech.integrall.archboard.jpa.entidade.DashboardEntity;
 import tech.integrall.archboard.jpa.entidade.DashboardReleaseEntity;
 import tech.integrall.archboard.jpa.entidade.DashboardVersionEntity;
@@ -73,6 +76,9 @@ public final class ArchBoardPersistence implements AutoCloseable {
                 .managedClass(ReleaseTargetEntity.class)
                 .managedClass(AuditEventEntity.class)
                 .managedClass(TenantSettingEntity.class)
+                .managedClass(DatasetEntity.class)
+                .managedClass(PlatformDatasetEntity.class)
+                .managedClass(ConnectionEntity.class)
                 .property("jakarta.persistence.nonJtaDataSource", dataSource)
                 .property("hibernate.default_schema", schema)
                 // O schema é das migrações; a fábrica só confere que as entidades batem com ele.

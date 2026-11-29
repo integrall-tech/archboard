@@ -39,6 +39,8 @@ public final class RolePermissionEvaluator implements PermissionEvaluator {
                 case CONNECTION -> any(scope, DATASET_ADMIN, PLATFORM_ADMIN);
                 case SETTINGS, PLATFORM -> any(scope, PLATFORM_ADMIN);
             };
+            case QUERY -> resource.type() == ResourceType.DATASET
+                    && any(scope, DASH_VIEWER, DASH_AUTHOR, DASH_PUBLISHER, DATASET_ADMIN, PLATFORM_ADMIN);
             case EDIT -> resource.type() == ResourceType.DASHBOARD && any(scope, DASH_AUTHOR, DASH_PUBLISHER);
             case PUBLISH -> resource.type() == ResourceType.DASHBOARD && any(scope, DASH_PUBLISHER);
             case MANAGE_DATASETS -> (resource.type() == ResourceType.DATASET || resource.type() == ResourceType.CONNECTION)

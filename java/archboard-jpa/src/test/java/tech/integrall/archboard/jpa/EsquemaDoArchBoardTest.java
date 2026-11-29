@@ -32,8 +32,8 @@ class EsquemaDoArchBoardTest {
     @Test
     void tudoFicaNoSchemaDoArchBoardComHistoricoProprio() throws SQLException {
         assertThat(consulta("select table_name from information_schema.tables where table_schema = 'archboard' order by 1"))
-                .containsExactly("archboard_schema_history", "audit_event", "dashboard", "dashboard_release",
-                        "dashboard_version", "release_target", "tenant_setting");
+                .containsExactly("archboard_schema_history", "audit_event", "connection", "dashboard", "dashboard_release",
+                        "dashboard_version", "dataset", "platform_dataset", "release_target", "tenant_setting");
         assertThat(consulta("select table_name from information_schema.tables where table_schema = 'public'"))
                 .as("nada no schema do hospedeiro").isEmpty();
     }
@@ -41,7 +41,7 @@ class EsquemaDoArchBoardTest {
     @Test
     void todaTabelaDeTenantTemTenantIdNaoNuloNoInicioDaChave() throws SQLException {
         List<String> tabelas = consulta("select table_name from information_schema.tables"
-                + " where table_schema = 'archboard' and table_name <> 'archboard_schema_history'");
+                + " where table_schema = 'archboard' and table_name not in ('archboard_schema_history', 'platform_dataset')");
         for (String tabela : tabelas) {
             assertThat(consulta("select is_nullable from information_schema.columns where table_schema = 'archboard'"
                     + " and table_name = '" + tabela + "' and column_name = 'tenant_id'"))
@@ -125,5 +125,11 @@ class EsquemaDoArchBoardTest {
         try (Connection c = ds.getConnection(); Statement s = c.createStatement()) {
             s.execute(sql);
         }
+    }
+
+    @Test
+    void datasetDaPlataformaNaoTemTenant() throws SQLException {
+        assertThat(consulta("select column_name from information_schema.columns where table_schema = 'archboard'"
+                + " and table_name = 'platform_dataset' and column_name = 'tenant_id'")).isEmpty();
     }
 }

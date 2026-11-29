@@ -58,6 +58,29 @@ class MensagensTest {
         }
     }
 
+    @Test
+    void todoCodigoDeErroDeclaradoTemTextoETitulo() throws Exception {
+        Properties pt = ler("pt_BR");
+        List<Class<?>> comCodigos = List.of(SettingException.class,
+                tech.integrall.archboard.core.dados.execucao.DataQueryException.class,
+                tech.integrall.archboard.core.dados.catalogo.DatasetCatalogException.class,
+                tech.integrall.archboard.core.dados.conexao.ConnectionException.class,
+                tech.integrall.archboard.core.seguranca.SecretUnavailableException.class,
+                tech.integrall.archboard.core.dados.sql.SqlRejectedException.class);
+        for (Class<?> c : comCodigos) {
+            for (java.lang.reflect.Field f : c.getFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) && f.getType() == String.class) {
+                    String code = (String) f.get(null);
+                    assertThat(pt).as(c.getSimpleName() + "." + f.getName()).containsKeys(code, code + ".title");
+                }
+            }
+        }
+        for (String code : List.of("resource.not-found", "permission.denied", "scope.unauthenticated",
+                "dashboard.invalid", "dataset.invalid", "dashboard.publication.rejected", "request.invalid")) {
+            assertThat(pt).containsKeys(code, code + ".title");
+        }
+    }
+
     private static Properties ler(String sufixo) throws IOException {
         Properties p = new Properties();
         try (InputStream in = MensagensTest.class.getResourceAsStream(

@@ -6,6 +6,8 @@ public enum Action {
     VIEW,
     /** Criar, alterar, duplicar e excluir rascunho; restaurar versão. */
     EDIT,
+    /** Consultar um dataset pela chamada de dados, a partir de um painel que se pode ver. */
+    QUERY,
     /** Publicar, reverter, definir destino. */
     PUBLISH,
     /** Criar e alterar datasets e conexões. */

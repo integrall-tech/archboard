@@ -18,7 +18,7 @@ import tech.integrall.archboard.core.erro.NotFoundException;
 import tech.integrall.archboard.core.erro.PermissionDeniedException;
 import tech.integrall.archboard.core.erro.UnauthenticatedException;
 import tech.integrall.archboard.core.mensagem.Messages;
-import tech.integrall.archboard.core.painel.DashboardValidationException;
+import tech.integrall.archboard.core.erro.InvalidDocumentException;
 import tech.integrall.archboard.core.painel.Violation;
 
 /**
@@ -37,9 +37,9 @@ public class ArchBoardExceptionHandler {
         this.messages = messages;
     }
 
-    @ExceptionHandler(DashboardValidationException.class)
-    ResponseEntity<Map<String, Object>> invalidDashboard(DashboardValidationException e, HttpServletRequest request) {
-        Map<String, Object> body = problem(HttpStatus.UNPROCESSABLE_CONTENT, DashboardValidationException.CODE, Map.of(), request);
+    @ExceptionHandler(InvalidDocumentException.class)
+    ResponseEntity<Map<String, Object>> invalidDocument(InvalidDocumentException e, HttpServletRequest request) {
+        Map<String, Object> body = problem(HttpStatus.UNPROCESSABLE_CONTENT, e.code(), e.params(), request);
         List<Map<String, Object>> violations = e.violations().stream().map(ArchBoardExceptionHandler::violation).toList();
         body.put("violations", violations);
         return respond(HttpStatus.UNPROCESSABLE_CONTENT, body);
@@ -56,7 +56,23 @@ public class ArchBoardExceptionHandler {
         return respond(HttpStatus.BAD_REQUEST, problem(HttpStatus.BAD_REQUEST, REQUEST_INVALID, Map.of(), request));
     }
 
+    /** Status por código, quando o tipo da exceção não basta. */
+    private static final Map<String, HttpStatus> BY_CODE = Map.ofEntries(
+            Map.entry("data.widget.not-found", HttpStatus.NOT_FOUND),
+            Map.entry("data.dataset.not-found", HttpStatus.NOT_FOUND),
+            Map.entry("data.dataset.not-referenced", HttpStatus.FORBIDDEN),
+            Map.entry("data.scope.attribute-missing", HttpStatus.FORBIDDEN),
+            Map.entry("data.connection.not-found", HttpStatus.BAD_GATEWAY),
+            Map.entry("data.query.failed", HttpStatus.BAD_GATEWAY),
+            Map.entry("data.query.timeout", HttpStatus.GATEWAY_TIMEOUT),
+            Map.entry("dataset.key.taken", HttpStatus.CONFLICT),
+            Map.entry("dataset.type.not-allowed", HttpStatus.FORBIDDEN));
+
     static HttpStatus statusOf(ArchBoardException e) {
+        HttpStatus byCode = BY_CODE.get(e.code());
+        if (byCode != null) {
+            return byCode;
+        }
         if (e instanceof NotFoundException) {
             return HttpStatus.NOT_FOUND;
         }
