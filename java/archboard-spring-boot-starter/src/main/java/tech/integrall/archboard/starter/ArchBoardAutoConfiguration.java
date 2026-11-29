@@ -1,0 +1,235 @@
+package tech.integrall.archboard.starter;
+
+import java.time.Clock;
+import javax.sql.DataSource;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.core.env.Environment;
+import tech.integrall.archboard.core.auditoria.AuditSink;
+import tech.integrall.archboard.core.configuracao.DefaultSettingsProvider;
+import tech.integrall.archboard.core.configuracao.InstallationSettings;
+import tech.integrall.archboard.core.configuracao.SettingChangeListener;
+import tech.integrall.archboard.core.configuracao.SettingsCatalog;
+import tech.integrall.archboard.core.configuracao.SettingsProvider;
+import tech.integrall.archboard.core.configuracao.TenantSettingStore;
+import tech.integrall.archboard.core.configuracao.TenantSettings;
+import tech.integrall.archboard.core.dados.DataService;
+import tech.integrall.archboard.core.dados.cache.CacheStore;
+import tech.integrall.archboard.core.dados.cache.InMemoryCacheStore;
+import tech.integrall.archboard.core.dados.catalogo.DatasetService;
+import tech.integrall.archboard.core.dados.catalogo.DatasetStore;
+import tech.integrall.archboard.core.dados.conexao.ConnectionProbe;
+import tech.integrall.archboard.core.dados.conexao.ConnectionService;
+import tech.integrall.archboard.core.dados.conexao.ConnectionStore;
+import tech.integrall.archboard.core.dados.definicao.DatasetType;
+import tech.integrall.archboard.core.dados.execucao.ConnectionRegistry;
+import tech.integrall.archboard.core.dados.execucao.DatasetProvider;
+import tech.integrall.archboard.core.dados.execucao.ProviderDatasetExecutor;
+import tech.integrall.archboard.core.dados.execucao.SqlDatasetExecutor;
+import tech.integrall.archboard.core.dados.execucao.StaticDatasetExecutor;
+import tech.integrall.archboard.core.escopo.ScopeResolver;
+import tech.integrall.archboard.core.seguranca.AesGcmSecretCipher;
+import tech.integrall.archboard.core.seguranca.SecretCipher;
+import tech.integrall.archboard.core.painel.DashboardFormat;
+import tech.integrall.archboard.core.painel.DashboardService;
+import tech.integrall.archboard.core.painel.armazenamento.DashboardStore;
+import tech.integrall.archboard.core.permissao.PermissionEvaluator;
+import tech.integrall.archboard.core.permissao.RolePermissionEvaluator;
+import tech.integrall.archboard.jpa.ArchBoardPersistence;
+import tech.integrall.archboard.jpa.JpaAuditSink;
+import tech.integrall.archboard.jpa.JpaConnectionStore;
+import tech.integrall.archboard.jpa.JpaDatasetStore;
+import tech.integrall.archboard.jpa.PooledConnectionRegistry;
+import tech.integrall.archboard.jpa.JpaDashboardStore;
+import tech.integrall.archboard.jpa.JpaTenantSettingStore;
+import tech.integrall.archboard.rest.ArchBoardRestConfiguration;
+
+/**
+ * Autoconfiguração do modo embarcado (ADR-002; tarefas 3.5 e 5.x). Só monta as peças do núcleo: nenhuma
+ * regra de negócio aqui.
+ *
+ * <p>Cada interface de extensão tem implementação padrão substituível por um bean do hospedeiro, exceto
+ * o {@link ScopeResolver}, que o hospedeiro tem de fornecer.
+ */
+@AutoConfiguration(afterName = "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration")
+public class ArchBoardAutoConfiguration {
+
+    /** Marca de que o escopo está configurado. Sem {@link ScopeResolver}, o contexto não sobe. */
+    public record ScopeResolverConfigured(ScopeResolver resolver) {
+    }
+
+    @Bean
+    ScopeResolverConfigured archBoardScopeResolverConfigured(ObjectProvider<ScopeResolver> resolver) {
+        ScopeResolver found = resolver.getIfUnique();
+        if (found == null) {
+            throw new MissingScopeResolverException();
+        }
+        return new ScopeResolverConfigured(found);
+    }
+
+    /** Parâmetros de instalação, lidos do catálogo; erro de configuração impede a subida. */
+    @Bean
+    InstallationSettings archBoardInstallationSettings(Environment environment) {
+        return CatalogoDaInstalacao.ler(environment);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    PermissionEvaluator archBoardPermissionEvaluator() {
+        return new RolePermissionEvaluator();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    DashboardFormat archBoardDashboardFormat() {
+        return new DashboardFormat();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    SettingsProvider archBoardSettingsProvider(TenantSettingStore store, InstallationSettings installation,
+                                               ObjectProvider<Clock> clock) {
+        return new DefaultSettingsProvider(store, installation, clock.getIfAvailable(Clock::systemUTC));
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    TenantSettings archBoardTenantSettings(SettingsProvider provider, InstallationSettings installation,
+                                           PermissionEvaluator permissions, AuditSink audit,
+                                           ObjectProvider<SettingChangeListener> listeners, ObjectProvider<Clock> clock) {
+        return new TenantSettings(provider, installation, permissions, audit, clock.getIfAvailable(Clock::systemUTC),
+                listeners.orderedStream().toList());
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    DashboardService archBoardDashboardService(ScopeResolverConfigured scope, DashboardStore store,
+                                               PermissionEvaluator permissions, AuditSink audit,
+                                               DashboardFormat format, TenantSettings settings,
+                                               DatasetService datasets, ObjectProvider<Clock> clock) {
+        return new DashboardService(store, permissions, audit, format, settings, clock.getIfAvailable(Clock::systemUTC),
+                java.util.List.of(datasets));
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Dados
+
+    /** Cifra padrão com {@code archboard.secrets.master-key}; sem a chave, criar conexão com senha é recusado. */
+    @Bean
+    @ConditionalOnMissingBean
+    SecretCipher archBoardSecretCipher(InstallationSettings installation) {
+        return new AesGcmSecretCipher(installation.get(SettingsCatalog.SECRETS_MASTER_KEY));
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    CacheStore archBoardCacheStore(ObjectProvider<Clock> clock) {
+        return new InMemoryCacheStore(clock.getIfAvailable(Clock::systemUTC));
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    ConnectionProbe archBoardConnectionProbe() {
+        return ConnectionProbe.driverManager();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    DatasetService archBoardDatasetService(DatasetStore store, ObjectProvider<DatasetProvider> providers,
+                                           ConnectionRegistry connections, PermissionEvaluator permissions,
+                                           TenantSettings settings, AuditSink audit, ObjectProvider<Clock> clock) {
+        return new DatasetService(store, providers.orderedStream().toList(), connections, permissions, settings, audit,
+                clock.getIfAvailable(Clock::systemUTC));
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    ConnectionService archBoardConnectionService(ConnectionStore store, SecretCipher cipher, ConnectionProbe probe,
+                                                 ConnectionRegistry registry, PermissionEvaluator permissions,
+                                                 TenantSettings settings, AuditSink audit, ObjectProvider<Clock> clock) {
+        java.util.List<java.util.function.BiConsumer<String, String>> listeners = registry instanceof PooledConnectionRegistry p
+                ? java.util.List.of(p::evict) : java.util.List.of();
+        return new ConnectionService(store, cipher, probe, permissions, settings, audit,
+                clock.getIfAvailable(Clock::systemUTC), listeners);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    DataService archBoardDataService(DashboardService dashboards, DashboardFormat format, DatasetService catalog,
+                                     ConnectionRegistry connections, ObjectProvider<DatasetProvider> providers,
+                                     PermissionEvaluator permissions, TenantSettings settings, CacheStore cache,
+                                     AuditSink audit, InstallationSettings installation, ObjectProvider<Clock> clock) {
+        var executors = java.util.Map.of(
+                DatasetType.SQL, new SqlDatasetExecutor(connections, installation.get(SettingsCatalog.DATA_MAX_LIST_SIZE)),
+                DatasetType.STATIC, new StaticDatasetExecutor(),
+                DatasetType.PROVIDER, new ProviderDatasetExecutor(providers.orderedStream().toList()));
+        return new DataService(dashboards, format, catalog, executors, permissions, settings, cache, audit,
+                clock.getIfAvailable(Clock::systemUTC));
+    }
+
+    /** Persistência padrão no PostgreSQL do hospedeiro, no schema do ArchBoard. */
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnBean(DataSource.class)
+    static class JpaDefaults {
+
+        @Bean(destroyMethod = "close")
+        @ConditionalOnMissingBean
+        ArchBoardPersistence archBoardPersistence(DataSource dataSource, InstallationSettings installation) {
+            return new ArchBoardPersistence(dataSource, installation.get(SettingsCatalog.SCHEMA));
+        }
+
+        @Bean
+        @ConditionalOnMissingBean
+        DashboardStore archBoardDashboardStore(ArchBoardPersistence persistence) {
+            return new JpaDashboardStore(persistence);
+        }
+
+        @Bean
+        @ConditionalOnMissingBean
+        AuditSink archBoardAuditSink(ArchBoardPersistence persistence) {
+            return new JpaAuditSink(persistence);
+        }
+
+        @Bean
+        @ConditionalOnMissingBean
+        TenantSettingStore archBoardTenantSettingStore(ArchBoardPersistence persistence) {
+            return new JpaTenantSettingStore(persistence);
+        }
+
+        @Bean
+        @ConditionalOnMissingBean
+        DatasetStore archBoardDatasetStore(ArchBoardPersistence persistence) {
+            return new JpaDatasetStore(persistence);
+        }
+
+        @Bean
+        @ConditionalOnMissingBean
+        ConnectionStore archBoardConnectionStore(ArchBoardPersistence persistence) {
+            return new JpaConnectionStore(persistence);
+        }
+
+        /** Pool por conexão cadastrada; o hospedeiro que tem o próprio DataSource fornece outro registro. */
+        @Bean(destroyMethod = "close")
+        @ConditionalOnMissingBean(ConnectionRegistry.class)
+        PooledConnectionRegistry archBoardConnectionRegistry(ConnectionStore store, SecretCipher cipher,
+                                                             InstallationSettings installation) {
+            return new PooledConnectionRegistry(store, cipher, installation.get(SettingsCatalog.DATA_POOL_MAX_SIZE),
+                    installation.get(SettingsCatalog.DATA_POOL_IDLE_TIMEOUT));
+        }
+    }
+
+    /** API REST, em aplicação web Servlet. */
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+    @ConditionalOnClass(name = "org.springframework.web.servlet.DispatcherServlet")
+    @Import(ArchBoardRestConfiguration.class)
+    static class Rest {
+    }
+}

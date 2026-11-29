@@ -1,0 +1,392 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project child.project.url.inherit.append.path="false" xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>tech.integrall.archboard</groupId>
+    <artifactId>archboard-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>ArchBoard</name>
+    <description>Editor e visualizador de painéis de indicadores: núcleo, persistência, API e starter.</description>
+    <url>https://github.com/integrall-tech/archboard</url>
+
+    <organization>
+        <name>IntegrAllTech</name>
+        <url>https://integrall.tech</url>
+    </organization>
+
+    <licenses>
+        <license>
+            <name>Apache-2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <name>Edson Martins</name>
+            <organization>IntegrAllTech</organization>
+            <organizationUrl>https://integrall.tech</organizationUrl>
+        </developer>
+    </developers>
+
+    <scm child.scm.connection.inherit.append.path="false" child.scm.developerConnection.inherit.append.path="false"
+         child.scm.url.inherit.append.path="false">
+        <url>https://github.com/integrall-tech/archboard</url>
+        <connection>scm:git:https://github.com/integrall-tech/archboard.git</connection>
+        <developerConnection>scm:git:git@github.com:integrall-tech/archboard.git</developerConnection>
+    </scm>
+
+    <!--
+        O archboard-server entra no pacote add-templates-packages-server.
+    -->
+    <modules>
+        <module>archboard-core</module>
+        <module>archboard-jpa</module>
+        <module>archboard-rest</module>
+        <module>archboard-spring-boot-starter</module>
+        <module>archboard-archbase</module>
+    </modules>
+
+    <properties>
+        <!-- Os hospedeiros rodam Java 17 ou mais novo; só archboard-archbase compila em 25 (exigência do Archbase 3.x). -->
+        <maven.compiler.release>17</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+
+        <!-- Mesma linha do BOM do Archbase 3.4.4 usado pelo VendaX (project.md). -->
+        <spring-boot.version>4.1.1</spring-boot.version>
+        <archunit.version>1.5.1</archunit.version>
+        <json-schema-validator.version>3.0.9</json-schema-validator.version>
+        <jsonschema2pojo.version>1.3.3</jsonschema2pojo.version>
+
+        <maven-compiler-plugin.version>3.15.0</maven-compiler-plugin.version>
+        <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
+        <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
+        <license-maven-plugin.version>2.10.0</license-maven-plugin.version>
+        <!-- Escopos fora da auditoria de produção. O módulo do Archbase acrescenta provided: a árvore do
+             Archbase vem do hospedeiro e não é distribuída pelo ArchBoard (ADR-003). -->
+        <licencas.escopos.excluidos>test,system</licencas.escopos.excluidos>
+
+        <!-- Publicação no Maven Central (ADR-019), como no reportlenz. Opt-in por módulo: só os cinco
+             módulos da biblioteca põem false. O parent não é publicado; o POM sai achatado. -->
+        <archboard.publish.skip>true</archboard.publish.skip>
+        <!-- Ensaio: -Darchboard.publish.auto=false sobe e valida sem publicar. -->
+        <archboard.publish.auto>true</archboard.publish.auto>
+        <!-- validated, e não published: esperar a publicação estoura o tempo com ela a caminho. -->
+        <archboard.publish.waitUntil>validated</archboard.publish.waitUntil>
+        <archboard.publish.waitMaxTime>3600</archboard.publish.waitMaxTime>
+        <!-- Versões que já passaram pelo Central no reportlenz. -->
+        <maven-source-plugin.version>3.3.0</maven-source-plugin.version>
+        <maven-javadoc-plugin.version>3.6.3</maven-javadoc-plugin.version>
+        <maven-gpg-plugin.version>3.2.7</maven-gpg-plugin.version>
+        <flatten-maven-plugin.version>1.6.0</flatten-maven-plugin.version>
+        <central-publishing-maven-plugin.version>0.10.0</central-publishing-maven-plugin.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring-boot.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>tech.integrall.archboard</groupId>
+                <artifactId>archboard-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>tech.integrall.archboard</groupId>
+                <artifactId>archboard-core</artifactId>
+                <version>${project.version}</version>
+                <type>test-jar</type>
+            </dependency>
+            <dependency>
+                <groupId>tech.integrall.archboard</groupId>
+                <artifactId>archboard-jpa</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>tech.integrall.archboard</groupId>
+                <artifactId>archboard-rest</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit-junit5</artifactId>
+                <version>${archunit.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.networknt</groupId>
+                <artifactId>json-schema-validator</artifactId>
+                <version>${json-schema-validator.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <!-- Dependências de teste comuns a todos os módulos (ADR-017, exceção 2 para o JUnit). -->
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-launcher</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>${maven-compiler-plugin.version}</version>
+                    <configuration>
+                        <parameters>true</parameters>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>${maven-surefire-plugin.version}</version>
+                    <configuration>
+                        <!-- Teste pulado não é teste verde: sem testes num módulo que os declara, o build falha. -->
+                        <failIfNoTests>true</failIfNoTests>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-enforcer-plugin</artifactId>
+                    <version>${maven-enforcer-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>license-maven-plugin</artifactId>
+                    <version>${license-maven-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.jsonschema2pojo</groupId>
+                    <artifactId>jsonschema2pojo-maven-plugin</artifactId>
+                    <version>${jsonschema2pojo.version}</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>regras-gerais</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireMavenVersion>
+                                    <version>[3.9,)</version>
+                                </requireMavenVersion>
+                                <requireJavaVersion>
+                                    <version>[17,)</version>
+                                </requireJavaVersion>
+                                <dependencyConvergence/>
+                                <!-- ADR-017, exceção 3: implementação de log só em examples/; a biblioteca usa SLF4J e o hospedeiro escolhe. -->
+                                <bannedDependencies>
+                                    <message>Os módulos da biblioteca não levam Logback nem spring-boot-starter-logging (ADR-017).</message>
+                                    <searchTransitive>true</searchTransitive>
+                                    <excludes>
+                                        <exclude>ch.qos.logback</exclude>
+                                        <exclude>org.springframework.boot:spring-boot-starter-logging</exclude>
+                                    </excludes>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <!--
+            Publicação no Maven Central (ADR-019). Pelo workflow release-java.yml, numa tag java-v*:
+              mvn -B deploy -Pmaven-central -DskipTests -s .maven-settings.xml.template
+            Fontes, javadoc e assinatura são exigências do Central. O POM publicado é achatado: sem o
+            <parent>, com as versões do BOM resolvidas e licença, SCM e desenvolvedores embutidos.
+        -->
+        <profile>
+            <id>maven-central</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-source-plugin</artifactId>
+                        <version>${maven-source-plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>attach-sources</id>
+                                <goals>
+                                    <goal>jar-no-fork</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <version>${maven-javadoc-plugin.version}</version>
+                        <configuration>
+                            <doclint>none</doclint>
+                            <quiet>true</quiet>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>attach-javadocs</id>
+                                <goals>
+                                    <goal>jar</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>${maven-gpg-plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>flatten-maven-plugin</artifactId>
+                        <version>${flatten-maven-plugin.version}</version>
+                        <configuration>
+                            <flattenMode>ossrh</flattenMode>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>flatten</id>
+                                <phase>process-resources</phase>
+                                <goals>
+                                    <goal>flatten</goal>
+                                </goals>
+                            </execution>
+                            <execution>
+                                <id>flatten-clean</id>
+                                <phase>clean</phase>
+                                <goals>
+                                    <goal>clean</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>${central-publishing-maven-plugin.version}</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                            <autoPublish>${archboard.publish.auto}</autoPublish>
+                            <waitUntil>${archboard.publish.waitUntil}</waitUntil>
+                            <waitMaxTime>${archboard.publish.waitMaxTime}</waitMaxTime>
+                            <skipPublishing>${archboard.publish.skip}</skipPublishing>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!--
+            Auditoria de licenças (tarefa 1.3, ADR-010 e ADR-017). Roda no pipeline em todo pull request:
+            mvn -B -Plicencas verify
+            Três execuções, uma por regra do ADR-017:
+              1. compile e runtime, fora de jakarta.*: só MIT, Apache-2.0 e BSD;
+              2. APIs jakarta.*: também EPL-2.0 e EDL-1.0;
+              3. escopo de teste: também EPL.
+        -->
+        <profile>
+            <id>licencas</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>license-maven-plugin</artifactId>
+                        <configuration>
+                            <failOnMissing>true</failOnMissing>
+                            <failOnBlacklist>true</failOnBlacklist>
+                            <excludedGroups>^tech\.integrall\.archboard</excludedGroups>
+                            <licenseMergesUrl>file://${maven.multiModuleProjectDirectory}/licencas/fusoes.txt</licenseMergesUrl>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>licencas-producao</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>add-third-party</goal>
+                                </goals>
+                                <configuration>
+                                    <excludedScopes>${licencas.escopos.excluidos}</excludedScopes>
+                                    <excludedGroups>^(tech\.integrall\.archboard|jakarta\.)</excludedGroups>
+                                    <includedLicenses>file://${maven.multiModuleProjectDirectory}/licencas/permitidas-producao.txt</includedLicenses>
+                                    <thirdPartyFilename>THIRD-PARTY-producao.txt</thirdPartyFilename>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>licencas-jakarta</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>add-third-party</goal>
+                                </goals>
+                                <configuration>
+                                    <excludedScopes>${licencas.escopos.excluidos}</excludedScopes>
+                                    <includedGroups>^jakarta\.</includedGroups>
+                                    <includedLicenses>file://${maven.multiModuleProjectDirectory}/licencas/permitidas-jakarta.txt</includedLicenses>
+                                    <thirdPartyFilename>THIRD-PARTY-jakarta.txt</thirdPartyFilename>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>licencas-teste</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>add-third-party</goal>
+                                </goals>
+                                <configuration>
+                                    <includedScopes>test</includedScopes>
+                                    <includedLicenses>file://${maven.multiModuleProjectDirectory}/licencas/permitidas-teste.txt</includedLicenses>
+                                    <thirdPartyFilename>THIRD-PARTY-teste.txt</thirdPartyFilename>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>

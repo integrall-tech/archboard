@@ -1,0 +1,336 @@
+{
+  "schemaVersion": 1,
+  "id": "4f6c1d2e-8a1b-4c3d-9e2f-0a1b2c3d4e5f",
+  "name": "Vendas do mês",
+  "layout": {
+    "mode": "grid",
+    "columns": 24,
+    "rowHeight": 16,
+    "gap": 8,
+    "breakpoints": {
+      "lg": 1200,
+      "md": 996,
+      "sm": 768,
+      "xs": 480
+    }
+  },
+  "theme": {
+    "scheme": "inherit",
+    "palette": "default",
+    "background": null
+  },
+  "refresh": {
+    "intervalSeconds": 300
+  },
+  "variables": [
+    {
+      "key": "periodo",
+      "type": "dateRange",
+      "default": "thisMonth"
+    },
+    {
+      "key": "filial",
+      "type": "string",
+      "default": "todas"
+    }
+  ],
+  "filters": [
+    {
+      "id": "f1",
+      "variable": "periodo",
+      "targets": [
+        "w1",
+        "w2",
+        "w3",
+        "w4",
+        "w5",
+        "w6",
+        "w7",
+        "w8",
+        "w9"
+      ]
+    },
+    {
+      "id": "f2",
+      "variable": "filial",
+      "targets": [
+        "w1",
+        "w2",
+        "w3",
+        "w4",
+        "w5",
+        "w6",
+        "w7",
+        "w8",
+        "w9"
+      ]
+    }
+  ],
+  "widgets": [
+    {
+      "id": "w1",
+      "type": "kpi-card",
+      "typeVersion": 1,
+      "name": "Faturamento",
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 3
+        }
+      },
+      "data": {
+        "dataset": "vendas.total",
+        "params": {
+          "periodo": "{{periodo}}",
+          "filial": "{{filial}}"
+        },
+        "mapping": {
+          "value": "total"
+        }
+      },
+      "props": {
+        "title": "Faturamento"
+      },
+      "style": {},
+      "locked": false,
+      "hidden": false
+    },
+    {
+      "id": "w2",
+      "type": "kpi-card",
+      "typeVersion": 1,
+      "name": "Pedidos",
+      "placement": {
+        "lg": {
+          "x": 6,
+          "y": 0,
+          "w": 6,
+          "h": 3
+        }
+      },
+      "data": {
+        "dataset": "vendas.total",
+        "params": {
+          "periodo": "{{periodo}}",
+          "filial": "{{filial}}"
+        },
+        "mapping": {
+          "value": "pedidos"
+        }
+      },
+      "props": {
+        "title": "Pedidos"
+      },
+      "style": {},
+      "locked": false,
+      "hidden": false
+    },
+    {
+      "id": "w3",
+      "type": "kpi-card",
+      "typeVersion": 1,
+      "name": "Ticket médio",
+      "placement": {
+        "lg": {
+          "x": 12,
+          "y": 0,
+          "w": 6,
+          "h": 3
+        }
+      },
+      "data": {
+        "dataset": "vendas.total",
+        "params": {
+          "periodo": "{{periodo}}",
+          "filial": "{{filial}}"
+        },
+        "mapping": {
+          "value": "ticket"
+        }
+      },
+      "props": {
+        "title": "Ticket médio"
+      },
+      "style": {},
+      "locked": false,
+      "hidden": false
+    },
+    {
+      "id": "w4",
+      "type": "kpi-card",
+      "typeVersion": 1,
+      "name": "Positivação",
+      "placement": {
+        "lg": {
+          "x": 18,
+          "y": 0,
+          "w": 6,
+          "h": 3
+        }
+      },
+      "data": {
+        "dataset": "vendas.total",
+        "params": {
+          "periodo": "{{periodo}}",
+          "filial": "{{filial}}"
+        },
+        "mapping": {
+          "value": "positivacao"
+        }
+      },
+      "props": {
+        "title": "Positivação"
+      },
+      "style": {},
+      "locked": false,
+      "hidden": false
+    },
+    {
+      "id": "w5",
+      "type": "line",
+      "typeVersion": 1,
+      "name": "Faturamento por dia",
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 3,
+          "w": 14,
+          "h": 8
+        }
+      },
+      "data": {
+        "dataset": "vendas.por-dia",
+        "params": {
+          "periodo": "{{periodo}}",
+          "filial": "{{filial}}"
+        },
+        "mapping": {
+          "x": "dia",
+          "y": "valor"
+        }
+      },
+      "props": {
+        "title": "Faturamento por dia"
+      }
+    },
+    {
+      "id": "w6",
+      "type": "donut",
+      "typeVersion": 1,
+      "name": "Vendas por família",
+      "placement": {
+        "lg": {
+          "x": 14,
+          "y": 3,
+          "w": 10,
+          "h": 8
+        }
+      },
+      "data": {
+        "dataset": "vendas.por-familia",
+        "params": {
+          "periodo": "{{periodo}}",
+          "filial": "{{filial}}"
+        },
+        "mapping": {
+          "category": "familia",
+          "value": "valor"
+        }
+      },
+      "props": {
+        "title": "Vendas por família"
+      }
+    },
+    {
+      "id": "w7",
+      "type": "ranking",
+      "typeVersion": 1,
+      "name": "Ranking de vendedores",
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 11,
+          "w": 12,
+          "h": 8
+        }
+      },
+      "data": {
+        "dataset": "vendas.por-vendedor",
+        "params": {
+          "periodo": "{{periodo}}",
+          "filial": "{{filial}}"
+        },
+        "mapping": {
+          "label": "vendedor",
+          "value": "total"
+        }
+      },
+      "props": {
+        "title": "Ranking de vendedores"
+      }
+    },
+    {
+      "id": "w8",
+      "type": "bar",
+      "typeVersion": 1,
+      "name": "Meta por supervisor",
+      "placement": {
+        "lg": {
+          "x": 12,
+          "y": 11,
+          "w": 12,
+          "h": 8
+        }
+      },
+      "data": {
+        "dataset": "metas.supervisor",
+        "params": {
+          "periodo": "{{periodo}}",
+          "filial": "{{filial}}"
+        },
+        "mapping": {
+          "category": "supervisor",
+          "value": "realizado",
+          "target": "meta"
+        }
+      },
+      "props": {
+        "title": "Meta por supervisor"
+      }
+    },
+    {
+      "id": "w9",
+      "type": "gauge",
+      "typeVersion": 1,
+      "name": "Meta do mês",
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 19,
+          "w": 8,
+          "h": 7
+        }
+      },
+      "data": {
+        "dataset": "metas.supervisor",
+        "params": {
+          "periodo": "{{periodo}}",
+          "filial": "{{filial}}"
+        },
+        "mapping": {
+          "value": "realizado",
+          "target": "meta"
+        }
+      },
+      "props": {
+        "title": "Meta do mês"
+      }
+    }
+  ],
+  "blueprint": {
+    "nodes": [],
+    "edges": []
+  }
+}

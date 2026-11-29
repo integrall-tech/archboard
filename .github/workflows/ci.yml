@@ -1,0 +1,104 @@
+# Portões de todo pull request e de todo push em develop e main.
+# Roda sempre, sem filtro de caminho: um ajuste de pom muda dependências
+# transitivas, e uma mudança de spec precisa da validação do OpenSpec.
+# Os nomes dos jobs são as verificações exigidas pela proteção de branch.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  especificacao:
+    name: Especificação (OpenSpec)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npx --yes @fission-ai/openspec@1.13.2 validate --all --strict
+
+  tipos:
+    name: Tipos gerados do esquema
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: schema
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: schema/package-lock.json
+      - run: npm ci --ignore-scripts
+      - name: Licenças das ferramentas de build (ADR-018)
+        run: npm run licencas
+      - run: npm run gerar
+      - name: O gerado está em dia com o esquema
+        run: |
+          if ! git diff --exit-code -- generated; then
+            echo "schema/generated está desatualizado. Rode 'npm run gerar' em schema/ e faça commit."
+            exit 1
+          fi
+          if [ -n "$(git status --porcelain -- generated)" ]; then
+            git status --porcelain -- generated
+            echo "Há arquivo gerado fora do repositório. Rode 'npm run gerar' em schema/ e faça commit."
+            exit 1
+          fi
+
+  java:
+    name: Build e testes Java
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      # O runner tem Docker: os testes com Testcontainers rodam de verdade, sem ser pulados.
+      - run: mvn -B -f java/pom.xml verify
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: relatorios-de-teste
+          path: java/**/target/surefire-reports/
+          if-no-files-found: ignore
+
+  exemplo:
+    name: Aplicação de exemplo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - run: mvn -B -f java/pom.xml install -DskipTests
+      # Sobe o hospedeiro de exemplo com PostgreSQL em contêiner e confere o painel fixo pela API.
+      - run: mvn -B -f examples/archboard-exemplo/pom.xml verify
+
+  licencas:
+    name: Licenças (ADR-010, ADR-017)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - run: mvn -B -f java/pom.xml -Plicencas verify -DskipTests
+      - run: mvn -B -f java/pom.xml org.codehaus.mojo:license-maven-plugin:2.10.0:aggregate-add-third-party -Dlicense.force=true -Dlicense.excludedScopes=system,provided
+      - run: python3 -I scripts/verificar-third-party.py java/target/generated-sources/license/THIRD-PARTY.txt

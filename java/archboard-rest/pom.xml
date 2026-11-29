@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>tech.integrall.archboard</groupId>
+        <artifactId>archboard-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>archboard-rest</artifactId>
+    <name>ArchBoard REST</name>
+    <description>Controladores da API /api/archboard/v1. Sem Archbase (ADR-003).</description>
+
+    <properties>
+        <!-- Publicado no Maven Central (ADR-019). -->
+        <archboard.publish.skip>false</archboard.publish.skip>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>tech.integrall.archboard</groupId>
+            <artifactId>archboard-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-webmvc</artifactId>
+        </dependency>
+        <!-- O hospedeiro fornece o contêiner Servlet (ADR-017, exceção 1). -->
+        <dependency>
+            <groupId>jakarta.servlet</groupId>
+            <artifactId>jakarta.servlet-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>tech.integrall.archboard</groupId>
+            <artifactId>archboard-core</artifactId>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>sem-archbase</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <!-- Tarefa 1.2: Archbase só em archboard-archbase (ADR-003). -->
+                                <bannedDependencies>
+                                    <message>archboard-rest não pode depender de Archbase (ADR-003).</message>
+                                    <searchTransitive>true</searchTransitive>
+                                    <excludes>
+                                        <exclude>br.com.archbase*</exclude>
+                                    </excludes>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

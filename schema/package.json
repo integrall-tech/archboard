@@ -1,0 +1,14 @@
+{
+  "name": "archboard-schema",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Geração dos tipos a partir do esquema canônico do painel (ADR-016). Só build; nada daqui é publicado.",
+  "type": "module",
+  "scripts": {
+    "gerar": "node gerar-tipos.mjs",
+    "licencas": "node ../scripts/verificar-licencas-npm.mjs node_modules"
+  },
+  "devDependencies": {
+    "json-schema-to-typescript": "16.0.0"
+  }
+}

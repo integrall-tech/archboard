@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  settings.xml da publicação no Maven Central (ADR-019), como no reportlenz. Usado pelo perfil
+  maven-central, a partir de java/:
+
+      mvn deploy -Pmaven-central -s .maven-settings.xml.template
+
+  Só referências a variáveis de ambiente, nunca valores: por isso fica no repositório.
+    MAVEN_CENTRAL_USERNAME, MAVEN_CENTRAL_TOKEN  token do central.sonatype.com
+    MAVEN_GPG_PASSPHRASE                         senha da chave GPG que assina os artefatos
+-->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0 https://maven.apache.org/xsd/settings-1.0.0.xsd">
+    <servers>
+        <server>
+            <!-- Casa com <publishingServerId>central</publishingServerId> no pom. -->
+            <id>central</id>
+            <username>${env.MAVEN_CENTRAL_USERNAME}</username>
+            <password>${env.MAVEN_CENTRAL_TOKEN}</password>
+        </server>
+    </servers>
+    <profiles>
+        <profile>
+            <id>gpg</id>
+            <properties>
+                <gpg.executable>gpg</gpg.executable>
+                <gpg.passphrase>${env.MAVEN_GPG_PASSPHRASE}</gpg.passphrase>
+            </properties>
+        </profile>
+    </profiles>
+    <activeProfiles>
+        <activeProfile>gpg</activeProfile>
+    </activeProfiles>
+</settings>

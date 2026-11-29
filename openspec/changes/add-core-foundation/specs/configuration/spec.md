@@ -18,6 +18,11 @@ O núcleo SHALL resolver cada parâmetro na ordem painel, tenant, instalação, 
 - **WHEN** um tenant nunca alterou `data.max-rows`
 - **THEN** as consultas desse tenant usam o padrão do catálogo
 
+#### Scenario: Padrão trocado pela instalação
+
+- **WHEN** a instalação define `archboard.tenant-defaults.data.max-rows` como 2000 e o tenant não alterou a chave
+- **THEN** as consultas desse tenant usam 2000
+
 #### Scenario: Valor acima do teto
 
 - **WHEN** um administrador de tenant grava `data.max-rows` acima de `archboard.data.max-rows-ceiling`
@@ -50,14 +55,33 @@ O sistema SHALL permitir ou negar a criação e alteração de datasets por admi
 - **WHEN** `datasets.authoring` vale `platform` e um administrador do tenant tenta criar um dataset
 - **THEN** a API recusa com erro 403
 
+#### Scenario: Plataforma cria no tenant
+
+- **WHEN** `datasets.authoring` vale `platform` e um usuário com o papel `PLATFORM_ADMIN` cria um dataset no tenant
+- **THEN** a API aceita a criação
+
 #### Scenario: Liberado ao tenant
 
 - **WHEN** `datasets.authoring` vale `tenant-admin`
 - **THEN** um usuário com o papel `DATASET_ADMIN` no tenant cria datasets dos tipos listados em `datasets.allowed-types`
 
+### Requirement: Mensagens no idioma da requisição
+
+O sistema SHALL devolver erros em `application/problem+json` com `code` estável, os valores citados como extensões e o `detail` no idioma de `Accept-Language`, usando `archboard.default-locale` quando o cabeçalho falta.
+
+#### Scenario: Requisição sem idioma
+
+- **WHEN** uma chamada recusada não traz `Accept-Language`
+- **THEN** o `detail` vem no idioma de `archboard.default-locale`
+
 ### Requirement: Invariantes de segurança sem chave de configuração
 
 O catálogo SHALL NOT conter parâmetro que desligue isolamento por tenant, injeção de escopo pelo servidor, proteção de segredos ou a proibição de script de autor.
+
+#### Scenario: Transação somente leitura sem chave
+
+- **WHEN** o teste de arquitetura procura no catálogo uma chave que desligue a transação somente leitura
+- **THEN** nenhuma chave é encontrada, e `data.require-readonly-user` controla só a inspeção de privilégios
 
 #### Scenario: Revisão do catálogo
 

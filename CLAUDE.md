@@ -1,0 +1,58 @@
+# CLAUDE.md — ArchBoard
+
+Editor e visualizador de painéis de indicadores da IntegrAllTech. Um núcleo Java entregue como biblioteca embarcável (primeiro hospedeiro: VendaX) e como serviço independente; frontend React; visualizador nativo em Flutter.
+
+A especificação está aprovada. O trabalho é implementá-la, não redesenhá-la.
+
+## Fontes, nesta ordem
+
+1. `CONSTITUTION.md`: princípios e invariantes. Nada pode violá-los.
+2. `docs/adr/`: ADR-001 a ADR-019, aceitos.
+3. `docs/rfc/`: RFC-001 (arquitetura), RFC-002 (dados e segurança), RFC-005 (catálogo de configuração). RFC-003 e RFC-004 nas fases de frontend, interações e IA.
+4. `openspec/project.md`: convenções e ordem dos nove change packages.
+5. `docs/prototipo/contrato-de-telas.md` e `prototype/index.html`: o protótipo é contrato de tela.
+
+## Regras
+
+- **Spec-Driven Development.** Só se implementa o que está num change package de `openspec/changes/`. Se faltar algo, parar e propor a alteração na especificação; não inventar.
+- **ADR primeiro.** Decisão de arquitetura nova vira ADR numerado, proposto ao decisor antes do código.
+- **O que varia é parâmetro do catálogo (RFC-005).** Nada de propriedade solta nem constante para o que está no catálogo. Parâmetro novo entra antes na RFC-005 e no change package.
+- **Invariantes de segurança sem parâmetro:** isolamento por tenant; escopo vindo do servidor; navegador sem SQL, URL ou credencial; segredos que não saem do servidor; painéis sem JavaScript de autor; IA que só propõe; datasets sem escrita no banco de origem.
+- **Dependências por módulo:**
+  - `archboard-core`: só JDK 17 e Jackson (ADR-003, ADR-016). Sem Spring, sem Archbase.
+  - `archboard-jpa` e `archboard-rest`: sem Archbase.
+  - Archbase só em `archboard-archbase` (Java 25, exigência do Archbase 3.x). Nesse módulo, seguir as skills de `.claude` do `archbase-java-boilerplate`.
+  - Spring Boot 4.1.1 e Jackson 3, a linha do Archbase 3.4.4 usado pelo VendaX. Os demais módulos compilam com `--release 17`.
+- **Regra de negócio fica no núcleo.** Starter e servidor só configuram.
+- **Licença do projeto:** Apache-2.0 (`LICENSE`, `NOTICE`). Código novo segue a mesma licença.
+- **Licenças de dependências:** só MIT, Apache-2.0 e BSD. Conferir o arquivo LICENSE de cada dependência antes de adicionar e registrar em `THIRD_PARTY.md`. GPL, AGPL, SSPL e source-available são proibidas, inclusive transitivas. Exceções só as do ADR-017 (APIs Jakarta, escopo de teste, `examples/`) e, para ferramentas que rodam só no build, as do ADR-018. O Archbase é registrado como dependência interna.
+- **DataVisool:** nenhum código, estilo, ícone ou texto. Foi só referência conceitual.
+- **Protótipo como contrato:** as telas usam os mesmos `data-screen` e `data-testid`; os testes E2E usam `prototype/fixtures.json`.
+- **Documentos:** afirmações técnicas marcadas com `[confirmado]` ou `[inferência]`.
+- **Idiomas:** nenhum texto de interface ou de mensagem fixo no código; pt-BR, en-US e es por resource bundles. Erros em `problem+json` com `code` estável e os valores como extensões.
+- **Idioma do projeto:** documentos, mensagens de commit e comentários em português. Palavras-chave do OpenSpec (`Requirement`, `Scenario`, `SHALL`, `MUST`, `WHEN`, `THEN`, `AND`) em inglês.
+
+## Git
+
+- Fluxo `feature/*` → `develop` → `main`. Nunca commit direto na `main`.
+- Um branch por grupo de tarefas do change package (ex.: `feature/core-1-estrutura`).
+- Remoto: github.com/integrall-tech/archboard (público). CI no GitHub Actions (`.github/workflows/`): OpenSpec, build, testes e licenças em todo pull request; publicação por tag de cada parte (`java-v*`; depois `react-v*` e `flutter-v*`) no Maven Central e no npm, como no reportlenz (ADR-019).
+- `main` e `develop` são protegidas: mudança entra só por pull request, com o CI verde. Abrir os pull requests com `gh pr create --base develop`.
+- Marcar cada item do `tasks.md` ao concluí-lo, junto com os testes correspondentes.
+- Depois de mexer em specs: `openspec validate --all --strict`.
+
+## Estrutura (ADR-013)
+
+```
+archboard/
+  CONSTITUTION.md  docs/  openspec/  prototype/
+  schema/     JSON Schema do painel, scripts de geração, schema/generated/ts
+  java/       módulos Maven (groupId e pacote base tech.integrall.archboard)
+  web/        archboard-react e a aplicação web do modo serviço
+  flutter/    archboard_flutter
+  examples/   aplicação Spring Boot embarcando o starter
+```
+
+## Pacote em andamento
+
+`add-core-foundation`. Não começar frontend, Flutter nem os outros pacotes antes dele.
