@@ -15,7 +15,7 @@ O produto é um núcleo Java sem dependência de framework de produto, exposto p
 | `archboard-core` | Modelo do painel, migrações de formato, catálogo de datasets, execução com escopo, validação de patch, interpretador de expressões, pacotes, interfaces de extensão | JDK 17, biblioteca de JSON |
 | `archboard-jpa` | Entidades, repositórios e migrações no schema `archboard` | core, JPA |
 | `archboard-rest` | Controladores | core, Spring MVC |
-| `archboard-archbase` | Adaptadores para o Archbase | core, Archbase |
+| `archboard-archbase` | Adaptadores para o Archbase (ADR-003, revisão de 29/11/2026) | core, Archbase (`provided`); Java 25 |
 | `archboard-spring-boot-starter` | Autoconfiguração do modo embarcado | core, jpa, rest |
 | `archboard-server` | Aplicação do modo serviço | starter |
 | `archboard-react` (npm) | Editor, visualizador, registro de widgets, cliente da API | React, Mantine, VChart, VTable |
@@ -58,7 +58,10 @@ public interface DesignAssistant { /* ver RFC-004 */ }
 public interface AuditSink      { void record(AuditEvent event); }
 public interface SettingsProvider { /* parâmetros de tenant, ver RFC-005 */ }
 public interface SecretCipher   { /* cifra de segredos de conexão, ver RFC-005 */ }
+public interface AccessDeniedListener { void denied(String path, String action, String resourceType); }
 ```
+
+`AccessDeniedListener` é avisado de cada recusa de permissão da API; o adaptador do Archbase o usa para levar as recusas à trilha de segurança do Archbase (ADR-003).
 
 Implementações padrão que acompanham o starter: `DashboardStore` por JPA, `CacheStore` em memória, `AssetStore` em disco, `PermissionEvaluator` por papéis, `AuditSink` em tabela.
 

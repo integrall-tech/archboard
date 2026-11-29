@@ -23,7 +23,7 @@ Ordem de execução aprovada em 28/11/2026: grupos 1, 2, 3 (sem 3.6), 5, 4, 6, 7
 - [x] 3.3 `DashboardStore` por JPA: rascunho, versões, publicações, destinos
 - [x] 3.4 `PermissionEvaluator` por papéis e `AuditSink` em tabela
 - [x] 3.5 Autoconfiguração que não sobe sem `ScopeResolver`
-- [ ] 3.6 Adaptadores do módulo `archboard-archbase`
+- [ ] 3.6 Adaptadores do módulo `archboard-archbase`: `ScopeResolver` pelo usuário autenticado, `PermissionEvaluator` pelo modelo de permissões do Archbase e recusas na trilha de segurança dele (ADR-003, revisão de 29/11/2026)
 
 ## 4. Dados
 
