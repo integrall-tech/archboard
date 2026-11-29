@@ -17,5 +17,5 @@ Dados e escopo por tenant são a parte que não se corrige depois. Antes de qual
 ## Impact
 
 - Specs novas: `dashboard-model`, `data-access`, `configuration`.
-- Referências: ADR-002, ADR-003, ADR-007, ADR-012, ADR-013, ADR-015, ADR-016, ADR-017; RFC-001, RFC-002, RFC-005.
+- Referências: ADR-002, ADR-003, ADR-007, ADR-012, ADR-013, ADR-015, ADR-016, ADR-017, ADR-018; RFC-001, RFC-002, RFC-005.
 - Saída verificável: um painel fixo em JSON servido pela API com dados de dois tenants, cada vendedor vendo só a própria carteira.

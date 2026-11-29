@@ -80,7 +80,7 @@ O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONST
 ### Ordem de leitura
 
 1. [`CONSTITUTION.md`](CONSTITUTION.md).
-2. [ADR-001 a ADR-017](docs/adr/).
+2. [ADR-001 a ADR-018](docs/adr/).
 3. [RFC-001](docs/rfc/RFC-001-arquitetura-e-modos-de-execucao.md) (arquitetura) e [RFC-002](docs/rfc/RFC-002-dados-e-seguranca.md) (dados e segurança).
 4. [RFC-005](docs/rfc/RFC-005-configuracao.md), para ver o que é parâmetro.
 5. O protótipo, [`prototype/index.html`](prototype/index.html), aberto no navegador.
@@ -116,6 +116,7 @@ O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONST
 | Pontos variáveis | Parâmetros em três níveis | ADR-015, RFC-005 |
 | Validação no núcleo | Analisador léxico de SQL e validador de painel próprios | ADR-016 |
 | Licenças do backend | Exceções só para APIs Jakarta, testes e `examples/` | ADR-017 |
+| Licenças de ferramentas de build | Também copyleft fraco e PSF, só no build, fora de artefato | ADR-018 |
 | Fora da v1 | 3D, vídeo ao vivo, GIS, PDF, SQL livre do usuário final | ADR-006 |
 
 ### Tarefas em aberto que não são decisão
