@@ -18,11 +18,11 @@ Ordem de execução aprovada em 28/11/2026: grupos 1, 2, 3 (sem 3.6), 5, 4, 6, 7
 
 ## 3. Extensão e persistência
 
-- [ ] 3.1 Interfaces de extensão e records `Scope`, `RequestContext`, `ResourceRef`
-- [ ] 3.2 Entidades e migrações no schema `archboard`, com `tenant_id` em todas as tabelas
-- [ ] 3.3 `DashboardStore` por JPA: rascunho, versões, publicações, destinos
-- [ ] 3.4 `PermissionEvaluator` por papéis e `AuditSink` em tabela
-- [ ] 3.5 Autoconfiguração que não sobe sem `ScopeResolver`
+- [x] 3.1 Interfaces de extensão e records `Scope`, `RequestContext`, `ResourceRef` (as de dados, configuração e segredos entram com os grupos 4 e 5)
+- [x] 3.2 Entidades e migrações no schema `archboard`, com `tenant_id` em todas as tabelas (`tenant_setting`, `dataset`, `connection` e `platform_dataset` entram por migrações dos grupos 4 e 5)
+- [x] 3.3 `DashboardStore` por JPA: rascunho, versões, publicações, destinos
+- [x] 3.4 `PermissionEvaluator` por papéis e `AuditSink` em tabela
+- [x] 3.5 Autoconfiguração que não sobe sem `ScopeResolver`
 - [ ] 3.6 Adaptadores do módulo `archboard-archbase`
 
 ## 4. Dados
