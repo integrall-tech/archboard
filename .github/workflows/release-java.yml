@@ -81,7 +81,7 @@ jobs:
       - name: Build e testes
         run: |
           mvn -B -Pmaven-central -Dgpg.skip=true clean install
-          mvn -B -f ../examples/archboard-exemplo/pom.xml verify -Darchboard.version="${{ steps.version.outputs.VERSION }}"
+          mvn -B -f ../examples/archboard-exemplo/pom.xml verify -DarchboardVersion="${{ steps.version.outputs.VERSION }}"
 
       - name: Importar a chave GPG
         run: |
