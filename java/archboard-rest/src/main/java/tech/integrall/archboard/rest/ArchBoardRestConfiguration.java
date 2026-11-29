@@ -26,8 +26,9 @@ public class ArchBoardRestConfiguration {
     }
 
     @Bean
-    ArchBoardExceptionHandler archBoardExceptionHandler(Messages archBoardMessages) {
-        return new ArchBoardExceptionHandler(archBoardMessages);
+    ArchBoardExceptionHandler archBoardExceptionHandler(Messages archBoardMessages,
+            org.springframework.beans.factory.ObjectProvider<tech.integrall.archboard.core.permissao.AccessDeniedListener> denied) {
+        return new ArchBoardExceptionHandler(archBoardMessages, denied.orderedStream().toList());
     }
 
     @Bean

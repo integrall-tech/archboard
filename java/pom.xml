@@ -31,7 +31,6 @@
     </scm>
 
     <!--
-        O módulo archboard-archbase entra na tarefa 3.6, no fim do pacote add-core-foundation.
         O archboard-server entra no pacote add-templates-packages-server.
     -->
     <modules>
@@ -39,6 +38,7 @@
         <module>archboard-jpa</module>
         <module>archboard-rest</module>
         <module>archboard-spring-boot-starter</module>
+        <module>archboard-archbase</module>
     </modules>
 
     <properties>
@@ -57,6 +57,9 @@
         <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
         <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
         <license-maven-plugin.version>2.10.0</license-maven-plugin.version>
+        <!-- Escopos fora da auditoria de produção. O módulo do Archbase acrescenta provided: a árvore do
+             Archbase vem do hospedeiro e não é distribuída pelo ArchBoard (ADR-003). -->
+        <licencas.escopos.excluidos>test,system</licencas.escopos.excluidos>
     </properties>
 
     <dependencyManagement>
@@ -230,7 +233,7 @@
                                     <goal>add-third-party</goal>
                                 </goals>
                                 <configuration>
-                                    <excludedScopes>test,system</excludedScopes>
+                                    <excludedScopes>${licencas.escopos.excluidos}</excludedScopes>
                                     <excludedGroups>^(tech\.integrall\.archboard|jakarta\.)</excludedGroups>
                                     <includedLicenses>file://${maven.multiModuleProjectDirectory}/licencas/permitidas-producao.txt</includedLicenses>
                                     <thirdPartyFilename>THIRD-PARTY-producao.txt</thirdPartyFilename>
@@ -243,7 +246,7 @@
                                     <goal>add-third-party</goal>
                                 </goals>
                                 <configuration>
-                                    <excludedScopes>test,system</excludedScopes>
+                                    <excludedScopes>${licencas.escopos.excluidos}</excludedScopes>
                                     <includedGroups>^jakarta\.</includedGroups>
                                     <includedLicenses>file://${maven.multiModuleProjectDirectory}/licencas/permitidas-jakarta.txt</includedLicenses>
                                     <thirdPartyFilename>THIRD-PARTY-jakarta.txt</thirdPartyFilename>

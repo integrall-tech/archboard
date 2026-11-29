@@ -34,9 +34,16 @@ public class ArchBoardExceptionHandler {
     private static final System.Logger LOG = System.getLogger(ArchBoardExceptionHandler.class.getName());
 
     private final Messages messages;
+    private final List<tech.integrall.archboard.core.permissao.AccessDeniedListener> deniedListeners;
 
     public ArchBoardExceptionHandler(Messages messages) {
+        this(messages, List.of());
+    }
+
+    public ArchBoardExceptionHandler(Messages messages,
+                                     List<tech.integrall.archboard.core.permissao.AccessDeniedListener> deniedListeners) {
         this.messages = messages;
+        this.deniedListeners = List.copyOf(deniedListeners);
     }
 
     @ExceptionHandler(InvalidDocumentException.class)
@@ -50,6 +57,10 @@ public class ArchBoardExceptionHandler {
     @ExceptionHandler(ArchBoardException.class)
     ResponseEntity<Map<String, Object>> archBoard(ArchBoardException e, HttpServletRequest request) {
         HttpStatus status = statusOf(e);
+        if (e instanceof PermissionDeniedException) {
+            notifyDenied(request.getRequestURI(), String.valueOf(e.params().get("action")),
+                    String.valueOf(e.params().get("type")));
+        }
         return respond(status, problem(status, e.code(), e.params(), request));
     }
 
@@ -83,7 +94,18 @@ public class ArchBoardExceptionHandler {
             Map.entry("data.query.timeout", HttpStatus.GATEWAY_TIMEOUT),
             Map.entry("dataset.key.taken", HttpStatus.CONFLICT),
             Map.entry("dataset.type.not-allowed", HttpStatus.FORBIDDEN),
-            Map.entry("secret.key-unknown", HttpStatus.INTERNAL_SERVER_ERROR));
+            Map.entry("secret.key-unknown", HttpStatus.INTERNAL_SERVER_ERROR),
+            Map.entry("scope.tenant-mismatch", HttpStatus.FORBIDDEN));
+
+    private void notifyDenied(String path, String action, String type) {
+        for (var listener : deniedListeners) {
+            try {
+                listener.denied(path, action, type);
+            } catch (RuntimeException ex) {
+                LOG.log(System.Logger.Level.WARNING, "aviso de recusa de permissão falhou", ex);
+            }
+        }
+    }
 
     static HttpStatus statusOf(ArchBoardException e) {
         HttpStatus byCode = BY_CODE.get(e.code());

@@ -31,7 +31,7 @@ O frontend é o pacote React `archboard-react`, com Mantine, VChart e VTable. Os
 | `archboard-jpa` | Persistência no schema `archboard` (PostgreSQL 15+) | Em andamento |
 | `archboard-rest` | API `/api/archboard/v1` | Em andamento |
 | `archboard-spring-boot-starter` | Autoconfiguração do modo embarcado | Em andamento |
-| `archboard-archbase` | Adaptadores para o Archbase | Planejado |
+| `archboard-archbase` | Adaptadores para o Archbase (Java 25) | Em andamento |
 | `archboard-server` | Aplicação do modo serviço | Planejado |
 | `archboard-react` (npm) | Editor, visualizador, widgets, cliente da API | Planejado |
 | `archboard_flutter` (Dart) | Visualizador nativo | Planejado |
