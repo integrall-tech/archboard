@@ -222,7 +222,8 @@
           "minLength": 1
         },
         "background": {
-          "description": "Fundo do painel. O formato é definido pelo pacote add-free-canvas; aqui é livre."
+          "description": "Fundo do painel. O formato é definido pelo pacote add-free-canvas; aqui é livre.",
+          "tsType": "unknown"
         }
       }
     },

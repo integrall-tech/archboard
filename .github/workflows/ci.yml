@@ -27,6 +27,35 @@ jobs:
           node-version: 24
       - run: npx --yes @fission-ai/openspec@1.13.2 validate --all --strict
 
+  tipos:
+    name: Tipos gerados do esquema
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: schema
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: schema/package-lock.json
+      - run: npm ci --ignore-scripts
+      - name: Licenças das ferramentas de build (ADR-018)
+        run: npm run licencas
+      - run: npm run gerar
+      - name: O gerado está em dia com o esquema
+        run: |
+          if ! git diff --exit-code -- generated; then
+            echo "schema/generated está desatualizado. Rode 'npm run gerar' em schema/ e faça commit."
+            exit 1
+          fi
+          if [ -n "$(git status --porcelain -- generated)" ]; then
+            git status --porcelain -- generated
+            echo "Há arquivo gerado fora do repositório. Rode 'npm run gerar' em schema/ e faça commit."
+            exit 1
+          fi
+
   java:
     name: Build e testes Java
     runs-on: ubuntu-latest

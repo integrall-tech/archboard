@@ -41,14 +41,16 @@ Colunas: **Exceção** é o número da exceção do ADR-017 (`—` quando a lice
 | `tools.jackson.dataformat:jackson-dataformat-yaml` | 3.1.5 | Apache-2.0 | — | `META-INF/LICENSE` do jar, 2026-11-29 [confirmado] |
 | `org.snakeyaml:snakeyaml-engine` | 3.0.1 | Apache-2.0 | — | `LICENSE` de github.com/snakeyaml/snakeyaml-engine, 2026-11-29 [confirmado] |
 
-### Ferramentas de build (não distribuídas)
+### Ferramentas de build (não distribuídas, ADR-018)
 
-| Ferramenta | Versão | Licença |
-| --- | --- | --- |
-| `org.apache.maven.plugins:maven-compiler-plugin`, `maven-surefire-plugin`, `maven-enforcer-plugin`, `maven-jar-plugin` | 3.15.0, 3.6.1, 3.7.0, gerida pelo Maven | Apache-2.0 [inferência: licença do projeto Apache Maven] |
-| `org.codehaus.mojo:license-maven-plugin` | 2.10.0 | Apache-2.0 [inferência: declarada no pom] |
-| GitHub Actions `actions/checkout`, `actions/setup-java`, `actions/setup-node`, `actions/upload-artifact` | v7, v6, v7, v7 | MIT [confirmado: LICENSE dos repositórios github.com/actions, 2026-11-29] |
-| `@fission-ai/openspec` (CLI, via npx no CI) | 1.13.2 | MIT [confirmado: LICENSE de github.com/Fission-AI/OpenSpec, 2026-11-29] |
+| Ferramenta | Versão | Licença | Dependências fora de MIT, Apache e BSD | Conferido em |
+| --- | --- | --- | --- | --- |
+| `org.apache.maven.plugins:maven-compiler-plugin`, `maven-surefire-plugin`, `maven-enforcer-plugin`, `maven-jar-plugin` | 3.15.0, 3.6.1, 3.7.0, gerida pelo Maven | Apache-2.0 | — | [inferência: licença do projeto Apache Maven] |
+| `org.codehaus.mojo:license-maven-plugin` | 2.10.0 | Apache-2.0 | — | [inferência: declarada no pom] |
+| `org.jsonschema2pojo:jsonschema2pojo-maven-plugin` | 1.3.3 | Apache-2.0 | `com.sun.codemodel:codemodel` 2.6 e `javax.json.bind:javax.json.bind-api` 1.0 (CDDL-1.1, opção usada; ou GPL-2.0); `jakarta.json.bind:jakarta.json.bind-api` 2.0.0 (EPL-2.0, opção usada; ou GPL-2.0 com CPE) | `LICENSE` de github.com/joelittlejohn/jsonschema2pojo e poms das dependências, 2026-11-29 [confirmado] |
+| `json-schema-to-typescript` (npm, em `schema/`) | 16.0.0 | MIT | `argparse` 2.0.1 (Python-2.0) | `LICENSE` de github.com/bcherny/json-schema-to-typescript e `package.json` das dependências, 2026-11-29 [confirmado]; árvore conferida no CI por `scripts/verificar-licencas-npm.mjs` |
+| GitHub Actions `actions/checkout`, `actions/setup-java`, `actions/setup-node`, `actions/upload-artifact` | v7, v6, v7, v7 | MIT | — | LICENSE dos repositórios github.com/actions, 2026-11-29 [confirmado] |
+| `@fission-ai/openspec` (CLI, via npx no CI) | 1.13.2 | MIT | — | LICENSE de github.com/Fission-AI/OpenSpec, 2026-11-29 [confirmado] |
 
 ## Dependências internas
 

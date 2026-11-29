@@ -11,7 +11,7 @@ Ordem de execução aprovada em 28/11/2026: grupos 1, 2, 3 (sem 3.6), 5, 4, 6, 7
 ## 2. Modelo
 
 - [x] 2.1 Escrever o JSON Schema do painel, versão 1
-- [ ] 2.2 Gerar classes Java e tipos TypeScript (em `schema/generated/ts`) a partir do esquema; o CI falha se o gerado estiver desatualizado
+- [x] 2.2 Gerar classes Java e tipos TypeScript (em `schema/generated/ts`) a partir do esquema; o CI falha se o gerado estiver desatualizado
 - [x] 2.3 Validador de painel no núcleo pelo modelo tipado, com erros por caminho JSON (ADR-016)
 - [x] 2.5 Teste de concordância entre o validador e o JSON Schema, com networknt em escopo de teste
 - [x] 2.4 Infraestrutura de migração de formato, com preservação de campos desconhecidos
