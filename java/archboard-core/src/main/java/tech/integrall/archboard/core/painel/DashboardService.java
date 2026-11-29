@@ -9,6 +9,8 @@ import java.util.UUID;
 import tech.integrall.archboard.core.auditoria.AuditEvent;
 import tech.integrall.archboard.core.auditoria.AuditEventTypes;
 import tech.integrall.archboard.core.auditoria.AuditSink;
+import tech.integrall.archboard.core.configuracao.SettingsCatalog;
+import tech.integrall.archboard.core.configuracao.TenantSettings;
 import tech.integrall.archboard.core.erro.NotFoundException;
 import tech.integrall.archboard.core.erro.PermissionDeniedException;
 import tech.integrall.archboard.core.escopo.Scope;
@@ -41,14 +43,16 @@ public final class DashboardService {
     private final PermissionEvaluator permissions;
     private final AuditSink audit;
     private final DashboardFormat format;
+    private final TenantSettings settings;
     private final Clock clock;
 
     public DashboardService(DashboardStore store, PermissionEvaluator permissions, AuditSink audit,
-                            DashboardFormat format, Clock clock) {
+                            DashboardFormat format, TenantSettings settings, Clock clock) {
         this.store = Objects.requireNonNull(store, "store");
         this.permissions = Objects.requireNonNull(permissions, "permissions");
         this.audit = Objects.requireNonNull(audit, "audit");
         this.format = Objects.requireNonNull(format, "format");
+        this.settings = Objects.requireNonNull(settings, "settings");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
@@ -59,6 +63,7 @@ public final class DashboardService {
     public DashboardDraft create(Scope scope, String documentJson) {
         require(scope, Action.EDIT, ResourceRef.collection(ResourceType.DASHBOARD));
         Dashboard dashboard = format.read(documentJson);
+        tenantRules(scope, dashboard);
         String id = UUID.randomUUID().toString();
         dashboard.setId(id);
         var now = clock.instant();
@@ -73,6 +78,7 @@ public final class DashboardService {
         require(scope, Action.EDIT, ResourceRef.of(ResourceType.DASHBOARD, dashboardId));
         DashboardDraft current = draftOrNotFound(scope, dashboardId);
         Dashboard dashboard = format.read(documentJson);
+        tenantRules(scope, dashboard);
         dashboard.setId(dashboardId);
         DashboardDraft saved = store.update(scope.tenantId(),
                         current.withContent(dashboard.getName(), format.write(dashboard), clock.instant(), scope.userId()))
@@ -160,6 +166,8 @@ public final class DashboardService {
         require(scope, Action.PUBLISH, ResourceRef.of(ResourceType.DASHBOARD, dashboardId));
         DashboardDraft draft = draftOrNotFound(scope, dashboardId);
         Dashboard dashboard = format.read(draft.documentJson());
+        // Limite reduzido depois da gravação: a publicação aponta o painel que excede (RFC-005, regra 3).
+        tenantRules(scope, dashboard);
         DashboardRelease saved = store.addRelease(scope.tenantId(), new DashboardRelease(
                 null, dashboardId, 0, format.write(dashboard), datasetsOf(dashboard), targets,
                 clock.instant(), scope.userId()));
@@ -210,6 +218,29 @@ public final class DashboardService {
     }
 
     // ---------------------------------------------------------------------------------------------
+
+    /**
+     * Regras de nível de painel que dependem do tenant (RFC-005, seção 4): o intervalo de atualização
+     * respeita {@code data.min-refresh} e o modo de layout respeita {@code layout.modes-enabled}.
+     */
+    private void tenantRules(Scope scope, Dashboard dashboard) {
+        List<Violation> violations = new java.util.ArrayList<>();
+        java.time.Duration minRefresh = settings.get(scope.tenantId(), SettingsCatalog.DATA_MIN_REFRESH);
+        Integer interval = dashboard.getRefresh() == null ? null : dashboard.getRefresh().getIntervalSeconds();
+        if (interval != null && interval < minRefresh.toSeconds()) {
+            violations.add(new Violation("$.refresh.intervalSeconds", ViolationCodes.MINIMUM,
+                    Map.of("limit", minRefresh.toSeconds(), "setting", SettingsCatalog.DATA_MIN_REFRESH.key())));
+        }
+        List<String> modes = settings.get(scope.tenantId(), SettingsCatalog.LAYOUT_MODES_ENABLED);
+        String mode = dashboard.getLayout().getMode().value();
+        if (!modes.contains(mode)) {
+            violations.add(new Violation("$.layout.mode", ViolationCodes.ENUM,
+                    Map.of("allowed", modes, "setting", SettingsCatalog.LAYOUT_MODES_ENABLED.key())));
+        }
+        if (!violations.isEmpty()) {
+            throw new DashboardValidationException(violations);
+        }
+    }
 
     /** Chaves dos datasets usados pelos widgets, sem repetição e em ordem. */
     static List<String> datasetsOf(Dashboard dashboard) {

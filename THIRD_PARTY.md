@@ -41,6 +41,9 @@ Colunas: **Exceção** é o número da exceção do ADR-017 (`—` quando a lice
 | `io.micrometer:micrometer-observation` | 1.17.1 | Apache-2.0 | — | compile (transitiva) | starter | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
 | `io.micrometer:micrometer-commons` | 1.17.1 | Apache-2.0 | — | compile (transitiva) | starter | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
 | `org.jspecify:jspecify` | 1.0.1 | Apache-2.0 | — | compile (transitiva) | starter | `LICENSE` de github.com/jspecify/jspecify, 2026-11-29 [confirmado] |
+| `org.springframework:spring-web` | 7.0.9 | Apache-2.0 | — | compile (transitiva) | rest | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.springframework:spring-webmvc` | 7.0.9 | Apache-2.0 | — | compile | rest | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `jakarta.servlet:jakarta.servlet-api` | 6.1.0 | EPL-2.0, opção usada; ou GPL-2.0 com CPE | 1 | provided | rest | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
 
 ### Teste
 
@@ -85,6 +88,11 @@ Colunas: **Exceção** é o número da exceção do ADR-017 (`—` quando a lice
 | `org.jetbrains:annotations` | 17.0.0 | Apache-2.0 | — | `LICENSE` de github.com/JetBrains/java-annotations, 2026-11-29 [confirmado] |
 | `org.springframework.boot:spring-boot-test` | 4.1.1 | Apache-2.0 | — | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
 | `org.springframework:spring-test` | 7.0.9 | Apache-2.0 | — | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.hamcrest:hamcrest` | 3.0 | BSD-3-Clause | — | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `com.jayway.jsonpath:json-path` | 2.10.0 | Apache-2.0 | — | `LICENSE` de github.com/json-path/JsonPath, 2026-11-29 [confirmado] |
+| `net.minidev:json-smart` | 2.6.0 | Apache-2.0 | — | `LICENSE` de github.com/netplex/json-smart-v2, 2026-11-29 [confirmado] |
+| `net.minidev:accessors-smart` | 2.6.0 | Apache-2.0 | — | `LICENSE` de github.com/netplex/json-smart-v2, 2026-11-29 [confirmado] |
+| `org.ow2.asm:asm` | 9.7.1 | BSD-3-Clause | — | pom (BSD-3-Clause) e licença do projeto em asm.ow2.io/license.html, 2026-11-29 [confirmado no pom] |
 
 ### Ferramentas de build (não distribuídas, ADR-018)
 

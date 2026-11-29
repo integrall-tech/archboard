@@ -16,6 +16,7 @@ import tech.integrall.archboard.jpa.entidade.DashboardEntity;
 import tech.integrall.archboard.jpa.entidade.DashboardReleaseEntity;
 import tech.integrall.archboard.jpa.entidade.DashboardVersionEntity;
 import tech.integrall.archboard.jpa.entidade.ReleaseTargetEntity;
+import tech.integrall.archboard.jpa.entidade.TenantSettingEntity;
 
 /**
  * Persistência própria do ArchBoard sobre o {@link DataSource} do hospedeiro (RFC-001, seção 8).
@@ -71,6 +72,7 @@ public final class ArchBoardPersistence implements AutoCloseable {
                 .managedClass(DashboardReleaseEntity.class)
                 .managedClass(ReleaseTargetEntity.class)
                 .managedClass(AuditEventEntity.class)
+                .managedClass(TenantSettingEntity.class)
                 .property("jakarta.persistence.nonJtaDataSource", dataSource)
                 .property("hibernate.default_schema", schema)
                 // O schema é das migrações; a fábrica só confere que as entidades batem com ele.

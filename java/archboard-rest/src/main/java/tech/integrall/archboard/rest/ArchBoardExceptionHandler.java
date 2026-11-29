@@ -1,0 +1,100 @@
+package tech.integrall.archboard.rest;
+
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import tech.integrall.archboard.core.configuracao.SettingException;
+import tech.integrall.archboard.core.erro.ArchBoardException;
+import tech.integrall.archboard.core.erro.NotFoundException;
+import tech.integrall.archboard.core.erro.PermissionDeniedException;
+import tech.integrall.archboard.core.erro.UnauthenticatedException;
+import tech.integrall.archboard.core.mensagem.Messages;
+import tech.integrall.archboard.core.painel.DashboardValidationException;
+import tech.integrall.archboard.core.painel.Violation;
+
+/**
+ * Erros da API em {@code application/problem+json} (RFC 9457; RFC-001, seção 5): {@code code} estável,
+ * os valores citados como membros de extensão e o texto no idioma de {@code Accept-Language}. Vale só
+ * para os controladores {@link ArchBoardApi}.
+ */
+@RestControllerAdvice(annotations = ArchBoardApi.class)
+public class ArchBoardExceptionHandler {
+
+    private static final String REQUEST_INVALID = "request.invalid";
+
+    private final Messages messages;
+
+    public ArchBoardExceptionHandler(Messages messages) {
+        this.messages = messages;
+    }
+
+    @ExceptionHandler(DashboardValidationException.class)
+    ResponseEntity<Map<String, Object>> invalidDashboard(DashboardValidationException e, HttpServletRequest request) {
+        Map<String, Object> body = problem(HttpStatus.UNPROCESSABLE_CONTENT, DashboardValidationException.CODE, Map.of(), request);
+        List<Map<String, Object>> violations = e.violations().stream().map(ArchBoardExceptionHandler::violation).toList();
+        body.put("violations", violations);
+        return respond(HttpStatus.UNPROCESSABLE_CONTENT, body);
+    }
+
+    @ExceptionHandler(ArchBoardException.class)
+    ResponseEntity<Map<String, Object>> archBoard(ArchBoardException e, HttpServletRequest request) {
+        HttpStatus status = statusOf(e);
+        return respond(status, problem(status, e.code(), e.params(), request));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<Map<String, Object>> unreadable(HttpMessageNotReadableException e, HttpServletRequest request) {
+        return respond(HttpStatus.BAD_REQUEST, problem(HttpStatus.BAD_REQUEST, REQUEST_INVALID, Map.of(), request));
+    }
+
+    static HttpStatus statusOf(ArchBoardException e) {
+        if (e instanceof NotFoundException) {
+            return HttpStatus.NOT_FOUND;
+        }
+        if (e instanceof PermissionDeniedException) {
+            return HttpStatus.FORBIDDEN;
+        }
+        if (e instanceof UnauthenticatedException) {
+            return HttpStatus.UNAUTHORIZED;
+        }
+        if (e instanceof SettingException) {
+            return HttpStatus.BAD_REQUEST;
+        }
+        return HttpStatus.BAD_REQUEST;
+    }
+
+    private Map<String, Object> problem(HttpStatus status, String code, Map<String, Object> params,
+                                        HttpServletRequest request) {
+        Locale locale = messages.choose(request.getHeader(HttpHeaders.ACCEPT_LANGUAGE));
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("type", "about:blank");
+        body.put("title", messages.text(code + ".title", params, locale));
+        body.put("status", status.value());
+        body.put("code", code);
+        body.put("detail", messages.text(code, params, locale));
+        body.put("instance", request.getRequestURI());
+        params.forEach(body::putIfAbsent);
+        return body;
+    }
+
+    private static Map<String, Object> violation(Violation v) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("path", v.path());
+        m.put("code", v.code());
+        m.putAll(v.params());
+        return m;
+    }
+
+    private static ResponseEntity<Map<String, Object>> respond(HttpStatus status, Map<String, Object> body) {
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(body);
+    }
+}

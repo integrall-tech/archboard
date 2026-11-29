@@ -17,6 +17,11 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tech.integrall.archboard.core.auditoria.AuditSink;
 import tech.integrall.archboard.core.auditoria.RecordingAuditSink;
+import tech.integrall.archboard.core.configuracao.InMemoryTenantSettingStore;
+import tech.integrall.archboard.core.configuracao.SettingException;
+import tech.integrall.archboard.core.configuracao.SettingsCatalog;
+import tech.integrall.archboard.core.configuracao.TenantSettingStore;
+import tech.integrall.archboard.core.configuracao.TenantSettings;
 import tech.integrall.archboard.core.escopo.Scope;
 import tech.integrall.archboard.core.escopo.ScopeResolver;
 import tech.integrall.archboard.core.painel.DashboardService;
@@ -60,6 +65,7 @@ class ArchBoardAutoConfigurationTest {
     void naoSobeSemScopeResolver() {
         runner.withBean(DashboardStore.class, InMemoryDashboardStore::new)
                 .withBean(AuditSink.class, RecordingAuditSink::new)
+                .withBean(TenantSettingStore.class, InMemoryTenantSettingStore::new)
                 .run(contexto -> {
                     assertThat(contexto).hasFailed();
                     assertThat(contexto.getStartupFailure()).rootCause().isInstanceOf(MissingScopeResolverException.class);
@@ -117,6 +123,7 @@ class ArchBoardAutoConfigurationTest {
         runner.withBean(ScopeResolver.class, () -> ESCOPO_FIXO)
                 .withBean(DashboardStore.class, InMemoryDashboardStore::new)
                 .withBean(AuditSink.class, RecordingAuditSink::new)
+                .withBean(TenantSettingStore.class, InMemoryTenantSettingStore::new)
                 .withBean(PermissionEvaluator.class, () -> dele)
                 .run(contexto -> {
                     assertThat(contexto).hasNotFailed();
@@ -124,6 +131,38 @@ class ArchBoardAutoConfigurationTest {
                     assertThat(contexto).getBean(PermissionEvaluator.class).isSameAs(dele);
                     assertThat(contexto).doesNotHaveBean(ArchBoardPersistence.class);
                     assertThat(contexto).hasSingleBean(DashboardService.class);
+                });
+    }
+
+    @Test
+    void chaveDesconhecidaNaConfiguracaoImpedeASubida() {
+        runner.withBean(ScopeResolver.class, () -> ESCOPO_FIXO)
+                .withBean(DashboardStore.class, InMemoryDashboardStore::new)
+                .withBean(AuditSink.class, RecordingAuditSink::new)
+                .withBean(TenantSettingStore.class, InMemoryTenantSettingStore::new)
+                .withPropertyValues("archboard.dados.maximo=10")
+                .run(contexto -> {
+                    assertThat(contexto).hasFailed();
+                    assertThat(contexto.getStartupFailure()).rootCause().isInstanceOfSatisfying(SettingException.class,
+                            e -> assertThat(e.params()).containsEntry("key", "dados.maximo"));
+                });
+    }
+
+    @Test
+    void padraoDeTenantEListaVemDaConfiguracao() {
+        runner.withBean(ScopeResolver.class, () -> ESCOPO_FIXO)
+                .withBean(DashboardStore.class, InMemoryDashboardStore::new)
+                .withBean(AuditSink.class, RecordingAuditSink::new)
+                .withBean(TenantSettingStore.class, InMemoryTenantSettingStore::new)
+                .withPropertyValues("archboard.tenant-defaults.data.max-rows=2000",
+                        "archboard.locales[0]=pt-BR", "archboard.locales[1]=es",
+                        "archboard.tenant-defaults.datasets.allowed-types=sql,static")
+                .run(contexto -> {
+                    assertThat(contexto).hasNotFailed();
+                    TenantSettings cfg = contexto.getBean(TenantSettings.class);
+                    assertThat(cfg.get("t1", SettingsCatalog.DATA_MAX_ROWS)).isEqualTo(2000);
+                    assertThat(cfg.get("t1", SettingsCatalog.LOCALES)).containsExactly("pt-BR", "es");
+                    assertThat(cfg.get("t1", SettingsCatalog.DATASETS_ALLOWED_TYPES)).containsExactly("sql", "static");
                 });
     }
 }

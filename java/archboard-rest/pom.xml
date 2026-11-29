@@ -20,6 +20,16 @@
             <artifactId>archboard-core</artifactId>
         </dependency>
         <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-webmvc</artifactId>
+        </dependency>
+        <!-- O hospedeiro fornece o contêiner Servlet (ADR-017, exceção 1). -->
+        <dependency>
+            <groupId>jakarta.servlet</groupId>
+            <artifactId>jakarta.servlet-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
             <groupId>tech.integrall.archboard</groupId>
             <artifactId>archboard-core</artifactId>
             <type>test-jar</type>
