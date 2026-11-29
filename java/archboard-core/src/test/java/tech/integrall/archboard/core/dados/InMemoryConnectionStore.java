@@ -30,6 +30,7 @@ public final class InMemoryConnectionStore implements ConnectionStore {
 
     @Override
     public boolean delete(String tenantId, String key) {
-        return byTenant.getOrDefault(tenantId, Map.of()).remove(key) != null;
+        Map<String, StoredConnection> m = byTenant.get(tenantId);
+        return m != null && m.remove(key) != null;
     }
 }

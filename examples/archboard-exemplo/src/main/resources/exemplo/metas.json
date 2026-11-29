@@ -1,0 +1,31 @@
+{
+  "aurora": [
+    {
+      "supervisor": "Equipe Norte",
+      "realizado": 412000,
+      "meta": 480000
+    },
+    {
+      "supervisor": "Equipe Sul",
+      "realizado": 388500,
+      "meta": 410000
+    },
+    {
+      "supervisor": "Equipe Oeste",
+      "realizado": 301800,
+      "meta": 390000
+    },
+    {
+      "supervisor": "Equipe Centro",
+      "realizado": 182000,
+      "meta": 200000
+    }
+  ],
+  "boreal": [
+    {
+      "supervisor": "Equipe Única",
+      "realizado": 25000,
+      "meta": 40000
+    }
+  ]
+}

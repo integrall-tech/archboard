@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "name": "Vendas do mês",
+  "layout": {
+    "mode": "grid",
+    "columns": 24,
+    "rowHeight": 16,
+    "gap": 8,
+    "breakpoints": {
+      "lg": 1200,
+      "md": 996,
+      "sm": 768,
+      "xs": 480
+    }
+  },
+  "theme": {
+    "scheme": "inherit",
+    "palette": "default",
+    "background": null
+  },
+  "refresh": {
+    "intervalSeconds": 300
+  },
+  "variables": [
+    {
+      "key": "periodo",
+      "type": "dateRange",
+      "default": "thisMonth"
+    }
+  ],
+  "filters": [
+    {
+      "id": "f1",
+      "variable": "periodo",
+      "targets": [
+        "w6",
+        "w7"
+      ]
+    }
+  ],
+  "widgets": [
+    {
+      "id": "w6",
+      "type": "donut",
+      "typeVersion": 1,
+      "name": "Vendas por família",
+      "placement": {
+        "lg": {
+          "x": 14,
+          "y": 3,
+          "w": 10,
+          "h": 8
+        }
+      },
+      "data": {
+        "dataset": "vendas.por-familia",
+        "params": {
+          "periodo": "{{periodo}}"
+        },
+        "mapping": {
+          "category": "familia",
+          "value": "valor"
+        }
+      },
+      "props": {
+        "title": "Vendas por família"
+      }
+    },
+    {
+      "id": "w7",
+      "type": "ranking",
+      "typeVersion": 1,
+      "name": "Ranking de vendedores",
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 11,
+          "w": 12,
+          "h": 8
+        }
+      },
+      "data": {
+        "dataset": "vendas.por-vendedor",
+        "params": {
+          "periodo": "{{periodo}}"
+        },
+        "mapping": {
+          "label": "vendedor",
+          "value": "total"
+        }
+      },
+      "props": {
+        "title": "Ranking de vendedores"
+      }
+    },
+    {
+      "id": "w8",
+      "type": "bar",
+      "typeVersion": 1,
+      "name": "Meta por supervisor",
+      "placement": {
+        "lg": {
+          "x": 12,
+          "y": 11,
+          "w": 12,
+          "h": 8
+        }
+      },
+      "data": {
+        "dataset": "metas.supervisor",
+        "mapping": {
+          "category": "supervisor",
+          "value": "realizado",
+          "target": "meta"
+        }
+      },
+      "props": {
+        "title": "Meta por supervisor"
+      }
+    }
+  ],
+  "blueprint": {
+    "nodes": [],
+    "edges": []
+  }
+}

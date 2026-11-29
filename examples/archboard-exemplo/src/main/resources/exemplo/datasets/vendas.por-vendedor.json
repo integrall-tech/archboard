@@ -1,0 +1,20 @@
+{
+  "key": "vendas.por-vendedor",
+  "name": "Vendas por vendedor",
+  "type": "sql",
+  "connection": "erp",
+  "scope": { "tenant": "required", "user": "by-attribute", "attribute": "vendedorId", "bypassRoles": ["GESTOR"] },
+  "params": [
+    { "name": "periodo", "type": "dateRange", "required": true },
+    { "name": "filial", "type": "string", "required": false }
+  ],
+  "definition": {
+    "sql": "select v.nome as vendedor, sum(p.valor) as total from erp.pedido p join erp.vendedor v on v.tenant_id = p.tenant_id and v.id = p.vendedor_id where p.tenant_id = :tenantId and v.id <> 'v99' and p.data between :periodo.inicio and :periodo.fim and (:filial is null or p.filial = :filial) and (:scope.vendedorId is null or p.vendedor_id = :scope.vendedorId) group by v.nome order by total desc"
+  },
+  "output": [
+    { "field": "vendedor", "type": "string", "role": "dimension" },
+    { "field": "total", "type": "number", "role": "measure", "unit": "BRL", "format": "currency" }
+  ],
+  "cache": { "ttlSeconds": 300 },
+  "limits": { "maxRows": 500, "timeoutSeconds": 10 }
+}

@@ -1,0 +1,15 @@
+{
+  "key": "vendas.por-familia",
+  "name": "Vendas por família",
+  "type": "sql",
+  "connection": "erp",
+  "scope": { "tenant": "required" },
+  "params": [ { "name": "periodo", "type": "dateRange", "required": true } ],
+  "definition": {
+    "sql": "select familia, sum(valor) as valor from erp.pedido where tenant_id = :tenantId and data between :periodo.inicio and :periodo.fim group by familia order by valor desc"
+  },
+  "output": [
+    { "field": "familia", "type": "string", "role": "dimension" },
+    { "field": "valor", "type": "number", "role": "measure", "unit": "BRL", "format": "currency" }
+  ]
+}
