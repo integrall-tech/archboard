@@ -14,6 +14,11 @@
     <name>ArchBoard JPA</name>
     <description>Persistência no schema archboard. Sem Archbase (ADR-003).</description>
 
+    <properties>
+        <!-- Publicado no Maven Central (ADR-019). -->
+        <archboard.publish.skip>false</archboard.publish.skip>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>tech.integrall.archboard</groupId>

@@ -15,6 +15,8 @@
     <description>Adaptadores do ArchBoard para o Archbase: escopo pelo usuário autenticado, permissões pelo modelo do Archbase e recusas na trilha de segurança dele (ADR-003).</description>
 
     <properties>
+        <!-- Publicado no Maven Central (ADR-019). -->
+        <archboard.publish.skip>false</archboard.publish.skip>
         <!-- Exigência do Archbase 3.x, cujos jars são compilados em Java 25. Só este módulo. -->
         <maven.compiler.release>25</maven.compiler.release>
         <!-- A versão do VendaX (vendax.ai/core). -->

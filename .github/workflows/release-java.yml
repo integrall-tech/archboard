@@ -1,0 +1,157 @@
+# Release da parte Java (ADR-019), como no reportlenz e no archflow. Disparado por tag java-v<semver>
+# criada na main (ex.: java-v0.1.0). Publica no Maven Central, namespace tech.integrall:
+#   archboard-core, archboard-jpa, archboard-rest, archboard-spring-boot-starter, archboard-archbase
+#
+# A versão vem da tag: os poms são ajustados no runner antes do build. Publicar é IRREVERSÍVEL: o job
+# recusa versão já publicada e roda os testes antes, inclusive a aplicação de exemplo contra os
+# artefatos que vão subir.
+#
+# Segredos: MAVEN_CENTRAL_USERNAME, MAVEN_CENTRAL_TOKEN, GPG_PRIVATE_KEY (base64), MAVEN_GPG_PASSPHRASE.
+name: Release Java
+
+on:
+  push:
+    tags:
+      - 'java-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  maven-central:
+    name: Publicar no Maven Central (tech.integrall)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: java
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # A tag tem de estar na main: é o fluxo feature -> develop -> main.
+      - name: Tag na main
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error title=Tag fora da main::$GITHUB_REF_NAME não aponta para um commit da main."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+
+      # Maven 3.9 fixo (lição do archflow): o 3.10 do runner grava metadados locais no staging do
+      # central-publishing-maven-plugin e o Central recusa o bundle.
+      - uses: stCarolas/setup-maven@v5
+        with:
+          maven-version: '3.9.11'
+
+      - run: mvn -v
+
+      - name: Versão da tag
+        id: version
+        run: echo "VERSION=${GITHUB_REF_NAME#java-v}" >> $GITHUB_OUTPUT
+
+      - name: Versão dos poms a partir da tag
+        run: mvn -B versions:set -DnewVersion="${{ steps.version.outputs.VERSION }}" -DgenerateBackupPoms=false -DprocessAllModules=true
+
+      # Versão no Central é imutável: repetir um release que já publicou falha com "being published
+      # in another deployment", e isso parece erro de build.
+      - name: Recusar se a versão já está no Central
+        run: |
+          V="${{ steps.version.outputs.VERSION }}"
+          JA=""
+          for a in archboard-core archboard-jpa archboard-rest archboard-spring-boot-starter archboard-archbase; do
+            URL="https://repo1.maven.org/maven2/tech/integrall/archboard/$a/$V/$a-$V.pom"
+            if [ "$(curl -s -o /dev/null -w '%{http_code}' -m 30 "$URL")" = "200" ]; then JA="$JA $a"; fi
+          done
+          if [ -n "$JA" ]; then
+            echo "::error title=Versão já publicada::$V já está no Maven Central ($JA). Publique outra versão (tag nova)."
+            exit 1
+          fi
+          echo "$V não está no Central: seguindo."
+
+      # Com testes, de propósito: a biblioteca inteira e o hospedeiro de exemplo contra os artefatos
+      # ACHATADOS, que é o que o consumidor do Central recebe.
+      - name: Build e testes
+        run: |
+          mvn -B -Pmaven-central -Dgpg.skip=true clean install
+          mvn -B -f ../examples/archboard-exemplo/pom.xml verify -Darchboard.version="${{ steps.version.outputs.VERSION }}"
+
+      - name: Importar a chave GPG
+        run: |
+          export GNUPGHOME="$(mktemp -d)"
+          echo "GNUPGHOME=$GNUPGHOME" >> $GITHUB_ENV
+          echo "${{ secrets.GPG_PRIVATE_KEY }}" | base64 --decode | gpg --batch --import
+          echo "allow-loopback-pinentry" > "$GNUPGHOME/gpg-agent.conf"
+          echo "pinentry-mode loopback" > "$GNUPGHOME/gpg.conf"
+          gpgconf --reload gpg-agent || true
+
+      # Duas barreiras contra publicar o módulo errado: -pl aqui e archboard.publish.skip (true por
+      # padrão; false só nos cinco módulos da biblioteca).
+      - name: Publicar no Central
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_TOKEN: ${{ secrets.MAVEN_CENTRAL_TOKEN }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: |
+          mvn -B deploy -Pmaven-central -DskipTests \
+            -pl archboard-core,archboard-jpa,archboard-rest,archboard-spring-boot-starter,archboard-archbase \
+            -s .maven-settings.xml.template
+
+      # Verde = bundle VALIDADO; a publicação segue no Central e a propagação para o repo1 leva tempo.
+      - name: Onde acompanhar
+        if: success()
+        run: |
+          echo "::notice title=Publicação enviada::Bundle validado e publicando."
+          echo "Acompanhe em https://central.sonatype.com/publishing/deployments"
+          for a in archboard-core archboard-jpa archboard-rest archboard-spring-boot-starter archboard-archbase; do
+            echo "  https://repo1.maven.org/maven2/tech/integrall/archboard/$a/${{ steps.version.outputs.VERSION }}/"
+          done
+
+  github-release:
+    name: GitHub Release
+    runs-on: ubuntu-latest
+    needs: [maven-central]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Notas
+        run: |
+          V="${GITHUB_REF_NAME#java-v}"
+          ANTERIOR=$(git describe --tags --abbrev=0 --match 'java-v*' "${GITHUB_REF_NAME}^" 2>/dev/null || echo "")
+          {
+            echo "## ArchBoard Java $V"
+            echo
+            if [ -n "$ANTERIOR" ]; then
+              echo "### Mudanças desde $ANTERIOR"
+              git log "${ANTERIOR}..${GITHUB_REF_NAME}" --no-merges --pretty=format:"- %s" -- java schema | head -100
+              echo
+            fi
+            echo
+            echo "### Dependência"
+            echo
+            echo '```xml'
+            echo "<dependency>"
+            echo "  <groupId>tech.integrall.archboard</groupId>"
+            echo "  <artifactId>archboard-spring-boot-starter</artifactId>"
+            echo "  <version>$V</version>"
+            echo "</dependency>"
+            echo '```'
+            echo
+            echo "Com Archbase, acrescente \`archboard-archbase\` (Java 25)."
+          } > notas.md
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: ArchBoard Java ${{ github.ref_name }}
+          body_path: notas.md
+          draft: false
+          prerelease: false

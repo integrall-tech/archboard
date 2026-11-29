@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0"
+<project child.project.url.inherit.append.path="false" xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
@@ -25,9 +25,19 @@
         </license>
     </licenses>
 
-    <scm>
+    <developers>
+        <developer>
+            <name>Edson Martins</name>
+            <organization>IntegrAllTech</organization>
+            <organizationUrl>https://integrall.tech</organizationUrl>
+        </developer>
+    </developers>
+
+    <scm child.scm.connection.inherit.append.path="false" child.scm.developerConnection.inherit.append.path="false"
+         child.scm.url.inherit.append.path="false">
         <url>https://github.com/integrall-tech/archboard</url>
         <connection>scm:git:https://github.com/integrall-tech/archboard.git</connection>
+        <developerConnection>scm:git:git@github.com:integrall-tech/archboard.git</developerConnection>
     </scm>
 
     <!--
@@ -60,6 +70,21 @@
         <!-- Escopos fora da auditoria de produção. O módulo do Archbase acrescenta provided: a árvore do
              Archbase vem do hospedeiro e não é distribuída pelo ArchBoard (ADR-003). -->
         <licencas.escopos.excluidos>test,system</licencas.escopos.excluidos>
+
+        <!-- Publicação no Maven Central (ADR-019), como no reportlenz. Opt-in por módulo: só os cinco
+             módulos da biblioteca põem false. O parent não é publicado; o POM sai achatado. -->
+        <archboard.publish.skip>true</archboard.publish.skip>
+        <!-- Ensaio: -Darchboard.publish.auto=false sobe e valida sem publicar. -->
+        <archboard.publish.auto>true</archboard.publish.auto>
+        <!-- validated, e não published: esperar a publicação estoura o tempo com ela a caminho. -->
+        <archboard.publish.waitUntil>validated</archboard.publish.waitUntil>
+        <archboard.publish.waitMaxTime>3600</archboard.publish.waitMaxTime>
+        <!-- Versões que já passaram pelo Central no reportlenz. -->
+        <maven-source-plugin.version>3.3.0</maven-source-plugin.version>
+        <maven-javadoc-plugin.version>3.6.3</maven-javadoc-plugin.version>
+        <maven-gpg-plugin.version>3.2.7</maven-gpg-plugin.version>
+        <flatten-maven-plugin.version>1.6.0</flatten-maven-plugin.version>
+        <central-publishing-maven-plugin.version>0.10.0</central-publishing-maven-plugin.version>
     </properties>
 
     <dependencyManagement>
@@ -204,6 +229,100 @@
     </build>
 
     <profiles>
+        <!--
+            Publicação no Maven Central (ADR-019). Pelo workflow release-java.yml, numa tag java-v*:
+              mvn -B deploy -Pmaven-central -DskipTests -s .maven-settings.xml.template
+            Fontes, javadoc e assinatura são exigências do Central. O POM publicado é achatado: sem o
+            <parent>, com as versões do BOM resolvidas e licença, SCM e desenvolvedores embutidos.
+        -->
+        <profile>
+            <id>maven-central</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-source-plugin</artifactId>
+                        <version>${maven-source-plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>attach-sources</id>
+                                <goals>
+                                    <goal>jar-no-fork</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <version>${maven-javadoc-plugin.version}</version>
+                        <configuration>
+                            <doclint>none</doclint>
+                            <quiet>true</quiet>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>attach-javadocs</id>
+                                <goals>
+                                    <goal>jar</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>${maven-gpg-plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>flatten-maven-plugin</artifactId>
+                        <version>${flatten-maven-plugin.version}</version>
+                        <configuration>
+                            <flattenMode>ossrh</flattenMode>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>flatten</id>
+                                <phase>process-resources</phase>
+                                <goals>
+                                    <goal>flatten</goal>
+                                </goals>
+                            </execution>
+                            <execution>
+                                <id>flatten-clean</id>
+                                <phase>clean</phase>
+                                <goals>
+                                    <goal>clean</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>${central-publishing-maven-plugin.version}</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                            <autoPublish>${archboard.publish.auto}</autoPublish>
+                            <waitUntil>${archboard.publish.waitUntil}</waitUntil>
+                            <waitMaxTime>${archboard.publish.waitMaxTime}</waitMaxTime>
+                            <skipPublishing>${archboard.publish.skip}</skipPublishing>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
         <!--
             Auditoria de licenças (tarefa 1.3, ADR-010 e ADR-017). Roda no pipeline em todo pull request:
             mvn -B -Plicencas verify

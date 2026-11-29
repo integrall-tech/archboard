@@ -14,6 +14,11 @@
     <name>ArchBoard Spring Boot Starter</name>
     <description>Autoconfiguração do modo embarcado. Só configura; regra de negócio fica no núcleo.</description>
 
+    <properties>
+        <!-- Publicado no Maven Central (ADR-019). -->
+        <archboard.publish.skip>false</archboard.publish.skip>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>tech.integrall.archboard</groupId>

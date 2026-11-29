@@ -1,0 +1,79 @@
+# Ensaio da publicação no Maven Central, SEM publicar (ADR-019), como no reportlenz e no archflow.
+#
+# Sobe o bundle, deixa o Central VALIDAR e para: descobre rejeição de metadados, assinatura ou
+# namespace sem gastar uma tag. Use antes da primeira publicação. O deployment fica em VALIDATED:
+# descarte-o (Drop) em central.sonatype.com/publishing/deployments antes de publicar de verdade.
+name: Central Dry Run
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versão a validar (sem o prefixo java-v). Vazio = a versão dos poms."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validar no Central (sem publicar)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: java
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+
+      - uses: stCarolas/setup-maven@v5
+        with:
+          maven-version: '3.9.11'
+
+      - name: Versão dos poms
+        if: inputs.version != ''
+        run: mvn -B versions:set -DnewVersion="${{ inputs.version }}" -DgenerateBackupPoms=false -DprocessAllModules=true
+
+      - name: Build
+        run: mvn -B -Pmaven-central -Dgpg.skip=true clean install -DskipTests
+
+      - name: Importar a chave GPG
+        run: |
+          export GNUPGHOME="$(mktemp -d)"
+          echo "GNUPGHOME=$GNUPGHOME" >> $GITHUB_ENV
+          echo "${{ secrets.GPG_PRIVATE_KEY }}" | base64 --decode | gpg --batch --import
+          echo "allow-loopback-pinentry" > "$GNUPGHOME/gpg-agent.conf"
+          echo "pinentry-mode loopback" > "$GNUPGHOME/gpg.conf"
+          gpgconf --reload gpg-agent || true
+
+      # O POM que sobe é o ACHATADO: deixá-lo no log é deliberado.
+      - name: POMs que serão publicados
+        run: |
+          for m in archboard-core archboard-jpa archboard-rest archboard-spring-boot-starter archboard-archbase; do
+            echo "::group::$m/.flattened-pom.xml"
+            cat "$m/.flattened-pom.xml" || echo "(não gerado)"
+            echo "::endgroup::"
+          done
+
+      - name: Upload e validação (sem publicar)
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_TOKEN: ${{ secrets.MAVEN_CENTRAL_TOKEN }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: |
+          mvn -B deploy -Pmaven-central -DskipTests \
+            -Darchboard.publish.auto=false \
+            -Darchboard.publish.waitUntil=validated \
+            -pl archboard-core,archboard-jpa,archboard-rest,archboard-spring-boot-starter,archboard-archbase \
+            -s .maven-settings.xml.template
+
+      - name: Lembrete
+        run: |
+          echo "Validado. O deployment está PARADO no portal; nada foi publicado."
+          echo "Descarte-o (Drop) em https://central.sonatype.com/publishing/deployments antes da tag java-v*."
