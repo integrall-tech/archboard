@@ -10,6 +10,25 @@
     <packaging>pom</packaging>
     <name>ArchBoard</name>
     <description>Editor e visualizador de painéis de indicadores: núcleo, persistência, API e starter.</description>
+    <url>https://github.com/integrall-tech/archboard</url>
+
+    <organization>
+        <name>IntegrAllTech</name>
+        <url>https://integrall.tech</url>
+    </organization>
+
+    <licenses>
+        <license>
+            <name>Apache-2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <scm>
+        <url>https://github.com/integrall-tech/archboard</url>
+        <connection>scm:git:https://github.com/integrall-tech/archboard.git</connection>
+    </scm>
 
     <!--
         O módulo archboard-archbase entra na tarefa 3.6, no fim do pacote add-core-foundation.

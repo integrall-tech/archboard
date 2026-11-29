@@ -24,7 +24,8 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
   - Archbase só em `archboard-archbase` (Java 25, exigência do Archbase 3.x). Nesse módulo, seguir as skills de `.claude` do `archbase-java-boilerplate`.
   - Spring Boot 4.1.1 e Jackson 3, a linha do Archbase 3.4.4 usado pelo VendaX. Os demais módulos compilam com `--release 17`.
 - **Regra de negócio fica no núcleo.** Starter e servidor só configuram.
-- **Licenças:** só MIT, Apache-2.0 e BSD. Conferir o arquivo LICENSE de cada dependência antes de adicionar e registrar em `THIRD_PARTY.md`. GPL, AGPL, SSPL e source-available são proibidas, inclusive transitivas. Exceções só as do ADR-017 (APIs Jakarta, escopo de teste, `examples/`) e, para ferramentas que rodam só no build, as do ADR-018. O Archbase é registrado como dependência interna.
+- **Licença do projeto:** Apache-2.0 (`LICENSE`, `NOTICE`). Código novo segue a mesma licença.
+- **Licenças de dependências:** só MIT, Apache-2.0 e BSD. Conferir o arquivo LICENSE de cada dependência antes de adicionar e registrar em `THIRD_PARTY.md`. GPL, AGPL, SSPL e source-available são proibidas, inclusive transitivas. Exceções só as do ADR-017 (APIs Jakarta, escopo de teste, `examples/`) e, para ferramentas que rodam só no build, as do ADR-018. O Archbase é registrado como dependência interna.
 - **DataVisool:** nenhum código, estilo, ícone ou texto. Foi só referência conceitual.
 - **Protótipo como contrato:** as telas usam os mesmos `data-screen` e `data-testid`; os testes E2E usam `prototype/fixtures.json`.
 - **Documentos:** afirmações técnicas marcadas com `[confirmado]` ou `[inferência]`.

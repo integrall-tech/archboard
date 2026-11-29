@@ -125,3 +125,7 @@ O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONST
 - Teste de carga do tempo real com 200 espectadores, para validar o padrão SSE (pacote 5).
 - Conferir o LICENSE das bibliotecas Flutter antes de adotar; `fl_chart` está como inferência no ADR-014 (pacote 9).
 - Escopo npm do `archboard-react`, definido no pacote 2.
+
+## Licença
+
+[Apache License 2.0](LICENSE). Copyright 2026 IntegrAllTech; ver [`NOTICE`](NOTICE). As dependências de terceiros e suas licenças estão em [`THIRD_PARTY.md`](THIRD_PARTY.md).
