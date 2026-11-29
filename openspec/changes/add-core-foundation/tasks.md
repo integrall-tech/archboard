@@ -4,9 +4,9 @@ Ordem de execução aprovada em 28/11/2026: grupos 1, 2, 3 (sem 3.6), 5, 4, 6, 7
 
 ## 1. Estrutura
 
-- [ ] 1.1 Criar o repositório único `archboard` com a estrutura do ADR-013 e o projeto Maven com os cinco módulos
-- [ ] 1.2 Regra de build que falha se `core`, `jpa` ou `rest` importarem Archbase, ou se `core` importar Spring
-- [ ] 1.3 Auditoria de licenças no CI e arquivo `THIRD_PARTY.md`
+- [x] 1.1 Criar o repositório único `archboard` com a estrutura do ADR-013 e o projeto Maven com os cinco módulos (`archboard-archbase` é criado na 3.6)
+- [x] 1.2 Regra de build que falha se `core`, `jpa` ou `rest` importarem Archbase, ou se `core` importar Spring
+- [x] 1.3 Auditoria de licenças no CI e arquivo `THIRD_PARTY.md`
 
 ## 2. Modelo
 

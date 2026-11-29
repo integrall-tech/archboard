@@ -45,7 +45,7 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
 archboard/
   CONSTITUTION.md  docs/  openspec/  prototype/
   schema/     JSON Schema do painel, scripts de geração, schema/generated/ts
-  java/       módulos Maven (groupId e pacote base br.com.integralltech.archboard)
+  java/       módulos Maven (groupId e pacote base tech.integrall.archboard)
   web/        archboard-react e a aplicação web do modo serviço
   flutter/    archboard_flutter
   examples/   aplicação Spring Boot embarcando o starter
