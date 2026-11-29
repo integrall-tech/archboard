@@ -1,71 +1,126 @@
-# ArchBoard — pacote de especificação
+# ArchBoard
 
-Especificação do ArchBoard, o editor de painéis de indicadores: decisões, desenho, pacotes de mudança e protótipo.
+[![CI](https://github.com/integrall-tech/archboard/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/integrall-tech/archboard/actions/workflows/ci.yml)
 
-## Conteúdo
+Editor e visualizador de painéis de indicadores da IntegrAllTech, multi-tenant desde a base.
 
-| Pasta | O que há |
-| --- | --- |
-| `CONSTITUTION.md` | Princípios e invariantes do projeto |
-| `docs/adr/` | 17 ADRs, todos aceitos |
-| `docs/rfc/` | 5 RFCs: arquitetura; dados e segurança; designer e widgets; interações, IA, publicação e pacotes; catálogo de configuração |
-| `docs/prototipo/contrato-de-telas.md` | Contrato de tela: telas, regiões e valores esperados |
-| `openspec/project.md` | Contexto do projeto e ordem dos pacotes |
-| `openspec/changes/` | 9 change packages, cada um com `proposal.md`, `tasks.md` e `specs/` |
-| `prototype/index.html` | Protótipo navegável, arquivo único |
-| `prototype/fixtures.json` | Dados falsos do protótipo, para os testes E2E |
+O mesmo núcleo é entregue de duas formas:
 
-## Ordem de leitura
+- **biblioteca Java embarcável**: um starter Spring Boot que entra num produto existente (o primeiro é o VendaX);
+- **serviço independente**: API e aplicação web próprias, para produtos que não são Java.
 
-1. `CONSTITUTION.md`.
-2. ADR-001 a ADR-017.
-3. RFC-001 (arquitetura) e RFC-002 (dados e segurança).
-4. RFC-005, para ver o que é parâmetro.
-5. O protótipo, aberto no navegador.
-6. `openspec/project.md` e os pacotes, na ordem.
+O frontend é o pacote React `archboard-react`, com Mantine, VChart e VTable. Os apps usam o visualizador nativo `archboard_flutter`.
 
-## Pacotes de mudança
+> **Situação:** em desenvolvimento. O primeiro pacote, `add-core-foundation` (núcleo, modelo, datasets, escopo e configuração), está em andamento. Ainda não há versão publicada.
 
-| Ordem | Pacote | Entrega |
+## Princípios
+
+- **Dados só pelo servidor.** O navegador pede dados por chave de dataset e nunca envia SQL, URL ou credencial. O núcleo injeta tenant e usuário vindos do servidor e executa em transação somente leitura (ADR-007, RFC-002).
+- **Isolamento por tenant**, no armazenamento e na execução, provado por testes com dois tenants e com escopo por usuário, como a carteira do vendedor.
+- **Painéis sem script de autor.** As interações usam uma linguagem de expressões própria, sem `eval` (ADR-008).
+- **A IA só propõe.** O assistente do designer devolve patches que uma pessoa aplica (ADR-009).
+- **O que varia é configuração**, em três níveis: instalação, tenant e painel (ADR-015, RFC-005). As invariantes de segurança não têm parâmetro.
+- **Núcleo sem framework.** `archboard-core` depende só do JDK 17 e do Jackson. O Archbase entra só no módulo adaptador (ADR-003, ADR-016).
+- **Só licenças permissivas** (MIT, Apache-2.0, BSD), com as exceções do ADR-017, conferidas e registradas em [`THIRD_PARTY.md`](THIRD_PARTY.md).
+
+## Módulos
+
+| Módulo | Conteúdo | Situação |
 | --- | --- | --- |
-| 1 | `add-core-foundation` | Núcleo, modelo, datasets `sql`, `provider` e `static`, escopo, catálogo de parâmetros |
-| 2 | `add-viewer-and-widgets` | Pacote React, visualizador em grade, catálogo de widgets |
-| 3 | `add-grid-designer` | Designer em grade, filtros, versões, publicação, tela de parâmetros |
-| 4 | `add-free-canvas` | Canvas livre, telão, link de exibição |
-| 5 | `add-http-and-stream-datasets` | Datasets HTTP, WebSocket e MQTT |
-| 6 | `add-blueprint` | Interações por blueprint e linguagem de expressões |
-| 7 | `add-design-assistant` | Assistente de IA no designer |
-| 8 | `add-templates-packages-server` | Templates, pacotes e modo serviço |
-| 9 | `add-flutter-renderer` | Visualizador nativo em Flutter |
+| `archboard-core` | Modelo do painel, datasets, escopo, configuração, interfaces de extensão | Em andamento |
+| `archboard-jpa` | Persistência no schema `archboard` (PostgreSQL 15+) | Em andamento |
+| `archboard-rest` | API `/api/archboard/v1` | Em andamento |
+| `archboard-spring-boot-starter` | Autoconfiguração do modo embarcado | Em andamento |
+| `archboard-archbase` | Adaptadores para o Archbase | Planejado |
+| `archboard-server` | Aplicação do modo serviço | Planejado |
+| `archboard-react` (npm) | Editor, visualizador, widgets, cliente da API | Planejado |
+| `archboard_flutter` (Dart) | Visualizador nativo | Planejado |
 
-## Decisões fechadas em 28/11/2026
+Coordenadas Maven: `tech.integrall.archboard:<módulo>`.
+
+## Estrutura do repositório
+
+```
+CONSTITUTION.md   princípios e invariantes
+docs/             ADRs, RFCs e contrato de telas
+openspec/         contexto do projeto e change packages
+prototype/        protótipo navegável e dados falsos (contrato de tela)
+schema/           JSON Schema do painel e tipos gerados
+java/             módulos Maven
+web/              archboard-react e a aplicação web do modo serviço
+flutter/          archboard_flutter
+examples/         aplicação Spring Boot embarcando o starter
+scripts/          verificações usadas pelo CI
+```
+
+## Build
+
+Requisitos: JDK 25 para o build (os módulos da biblioteca compilam com `--release 17`), Maven 3.9+ e Docker para os testes com Testcontainers.
+
+```sh
+mvn -f java/pom.xml verify                 # build e testes
+mvn -f java/pom.xml -Plicencas verify      # auditoria de licenças (ADR-010, ADR-017)
+```
+
+O build falha se `archboard-core` depender de Spring, de Archbase ou de outra biblioteca além do Jackson, e se `jpa`, `rest` ou o starter dependerem de Archbase.
+
+## Como contribuir
+
+O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONSTITUTION.md`](CONSTITUTION.md) e [`CLAUDE.md`](CLAUDE.md).
+
+1. Só se implementa o que está num change package de `openspec/changes/`. Se faltar algo, a especificação muda primeiro.
+2. Decisão de arquitetura nova vira ADR numerado em `docs/adr/`.
+3. Tela nova ou alterada começa pelo protótipo e pelo contrato de telas.
+4. Fluxo de branches `feature/*` → `develop` → `main`, só por pull request com o CI verde. Um branch por grupo de tarefas do change package.
+5. Dependência nova só entra com o LICENSE conferido e registrado em `THIRD_PARTY.md`.
+6. Documentos, commits e comentários em português.
+
+## Especificação
+
+### Ordem de leitura
+
+1. [`CONSTITUTION.md`](CONSTITUTION.md).
+2. [ADR-001 a ADR-017](docs/adr/).
+3. [RFC-001](docs/rfc/RFC-001-arquitetura-e-modos-de-execucao.md) (arquitetura) e [RFC-002](docs/rfc/RFC-002-dados-e-seguranca.md) (dados e segurança).
+4. [RFC-005](docs/rfc/RFC-005-configuracao.md), para ver o que é parâmetro.
+5. O protótipo, [`prototype/index.html`](prototype/index.html), aberto no navegador.
+6. [`openspec/project.md`](openspec/project.md) e os pacotes, na ordem.
+
+### Change packages
+
+| Ordem | Pacote | Entrega | Situação |
+| --- | --- | --- | --- |
+| 1 | `add-core-foundation` | Núcleo, modelo, datasets `sql`, `provider` e `static`, escopo, catálogo de parâmetros | Em andamento |
+| 2 | `add-viewer-and-widgets` | Pacote React, visualizador em grade, catálogo de widgets | — |
+| 3 | `add-grid-designer` | Designer em grade, filtros, versões, publicação, tela de parâmetros | — |
+| 4 | `add-free-canvas` | Canvas livre, telão, link de exibição | — |
+| 5 | `add-http-and-stream-datasets` | Datasets HTTP, WebSocket e MQTT | — |
+| 6 | `add-blueprint` | Interações por blueprint e linguagem de expressões | — |
+| 7 | `add-design-assistant` | Assistente de IA no designer | — |
+| 8 | `add-templates-packages-server` | Templates, pacotes e modo serviço | — |
+| 9 | `add-flutter-renderer` | Visualizador nativo em Flutter | — |
+
+### Decisões principais
 
 | Tema | Decisão | Onde |
 | --- | --- | --- |
-| Nome | ArchBoard | ADR-013 |
-| Repositório | Único, com `java/`, `web/`, `flutter/` e `schema/` | ADR-013 |
+| Construir ou adotar | Produto próprio sobre bibliotecas permissivas | ADR-001 |
+| Modos de entrega | Um núcleo; starter embarcado e serviço | ADR-002 |
+| Archbase | Fora do núcleo, num módulo adaptador | ADR-003 |
+| Layout | Grade responsiva e canvas livre, um catálogo de widgets | ADR-004 |
+| Dados | Sempre por dataset no servidor | ADR-007 |
+| Interações | Linguagem de expressões própria em TypeScript, Java e Dart | ADR-008 |
+| Tempo real | Ponte no servidor, transporte configurável (padrão SSE) | ADR-011 |
+| Formato | Painel versionado, com migrações | ADR-012 |
 | Flutter | Visualizador nativo na v1; editor só na web | ADR-014 |
-| ADRs 007 a 012 | Aceitos | `docs/adr` |
-| Pontos variáveis | Parâmetros em três níveis: instalação, tenant e painel | ADR-015, RFC-005 |
-| Editor de nós | `@xyflow/react` | ADR-010 |
-| Linguagem de expressões | Interpretador próprio em TypeScript, Java e Dart | ADR-008 |
-| Tempo real | Transporte configurável, padrão SSE | ADR-011 |
+| Pontos variáveis | Parâmetros em três níveis | ADR-015, RFC-005 |
+| Validação no núcleo | Analisador léxico de SQL e validador de painel próprios | ADR-016 |
 | Licenças do backend | Exceções só para APIs Jakarta, testes e `examples/` | ADR-017 |
-| Validação no núcleo | Analisador léxico de SQL e validador de painel próprios, sem dependência nova | ADR-016 |
-| Escrita no banco de origem | Proibida: transação somente leitura e inspeção de privilégios | RFC-002 |
-| Escopo por atributo | Recusa sem o atributo, salvo papel de bypass do dataset | RFC-002 |
-| Recursos da plataforma | Tabelas próprias, papel `PLATFORM_ADMIN` | RFC-001, RFC-002 |
-| 3D, vídeo ao vivo, GIS | Pacotes de widgets opcionais, fora do núcleo da v1 | ADR-006 |
-| Exportação | Imagem na v1, por parâmetro; PDF depois | ADR-006, ADR-015 |
+| Fora da v1 | 3D, vídeo ao vivo, GIS, PDF, SQL livre do usuário final | ADR-006 |
 
-## O que não é decisão, e fica como tarefa
+### Tarefas em aberto que não são decisão
 
-- Conferir o arquivo LICENSE de cada dependência antes de adotar, em especial as do Flutter (`fl_chart` está como inferência no ADR-014).
-- Teste de integração de react-grid-layout com React 19 e Mantine em execução. As dependências de par são compatíveis no registro npm.
-- Teste de carga do tempo real com 200 espectadores, para validar o padrão SSE.
-- `groupId` Maven e escopo npm, definidos na criação do repositório conforme o padrão da casa.
-- Primeiro uso embarcado: assumido como o VendaX. Os indicadores do piloto entram como datasets do catálogo, sem mudar a especificação.
-
-## Validação
-
-Os nove pacotes passaram em `openspec validate --all --strict` em 28/11/2026. O protótipo foi aberto em navegador e percorrido em todas as telas, sem erro de script. Versões, licenças e dependências de par das bibliotecas web foram conferidas no registro npm na mesma data.
+- Teste de integração do react-grid-layout com React 19 e Mantine em execução (pacote 2).
+- Teste de carga do tempo real com 200 espectadores, para validar o padrão SSE (pacote 5).
+- Conferir o LICENSE das bibliotecas Flutter antes de adotar; `fl_chart` está como inferência no ADR-014 (pacote 9).
+- Escopo npm do `archboard-react`, definido no pacote 2.
