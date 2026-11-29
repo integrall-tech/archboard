@@ -36,6 +36,11 @@ public class ArchBoardRestConfiguration {
     }
 
     @Bean
+    DataController archBoardDataController(tech.integrall.archboard.core.dados.DataService data) {
+        return new DataController(data);
+    }
+
+    @Bean
     WebMvcConfigurer archBoardWebMvcConfigurer(InstallationSettings installation, ScopeResolver scopeResolver) {
         String apiPath = installation.get(SettingsCatalog.API_PATH);
         ScopeArgumentResolver scope = new ScopeArgumentResolver(scopeResolver);

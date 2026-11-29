@@ -40,7 +40,10 @@ class SettingsApiTest {
             .withBean(ScopeResolver.class, CabecalhosDeTeste::new)
             .withBean(DashboardStore.class, InMemoryDashboardStore::new)
             .withBean(AuditSink.class, RecordingAuditSink::new)
-            .withBean(TenantSettingStore.class, InMemoryTenantSettingStore::new);
+            .withBean(TenantSettingStore.class, InMemoryTenantSettingStore::new)
+                .withBean(tech.integrall.archboard.core.dados.catalogo.DatasetStore.class, tech.integrall.archboard.core.dados.InMemoryDatasetStore::new)
+                .withBean(tech.integrall.archboard.core.dados.conexao.ConnectionStore.class, tech.integrall.archboard.core.dados.InMemoryConnectionStore::new)
+                .withBean(tech.integrall.archboard.core.dados.execucao.ConnectionRegistry.class, () -> (t, k) -> java.util.Optional.empty());
 
     private interface ComMvc {
         void run(MockMvc mvc, WebApplicationContext ctx) throws Exception;

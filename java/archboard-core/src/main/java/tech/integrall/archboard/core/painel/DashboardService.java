@@ -45,9 +45,20 @@ public final class DashboardService {
     private final DashboardFormat format;
     private final TenantSettings settings;
     private final Clock clock;
+    private final List<PublicationRule> publicationRules;
+
+    /** Código da publicação recusada por regra; o parâmetro {@code dataset} nomeia o primeiro dataset barrado. */
+    public static final String PUBLICATION_REJECTED = "dashboard.publication.rejected";
 
     public DashboardService(DashboardStore store, PermissionEvaluator permissions, AuditSink audit,
                             DashboardFormat format, TenantSettings settings, Clock clock) {
+        this(store, permissions, audit, format, settings, clock, List.of());
+    }
+
+    public DashboardService(DashboardStore store, PermissionEvaluator permissions, AuditSink audit,
+                            DashboardFormat format, TenantSettings settings, Clock clock,
+                            List<PublicationRule> publicationRules) {
+        this.publicationRules = List.copyOf(publicationRules);
         this.store = Objects.requireNonNull(store, "store");
         this.permissions = Objects.requireNonNull(permissions, "permissions");
         this.audit = Objects.requireNonNull(audit, "audit");
@@ -168,8 +179,16 @@ public final class DashboardService {
         Dashboard dashboard = format.read(draft.documentJson());
         // Limite reduzido depois da gravação: a publicação aponta o painel que excede (RFC-005, regra 3).
         tenantRules(scope, dashboard);
+        List<String> datasets = datasetsOf(dashboard);
+        List<Violation> rejected = new java.util.ArrayList<>();
+        publicationRules.forEach(rule -> rejected.addAll(rule.check(scope, dashboard, datasets)));
+        if (!rejected.isEmpty()) {
+            Object dataset = rejected.get(0).params().getOrDefault("dataset", "");
+            throw new tech.integrall.archboard.core.erro.InvalidDocumentException(PUBLICATION_REJECTED,
+                    Map.of("dataset", dataset), rejected);
+        }
         DashboardRelease saved = store.addRelease(scope.tenantId(), new DashboardRelease(
-                null, dashboardId, 0, format.write(dashboard), datasetsOf(dashboard), targets,
+                null, dashboardId, 0, format.write(dashboard), datasets, targets,
                 clock.instant(), scope.userId()));
         record(scope, AuditEventTypes.RELEASE_PUBLISHED, RESOURCE_RELEASE, saved.id(),
                 Map.of("dashboardId", dashboardId, "number", saved.number()));

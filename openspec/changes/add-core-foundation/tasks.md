@@ -27,18 +27,18 @@ Ordem de execução aprovada em 28/11/2026: grupos 1, 2, 3 (sem 3.6), 5, 4, 6, 7
 
 ## 4. Dados
 
-- [ ] 4.1 Modelo e validação de definição de dataset
-- [ ] 4.2 Executor `sql`: analisador léxico por dialeto, instrução única, bind, transação somente leitura, limite efetivo
-- [ ] 4.8 Inspeção de privilégios no cadastro de conexão PostgreSQL (`data.require-readonly-user`)
-- [ ] 4.9 Escopo por atributo: recusa sem o atributo, `bypassRoles`, lista como array ou `IN`
-- [ ] 4.10 Tabela `platform_dataset`, papel `PLATFORM_ADMIN` e busca tenant → plataforma
-- [ ] 4.11 `SecretCipher` com AES-GCM, chave por variável de ambiente e identificador de chave
-- [ ] 4.12 Pool por conexão de dataset, conforme `archboard.data.pool.*`
-- [ ] 4.3 Executor `provider` e registro de beans `DatasetProvider`
-- [ ] 4.4 Executor `static`
-- [ ] 4.5 Injeção de parâmetros reservados e variáveis de sessão do PostgreSQL
-- [ ] 4.6 Chamada `POST /data` com os sete passos da RFC-002
-- [ ] 4.7 Cache com execução compartilhada para chamadas iguais simultâneas
+- [x] 4.1 Modelo e validação de definição de dataset
+- [x] 4.2 Executor `sql`: analisador léxico por dialeto, instrução única, bind, transação somente leitura, limite efetivo
+- [x] 4.8 Inspeção de privilégios no cadastro de conexão PostgreSQL (`data.require-readonly-user`)
+- [x] 4.9 Escopo por atributo: recusa sem o atributo, `bypassRoles`, lista como array ou `IN`
+- [x] 4.10 Tabela `platform_dataset`, papel `PLATFORM_ADMIN` e busca tenant → plataforma
+- [x] 4.11 `SecretCipher` com AES-GCM, chave por variável de ambiente e identificador de chave
+- [x] 4.12 Pool por conexão de dataset, conforme `archboard.data.pool.*`
+- [x] 4.3 Executor `provider` e registro de beans `DatasetProvider`
+- [x] 4.4 Executor `static`
+- [x] 4.5 Injeção de parâmetros reservados e variáveis de sessão do PostgreSQL
+- [x] 4.6 Chamada `POST /data` com os sete passos da RFC-002
+- [x] 4.7 Cache com execução compartilhada para chamadas iguais simultâneas
 
 ## 5. Configuração
 
@@ -60,5 +60,5 @@ Ordem de execução aprovada em 28/11/2026: grupos 1, 2, 3 (sem 3.6), 5, 4, 6, 7
 - [ ] 7.2 Testes de isolamento entre dois tenants com Testcontainers
 - [ ] 7.3 Testes de escopo por usuário (carteira do vendedor)
 - [ ] 7.4 Testes de recusa: parâmetro reservado, dataset não referenciado, segunda instrução SQL, usuário sem atributo de escopo, escrita em transação somente leitura, conexão com privilégio de escrita
-- [ ] 7.6 Testes do analisador léxico: comentários, literais, dollar-quoting e tentativas de escape
+- [x] 7.6 Testes do analisador léxico: comentários, literais, dollar-quoting e tentativas de escape
 - [ ] 7.5 Aplicação de exemplo embarcando o starter, com `ScopeResolver` de tokens fixos só em `examples/`
