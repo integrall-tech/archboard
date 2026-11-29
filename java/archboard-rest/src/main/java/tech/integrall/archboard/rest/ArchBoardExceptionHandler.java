@@ -30,6 +30,8 @@ import tech.integrall.archboard.core.painel.Violation;
 public class ArchBoardExceptionHandler {
 
     private static final String REQUEST_INVALID = "request.invalid";
+    private static final String INTERNAL = "internal.error";
+    private static final System.Logger LOG = System.getLogger(ArchBoardExceptionHandler.class.getName());
 
     private final Messages messages;
 
@@ -51,9 +53,23 @@ public class ArchBoardExceptionHandler {
         return respond(status, problem(status, e.code(), e.params(), request));
     }
 
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    ResponseEntity<Map<String, Object>> unreadable(HttpMessageNotReadableException e, HttpServletRequest request) {
+    /** Corpo ilegível, parâmetro de caminho do tipo errado, corpo ausente. */
+    @ExceptionHandler({HttpMessageNotReadableException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+            org.springframework.web.bind.MissingServletRequestParameterException.class})
+    ResponseEntity<Map<String, Object>> unreadable(Exception e, HttpServletRequest request) {
         return respond(HttpStatus.BAD_REQUEST, problem(HttpStatus.BAD_REQUEST, REQUEST_INVALID, Map.of(), request));
+    }
+
+    /**
+     * Qualquer outra falha num controlador do ArchBoard: 500 sem detalhe interno, para que nem mensagem de
+     * banco nem pilha cheguem ao cliente.
+     */
+    @ExceptionHandler(RuntimeException.class)
+    ResponseEntity<Map<String, Object>> unexpected(RuntimeException e, HttpServletRequest request) {
+        LOG.log(System.Logger.Level.ERROR, "falha inesperada em " + request.getMethod() + " " + request.getRequestURI(), e);
+        return respond(HttpStatus.INTERNAL_SERVER_ERROR,
+                problem(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL, Map.of(), request));
     }
 
     /** Status por código, quando o tipo da exceção não basta. */
@@ -66,7 +82,8 @@ public class ArchBoardExceptionHandler {
             Map.entry("data.query.failed", HttpStatus.BAD_GATEWAY),
             Map.entry("data.query.timeout", HttpStatus.GATEWAY_TIMEOUT),
             Map.entry("dataset.key.taken", HttpStatus.CONFLICT),
-            Map.entry("dataset.type.not-allowed", HttpStatus.FORBIDDEN));
+            Map.entry("dataset.type.not-allowed", HttpStatus.FORBIDDEN),
+            Map.entry("secret.key-unknown", HttpStatus.INTERNAL_SERVER_ERROR));
 
     static HttpStatus statusOf(ArchBoardException e) {
         HttpStatus byCode = BY_CODE.get(e.code());
