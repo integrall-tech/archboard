@@ -44,6 +44,20 @@ class ProblemDetailsTest {
     }
 
     @Test
+    void recusaDePermissaoAvisaOsOuvintes() {
+        java.util.List<String> avisos = new java.util.concurrent.CopyOnWriteArrayList<>();
+        ApiDeTeste.runner()
+                .withBean(tech.integrall.archboard.core.permissao.AccessDeniedListener.class,
+                        () -> (path, action, type) -> avisos.add(action + " " + type + " " + path))
+                .run(ctx -> {
+                    MockMvc mvc = MockMvcBuilders.webAppContextSetup(ctx).build();
+                    mvc.perform(como(post(BASE + "/dashboards"), "t1", "vera", "DASH_VIEWER").content("{}"))
+                            .andExpect(status().isForbidden());
+                    assertThat(avisos).containsExactly("EDIT DASHBOARD " + BASE + "/dashboards");
+                });
+    }
+
+    @Test
     void falhaInesperadaResponde500SemVazarDetalhe() {
         ApiDeTeste.runner()
                 .withAllowBeanDefinitionOverriding(true)

@@ -120,7 +120,10 @@ O exemplo usa o Spring Boot como um hospedeiro usaria. Fora das dependências j�
 
 | Dependência | Licença | Observação |
 | --- | --- | --- |
-| Archbase (`br.com.archbase:*`) | Própria da IntegrAllTech | Framework interno. Só em `archboard-archbase` (ADR-003), a partir da tarefa 3.6 |
+| `br.com.archbase:archbase-domain-driven-design-spec` 3.4.4 | Própria da IntegrAllTech (o pom declara Apache-2.0) | Framework interno. Só em `archboard-archbase`, escopo `provided`: contexto de tenant |
+| `br.com.archbase:archbase-security` 3.4.4 | Própria da IntegrAllTech (o pom declara Apache-2.0) | Framework interno. Só em `archboard-archbase`, escopo `provided`: usuário, permissões, trilha de segurança |
+
+A árvore transitiva do Archbase chega como `provided` e é do hospedeiro: o ArchBoard não a distribui e a auditoria de licenças a deixa de fora (`licencas.escopos.excluidos` no módulo).
 
 ## Frontend e Flutter
 

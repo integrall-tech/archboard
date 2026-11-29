@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>tech.integrall.archboard</groupId>
+        <artifactId>archboard-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>archboard-archbase</artifactId>
+    <name>ArchBoard Archbase</name>
+    <description>Adaptadores do ArchBoard para o Archbase: escopo pelo usuário autenticado, permissões pelo modelo do Archbase e recusas na trilha de segurança dele (ADR-003).</description>
+
+    <properties>
+        <!-- Exigência do Archbase 3.x, cujos jars são compilados em Java 25. Só este módulo. -->
+        <maven.compiler.release>25</maven.compiler.release>
+        <!-- A versão do VendaX (vendax.ai/core). -->
+        <archbase.version>3.4.4</archbase.version>
+        <licencas.escopos.excluidos>test,system,provided</licencas.escopos.excluidos>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>tech.integrall.archboard</groupId>
+            <artifactId>archboard-core</artifactId>
+        </dependency>
+
+        <!-- Archbase e Spring vêm do hospedeiro: provided. -->
+        <dependency>
+            <groupId>br.com.archbase</groupId>
+            <artifactId>archbase-domain-driven-design-spec</artifactId>
+            <version>${archbase.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>br.com.archbase</groupId>
+            <artifactId>archbase-security</artifactId>
+            <version>${archbase.version}</version>
+            <scope>provided</scope>
+            <!-- A implementação de log é do hospedeiro (ADR-017). -->
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter-logging</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>ch.qos.logback</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-core</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-autoconfigure</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>tech.integrall.archboard</groupId>
+            <artifactId>archboard-core</artifactId>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>tech.integrall.archboard</groupId>
+            <artifactId>archboard-spring-boot-starter</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>
