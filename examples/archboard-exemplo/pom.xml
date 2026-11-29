@@ -20,14 +20,16 @@
 
     <properties>
         <java.version>17</java.version>
-        <archboard.version>0.1.0-SNAPSHOT</archboard.version>
+        <!-- Fora do prefixo archboard.: propriedade passada com -D vira propriedade de sistema nos testes,
+             e o catálogo recusa chave desconhecida em archboard.* (RFC-005, regra 1). -->
+        <archboardVersion>0.1.0-SNAPSHOT</archboardVersion>
     </properties>
 
     <dependencies>
         <dependency>
             <groupId>tech.integrall.archboard</groupId>
             <artifactId>archboard-spring-boot-starter</artifactId>
-            <version>${archboard.version}</version>
+            <version>${archboardVersion}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -67,7 +69,7 @@
         <dependency>
             <groupId>tech.integrall.archboard</groupId>
             <artifactId>archboard-core</artifactId>
-            <version>${archboard.version}</version>
+            <version>${archboardVersion}</version>
             <type>test-jar</type>
             <scope>test</scope>
         </dependency>

@@ -34,6 +34,10 @@ curl -s -H 'Authorization: Bearer aurora-ana' -H 'Content-Type: application/json
        "params": {"periodo": {"inicio": "2026-11-01", "fim": "2026-11-30"}}}'
 ```
 
+### Propriedades com o prefixo `archboard.`
+
+Tudo o que chega ao Spring com o prefixo `archboard.` é lido pelo catálogo de parâmetros, e chave fora do catálogo impede a aplicação de subir (RFC-005, regra 1). Isso inclui propriedade de sistema: o Surefire repassa `-Dalguma.coisa` do Maven para a JVM dos testes. Por isso a versão do ArchBoard no pom do exemplo se chama `archboardVersion`, e não `archboard.version`. Um hospedeiro deve seguir a mesma regra.
+
 ### Testes
 
 `mvn -f examples/archboard-exemplo/pom.xml verify` sobe a aplicação com PostgreSQL em contêiner (Testcontainers; precisa de Docker) e confere, pela API: ranking e famílias com os valores do protótipo, carteira por vendedor, dois tenants sem cruzamento, recusas, e as suítes de contrato do `ScopeResolver` e do `DatasetProvider` do exemplo.
