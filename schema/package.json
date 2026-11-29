@@ -1,6 +1,7 @@
 {
   "name": "archboard-schema",
   "private": true,
+  "license": "Apache-2.0",
   "description": "Geração dos tipos a partir do esquema canônico do painel (ADR-016). Só build; nada daqui é publicado.",
   "type": "module",
   "scripts": {
