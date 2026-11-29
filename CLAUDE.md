@@ -7,7 +7,7 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
 ## Fontes, nesta ordem
 
 1. `CONSTITUTION.md`: princípios e invariantes. Nada pode violá-los.
-2. `docs/adr/`: ADR-001 a ADR-017, aceitos.
+2. `docs/adr/`: ADR-001 a ADR-018, aceitos.
 3. `docs/rfc/`: RFC-001 (arquitetura), RFC-002 (dados e segurança), RFC-005 (catálogo de configuração). RFC-003 e RFC-004 nas fases de frontend, interações e IA.
 4. `openspec/project.md`: convenções e ordem dos nove change packages.
 5. `docs/prototipo/contrato-de-telas.md` e `prototype/index.html`: o protótipo é contrato de tela.
@@ -24,7 +24,7 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
   - Archbase só em `archboard-archbase` (Java 25, exigência do Archbase 3.x). Nesse módulo, seguir as skills de `.claude` do `archbase-java-boilerplate`.
   - Spring Boot 4.1.1 e Jackson 3, a linha do Archbase 3.4.4 usado pelo VendaX. Os demais módulos compilam com `--release 17`.
 - **Regra de negócio fica no núcleo.** Starter e servidor só configuram.
-- **Licenças:** só MIT, Apache-2.0 e BSD. Conferir o arquivo LICENSE de cada dependência antes de adicionar e registrar em `THIRD_PARTY.md`. GPL, AGPL, SSPL e source-available são proibidas, inclusive transitivas. Exceções só as do ADR-017 (APIs Jakarta, escopo de teste, `examples/`). O Archbase é registrado como dependência interna.
+- **Licenças:** só MIT, Apache-2.0 e BSD. Conferir o arquivo LICENSE de cada dependência antes de adicionar e registrar em `THIRD_PARTY.md`. GPL, AGPL, SSPL e source-available são proibidas, inclusive transitivas. Exceções só as do ADR-017 (APIs Jakarta, escopo de teste, `examples/`) e, para ferramentas que rodam só no build, as do ADR-018. O Archbase é registrado como dependência interna.
 - **DataVisool:** nenhum código, estilo, ícone ou texto. Foi só referência conceitual.
 - **Protótipo como contrato:** as telas usam os mesmos `data-screen` e `data-testid`; os testes E2E usam `prototype/fixtures.json`.
 - **Documentos:** afirmações técnicas marcadas com `[confirmado]` ou `[inferência]`.

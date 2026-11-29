@@ -28,7 +28,7 @@ Regras:
 
 - Nenhuma dependência entra sem o arquivo LICENSE conferido e registrado em `THIRD_PARTY.md`. A licença declarada no npm não dispensa a conferência do arquivo.
 - GPL, AGPL, SSPL e licenças source-available são proibidas, inclusive em dependência transitiva de produção.
-- Exceções para APIs Jakarta, dependências de teste e `examples/` estão no ADR-017.
+- Exceções para APIs Jakarta, dependências de teste e `examples/` estão no ADR-017; para ferramentas que rodam só no build, no ADR-018.
 - Não usar a release 2.2.1 do react-grid-layout, marcada pelos mantenedores como defeituosa. [confirmado]
 - O pacote exporta os temas de VChart e VTable derivados do tema Mantine do hospedeiro.
 - As versões acima são o piso. O `package.json` fixa versões exatas e a atualização é feita por pacote de mudança.
