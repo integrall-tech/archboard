@@ -14,7 +14,7 @@
 | Item | Nome |
 | --- | --- |
 | Módulos Maven | `archboard-core`, `archboard-jpa`, `archboard-rest`, `archboard-archbase`, `archboard-spring-boot-starter`, `archboard-server` |
-| Pacote npm | `archboard-react` |
+| Pacote npm | `@archbase/archboard-react` |
 | Pacote Dart | `archboard_flutter` |
 | Prefixo de configuração | `archboard.*` |
 | Schema do banco (padrão) | `archboard` |
@@ -22,7 +22,7 @@
 | Formato de pacote | `archboard-package` |
 | Provider React | `ArchBoardProvider` |
 
-O `groupId` Maven e o escopo npm seguem o padrão dos demais produtos da casa e são definidos na criação do repositório.
+O `groupId` Maven é `tech.integrall.archboard` e o pacote npm é `@archbase/archboard-react` (ADR-019).
 
 ## Estrutura do repositório
 
@@ -44,5 +44,5 @@ A pasta `schema/` é a fonte única para Java, TypeScript e Dart: tipos gerados 
 ## Consequências
 
 - Uma mudança de formato altera esquema, núcleo, web e Flutter no mesmo pull request.
-- O pipeline constrói e publica só a parte alterada, na main, conforme o fluxo feature → develop → main.
+- O pipeline constrói e publica só a parte alterada, na main, conforme o fluxo feature → develop → main. A publicação é por tag de cada parte, no Maven Central e no npm (ADR-019).
 - As três partes têm versão própria; a compatibilidade entre elas é dada pelo `schemaVersion` e pela versão da API.

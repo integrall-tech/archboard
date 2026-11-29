@@ -7,7 +7,7 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
 ## Fontes, nesta ordem
 
 1. `CONSTITUTION.md`: princípios e invariantes. Nada pode violá-los.
-2. `docs/adr/`: ADR-001 a ADR-018, aceitos.
+2. `docs/adr/`: ADR-001 a ADR-019, aceitos.
 3. `docs/rfc/`: RFC-001 (arquitetura), RFC-002 (dados e segurança), RFC-005 (catálogo de configuração). RFC-003 e RFC-004 nas fases de frontend, interações e IA.
 4. `openspec/project.md`: convenções e ordem dos nove change packages.
 5. `docs/prototipo/contrato-de-telas.md` e `prototype/index.html`: o protótipo é contrato de tela.
@@ -36,7 +36,7 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
 
 - Fluxo `feature/*` → `develop` → `main`. Nunca commit direto na `main`.
 - Um branch por grupo de tarefas do change package (ex.: `feature/core-1-estrutura`).
-- Remoto: github.com/integrall-tech/archboard (público). CI no GitHub Actions (`.github/workflows/`): OpenSpec, build, testes e licenças em todo pull request; build e publicação no GitHub Packages só na `main`, e só da parte alterada.
+- Remoto: github.com/integrall-tech/archboard (público). CI no GitHub Actions (`.github/workflows/`): OpenSpec, build, testes e licenças em todo pull request; publicação por tag de cada parte (`java-v*`; depois `react-v*` e `flutter-v*`) no Maven Central e no npm, como no reportlenz (ADR-019).
 - `main` e `develop` são protegidas: mudança entra só por pull request, com o CI verde. Abrir os pull requests com `gh pr create --base develop`.
 - Marcar cada item do `tasks.md` ao concluí-lo, junto com os testes correspondentes.
 - Depois de mexer em specs: `openspec validate --all --strict`.
