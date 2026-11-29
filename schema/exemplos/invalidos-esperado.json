@@ -1,0 +1,174 @@
+{
+  "blueprint-nodes-texto.json": {
+    "code": "type",
+    "path": "$.blueprint.nodes[0]"
+  },
+  "breakpoint-negativo.json": {
+    "code": "minimum",
+    "path": "$.layout.breakpoints.lg"
+  },
+  "canvas-sem-width.json": {
+    "code": "required",
+    "path": "$.layout.width"
+  },
+  "data-dataset-vazio.json": {
+    "code": "minLength",
+    "path": "$.widgets[0].data.dataset"
+  },
+  "data-sem-dataset.json": {
+    "code": "required",
+    "path": "$.widgets[0].data.dataset"
+  },
+  "filtro-sem-targets.json": {
+    "code": "required",
+    "path": "$.filters[0].targets"
+  },
+  "filtro-targets-numero.json": {
+    "code": "type",
+    "path": "$.filters[0].targets[0]"
+  },
+  "grid-columns-zero.json": {
+    "code": "minimum",
+    "path": "$.layout.columns"
+  },
+  "grid-gap-negativo.json": {
+    "code": "minimum",
+    "path": "$.layout.gap"
+  },
+  "grid-sem-columns.json": {
+    "code": "required",
+    "path": "$.layout.columns"
+  },
+  "gridcell-sem-h.json": {
+    "code": "required",
+    "path": "$.widgets[0].placement.lg.h"
+  },
+  "gridcell-w-zero.json": {
+    "code": "minimum",
+    "path": "$.widgets[0].placement.lg.w"
+  },
+  "gridcell-x-negativo.json": {
+    "code": "minimum",
+    "path": "$.widgets[0].placement.lg.x"
+  },
+  "layout-mode-invalido.json": {
+    "code": "enum",
+    "path": "$.layout.mode"
+  },
+  "layout-sem-mode.json": {
+    "code": "required",
+    "path": "$.layout.mode"
+  },
+  "locked-texto.json": {
+    "code": "type",
+    "path": "$.widgets[0].locked"
+  },
+  "mapping-valor-null.json": {
+    "code": "type",
+    "path": "$.widgets[0].data.mapping.value"
+  },
+  "mapping-valor-numero.json": {
+    "code": "type",
+    "path": "$.widgets[0].data.mapping.value"
+  },
+  "name-null.json": {
+    "code": "type",
+    "path": "$.name"
+  },
+  "name-numero.json": {
+    "code": "type",
+    "path": "$.name"
+  },
+  "name-vazio.json": {
+    "code": "minLength",
+    "path": "$.name"
+  },
+  "props-null.json": {
+    "code": "type",
+    "path": "$.widgets[0].props"
+  },
+  "props-texto.json": {
+    "code": "type",
+    "path": "$.widgets[0].props"
+  },
+  "raiz-lista.json": {
+    "code": "type",
+    "path": "$"
+  },
+  "refresh-zero.json": {
+    "code": "minimum",
+    "path": "$.refresh.intervalSeconds"
+  },
+  "schemaversion-ausente.json": {
+    "code": "required",
+    "path": "$.schemaVersion"
+  },
+  "schemaversion-dois.json": {
+    "code": "const",
+    "path": "$.schemaVersion"
+  },
+  "schemaversion-texto.json": {
+    "code": "type",
+    "path": "$.schemaVersion"
+  },
+  "sem-layout.json": {
+    "code": "required",
+    "path": "$.layout"
+  },
+  "sem-name.json": {
+    "code": "required",
+    "path": "$.name"
+  },
+  "sem-widgets.json": {
+    "code": "required",
+    "path": "$.widgets"
+  },
+  "theme-scheme-invalido.json": {
+    "code": "enum",
+    "path": "$.theme.scheme"
+  },
+  "typeversion-fracionario.json": {
+    "code": "type",
+    "path": "$.widgets[0].typeVersion"
+  },
+  "typeversion-texto.json": {
+    "code": "type",
+    "path": "$.widgets[0].typeVersion"
+  },
+  "typeversion-zero.json": {
+    "code": "minimum",
+    "path": "$.widgets[0].typeVersion"
+  },
+  "variavel-sem-key.json": {
+    "code": "required",
+    "path": "$.variables[0].key"
+  },
+  "widget-canvas-sem-x.json": {
+    "code": "required",
+    "path": "$.widgets[0].placement.x"
+  },
+  "widget-grid-sem-lg.json": {
+    "code": "required",
+    "path": "$.widgets[0].placement.lg"
+  },
+  "widget-null.json": {
+    "code": "type",
+    "path": "$.widgets[0]"
+  },
+  "widget-sem-placement.json": {
+    "code": "required",
+    "path": "$.widgets[0].placement"
+  },
+  "widget-sem-type.json": {
+    "code": "required",
+    "path": "$.widgets[0].type"
+  },
+  "widget-type-vazio.json": {
+    "code": "minLength",
+    "path": "$.widgets[0].type"
+  },
+  "widgets-objeto.json": {
+    "code": "type",
+    "path": "$.widgets"
+  }
+}

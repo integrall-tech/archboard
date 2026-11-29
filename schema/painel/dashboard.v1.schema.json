@@ -1,0 +1,465 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://integrall.tech/archboard/schema/painel/dashboard.v1.schema.json",
+  "title": "Painel do ArchBoard",
+  "description": "Esquema canônico do painel, schemaVersion 1 (ADR-012, RFC-003 seção 2). Campos que o esquema não define são permitidos e preservados na gravação (ADR-012, item 5); por isso nenhum objeto declara additionalProperties false.",
+  "javaType": "tech.integrall.archboard.core.painel.modelo.Dashboard",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "name",
+    "layout",
+    "widgets"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "description": "Versão do formato. O núcleo migra na leitura e grava sempre na versão atual.",
+      "type": "integer",
+      "const": 1
+    },
+    "id": {
+      "description": "Identificador do painel. Atribuído pelo servidor na criação; por isso não é obrigatório no documento.",
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "layout": {
+      "$ref": "#/$defs/layout"
+    },
+    "theme": {
+      "$ref": "#/$defs/theme"
+    },
+    "refresh": {
+      "$ref": "#/$defs/refresh"
+    },
+    "variables": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/variable"
+      }
+    },
+    "filters": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/filter"
+      }
+    },
+    "widgets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/widget"
+      }
+    },
+    "blueprint": {
+      "$ref": "#/$defs/blueprint"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "layout"
+        ],
+        "properties": {
+          "layout": {
+            "required": [
+              "mode"
+            ],
+            "properties": {
+              "mode": {
+                "const": "grid"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "layout": {
+            "required": [
+              "columns",
+              "rowHeight",
+              "gap",
+              "breakpoints"
+            ]
+          },
+          "widgets": {
+            "items": {
+              "properties": {
+                "placement": {
+                  "$ref": "#/$defs/gridPlacement"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "layout"
+        ],
+        "properties": {
+          "layout": {
+            "required": [
+              "mode"
+            ],
+            "properties": {
+              "mode": {
+                "const": "canvas"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "layout": {
+            "required": [
+              "width",
+              "height"
+            ]
+          },
+          "widgets": {
+            "items": {
+              "properties": {
+                "placement": {
+                  "$ref": "#/$defs/canvasPlacement"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "layout": {
+      "description": "Modo de layout (ADR-004). Campos de grade valem com mode grid; de tela fixa, com mode canvas.",
+      "javaType": "tech.integrall.archboard.core.painel.modelo.Layout",
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "grid",
+            "canvas"
+          ]
+        },
+        "columns": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rowHeight": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "gap": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "breakpoints": {
+          "$ref": "#/$defs/breakpoints"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fit": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "breakpoints": {
+      "description": "Larguras de quebra da grade, em pixels.",
+      "javaType": "tech.integrall.archboard.core.painel.modelo.Breakpoints",
+      "type": "object",
+      "properties": {
+        "lg": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "md": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sm": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "xs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "theme": {
+      "javaType": "tech.integrall.archboard.core.painel.modelo.Theme",
+      "type": "object",
+      "properties": {
+        "scheme": {
+          "type": "string",
+          "enum": [
+            "light",
+            "dark",
+            "inherit"
+          ]
+        },
+        "palette": {
+          "type": "string",
+          "minLength": 1
+        },
+        "background": {
+          "description": "Fundo do painel. O formato é definido pelo pacote add-free-canvas; aqui é livre.",
+          "tsType": "unknown"
+        }
+      }
+    },
+    "refresh": {
+      "description": "Intervalo de atualização. O mínimo do tenant (data.min-refresh) é conferido na gravação pelo núcleo, não pelo esquema.",
+      "javaType": "tech.integrall.archboard.core.painel.modelo.Refresh",
+      "type": "object",
+      "properties": {
+        "intervalSeconds": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "variable": {
+      "javaType": "tech.integrall.archboard.core.painel.modelo.Variable",
+      "type": "object",
+      "required": [
+        "key",
+        "type"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "default": {}
+      }
+    },
+    "filter": {
+      "javaType": "tech.integrall.archboard.core.painel.modelo.Filter",
+      "type": "object",
+      "required": [
+        "id",
+        "variable",
+        "targets"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "variable": {
+          "type": "string",
+          "minLength": 1
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "widget": {
+      "javaType": "tech.integrall.archboard.core.painel.modelo.Widget",
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "placement"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "typeVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "placement": {
+          "$ref": "#/$defs/placement"
+        },
+        "data": {
+          "$ref": "#/$defs/widgetData"
+        },
+        "props": {
+          "description": "Propriedades do tipo de widget, versionadas por typeVersion (ADR-012).",
+          "type": "object",
+          "existingJavaType": "java.util.Map<String, Object>"
+        },
+        "style": {
+          "type": "object",
+          "existingJavaType": "java.util.Map<String, Object>"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "hidden": {
+          "type": "boolean"
+        }
+      }
+    },
+    "placement": {
+      "description": "Posição do widget. Em grid, células por breakpoint; em canvas, pixels, rotação e empilhamento (ADR-004).",
+      "javaType": "tech.integrall.archboard.core.painel.modelo.Placement",
+      "type": "object",
+      "properties": {
+        "lg": {
+          "$ref": "#/$defs/gridCell"
+        },
+        "md": {
+          "$ref": "#/$defs/gridCell"
+        },
+        "sm": {
+          "$ref": "#/$defs/gridCell"
+        },
+        "xs": {
+          "$ref": "#/$defs/gridCell"
+        },
+        "x": {
+          "type": "integer"
+        },
+        "y": {
+          "type": "integer"
+        },
+        "w": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "h": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "z": {
+          "type": "integer"
+        }
+      }
+    },
+    "gridPlacement": {
+      "description": "Regra do modo grid: ao menos a posição do breakpoint lg.",
+      "type": "object",
+      "required": [
+        "lg"
+      ]
+    },
+    "canvasPlacement": {
+      "description": "Regra do modo canvas: posição e tamanho em pixels.",
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    "gridCell": {
+      "javaType": "tech.integrall.archboard.core.painel.modelo.GridCell",
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "w": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "h": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "widgetData": {
+      "description": "Ligação do widget a um dataset do catálogo. Só a chave e o mapeamento; nunca SQL, URL ou credencial (ADR-007).",
+      "javaType": "tech.integrall.archboard.core.painel.modelo.WidgetData",
+      "type": "object",
+      "required": [
+        "dataset"
+      ],
+      "properties": {
+        "dataset": {
+          "type": "string",
+          "minLength": 1
+        },
+        "params": {
+          "type": "object",
+          "existingJavaType": "java.util.Map<String, Object>"
+        },
+        "mapping": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "existingJavaType": "java.util.Map<String, String>"
+        }
+      }
+    },
+    "blueprint": {
+      "description": "Interações por blueprint. Nós e arestas são definidos pelo pacote add-blueprint; aqui só a estrutura.",
+      "javaType": "tech.integrall.archboard.core.painel.modelo.Blueprint",
+      "type": "object",
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "existingJavaType": "java.util.Map<String, Object>"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "existingJavaType": "java.util.Map<String, Object>"
+          }
+        }
+      }
+    }
+  }
+}
