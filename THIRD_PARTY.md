@@ -13,6 +13,34 @@ Colunas: **Exceção** é o número da exceção do ADR-017 (`—` quando a lice
 | `tools.jackson.core:jackson-databind` | 3.1.5 | Apache-2.0 | — | compile | core | `META-INF/LICENSE` do jar, 2026-11-29 [confirmado] |
 | `tools.jackson.core:jackson-core` | 3.1.5 | Apache-2.0 | — | compile (transitiva) | core | `META-INF/LICENSE` do jar, 2026-11-29 [confirmado] |
 | `com.fasterxml.jackson.core:jackson-annotations` | 2.21 | Apache-2.0 | — | compile (transitiva) | core | `META-INF/LICENSE` do jar, 2026-11-29 [confirmado] |
+| `jakarta.persistence:jakarta.persistence-api` | 3.2.0 | EDL-1.0 (BSD-3-Clause), opção usada; ou EPL-2.0 | 1 | compile | jpa | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `jakarta.transaction:jakarta.transaction-api` | 2.0.1 | EPL-2.0, opção usada; ou GPL-2.0 com CPE | 1 | compile (transitiva) | jpa | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `jakarta.xml.bind:jakarta.xml.bind-api` | 4.0.5 | EDL-1.0 (BSD-3-Clause) | — | runtime (transitiva) | jpa | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `jakarta.activation:jakarta.activation-api` | 2.1.4 | EDL-1.0 (BSD-3-Clause) | — | runtime (transitiva) | jpa | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `jakarta.inject:jakarta.inject-api` | 2.0.1 | Apache-2.0 | — | runtime (transitiva) | jpa | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.hibernate.orm:hibernate-core` | 7.4.5.Final | Apache-2.0 | — | compile | jpa | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.hibernate.models:hibernate-models` | 1.1.1 | Apache-2.0 | — | runtime (transitiva) | jpa | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.jboss.logging:jboss-logging` | 3.6.3.Final | Apache-2.0 | — | runtime (transitiva) | jpa | `LICENSE` de github.com/jboss-logging/jboss-logging, 2026-11-29 [confirmado] |
+| `net.bytebuddy:byte-buddy` | 1.18.11 | Apache-2.0; embute ASM (BSD-3-Clause) | — | runtime (transitiva) | jpa | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.glassfish.jaxb:jaxb-runtime` | 4.0.9 | EDL-1.0 (BSD-3-Clause) | — | runtime (transitiva) | jpa | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.glassfish.jaxb:jaxb-core` | 4.0.9 | EDL-1.0 (BSD-3-Clause) | — | runtime (transitiva) | jpa | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.glassfish.jaxb:txw2` | 4.0.9 | EDL-1.0 (BSD-3-Clause) | — | runtime (transitiva) | jpa | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `com.sun.istack:istack-commons-runtime` | 4.1.2 | EDL-1.0 (BSD-3-Clause) | — | runtime (transitiva) | jpa | `LICENSE` de github.com/eclipse-ee4j/jaxb-istack-commons, 2026-11-29 [confirmado] |
+| `org.eclipse.angus:angus-activation` | 2.0.3 | EDL-1.0 (BSD-3-Clause) | — | runtime (transitiva) | jpa | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.antlr:antlr4-runtime` | 4.13.2 | BSD-3-Clause | — | runtime (transitiva) | jpa | `LICENSE.txt` de github.com/antlr/antlr4, 2026-11-29 [confirmado] |
+| `org.flywaydb:flyway-core` | 12.4.0 | Apache-2.0 | — | compile | jpa | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.flywaydb:flyway-database-postgresql` | 12.4.0 | Apache-2.0 | — | compile | jpa | `LICENSE` de github.com/flyway/flyway, 2026-11-29 [confirmado] |
+| `org.springframework.boot:spring-boot` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | starter | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.springframework.boot:spring-boot-autoconfigure` | 4.1.1 | Apache-2.0 | — | compile | starter | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.springframework:spring-core` | 7.0.9 | Apache-2.0 | — | compile (transitiva) | starter | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.springframework:spring-context` | 7.0.9 | Apache-2.0 | — | compile (transitiva) | starter | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.springframework:spring-beans` | 7.0.9 | Apache-2.0 | — | compile (transitiva) | starter | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.springframework:spring-aop` | 7.0.9 | Apache-2.0 | — | compile (transitiva) | starter | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.springframework:spring-expression` | 7.0.9 | Apache-2.0 | — | compile (transitiva) | starter | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `commons-logging:commons-logging` | 1.3.6 | Apache-2.0 | — | compile (transitiva) | starter | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `io.micrometer:micrometer-observation` | 1.17.1 | Apache-2.0 | — | compile (transitiva) | starter | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `io.micrometer:micrometer-commons` | 1.17.1 | Apache-2.0 | — | compile (transitiva) | starter | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.jspecify:jspecify` | 1.0.1 | Apache-2.0 | — | compile (transitiva) | starter | `LICENSE` de github.com/jspecify/jspecify, 2026-11-29 [confirmado] |
 
 ### Teste
 
@@ -31,15 +59,32 @@ Colunas: **Exceção** é o número da exceção do ADR-017 (`—` quando a lice
 | `com.tngtech.archunit:archunit-junit5-api` | 1.5.1 | Apache-2.0; embute ASM (BSD-3-Clause) e Guava (Apache-2.0) | — | `LICENSE` e `licenses/` de github.com/TNG/ArchUnit, 2026-11-29 [confirmado] |
 | `com.tngtech.archunit:archunit-junit5-engine` | 1.5.1 | Apache-2.0; embute ASM (BSD-3-Clause) e Guava (Apache-2.0) | — | `LICENSE` e `licenses/` de github.com/TNG/ArchUnit, 2026-11-29 [confirmado] |
 | `com.tngtech.archunit:archunit-junit5-engine-api` | 1.5.1 | Apache-2.0; embute ASM (BSD-3-Clause) e Guava (Apache-2.0) | — | `LICENSE` e `licenses/` de github.com/TNG/ArchUnit, 2026-11-29 [confirmado] |
-| `net.bytebuddy:byte-buddy` | 1.18.11 | Apache-2.0; embute ASM (BSD-3-Clause) | — | `META-INF/LICENSE` do jar, 2026-11-29 [confirmado] |
 | `org.opentest4j:opentest4j` | 1.3.0 | Apache-2.0 | — | `META-INF/LICENSE` do jar, 2026-11-29 [confirmado] |
 | `org.apiguardian:apiguardian-api` | 1.1.2 | Apache-2.0 | — | `META-INF/LICENSE` do jar, 2026-11-29 [confirmado] |
-| `org.jspecify:jspecify` | 1.0.1 | Apache-2.0 | — | `LICENSE` de github.com/jspecify/jspecify, 2026-11-29 [confirmado] |
 | `org.slf4j:slf4j-api` | 2.0.18 | MIT | — | `META-INF/LICENSE.txt` do jar, 2026-11-29 [confirmado] |
 | `com.networknt:json-schema-validator` | 3.0.9 | Apache-2.0 | — | `LICENSE` de github.com/networknt/json-schema-validator, 2026-11-29 [confirmado]; só no teste de concordância (ADR-016) |
 | `com.ethlo.time:itu` | 1.17.0 | Apache-2.0 | — | `LICENSE` de github.com/ethlo/itu, 2026-11-29 [confirmado] |
 | `tools.jackson.dataformat:jackson-dataformat-yaml` | 3.1.5 | Apache-2.0 | — | `META-INF/LICENSE` do jar, 2026-11-29 [confirmado] |
 | `org.snakeyaml:snakeyaml-engine` | 3.0.1 | Apache-2.0 | — | `LICENSE` de github.com/snakeyaml/snakeyaml-engine, 2026-11-29 [confirmado] |
+| `org.postgresql:postgresql` | 42.7.13 | BSD-2-Clause; embute scram e stringprep (BSD-2-Clause) | — | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.checkerframework:checker-qual` | 3.55.1 | MIT | — | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.testcontainers:testcontainers` | 2.0.5 | MIT | — | `LICENSE` de github.com/testcontainers/testcontainers-java, 2026-11-29 [confirmado] |
+| `org.testcontainers:testcontainers-database-commons` | 2.0.5 | MIT | — | `LICENSE` de github.com/testcontainers/testcontainers-java, 2026-11-29 [confirmado] |
+| `org.testcontainers:testcontainers-jdbc` | 2.0.5 | MIT | — | `LICENSE` de github.com/testcontainers/testcontainers-java, 2026-11-29 [confirmado] |
+| `org.testcontainers:testcontainers-junit-jupiter` | 2.0.5 | MIT | — | `LICENSE` de github.com/testcontainers/testcontainers-java, 2026-11-29 [confirmado] |
+| `org.testcontainers:testcontainers-postgresql` | 2.0.5 | MIT | — | `LICENSE` de github.com/testcontainers/testcontainers-java, 2026-11-29 [confirmado] |
+| `com.github.docker-java:docker-java-api` | 3.7.1 | Apache-2.0 | — | `LICENSE` de github.com/docker-java/docker-java, 2026-11-29 [confirmado] |
+| `com.github.docker-java:docker-java-transport` | 3.7.1 | Apache-2.0 | — | `LICENSE` de github.com/docker-java/docker-java, 2026-11-29 [confirmado] |
+| `com.github.docker-java:docker-java-transport-zerodep` | 3.7.1 | Apache-2.0 | — | `LICENSE` de github.com/docker-java/docker-java, 2026-11-29 [confirmado] |
+| `net.java.dev.jna:jna` | 5.18.1 | Apache-2.0, opção usada; ou LGPL-2.1-or-later | — | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.apache.commons:commons-compress` | 1.28.0 | Apache-2.0 | — | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.apache.commons:commons-lang3` | 3.20.0 | Apache-2.0 | — | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `commons-codec:commons-codec` | 1.21.0 | Apache-2.0 | — | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `commons-io:commons-io` | 2.20.0 | Apache-2.0 | — | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.rnorth.duct-tape:duct-tape` | 1.0.8 | MIT | — | `LICENSE` de github.com/rnorth/duct-tape, 2026-11-29 [confirmado] |
+| `org.jetbrains:annotations` | 17.0.0 | Apache-2.0 | — | `LICENSE` de github.com/JetBrains/java-annotations, 2026-11-29 [confirmado] |
+| `org.springframework.boot:spring-boot-test` | 4.1.1 | Apache-2.0 | — | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `org.springframework:spring-test` | 7.0.9 | Apache-2.0 | — | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
 
 ### Ferramentas de build (não distribuídas, ADR-018)
 
