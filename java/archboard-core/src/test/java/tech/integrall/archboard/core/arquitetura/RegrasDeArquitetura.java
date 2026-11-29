@@ -3,7 +3,11 @@ package tech.integrall.archboard.core.arquitetura;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaMethodCall;
+import java.util.Set;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
@@ -59,6 +63,45 @@ public final class RegrasDeArquitetura {
                         "com.fasterxml.jackson.annotation..",
                         pacote + "..")
                 .because("archboard-core depende só do JDK e do Jackson e não conhece os outros módulos (ADR-016, RFC-001)")
+                .allowEmptyShould(true);
+    }
+
+    /** Chamadas que leem configuração por fora do catálogo. */
+    private static final DescribedPredicate<JavaMethodCall> LEITURA_SOLTA = new DescribedPredicate<>(
+            "lê propriedade, variável de ambiente ou Environment") {
+        @Override
+        public boolean test(JavaMethodCall call) {
+            String owner = call.getTargetOwner().getFullName();
+            String name = call.getName();
+            return (owner.equals("java.lang.System") && Set.of("getProperty", "getProperties", "getenv").contains(name))
+                    || (Set.of("java.lang.Integer", "java.lang.Long", "java.lang.Boolean").contains(owner)
+                    && Set.of("getInteger", "getLong", "getBoolean").contains(name))
+                    || owner.startsWith("org.springframework.core.env.")
+                    || owner.equals("org.springframework.boot.context.properties.bind.Binder");
+        }
+    };
+
+    /**
+     * Nenhuma leitura de configuração fora do catálogo (ADR-015, item 1; tarefa 5.5): nem
+     * {@code System.getenv}, nem {@code Environment}, nem {@code @Value} ou {@code @ConfigurationProperties}.
+     *
+     * @param permitidas nomes completos das classes que podem ler: só a que lê o catálogo
+     */
+    public static ArchRule semLeituraDePropriedadeSolta(String pacote, String... permitidas) {
+        Set<String> nomes = Set.of(permitidas);
+        DescribedPredicate<JavaClass> permitida = new DescribedPredicate<>("lê o catálogo") {
+            @Override
+            public boolean test(JavaClass c) {
+                return nomes.contains(c.getFullName());
+            }
+        };
+        return noClasses()
+                .that().resideInAPackage(pacote + "..").and(DescribedPredicate.not(permitida))
+                .should().callMethodWhere(LEITURA_SOLTA)
+                .orShould().dependOnClassesThat().haveFullyQualifiedName("org.springframework.beans.factory.annotation.Value")
+                .orShould().dependOnClassesThat()
+                .haveFullyQualifiedName("org.springframework.boot.context.properties.ConfigurationProperties")
+                .because("o que varia é parâmetro do catálogo e só o catálogo lê configuração (ADR-015)")
                 .allowEmptyShould(true);
     }
 }

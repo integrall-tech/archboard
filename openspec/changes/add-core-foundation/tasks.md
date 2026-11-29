@@ -42,11 +42,11 @@ Ordem de execução aprovada em 28/11/2026: grupos 1, 2, 3 (sem 3.6), 5, 4, 6, 7
 
 ## 5. Configuração
 
-- [ ] 5.1 Catálogo de parâmetros com chave, tipo, padrão, faixa e nível (RFC-005)
-- [ ] 5.2 `SettingsProvider` com implementação em tabela `tenant_setting`, cache curto e evento de alteração
-- [ ] 5.3 Resolução painel, tenant, `tenant-defaults` da instalação, catálogo, com tetos
-- [ ] 5.4 Endpoints `GET /settings` e `PUT /settings/{chave}`
-- [ ] 5.5 Teste de arquitetura: nenhuma invariante de segurança no catálogo; nenhuma leitura de propriedade fora do catálogo
+- [x] 5.1 Catálogo de parâmetros com chave, tipo, padrão, faixa e nível (RFC-005)
+- [x] 5.2 `SettingsProvider` com implementação em tabela `tenant_setting`, cache curto e evento de alteração
+- [x] 5.3 Resolução painel, tenant, `tenant-defaults` da instalação, catálogo, com tetos
+- [x] 5.4 Endpoints `GET /settings` e `PUT /settings/{chave}`
+- [x] 5.5 Teste de arquitetura: nenhuma invariante de segurança no catálogo; nenhuma leitura de propriedade fora do catálogo
 
 ## 6. API
 

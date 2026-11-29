@@ -11,4 +11,9 @@ class ArquiteturaJpaTest {
     void naoUsaArchbase() {
         RegrasDeArquitetura.semArchbase(PACOTE).check(RegrasDeArquitetura.classesDeProducao(PACOTE));
     }
+
+    @Test
+    void naoLePropriedadeForaDoCatalogo() {
+        RegrasDeArquitetura.semLeituraDePropriedadeSolta(PACOTE).check(RegrasDeArquitetura.classesDeProducao(PACOTE));
+    }
 }

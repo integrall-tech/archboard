@@ -11,4 +11,10 @@ class ArquiteturaStarterTest {
     void naoUsaArchbase() {
         RegrasDeArquitetura.semArchbase(PACOTE).check(RegrasDeArquitetura.classesDeProducao(PACOTE));
     }
+
+    @Test
+    void soOCatalogoLeConfiguracao() {
+        RegrasDeArquitetura.semLeituraDePropriedadeSolta(PACOTE, "tech.integrall.archboard.starter.CatalogoDaInstalacao")
+                .check(RegrasDeArquitetura.classesDeProducao(PACOTE));
+    }
 }

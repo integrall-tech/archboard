@@ -16,6 +16,10 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import tech.integrall.archboard.core.auditoria.AuditEventTypes;
 import tech.integrall.archboard.core.auditoria.RecordingAuditSink;
+import tech.integrall.archboard.core.configuracao.DefaultSettingsProvider;
+import tech.integrall.archboard.core.configuracao.InMemoryTenantSettingStore;
+import tech.integrall.archboard.core.configuracao.InstallationSettings;
+import tech.integrall.archboard.core.configuracao.TenantSettings;
 import tech.integrall.archboard.core.erro.NotFoundException;
 import tech.integrall.archboard.core.erro.PermissionDeniedException;
 import tech.integrall.archboard.core.escopo.Scope;
@@ -35,8 +39,13 @@ class DashboardServiceTest {
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     private final RecordingAuditSink auditoria = new RecordingAuditSink();
+    private final Clock relogio = Clock.fixed(AGORA, ZoneOffset.UTC);
+    private final InMemoryTenantSettingStore parametros = new InMemoryTenantSettingStore();
+    private final TenantSettings configuracao = new TenantSettings(
+            new DefaultSettingsProvider(parametros, InstallationSettings.defaults(), relogio),
+            InstallationSettings.defaults(), new RolePermissionEvaluator(), new RecordingAuditSink(), relogio, List.of());
     private final DashboardService servico = new DashboardService(new InMemoryDashboardStore(),
-            new RolePermissionEvaluator(), auditoria, new DashboardFormat(), Clock.fixed(AGORA, ZoneOffset.UTC));
+            new RolePermissionEvaluator(), auditoria, new DashboardFormat(), configuracao, relogio);
 
     private final Scope publicadorA = escopo("tenant-a", "ana", Roles.DASH_PUBLISHER);
     private final Scope autorB = escopo("tenant-b", "bruno", Roles.DASH_AUTHOR);
@@ -184,5 +193,46 @@ class DashboardServiceTest {
         assertThat(copia.id()).isNotEqualTo(d.id());
         assertThat(copia.name()).isEqualTo("Vendas do mês, filial Londrina");
         assertThat(servico.document(publicadorA, copia.id()).getWidgets()).hasSize(9);
+    }
+
+    // Cenário (configuration): Intervalo de painel abaixo do mínimo.
+    @Test
+    void intervaloDeAtualizacaoAbaixoDoMinimoDoTenantERecusado() throws IOException {
+        ObjectNode doc = (ObjectNode) MAPPER.readTree(painelDoPrototipo());
+        ((ObjectNode) doc.get("refresh")).put("intervalSeconds", 10);
+
+        assertThatThrownBy(() -> servico.create(publicadorA, doc.toString()))
+                .isInstanceOfSatisfying(DashboardValidationException.class, e -> assertThat(e.violations())
+                        .singleElement().satisfies(v -> {
+                            assertThat(v.path()).isEqualTo("$.refresh.intervalSeconds");
+                            assertThat(v.params()).containsEntry("limit", 30L).containsEntry("setting", "data.min-refresh");
+                        }));
+    }
+
+    @Test
+    void modoDeLayoutDesligadoNoTenantERecusado() throws IOException {
+        parametros.save("tenant-a", "layout.modes-enabled", "[\"canvas\"]", "admin", AGORA);
+
+        assertThatThrownBy(() -> servico.create(publicadorA, painelDoPrototipo()))
+                .isInstanceOfSatisfying(DashboardValidationException.class, e -> assertThat(e.violations())
+                        .extracting(Violation::path).containsExactly("$.layout.mode"));
+    }
+
+    // RFC-005, regra 3: reduzir o limite não altera o painel; a publicação aponta o que excede.
+    @Test
+    void limiteReduzidoDepoisDaGravacaoBarraAPublicacao() throws IOException {
+        InstallationSettings semCache = InstallationSettings.from(Map.of("settings.cache-ttl", "0s"));
+        TenantSettings cfg = new TenantSettings(new DefaultSettingsProvider(parametros, semCache, relogio), semCache,
+                new RolePermissionEvaluator(), new RecordingAuditSink(), relogio, List.of());
+        DashboardService svc = new DashboardService(new InMemoryDashboardStore(), new RolePermissionEvaluator(),
+                auditoria, new DashboardFormat(), cfg, relogio);
+        DashboardDraft d = svc.create(publicadorA, painelDoPrototipo());
+
+        parametros.saveBehindTheCache("tenant-a", "data.min-refresh", "\"10m\"");
+
+        assertThat(svc.get(publicadorA, d.id()).name()).as("o painel gravado continua").isEqualTo("Vendas do mês");
+        assertThatThrownBy(() -> svc.publish(publicadorA, d.id(), List.of()))
+                .isInstanceOfSatisfying(DashboardValidationException.class, e -> assertThat(e.violations())
+                        .extracting(Violation::path).containsExactly("$.refresh.intervalSeconds"));
     }
 }

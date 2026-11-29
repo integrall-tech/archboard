@@ -2,6 +2,7 @@ package tech.integrall.archboard.core.arquitetura;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import tech.integrall.archboard.core.arquitetura.amostra.LePropriedadeSolta;
 import tech.integrall.archboard.core.arquitetura.amostra.UsaArchbase;
 import tech.integrall.archboard.core.arquitetura.amostra.UsaSpring;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -27,6 +28,19 @@ class ArquiteturaDoNucleoTest {
     @Test
     void nucleoUsaSoJdkEJackson() {
         RegrasDeArquitetura.soJdkEJackson(PACOTE).check(producao);
+    }
+
+    @Test
+    void nucleoNaoLePropriedadeForaDoCatalogo() {
+        RegrasDeArquitetura.semLeituraDePropriedadeSolta(PACOTE).check(producao);
+    }
+
+    @Test
+    void regraAcusaLeituraDePropriedadeSolta() {
+        JavaClasses amostra = new ClassFileImporter().importClasses(LePropriedadeSolta.class);
+        assertThatThrownBy(() -> RegrasDeArquitetura.semLeituraDePropriedadeSolta(PACOTE).check(amostra))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("getenv");
     }
 
     // As regras acima passam também com o módulo vazio. Os testes abaixo provam que elas acusam a

@@ -1,0 +1,134 @@
+package tech.integrall.archboard.core.configuracao;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeSet;
+import tech.integrall.archboard.core.auditoria.AuditEvent;
+import tech.integrall.archboard.core.auditoria.AuditEventTypes;
+import tech.integrall.archboard.core.auditoria.AuditSink;
+import tech.integrall.archboard.core.erro.PermissionDeniedException;
+import tech.integrall.archboard.core.escopo.Scope;
+import tech.integrall.archboard.core.permissao.Action;
+import tech.integrall.archboard.core.permissao.PermissionEvaluator;
+import tech.integrall.archboard.core.permissao.ResourceRef;
+import tech.integrall.archboard.core.permissao.ResourceType;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * Porta única de leitura e gravação de parâmetros no núcleo (spec configuration).
+ *
+ * <p>Por cima de qualquer {@link SettingsProvider}: chave desconhecida é recusada; gravação exige
+ * permissão, nível de tenant, valor na faixa e dentro do limite da instalação; leitura fica dentro do
+ * limite; cada alteração vai para a auditoria com valor anterior, valor novo e autor, e notifica os
+ * interessados.
+ */
+public final class TenantSettings {
+
+    private final SettingsProvider provider;
+    private final InstallationSettings installation;
+    private final PermissionEvaluator permissions;
+    private final AuditSink audit;
+    private final Clock clock;
+    private final List<SettingChangeListener> listeners;
+
+    public TenantSettings(SettingsProvider provider, InstallationSettings installation, PermissionEvaluator permissions,
+                          AuditSink audit, Clock clock, List<SettingChangeListener> listeners) {
+        this.provider = Objects.requireNonNull(provider, "provider");
+        this.installation = Objects.requireNonNull(installation, "installation");
+        this.permissions = Objects.requireNonNull(permissions, "permissions");
+        this.audit = Objects.requireNonNull(audit, "audit");
+        this.clock = Objects.requireNonNull(clock, "clock");
+        this.listeners = List.copyOf(listeners);
+    }
+
+    public InstallationSettings installation() {
+        return installation;
+    }
+
+    /** Valor de uma chave para o tenant. Chave de instalação vale para todos os tenants. */
+    @SuppressWarnings("unchecked")
+    public <T> T get(String tenantId, SettingKey<T> key) {
+        if (key.level() == SettingLevel.INSTALLATION) {
+            return installation.get(key);
+        }
+        return (T) installation.clamp(key, provider.get(tenantId, key));
+    }
+
+    /** Valor pela chave em texto, para quem recebe o nome de fora. */
+    public Object get(String tenantId, String keyName) {
+        return get(tenantId, known(keyName));
+    }
+
+    /**
+     * Grava um parâmetro do tenant do escopo (RFC-005, seção 6: {@code PUT /settings/{chave}}).
+     *
+     * @throws SettingException         chave desconhecida, de instalação, valor inválido ou fora do limite
+     * @throws PermissionDeniedException escopo sem permissão de alterar parâmetros
+     */
+    public void set(Scope scope, String keyName, JsonNode value) {
+        SettingKey<?> key = known(keyName);
+        if (!permissions.can(scope, Action.MANAGE_SETTINGS, ResourceRef.of(ResourceType.SETTINGS, keyName))) {
+            throw new PermissionDeniedException(Action.MANAGE_SETTINGS.name(), ResourceType.SETTINGS.name());
+        }
+        if (key.level() != SettingLevel.TENANT || key.secret()) {
+            throw new SettingException(SettingException.NOT_TENANT_LEVEL, Map.of("key", keyName));
+        }
+        Object parsed = SettingValues.fromJson(key, value);
+        installation.checkLimit(key, parsed);
+
+        Object previous = get(scope.tenantId(), key);
+        provider.set(scope.tenantId(), key, parsed, scope);
+        var at = clock.instant();
+
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("key", keyName);
+        details.put("previous", SettingValues.display(key, previous));
+        details.put("current", SettingValues.display(key, parsed));
+        audit.record(new AuditEvent(AuditEventTypes.SETTING_CHANGED, scope.tenantId(), scope.userId(), at,
+                "setting", keyName, details));
+        SettingChange change = new SettingChange(scope.tenantId(), keyName, previous, parsed, scope.userId(), at);
+        listeners.forEach(l -> l.changed(change));
+    }
+
+    /**
+     * Catálogo de parâmetros de tenant com valor atual e origem, para a tela gerada do catálogo. Chaves de
+     * instalação ficam de fora, salvo como limite das chaves de tenant; segredos nunca aparecem.
+     */
+    public List<SettingView> describe(Scope scope) {
+        if (!permissions.can(scope, Action.VIEW, ResourceRef.collection(ResourceType.SETTINGS))) {
+            throw new PermissionDeniedException(Action.VIEW.name(), ResourceType.SETTINGS.name());
+        }
+        List<SettingView> views = new ArrayList<>();
+        for (SettingKey<?> key : SettingsCatalog.all()) {
+            if (key.level() != SettingLevel.TENANT || key.secret()) {
+                continue;
+            }
+            SettingOrigin origin = provider.stored(scope.tenantId(), key).isPresent() ? SettingOrigin.TENANT
+                    : installation.tenantDefault(key).isPresent() ? SettingOrigin.INSTALLATION : SettingOrigin.CATALOG;
+            Object limit = installation.limitValue(key).map(v -> SettingValues.display(
+                    SettingsCatalog.find(key.limit().installationKey()).orElseThrow(), v)).orElse(null);
+            views.add(new SettingView(key.key(), key.group(), key.type(),
+                    key.defaultValue() == null ? null : SettingValues.display(key, key.defaultValue()),
+                    key.min() == null ? null : SettingValues.display(key, key.min()),
+                    List.copyOf(new TreeSet<>(key.allowed())),
+                    limit,
+                    key.limit() == null ? null : key.limit().installationKey(),
+                    key.limit() == null ? null : key.limit().kind(),
+                    displayOrNull(key, get(scope.tenantId(), key)),
+                    origin));
+        }
+        return views;
+    }
+
+    private static Object displayOrNull(SettingKey<?> key, Object value) {
+        return value == null ? null : SettingValues.display(key, value);
+    }
+
+    private static SettingKey<?> known(String keyName) {
+        return SettingsCatalog.find(keyName).orElseThrow(() -> SettingException.unknown(keyName));
+    }
+}
