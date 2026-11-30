@@ -34,7 +34,10 @@ export function widgetProps(def: AnyWidgetDefinition, widget: DashboardWidget): 
   if (widget.typeVersion > def.typeVersion) return null;
   const stored = widget.props ?? {};
   const migrated = widget.typeVersion < def.typeVersion && def.migrate ? def.migrate(stored, widget.typeVersion) : stored;
-  return { ...(def.defaultProps as Record<string, unknown>), ...(migrated as Record<string, unknown>) };
+  const merged = { ...(def.defaultProps as Record<string, unknown>), ...(migrated as Record<string, unknown>) };
+  // `style.showTitle: false` esconde o título do widget (RFC-003, seção 4.1).
+  if (widget.style?.showTitle === false) delete merged.title;
+  return merged;
 }
 
 export function WidgetFrame(p: WidgetFrameProps) {

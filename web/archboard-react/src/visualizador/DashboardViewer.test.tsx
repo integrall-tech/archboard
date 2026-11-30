@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { ArchBoardProvider } from '../provider/ArchBoardProvider';
-import { DashboardViewer, useDashboardVariables } from './DashboardViewer';
+import { DashboardViewer, useDashboardVariables, type DashboardViewerProps } from './DashboardViewer';
 import { definicao } from '../../test/apoio';
 import type { Dashboard } from '../modelo';
 
@@ -216,5 +216,61 @@ describe('DashboardViewer: tema e paletas', () => {
     await esperar();
     expect(screen.getByTestId('sonda').dataset.cor).toBe('#1d6fb8');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('DashboardViewer: filtro cruzado e estilo', () => {
+  // Widget que emite select com o valor do botão clicado.
+  const seletor = definicao('seletor', ({ data, emit, props }) => (
+    <div>
+      <span data-testid={`s-${String(props.rotulo)}`}>{data.rows?.map((r) => String(r.v)).join(',')}</span>
+      <button onClick={() => emit('select', { field: 'filial', value: 'ldb' })}>escolher {String(props.rotulo)}</button>
+      {props.title ? <h4>{String(props.title)}</h4> : null}
+    </div>
+  ));
+  const comFiltroCruzado = () => painel({
+    widgets: [
+      { id: 'w1', type: 'seletor', typeVersion: 1, placement: { lg: { x: 0, y: 0, w: 6, h: 6 } }, props: { rotulo: 'a', title: 'Filiais' },
+        interactions: [{ event: 'select', variable: 'filial' }], style: { background: '#fff3bf', showTitle: false },
+        data: { dataset: 'vendas.total', params: { filial: 'todas' } } },
+      { id: 'w2', type: 'seletor', typeVersion: 1, placement: { lg: { x: 6, y: 0, w: 6, h: 6 } }, props: { rotulo: 'b', title: 'Vendas' },
+        data: { dataset: 'vendas.total', params: { filial: '{{filial}}' } } },
+    ],
+  });
+  const montarSeletor = (fetch: typeof globalThis.fetch, onEvent?: DashboardViewerProps['onEvent']) => render(
+    <MantineProvider>
+      <ArchBoardProvider baseUrl="/api" widgets={[seletor]} fetch={fetch}><DashboardViewer releaseId="r1" onEvent={onEvent} /></ArchBoardProvider>
+    </MantineProvider>,
+  );
+
+  // Cenários: Clique numa fatia; Segundo clique.
+  it('select grava a variável, refaz só quem usa {{filial}}, e o segundo clique limpa a escolha', async () => {
+    const s = servidor({ releases: { r1: comFiltroCruzado() } });
+    const eventos: unknown[] = [];
+    montarSeletor(s.fetch, (...e) => eventos.push(e));
+    await esperar();
+    const dados = () => s.chamadas.filter((c) => c.url.endsWith('/data')).map((c) => (c.corpo as { params: { filial: string } }).params.filial);
+    expect(dados().sort()).toEqual(['mga', 'todas']);
+
+    fireEvent.click(screen.getByText('escolher a'));
+    await esperar();
+    expect(dados().slice(2)).toEqual(['ldb']);
+    expect(screen.getByTestId('s-b').textContent).toBe('ldb');
+    expect(eventos).toEqual([['w1', 'select', { field: 'filial', value: 'ldb' }]]);
+
+    fireEvent.click(screen.getByText('escolher a'));
+    await esperar();
+    expect(screen.getByTestId('s-b').textContent).toBe('mga');
+  });
+
+  // Cenário: Fundo próprio; e showTitle.
+  it('estilo do widget no cartão e título escondido com showTitle false', async () => {
+    const s = servidor({ releases: { r1: comFiltroCruzado() } });
+    montarSeletor(s.fetch);
+    await esperar();
+    const cartao = screen.getByTestId('widget-w1').parentElement!;
+    expect(cartao.style.background).toBe('#fff3bf');
+    expect(screen.queryByText('Filiais')).toBeNull();
+    expect(screen.getByText('Vendas')).toBeTruthy();
   });
 });
