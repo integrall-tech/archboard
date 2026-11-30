@@ -42,6 +42,20 @@ describe('ranking', () => {
   });
 });
 
+describe('teclado', () => {
+  it('linha do ranking com foco emite select com Enter e com Espaço', async () => {
+    const onEvent = vi.fn();
+    await exibir(w('r', 'ranking', {}, { category: 'vendedor', value: 'total' }), pronto(fixtures.ranking), onEvent);
+    const linha = within(screen.getByTestId('r')).getAllByRole('row')[0]!;
+    expect(linha.tabIndex).toBe(0);
+    fireEvent.keyDown(linha, { key: 'Enter' });
+    fireEvent.keyDown(linha, { key: ' ' });
+    fireEvent.keyDown(linha, { key: 'a' });
+    expect(onEvent).toHaveBeenCalledTimes(2);
+    expect(onEvent).toHaveBeenLastCalledWith('r', 'select', { field: 'vendedor', value: 'Ana Prado' });
+  });
+});
+
 describe('data-table', () => {
   const dados = pronto([{ cliente: 'Beta', total: 300 }, { cliente: 'Alfa', total: 1200.5 }, { cliente: 'Gama', total: 50 }], { total: 'BRL' });
 

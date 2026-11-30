@@ -21,6 +21,10 @@ export interface ChartContext {
   locale: string;
   /** Rótulo da série de meta (`bar` com `target`). */
   targetLabel: string;
+  /** Cor de texto sobre a barra (contraste com a primeira cor da paleta). */
+  onBar?: string;
+  /** Largura do gráfico em pixels; abaixo de 420, rótulos e raios se ajustam. */
+  width?: number;
 }
 
 export interface Built {
@@ -86,7 +90,7 @@ function formatters(props: ChartProps, unit: string | undefined, locale: string)
   const fmt: FormatOptions = { format: props.format, decimals: props.decimals, unit };
   const value = (v: unknown) => formatNumber(v, fmt, locale);
   // Eixo: compacto, salvo percentual.
-  const axisFmt: FormatOptions = props.format === 'percent' ? { format: 'percent', decimals: 0 } : { format: 'compact', unit: props.format === 'currency' ? unit : undefined, decimals: 1 };
+  const axisFmt: FormatOptions = props.format === 'percent' ? { format: 'percent', decimals: 0 } : { format: 'compact', unit: props.format === 'currency' ? unit : undefined };
   const axis = (v: unknown) => formatNumber(v, axisFmt, locale);
   return { fmt, value, axis };
 }
@@ -126,8 +130,9 @@ function cartesian(type: ChartType, props: ChartProps, data: WidgetData, ctx: Ch
     ...(kind === 'line' ? { smooth: props.smooth === true, showSymbol: t.categories.length <= 31 } : {}),
     ...(type === 'area' ? { areaStyle: { opacity: 0.15 } } : {}),
     ...(kind === 'bar' ? { barMaxWidth: 48 } : {}),
+    // Com meta, o percentual fica dentro da barra, para não cruzar a marca da meta.
     label: target
-      ? { show: props.labels !== false, position: horizontal ? 'right' : 'top',
+      ? { show: props.labels !== false, position: horizontal ? 'insideRight' : 'insideTop', color: ctx.onBar, textBorderWidth: 0,
           formatter: (p: { dataIndex: number; value: number }) => {
             const g = target[p.dataIndex];
             return g ? formatNumber((p.value / g) * 100, { format: 'percent', decimals: 0 }, ctx.locale) : '';
@@ -142,7 +147,7 @@ function cartesian(type: ChartType, props: ChartProps, data: WidgetData, ctx: Ch
     });
   }
   const categoryAxis = { type: 'category', data: t.categories, ...(horizontal ? { inverse: true } : {}) };
-  const valueAxis = { type: 'value', axisLabel: { formatter: axisFmt }, ...(percent ? { max: 100 } : {}) };
+  const valueAxis = { type: 'value', axisLabel: { formatter: axisFmt, hideOverlap: true }, ...(percent ? { max: 100 } : {}) };
   return {
     option: {
       grid: gridOf(legend),
@@ -167,18 +172,22 @@ function pie(type: ChartType, props: ChartProps, data: WidgetData, ctx: ChartCon
   const f = formatters(props, unitOf(data, v), ctx.locale);
   const total = values.reduce<number>((s, x) => s + (x ?? 0), 0);
   const pct = (x: number) => formatNumber(total ? (x / total) * 100 : 0, { format: 'percent', decimals: 0 }, ctx.locale);
-  const legend = showLegend(props.legend, t.categories.length);
+  // Uma série só: na legenda automática ela não aparece, e os rótulos já nomeiam cada item.
+  const legend = showLegend(props.legend, 1);
   const funnel = type === 'funnel';
+  const narrow = (ctx.width ?? Infinity) < 420;
   const items = t.categories.map((name, i) => ({ name, value: values[i] ?? 0 }));
   return {
     option: {
       legend: legendOf(legend),
       tooltip: { trigger: 'item', valueFormatter: f.value },
       series: [funnel
-        ? { type: 'funnel', data: [...items].sort((a, b) => b.value - a.value), top: 8, bottom: legend ? 32 : 8, left: '10%', width: '80%', gap: 2,
-            label: { show: props.labels !== false, position: 'inside', formatter: (p: { name: string; value: number }) => `${p.name}: ${f.value(p.value)}` } }
-        : { type: 'pie', data: items, radius: type === 'donut' ? ['50%', '75%'] : [0, '75%'], center: ['50%', legend ? '45%' : '50%'],
-            label: { show: props.labels !== false, formatter: (p: { name: string; value: number }) => `${p.name} ${pct(p.value)}` },
+        // Rótulos à direita do funil: dentro, as faixas estreitas do fim cortariam o texto.
+        ? { type: 'funnel', data: [...items].sort((a, b) => b.value - a.value), top: 8, bottom: legend ? 32 : 8, left: '4%', width: '52%', gap: 2,
+            label: { show: props.labels !== false, position: 'right', formatter: (p: { name: string; value: number }) => `${p.name}: ${f.value(p.value)}` } }
+        : { type: 'pie', data: items, radius: type === 'donut' ? (narrow ? ['32%', '50%'] : ['50%', '75%']) : [0, narrow ? '50%' : '75%'], center: ['50%', legend ? '45%' : '50%'],
+            // Em largura pequena, raio menor e quebra de linha: os rótulos externos não são cortados.
+            label: { show: props.labels !== false, formatter: (p: { name: string; value: number }) => `${p.name} ${pct(p.value)}`, ...(narrow ? { overflow: 'break', width: 72 } : {}) },
             avoidLabelOverlap: true }],
     },
     selectField: cat,
@@ -200,7 +209,7 @@ function radar(props: ChartProps, data: WidgetData, ctx: ChartContext): Built {
     option: {
       legend: legendOf(legend),
       tooltip: { trigger: 'item', valueFormatter: f.value },
-      radar: { indicator: t.categories.map((name) => ({ name, max })), radius: '65%' },
+      radar: { indicator: t.categories.map((name) => ({ name, max })), radius: '60%', center: ['50%', legend ? '45%' : '50%'] },
       series: [{ type: 'radar', data: t.series.map((s) => ({ name: s.name, value: s.values.map((x) => x ?? 0) })), areaStyle: { opacity: 0.1 } }],
     },
     count: t.categories.length,
@@ -231,8 +240,8 @@ function scatter(props: ChartProps, data: WidgetData, ctx: ChartContext): Built 
       grid: gridOf(legend),
       legend: legendOf(legend),
       tooltip: { trigger: 'item', formatter: (p: { seriesName: string; value: [number, number] }) => `${p.seriesName}<br/>${fx.value(p.value[0])} · ${f.value(p.value[1])}` },
-      xAxis: { type: 'value', name: x, axisLabel: { formatter: fx.axis } },
-      yAxis: { type: 'value', name: y, axisLabel: { formatter: f.axis } },
+      xAxis: { type: 'value', axisLabel: { formatter: fx.axis, hideOverlap: true } },
+      yAxis: { type: 'value', axisLabel: { formatter: f.axis } },
       series: [...groups].map(([name, d]) => ({ name, type: 'scatter', data: d, symbolSize: 10 })),
     },
     selectField: s,

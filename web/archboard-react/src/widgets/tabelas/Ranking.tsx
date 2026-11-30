@@ -7,7 +7,7 @@ import { FIELD, SELECT_EVENT, catalogWidget, role } from '../comum/definir';
 import { formatNumber, toNumber, type NumberFormat } from '../comum/formato';
 import { fieldOf, unitOf } from '../comum/papeis';
 import { Titulo } from '../comum/Titulo';
-import { tableStyles } from './comum';
+import { selectable, tableStyles } from './comum';
 
 export interface RankingProps {
   title?: I18nText;
@@ -46,7 +46,7 @@ function Ranking({ props, data, size, theme, emit }: WidgetRenderProps<RankingPr
         <Table {...tableStyles(theme)} withRowBorders={false}>
           <Table.Tbody>
             {items.map((it, i) => (
-              <Table.Tr key={it.name} onClick={() => emit('select', { field: cat, value: it.name })} style={{ cursor: 'pointer' }}>
+              <Table.Tr key={it.name} {...selectable(() => emit('select', { field: cat, value: it.name }))}>
                 <Table.Td style={{ width: '2.5em', color: theme.table.dimmed, fontVariantNumeric: 'tabular-nums' }}>{formatNumber(i + 1, { format: 'integer' }, locale)}</Table.Td>
                 <Table.Td style={{ whiteSpace: 'nowrap' }}>{it.name}</Table.Td>
                 {bars && (

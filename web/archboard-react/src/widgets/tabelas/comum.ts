@@ -20,3 +20,15 @@ export function tableStyles(theme: ResolvedTheme) {
     style: { color: theme.table.text, fontFamily: theme.table.fontFamily },
   } as const;
 }
+
+/** Linha ou célula que emite `select`: clique, Enter ou Espaço (navegação por teclado, RFC-001). */
+export function selectable(onSelect: () => void) {
+  return {
+    tabIndex: 0,
+    onClick: onSelect,
+    onKeyDown: (e: { key: string; preventDefault: () => void }) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(); }
+    },
+    style: { cursor: 'pointer' },
+  };
+}

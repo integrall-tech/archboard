@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "fase-1",
+  "name": "Vendas do mês",
+  "layout": { "mode": "grid", "columns": 24, "rowHeight": 16, "gap": 8, "breakpoints": { "lg": 1200, "md": 996, "sm": 768, "xs": 480 } },
+  "theme": { "scheme": "inherit", "palette": "default" },
+  "refresh": { "intervalSeconds": 300 },
+  "variables": [
+    { "key": "periodo", "type": "dateRange", "default": "thisMonth", "label": "Período" },
+    { "key": "filial", "type": "string", "default": "todas", "label": "Filial", "source": "url",
+      "options": [{ "value": "todas", "label": "Todas as filiais" }, { "value": "mga", "label": "Maringá" }, { "value": "ldb", "label": "Londrina" }] }
+  ],
+  "filters": [
+    { "id": "f1", "variable": "periodo", "targets": [] },
+    { "id": "f2", "variable": "filial", "targets": [] }
+  ],
+  "widgets": [
+    { "id": "kpi-faturamento", "type": "kpi-card", "typeVersion": 1, "placement": { "lg": { "x": 0, "y": 0, "w": 6, "h": 6 } },
+      "data": { "dataset": "vendas.total", "params": { "periodo": "{{periodo}}", "filial": "{{filial}}" }, "mapping": { "value": "total", "compare": "totalAnterior" } },
+      "props": { "title": "Faturamento", "format": "currency", "decimals": 0, "compareLabel": "vs. outubro" } },
+    { "id": "kpi-pedidos", "type": "kpi-card", "typeVersion": 1, "placement": { "lg": { "x": 6, "y": 0, "w": 6, "h": 6 } },
+      "data": { "dataset": "vendas.total", "params": { "periodo": "{{periodo}}", "filial": "{{filial}}" }, "mapping": { "value": "pedidos", "compare": "pedidosAnterior" } },
+      "props": { "title": "Pedidos", "format": "integer", "compareLabel": "vs. outubro" } },
+    { "id": "kpi-ticket", "type": "kpi-card", "typeVersion": 1, "placement": { "lg": { "x": 12, "y": 0, "w": 6, "h": 6 } },
+      "data": { "dataset": "vendas.total", "params": { "periodo": "{{periodo}}", "filial": "{{filial}}" }, "mapping": { "value": "ticket", "compare": "ticketAnterior" } },
+      "props": { "title": "Ticket médio", "format": "currency", "compareLabel": "vs. outubro" } },
+    { "id": "kpi-positivacao", "type": "kpi-card", "typeVersion": 1, "placement": { "lg": { "x": 18, "y": 0, "w": 6, "h": 6 } },
+      "data": { "dataset": "vendas.total", "params": { "periodo": "{{periodo}}", "filial": "{{filial}}" }, "mapping": { "value": "positivacao", "compare": "positivacaoAnterior" } },
+      "props": { "title": "Positivação", "format": "percent", "compareLabel": "vs. outubro" } },
+    { "id": "chart-por-dia", "type": "line", "typeVersion": 1, "placement": { "lg": { "x": 0, "y": 6, "w": 14, "h": 14 } },
+      "data": { "dataset": "vendas.por-dia", "params": { "periodo": "{{periodo}}", "filial": "{{filial}}" }, "mapping": { "category": "dia", "value": "valor" } },
+      "props": { "title": "Faturamento por dia", "format": "currency", "decimals": 0 } },
+    { "id": "chart-por-familia", "type": "donut", "typeVersion": 1, "placement": { "lg": { "x": 14, "y": 6, "w": 10, "h": 14 } },
+      "data": { "dataset": "vendas.por-familia", "params": { "periodo": "{{periodo}}", "filial": "{{filial}}" }, "mapping": { "category": "familia", "value": "valor" } },
+      "props": { "title": "Vendas por família", "format": "currency", "decimals": 0, "legend": "false" } },
+    { "id": "ranking-vendedores", "type": "ranking", "typeVersion": 1, "placement": { "lg": { "x": 0, "y": 20, "w": 12, "h": 14 } },
+      "data": { "dataset": "vendas.por-vendedor", "params": { "periodo": "{{periodo}}", "filial": "{{filial}}" }, "mapping": { "category": "vendedor", "value": "total" } },
+      "props": { "title": "Ranking de vendedores", "format": "compact", "decimals": 0 } },
+    { "id": "metas-supervisor", "type": "bar", "typeVersion": 1, "placement": { "lg": { "x": 12, "y": 20, "w": 12, "h": 14 } },
+      "data": { "dataset": "metas.supervisor", "params": { "periodo": "{{periodo}}" }, "mapping": { "category": "supervisor", "value": "realizado", "target": "meta" } },
+      "props": { "title": "Meta por supervisor", "format": "currency", "decimals": 0 } },
+    { "id": "gauge-meta", "type": "gauge", "typeVersion": 1, "placement": { "lg": { "x": 0, "y": 34, "w": 8, "h": 12 } },
+      "data": { "dataset": "metas.supervisor", "params": { "periodo": "{{periodo}}" }, "mapping": { "value": "realizado", "target": "meta" } },
+      "props": { "title": "Meta do mês", "format": "currency", "decimals": 0 } }
+  ]
+}

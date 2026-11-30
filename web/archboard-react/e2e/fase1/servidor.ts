@@ -1,0 +1,55 @@
+// Servidor falso da aplicação de exemplo (painel fixo da fase 1): responde à API do ArchBoard com os
+// dados falsos do protótipo (prototype/fixtures.json, contrato de telas). Não entra no pacote.
+import fixtures from '../../../../prototype/fixtures.json';
+import painel from './painel.json';
+
+type Linha = Record<string, unknown>;
+
+const fatorDe = (params: Record<string, unknown>) => fixtures.filiais.find((f) => f.id === params.filial)?.fator ?? 1;
+// Valor anterior a partir da variação do protótipo: em % ou, para percentual, em pontos.
+const anterior = (valor: number, variacao: number, pontos: boolean) => (pontos ? valor - variacao : valor / (1 + variacao / 100));
+
+function linhas(dataset: string, params: Record<string, unknown>): { fields: { field: string; unit?: string }[]; rows: Linha[] } {
+  const f = fatorDe(params);
+  const k = fixtures.kpis;
+  switch (dataset) {
+    case 'vendas.total':
+      return {
+        fields: [{ field: 'total', unit: 'BRL' }, { field: 'totalAnterior', unit: 'BRL' }, { field: 'pedidos' }, { field: 'pedidosAnterior' },
+          { field: 'ticket', unit: 'BRL' }, { field: 'ticketAnterior', unit: 'BRL' }, { field: 'positivacao', unit: '%' }, { field: 'positivacaoAnterior', unit: '%' }],
+        rows: [{
+          total: k.faturamento.valor * f, totalAnterior: anterior(k.faturamento.valor * f, k.faturamento.variacao, false),
+          pedidos: Math.round(k.pedidos.valor * f), pedidosAnterior: anterior(Math.round(k.pedidos.valor * f), k.pedidos.variacao, false),
+          ticket: k.ticket.valor, ticketAnterior: anterior(k.ticket.valor, k.ticket.variacao, false),
+          positivacao: k.positivacao.valor, positivacaoAnterior: anterior(k.positivacao.valor, k.positivacao.variacao, true),
+        }],
+      };
+    case 'vendas.por-dia':
+      return { fields: [{ field: 'dia' }, { field: 'valor', unit: 'BRL' }], rows: fixtures.porDia.map((d) => ({ dia: d.dia, valor: d.valor * f })) };
+    case 'vendas.por-familia':
+      return { fields: [{ field: 'familia' }, { field: 'valor', unit: 'BRL' }], rows: fixtures.porFamilia.map((d) => ({ familia: d.familia, valor: d.valor * f })) };
+    case 'vendas.por-vendedor':
+      return { fields: [{ field: 'vendedor' }, { field: 'total', unit: 'BRL' }], rows: fixtures.ranking.map((d) => ({ vendedor: d.vendedor, total: d.total * f })) };
+    case 'metas.supervisor':
+      return { fields: [{ field: 'supervisor' }, { field: 'realizado', unit: 'BRL' }, { field: 'meta', unit: 'BRL' }], rows: fixtures.metas.map((d) => ({ ...d })) };
+    default:
+      return { fields: [], rows: [] };
+  }
+}
+
+const json = (status: number, body: unknown, type = 'application/json') =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': type } });
+
+/** fetch do ArchBoardProvider: publicação da fase 1 e dados dos datasets. */
+export const fetchFalso: typeof fetch = async (input, init) => {
+  const url = String(input);
+  if (url.endsWith('/releases/fase-1')) {
+    return json(200, { id: 'fase-1', dashboardId: 'fase-1', number: 1, datasets: [], targets: [], publishedAt: '2026-11-30T09:00:00Z', publishedBy: 'exemplo', document: painel });
+  }
+  if (url.endsWith('/data')) {
+    const corpo = JSON.parse(String(init?.body ?? '{}')) as { dataset: string; params?: Record<string, unknown> };
+    const { fields, rows } = linhas(corpo.dataset, corpo.params ?? {});
+    return json(200, { fields, rows, meta: { cached: false, truncated: false, generatedAt: new Date().toISOString() } });
+  }
+  return json(404, { code: 'resource.not-found', status: 404 }, 'application/problem+json');
+};

@@ -87,6 +87,33 @@ jobs:
           path: web/archboard-react/test-results
           retention-days: 7
 
+  visual:
+    name: Teste visual
+    runs-on: ubuntu-latest
+    # Mesma imagem de npm run e2e:visual:docker: as imagens de referência são deste Chromium e destas fontes.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --ipc=host
+    defaults:
+      run:
+        working-directory: web/archboard-react
+    steps:
+      - uses: actions/checkout@v7
+      - name: Versão da imagem igual à do @playwright/test
+        run: test "$(node -p "require('./package.json').devDependencies['@playwright/test']")" = "1.65.1"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run tipos
+      - name: Cada widget do catálogo nos dois temas
+        run: npx playwright test --project=visual
+        env:
+          HOME: /root
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: teste-visual
+          path: web/archboard-react/test-results
+          retention-days: 7
+
   java:
     name: Build e testes Java
     runs-on: ubuntu-latest

@@ -8,7 +8,7 @@ import { FIELD, SELECT_EVENT, catalogWidget, role } from '../comum/definir';
 import { formatNumber, toNumber, type NumberFormat } from '../comum/formato';
 import { fieldOf, fieldsOf, unitOf } from '../comum/papeis';
 import { Titulo } from '../comum/Titulo';
-import { tableStyles } from './comum';
+import { selectable, tableStyles } from './comum';
 
 export interface PivotProps {
   title?: I18nText;
@@ -76,7 +76,7 @@ function Pivot({ props, data, size, theme, emit }: WidgetRenderProps<PivotProps>
             {model.rows.map((r) => (
               <Table.Tr key={JSON.stringify(r.labels)}>
                 {r.labels.map((l, i) => (
-                  <Table.Td key={i} onClick={() => emit('select', { field: rowFields[i], value: l })} style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>{l}</Table.Td>
+                  <Table.Td key={i} {...selectable(() => emit('select', { field: rowFields[i], value: l }))}>{l}</Table.Td>
                 ))}
                 {r.cells.map((v, i) => <Table.Td key={`c${i}`} style={num}>{fmt(v)}</Table.Td>)}
                 {totals && showCols && <Table.Td style={{ ...num, fontWeight: 600 }}>{fmt(r.total)}</Table.Td>}
