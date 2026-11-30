@@ -33,3 +33,11 @@ describe('toPixels', () => {
     expect(toPixels(undefined)).toBe(12);
   });
 });
+
+describe('fundo do painel', () => {
+  it('theme.background em cor vira o fundo do painel; ausente, o do esquema', async () => {
+    const { resolveTheme } = await import('./resolver');
+    expect(resolveTheme({ background: '#fff8e1' }, 'light', DEFAULT_THEME).tokens.body).toBe('#fff8e1');
+    expect(resolveTheme({}, 'light', DEFAULT_THEME).tokens.body).toBe('#fff');
+  });
+});

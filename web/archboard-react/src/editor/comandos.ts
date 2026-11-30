@@ -306,3 +306,37 @@ export function setInteraction(id: string, event: string, variable: string | und
     return next;
   });
 }
+
+/** Campos do layout do painel (espaçamento, colunas, altura da linha). */
+export function setLayout(patch: Partial<Dashboard['layout']>): Command {
+  let before: Dashboard['layout'] | undefined;
+  return {
+    label: 'editor.comando.layout',
+    apply: (doc) => {
+      before = doc.layout;
+      const layout = { ...doc.layout, ...patch };
+      for (const [k, v] of Object.entries(patch)) if (v === undefined) delete (layout as Record<string, unknown>)[k];
+      return { ...doc, layout };
+    },
+    revert: (doc) => ({ ...doc, layout: before ?? doc.layout }),
+  };
+}
+
+/** Intervalo de atualização automática em segundos; `undefined` desliga (RFC-003, seção 2). */
+export function setRefresh(intervalSeconds: number | undefined): Command {
+  let before: Dashboard['refresh'];
+  return {
+    label: 'editor.comando.atualizacao',
+    apply: (doc) => {
+      before = doc.refresh;
+      const next = { ...doc };
+      if (intervalSeconds === undefined) delete next.refresh; else next.refresh = { ...doc.refresh, intervalSeconds };
+      return next;
+    },
+    revert: (doc) => {
+      const next = { ...doc };
+      if (before === undefined) delete next.refresh; else next.refresh = before;
+      return next;
+    },
+  };
+}

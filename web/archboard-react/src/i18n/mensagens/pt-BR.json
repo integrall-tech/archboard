@@ -335,5 +335,21 @@
   "editor.dados.dataset-ausente": "O dataset {key} não está no catálogo.",
   "editor.dados.ligacao": "Campos",
   "editor.dados.parametros": "Parâmetros",
-  "editor.dados.previa": "Prévia das primeiras linhas"
+  "editor.dados.previa": "Prévia das primeiras linhas",
+  "editor.comando.layout": "Alterar o layout",
+  "editor.comando.atualizacao": "Alterar a atualização",
+  "editor.painel.titulo": "Painel",
+  "editor.painel.modo-grade": "Grade · {n} colunas",
+  "editor.painel.esquema": "Esquema",
+  "editor.painel.esquema.inherit": "Seguir a aplicação",
+  "editor.painel.paleta": "Paleta",
+  "editor.painel.fundo": "Fundo",
+  "editor.painel.espacamento": "Espaçamento (px)",
+  "editor.painel.atualizacao": "Atualização automática (s)",
+  "editor.painel.atualizacao-dica": "Vazio ou 0 desliga; mínimo do tenant: {n} s.",
+  "editor.painel.atualizacao-minima": "O mínimo é {n} s.",
+  "editor.paleta.default": "Padrão",
+  "editor.paleta.cool": "Fria",
+  "editor.paleta.warm": "Quente",
+  "editor.paleta.mono": "Monocromática"
 }
