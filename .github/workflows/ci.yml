@@ -56,6 +56,37 @@ jobs:
             exit 1
           fi
 
+  react:
+    name: Pacote React
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web/archboard-react
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/archboard-react/package-lock.json
+      - run: npm ci --ignore-scripts
+      - name: Licenças (ADR-010, ADR-017, ADR-018)
+        run: npm run licencas
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Conteúdo do pacote npm
+        run: npm pack --dry-run
+      - run: npx playwright install --with-deps chromium
+      - name: E2E no Chromium
+        run: npm run e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-react
+          path: web/archboard-react/test-results
+          retention-days: 7
+
   java:
     name: Build e testes Java
     runs-on: ubuntu-latest

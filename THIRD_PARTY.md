@@ -127,6 +127,35 @@ O exemplo usa o Spring Boot como um hospedeiro usaria. Fora das dependências j�
 
 A árvore transitiva do Archbase chega como `provided` e é do hospedeiro: o ArchBoard não a distribui e a auditoria de licenças a deixa de fora (`licencas.escopos.excluidos` no módulo).
 
-## Frontend e Flutter
+## Frontend React (`web/archboard-react`)
 
-Entram com os pacotes `add-viewer-and-widgets` e `add-flutter-renderer`.
+A árvore é conferida no CI por `scripts/verificar-licencas-npm.mjs`: em `--producao`, o que chega ao hospedeiro (dependências e dependências de par, com as transitivas) só pode ser MIT, Apache-2.0 ou BSD e precisa do arquivo de licença no pacote; o resto da árvore segue as listas do ADR-017 e do ADR-018. Pacote sem arquivo de licença no tarball só passa com o LICENSE conferido na origem e registrado em `scripts/licencas-npm-conferidas.json`, na versão exata.
+
+### Produção
+
+| Dependência | Versão | Licença | Tipo | Conferido em |
+| --- | --- | --- | --- | --- |
+| `react`, `react-dom` | 19.3.1 | MIT | par | `LICENSE` do pacote, 2026-11-29 [confirmado] |
+| `@mantine/core`, `@mantine/hooks` | 9.8.3 | MIT | par | `LICENSE` do pacote, 2026-11-29 [confirmado] |
+| `react-grid-layout` | 2.3.0 | MIT | dependência | `LICENSE` do pacote, 2026-11-29 [confirmado] |
+| Transitivas da grade: `react-draggable` 4.7.2, `react-resizable` 3.2.0, `clsx` 2.1.1, `fast-equals` 4.0.3, `prop-types` 15.8.1, `react-is` 17.0.2, `resize-observer-polyfill` 1.5.1, `loose-envify` 1.4.0, `js-tokens` 4.0.0, `object-assign` 4.1.1 | — | MIT | transitiva | `LICENSE` de cada pacote, 2026-11-29 [confirmado] |
+| Transitivas do Mantine: `@floating-ui/*`, `tabbable` 6.5.2, `react-number-format` 5.4.5, `react-remove-scroll` 2.7.2, `react-style-singleton` 2.2.3, `use-callback-ref` 1.3.3, `use-sidecar` 1.1.3, `get-nonce` 1.0.1, `detect-node-es` 1.1.0, `tagged-tag` 1.0.0, `scheduler` 0.28.0 | — | MIT | transitiva (do par) | `LICENSE` de cada pacote, 2026-11-29 [confirmado] |
+| `react-remove-scroll-bar` | 2.3.8 | MIT | transitiva (do par) | o tarball não traz LICENSE; conferido em github.com/theKashey/react-remove-scroll-bar/blob/master/LICENSE, 2026-11-29 [confirmado] |
+| `type-fest` | 5.10.0 | MIT OR CC0-1.0, usado pela MIT | transitiva (do par) | `license` do pacote, 2026-11-29 [confirmado] |
+| `tslib` | 2.9.1 | 0BSD | transitiva (do par) | `LICENSE.txt` do pacote, 2026-11-29 [confirmado] |
+
+### Teste e build (não distribuídos, ADR-017 e ADR-018)
+
+| Dependência | Versão | Licença | Conferido em |
+| --- | --- | --- | --- |
+| `typescript` | 7.0.2 | Apache-2.0 | `LICENSE` do pacote, 2026-11-29 [confirmado] |
+| `vite`, `@vitejs/plugin-react` | 8.4.0, 6.3.0 | MIT | `LICENSE.md` e `LICENSE` dos pacotes, 2026-11-29 [confirmado] |
+| `vitest` | 5.1.2 | MIT | `LICENSE.md` do pacote, 2026-11-29 [confirmado] |
+| `happy-dom` | 21.0.4 | MIT | `LICENSE` do pacote, 2026-11-29 [confirmado]. Escolhido no lugar do jsdom 31, que traz `lru-cache` 11 (BlueOak-1.0.0, fora da lista do ADR-018) |
+| `@testing-library/react`, `@testing-library/dom` | 16.3.3, 10.4.2 | MIT | `LICENSE` dos pacotes, 2026-11-29 [confirmado] |
+| `@playwright/test` e o Chromium que ele instala | 1.65.1 | Apache-2.0 | `LICENSE` do pacote, 2026-11-29 [confirmado] |
+| `@types/react`, `@types/react-dom`, `@types/node` | 19.3.3, 19.3.0, 24.19.4 | MIT | `LICENSE` dos pacotes, 2026-11-29 [confirmado] |
+
+## Flutter
+
+Entra com o pacote `add-flutter-renderer`.

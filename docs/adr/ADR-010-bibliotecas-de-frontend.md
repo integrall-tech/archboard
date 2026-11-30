@@ -38,7 +38,19 @@ Regras:
 - Gráficos e tabelas ficam na mesma família (VisActor), com um sistema de tema só.
 - O motor de canvas livre é código nosso: seleção, arrasto, redimensionamento, rotação, guias e encaixe.
 - O CI roda auditoria de licenças a cada build.
-- As dependências de par são compatíveis com React 19 [confirmado]. Resta o teste de integração em execução, que é tarefa do pacote `add-viewer-and-widgets`, e não mais uma decisão.
+- As dependências de par são compatíveis com React 19 [confirmado]. O teste de integração em execução está registrado abaixo.
+
+## Resultado do spike da grade (29/11/2026)
+
+Tarefa 1.2 do pacote `add-viewer-and-widgets`. react-grid-layout 2.3.0 com React 19.3.1 e Mantine 9.8.3, em `StrictMode`, no Chromium do Playwright 1.65.1. O teste fica no repositório (`web/archboard-react/e2e/grade/`) e roda no CI.
+
+- **Funciona sem ajuste.** O `npm install` resolve as dependências de par sem `--legacy-peer-deps`, e o console não mostra erro nem aviso do React. O componente `Responsive` posiciona pela grade de 24 colunas, com `rowHeight` 16 e margem 8 (ADR-004): um widget de 6×6 mede 136 px de altura. O arrasto informa o novo layout em `onLayoutChange`, e o `dragConfig.cancel` impede que um botão do Mantine dentro do cartão inicie o arrasto. [confirmado]
+- **Em tela de celular**, um breakpoint de uma coluna empilha os widgets na ordem de leitura do layout maior. [confirmado]
+- **O visualizador calcula o breakpoint**, porque `onBreakpointChange` só dispara quando o breakpoint muda, e não na montagem. A função `getBreakpointFromWidth` do pacote resolve isso. [confirmado]
+- **O visualizador monta os layouts de todos os breakpoints.** A regra da spec (o breakpoint maior mais próximo) é do ArchBoard, não do react-grid-layout. [inferência]
+- **A grade anima as mudanças de posição** com uma transição CSS de 200 ms. Os testes medem depois que a animação termina. [confirmado]
+
+Na verificação de licenças, o jsdom 31, que traz `lru-cache` 11 (BlueOak-1.0.0), ficou fora do ambiente de teste, e o happy-dom 21 (MIT) entrou no lugar dele. Não houve mudança de biblioteca de produção.
 
 ## Flutter
 

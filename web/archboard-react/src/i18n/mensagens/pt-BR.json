@@ -1,0 +1,6 @@
+{
+  "erro.rede": "Não foi possível falar com o servidor. Verifique a conexão e tente de novo.",
+  "erro.http": "O servidor respondeu com o status {status}.",
+  "erro.resposta-invalida": "O servidor devolveu uma resposta que não pôde ser lida.",
+  "erro.desconhecido": "Ocorreu um erro inesperado."
+}

@@ -1,0 +1,8 @@
+{
+  "_comentario": "Pacotes de produção cujo tarball npm não traz o arquivo de licença. O LICENSE foi conferido no repositório de origem, nesta versão exata; versão nova exige nova conferência. Registrados também em THIRD_PARTY.md.",
+  "react-remove-scroll-bar@2.3.8": {
+    "licenca": "MIT",
+    "fonte": "https://github.com/theKashey/react-remove-scroll-bar/blob/master/LICENSE",
+    "conferido": "2026-11-29"
+  }
+}
