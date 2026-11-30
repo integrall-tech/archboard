@@ -15,7 +15,7 @@ import { useAutoRefresh } from './atualizacao';
 import { breakpointFor, buildGrid, gridWidgets } from './grade';
 import { resolveParams, urlValues, winningValues, type VariableValues } from './variaveis';
 import { isoDate } from './periodo';
-import { BarraDeFiltros } from './filtros';
+import { BarraDeFiltros, optionsOf } from './filtros';
 import { applyInteraction } from './interacoes';
 import { cardStyle, widgetTheme } from './estilo';
 
@@ -139,7 +139,7 @@ function toWidgetData(entry: CallEntry | undefined, t: (k: string, p?: Record<st
 const NO_DATA: WidgetData = { status: 'none' };
 
 function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & { doc: Dashboard }) {
-  const { api, i18n, hostScheme, palettes } = useArchBoard();
+  const { api, i18n, hostScheme, palettes, widgets: registry } = useArchBoard();
   const mantine = useMantineTheme();
   const host = useStable(hostVariables);
 
@@ -161,18 +161,43 @@ function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & {
   const setVariable = useCallback((key: string, value: unknown) => setControl((v) => ({ ...v, [key]: value })), []);
   // Filtro cruzado: o evento do widget passa pelas `interactions` dele antes de ir ao hospedeiro.
   const widgetById = useMemo(() => new Map((doc.widgets ?? []).map((w) => [w.id, w])), [doc.widgets]);
+  const variableByKey = useMemo(() => new Map((doc.variables ?? []).map((v) => [v.key, v])), [doc.variables]);
   const handleEvent = useCallback((widgetId: string, event: string, payload?: unknown) => {
-    setControl((c) => applyInteraction(widgetById.get(widgetId), event, payload, c));
+    const w = widgetById.get(widgetId);
+    // Controle ligado a variável (RFC-003, seção 4.1): `change` grava a variável como escolha do usuário;
+    // valor ausente limpa a escolha.
+    const bound = typeof w?.props?.variable === 'string' ? w.props.variable : undefined;
+    if (event === 'change' && bound && registry.get(w!.type)?.category === 'control') {
+      const v = variableByKey.get(bound);
+      const value = v?.type === 'number' && typeof payload === 'string' ? Number(payload) : payload;
+      setControl((c) => {
+        const next = { ...c };
+        if (value === undefined || value === null) delete next[bound]; else next[bound] = value;
+        return next;
+      });
+    } else {
+      setControl((c) => applyInteraction(w, event, payload, c));
+    }
     onEvent?.(widgetId, event, payload);
-  }, [widgetById, onEvent]);
+  }, [widgetById, variableByKey, registry, onEvent]);
   const variablesCtx = useMemo(() => ({ values, setVariable }), [values, setVariable]);
 
-  const widgets = useMemo(() => gridWidgets(doc.widgets ?? []), [doc.widgets]);
+  // Controles recebem o valor atual e as opções da variável ligada (o `button` mantém o próprio `value`).
+  const baseWidgets = useMemo(() => gridWidgets(doc.widgets ?? []), [doc.widgets]);
+  const widgets = useMemo(() => baseWidgets.map((w) => {
+    const key = typeof w.props?.variable === 'string' ? w.props.variable : undefined;
+    const v = key ? variableByKey.get(key) : undefined;
+    if (!key || !v || registry.get(w.type)?.category !== 'control') return w;
+    const extra: Record<string, unknown> = { options: optionsOf(v) ?? [] };
+    if (w.props?.label === undefined && typeof v.label === 'string') extra.label = v.label;
+    if (w.type !== 'button') extra.value = w.type === 'date-range' ? raw[key] : values[key];
+    return { ...w, props: { ...w.props, ...extra } };
+  }), [baseWidgets, variableByKey, registry, values, raw]);
   const grid = useMemo(() => buildGrid(doc.layout, doc.widgets ?? []), [doc.layout, doc.widgets]);
   // Tarefas 4.1 e 4.2: trocar o esquema do hospedeiro refaz só o tema; os dados ficam no agendador.
   const theme = useMemo(() => resolveTheme(doc.theme, hostScheme, mantine, palettes), [doc.theme, hostScheme, mantine, palettes]);
   // Tema por widget só muda com o tema do painel ou o estilo: o gráfico não é recriado a cada render.
-  const themeById = useMemo(() => new Map(widgets.map((w) => [w.id, widgetTheme(theme, w.style)])), [widgets, theme]);
+  const themeById = useMemo(() => new Map(baseWidgets.map((w) => [w.id, widgetTheme(theme, w.style)])), [baseWidgets, theme]);
 
   // Tarefa 3.3: uma chamada por (dataset, parâmetros), com o resultado entregue a todos os widgets.
   const calls = useMemo(() => planCalls(widgets.filter((w) => w.data?.dataset).map((w) => ({

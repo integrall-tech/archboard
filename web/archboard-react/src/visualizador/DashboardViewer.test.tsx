@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { ArchBoardProvider } from '../provider/ArchBoardProvider';
 import { DashboardViewer, useDashboardVariables, type DashboardViewerProps } from './DashboardViewer';
 import { definicao } from '../../test/apoio';
+import { builtinWidgets } from '../registro/catalogo';
 import type { Dashboard } from '../modelo';
 
 // Widget de teste: mostra linhas e um botão que muda a variável "filial" do visualizador.
@@ -272,5 +273,45 @@ describe('DashboardViewer: filtro cruzado e estilo', () => {
     expect(cartao.style.background).toBe('#fff3bf');
     expect(screen.queryByText('Filiais')).toBeNull();
     expect(screen.getByText('Vendas')).toBeTruthy();
+  });
+});
+
+describe('DashboardViewer: controles ligados a variáveis', () => {
+  // Cenário: Seleção de filial.
+  it('controle recebe valor e opções da variável, e change grava a variável para o painel todo', async () => {
+    const doc = painel({
+      variables: [{ key: 'filial', type: 'string', default: 'mga', label: 'Filial',
+        options: [{ value: 'mga', label: 'Maringá' }, { value: 'ldb', label: 'Londrina' }] }],
+      filters: [{ id: 'f1', variable: 'filial', targets: [] }],
+      widgets: [
+        { id: 'sel', type: 'select', typeVersion: 1, placement: { lg: { x: 0, y: 0, w: 6, h: 4 } }, props: { variable: 'filial' } },
+        { id: 'btn', type: 'button', typeVersion: 1, placement: { lg: { x: 6, y: 0, w: 6, h: 4 } }, props: { variable: 'filial', value: 'mga', label: 'Voltar a Maringá' } },
+        { id: 'w2', type: 'valor', typeVersion: 1, placement: { lg: { x: 0, y: 4, w: 6, h: 6 } }, props: { rotulo: 'b' },
+          data: { dataset: 'vendas.total', params: { filial: '{{filial}}' } } },
+      ],
+    });
+    const s = servidor({ releases: { r1: doc } });
+    render(
+      <MantineProvider>
+        <ArchBoardProvider baseUrl="/api" widgets={[...builtinWidgets, valor]} fetch={s.fetch}><DashboardViewer releaseId="r1" /></ArchBoardProvider>
+      </MantineProvider>,
+    );
+    await esperar();
+    const noControle = () => within(screen.getByTestId('sel')).getByLabelText('Filial', { selector: 'input' }) as HTMLInputElement;
+    const naBarra = () => within(screen.getByTestId('viewer-filters')).getByLabelText('Filial', { selector: 'input' }) as HTMLInputElement;
+    expect(noControle().value).toBe('Maringá');
+
+    fireEvent.click(noControle());
+    // A lista do controle (a barra de filtros tem outra, com as mesmas opções).
+    const lista = await waitFor(() => document.getElementById(noControle().getAttribute('aria-controls') ?? '')!);
+    fireEvent.click(within(lista).getByRole('option', { name: 'Londrina', hidden: true }));
+    await esperar();
+    expect(screen.getByTestId('v-b').textContent).toBe('ldb|ldb');
+    expect(noControle().value).toBe('Londrina');
+    expect(naBarra().value).toBe('Londrina');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar a Maringá' }));
+    await esperar();
+    expect(screen.getByTestId('v-b').textContent).toBe('mga|mga');
   });
 });

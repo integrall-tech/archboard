@@ -6,9 +6,10 @@ import { useArchBoard } from '../provider/ArchBoardProvider';
 import type { Dashboard, DashboardVariable } from '../modelo';
 import { DATE_RANGE_PRESETS, monthRange, toDateRange, type DateRange } from './periodo';
 
-interface Option { value: string; label: string }
+export interface Option { value: string; label: string }
 
-function optionsOf(v: DashboardVariable): Option[] | undefined {
+/** Opções declaradas na variável (`options`), normalizadas. */
+export function optionsOf(v: DashboardVariable): Option[] | undefined {
   if (!Array.isArray(v.options)) return undefined;
   const out: Option[] = [];
   for (const o of v.options as unknown[]) {
@@ -24,7 +25,7 @@ const sameRange = (a: DateRange | undefined, b: unknown) =>
   !!a && !!b && typeof b === 'object' && (b as DateRange).inicio === a.inicio && (b as DateRange).fim === a.fim;
 
 /** Presets e os últimos 12 meses, com o rótulo no idioma do provider. */
-function periodOptions(today: Date, locale: string, t: (k: string) => string): Option[] {
+export function periodOptions(today: Date, locale: string, t: (k: string) => string): Option[] {
   const fmt = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
   const months: Option[] = [];
   for (let i = 0; i < 12; i++) {

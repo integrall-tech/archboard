@@ -10,5 +10,6 @@ import { ranking } from '../widgets/tabelas/Ranking';
 import { pivotTable } from '../widgets/tabelas/Pivot';
 import { dateTime, marquee, richText } from '../widgets/conteudo/conteudo';
 import { choroplethBr } from '../widgets/mapa/Choropleth';
+import { controlWidgets } from '../widgets/controles/controles';
 
-export const builtinWidgets: readonly AnyWidgetDefinition[] = Object.freeze([kpiCard, counter, gauge, ringProgress, ...chartWidgets, dataTable, ranking, pivotTable, richText, dateTime, marquee, choroplethBr]);
+export const builtinWidgets: readonly AnyWidgetDefinition[] = Object.freeze([kpiCard, counter, gauge, ringProgress, ...chartWidgets, dataTable, ranking, pivotTable, richText, dateTime, marquee, choroplethBr, ...controlWidgets]);
