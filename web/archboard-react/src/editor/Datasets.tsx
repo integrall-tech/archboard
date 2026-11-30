@@ -1,25 +1,14 @@
 // Datasets (tarefa 2.3): catálogo visível para o usuário, com parâmetros e o contrato de saída (campo,
 // papel, tipo e unidade), para escolher o que ligar aos widgets.
-import { useEffect, useState } from 'react';
 import { Accordion, Badge, Group, Loader, Stack, Text } from '@mantine/core';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { problemMessage } from '../api/cliente';
-import type { DatasetInfo } from '../api/tipos';
+import type { DatasetsState } from './useDatasets';
 import type { ThemeTokens } from '../contrato/widget';
 
-export function Datasets({ chrome }: { chrome: ThemeTokens }) {
-  const { api, i18n } = useArchBoard();
+export function Datasets({ chrome, state }: { chrome: ThemeTokens; state: DatasetsState }) {
+  const { i18n } = useArchBoard();
   const t = i18n.t;
-  const [state, setState] = useState<{ status: 'loading' } | { status: 'error'; error: unknown } | { status: 'ready'; list: DatasetInfo[] }>({ status: 'loading' });
-  useEffect(() => {
-    const c = new AbortController();
-    api.listDatasets({ signal: c.signal }).then(
-      (list) => !c.signal.aborted && setState({ status: 'ready', list: [...list].sort((a, b) => a.key.localeCompare(b.key)) }),
-      (error) => !c.signal.aborted && setState({ status: 'error', error }),
-    );
-    return () => c.abort();
-  }, [api]);
-
   if (state.status === 'loading') return <Loader size="sm" aria-label={t('editor.datasets.carregando')} />;
   if (state.status === 'error') return <Text size="sm" role="alert">{problemMessage(state.error, t)}</Text>;
   if (state.list.length === 0) return <Text size="sm" style={{ color: chrome.dimmed }}>{t('editor.datasets.nenhum')}</Text>;

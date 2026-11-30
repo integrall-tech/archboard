@@ -33,7 +33,7 @@
 ## 4. Painel direito
 
 - [x] 4.1 Gerador de formulário a partir de `configSchema`
-- [ ] 4.2 Aba de dados: escolha de dataset compatível, mapeamento de campos, parâmetros, prévia das linhas
+- [x] 4.2 Aba de dados: escolha de dataset compatível, mapeamento de campos, parâmetros, prévia das linhas
 - [x] 4.3 Aba de estilo e aba de interação (filtro cruzado)
 - [ ] 4.4 Configuração do painel: tema, paleta, espaçamento, fundo, atualização
 

@@ -25,6 +25,8 @@ import { Camadas } from './Camadas';
 import { Datasets } from './Datasets';
 import { Variaveis } from './Variaveis';
 import { PainelDoWidget } from './PainelDoWidget';
+import { AbaDados } from './AbaDados';
+import { useDatasets } from './useDatasets';
 import { GradeDoEditor, GradeInternaDoEditor } from './GradeDoEditor';
 import { enabledTypes, newWidget } from './novoWidget';
 import type { AnyWidgetDefinition } from '../registro/registro';
@@ -195,7 +197,11 @@ function Editor({ draft, settings, onExit }: EditorProps) {
   const [scheduler] = useState(() => new DataScheduler((call: DataCall, signal) =>
     api.queryData({ dashboardId: draft.id, widgetId: call.widgetIds[0]!, dataset: call.dataset, params: call.params }, { signal })));
   useSyncExternalStore(scheduler.subscribe, scheduler.getVersion);
-  useEffect(() => scheduler.sync(calls), [scheduler, calls]);
+  // A chamada de dados do rascunho só aceita dataset que o rascunho gravado usa: sincroniza depois de
+  // cada gravação (e na abertura, quando nada mudou).
+  const inSync = state.version === state.savedVersion;
+  useEffect(() => { if (inSync) scheduler.sync(calls); }, [scheduler, calls, inSync]);
+  const datasets = useDatasets();
   useEffect(() => () => scheduler.reset(), [scheduler]);
 
   const theme = useMemo(() => resolveTheme(doc.theme, hostScheme, mantine, palettes), [doc.theme, hostScheme, mantine, palettes]);
@@ -268,7 +274,7 @@ function Editor({ draft, settings, onExit }: EditorProps) {
           </Tabs.List>
           <Tabs.Panel value="lib" p="xs"><Biblioteca allowed={allowed} drag={drag} onAdd={(def) => add(def)} chrome={chrome} /></Tabs.Panel>
           <Tabs.Panel value="layers" p="xs"><Camadas store={store} doc={doc} selection={selection} chrome={chrome} /></Tabs.Panel>
-          <Tabs.Panel value="datasets" p="xs"><Datasets chrome={chrome} /></Tabs.Panel>
+          <Tabs.Panel value="datasets" p="xs"><Datasets chrome={chrome} state={datasets} /></Tabs.Panel>
           <Tabs.Panel value="vars" p="xs"><Variaveis store={store} doc={doc} chrome={chrome} /></Tabs.Panel>
         </Tabs>
       </aside>
@@ -305,7 +311,8 @@ function Editor({ draft, settings, onExit }: EditorProps) {
           const one = selection.length === 1 ? (doc.widgets ?? []).find((w) => w.id === selection[0]) : undefined;
           if (one) {
             return <PainelDoWidget key={one.id} store={store} doc={doc} widget={one} chrome={chrome} acoes={acoes}
-              dados={<Text size="sm" style={{ fontFamily: 'monospace' }}>{one.data?.dataset ?? t('editor.dados.sem-dataset')}</Text>} />;
+              dados={<AbaDados store={store} doc={doc} widget={one} datasets={datasets} chrome={chrome} dashboardId={draft.id}
+                saveNow={async () => { await saveNow(); }} />} />;
           }
           return (
             <Stack p="xs" gap="xs">
