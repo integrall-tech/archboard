@@ -55,4 +55,4 @@ archboard/
 
 ## Pacote em andamento
 
-`add-viewer-and-widgets`, em `web/archboard-react` (`@archbase/archboard-react`). O `add-core-foundation` está concluído e publicado no Maven Central como `java-v0.1.0`. Não começar o designer, o Flutter nem os outros pacotes antes dele.
+`add-grid-designer` (ordem 3 em `openspec/project.md`), sobre o `DashboardViewer` e os widgets de `web/archboard-react`. Concluídos: `add-core-foundation`, publicado no Maven Central como `java-v0.1.0`; `add-viewer-and-widgets`, arquivado em `openspec/changes/archive/` (specs `viewer` e `widgets` em `openspec/specs/`), ainda sem publicação no npm. O `add-grid-designer` também recebe os widgets de estrutura (`tabs`, `container`, `group`, `carousel`), com o ADR do widget pai no esquema. Não começar o canvas livre, o blueprint, a IA, o Flutter nem os outros pacotes antes dele.
