@@ -11,6 +11,7 @@ Para levar painéis entre ambientes e tenants, e para o produto rodar sozinho, f
 - Adiciona o módulo `archboard-server`: identidade por JWT, aplicação web própria, imagem Docker.
 - Adiciona as telas de administração do modo serviço.
 - Adiciona a incorporação por iframe com token de curta duração.
+- Adiciona o repositório de arquivos (`AssetStore`, `/assets`) e os widgets `image` e `iframe`, vindos do pacote `add-viewer-and-widgets`.
 
 ## Impact
 

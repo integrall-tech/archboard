@@ -101,6 +101,69 @@ Regras:
 
 O `iframe` só aceita origens da lista permitida do tenant.
 
+### 4.1 Propriedades e dados dos widgets (detalhado em 30/11/2026, pacote `add-viewer-and-widgets`)
+
+**Convenções comuns**
+
+- **Papéis e ligação.** Cada widget declara papéis de campo no `dataContract`. `data.mapping` liga o papel a um campo do dataset (`{ "value": "total" }`). Papel sem ligação usa o campo de mesmo nome. Papel obrigatório sem campo correspondente nos dados mostra o aviso "configure os dados" no lugar do conteúdo, sem erro.
+- **Números.** `format`: `number` (padrão), `integer`, `currency`, `percent` ou `compact`; `decimals` fixa as casas. A moeda vem do `unit` do campo (ex.: `BRL`), ou da prop `currency`. `percent` recebe pontos percentuais (71 é "71%"). A formatação usa o idioma do provider (`Intl.NumberFormat`). `compact` com moeda mostra "R$ 184 mil".
+- **Agregação nos indicadores.** Com mais de uma linha, o indicador soma cada medida (`aggregate: "sum"`, padrão) ou usa a primeira linha (`"first"`).
+- **Textos.** Toda prop de texto é `I18nText`.
+- **Título.** `title`, opcional, aparece no topo do widget.
+- **Eventos.** Gráficos, ranking e tabelas emitem `select` com `{ "field", "value" }` ao clicar num item. Ações de widget ficam para o pacote `add-blueprint`.
+- **Acessibilidade.** Gráficos têm `role="img"` e `aria-label` com o título e um resumo dos dados (quantidade de itens, maior e menor valor).
+- **Conteúdo.** O conteúdo de cada widget fica num elemento com `data-testid` igual ao `id` do widget; o painel da fase 1 usa como `id` os identificadores de conteúdo do contrato de telas (`kpi-faturamento`, `chart-por-dia`…).
+
+**Indicadores**
+
+| Tipo | Papéis | Props além de `title`, `format`, `decimals`, `aggregate` |
+| --- | --- | --- |
+| `kpi-card` | `value` (medida, obrigatório), `compare` (medida) | `compareLabel`; `positiveIsGood` (padrão `true`). Variação em % sobre `compare`; com `format: "percent"`, diferença em p.p. Mostra ▲ ou ▼ |
+| `counter` | `value` (medida, obrigatório) | `durationMs` (padrão 600): anima do valor anterior ao novo; sem animação com `prefers-reduced-motion`. `acceptsStream: true` |
+| `gauge` | `value` (obrigatório), `target` | `max` (usado sem `target`), `targetLabel`. Mostra o percentual de `value` sobre `target` ou `max` |
+| `ring-progress` | `value` (obrigatório), `target` | Iguais ao `gauge` |
+
+**Gráficos** (ECharts, ADR-020)
+
+| Tipo | Papéis | Props além de `title`, `format`, `decimals` |
+| --- | --- | --- |
+| `line`, `area` | `category` (dimensão ou tempo, obrigatório), `value` (medida, obrigatório, vários), `series` (dimensão) | `smooth`, `labels`, `legend` |
+| `column`, `bar` | Iguais, mais `target` (medida) em `bar`, desenhado como marca de meta | `labels`, `legend`; `bar` é horizontal |
+| `stacked`, `grouped` | Iguais ao `column` | `stacked` empilha as séries; `grouped` as coloca lado a lado; `percent` (só `stacked`) normaliza em 100% |
+| `pie`, `donut` | `category` (obrigatório), `value` (obrigatório) | `labels` (padrão percentual), `legend` |
+| `radar` | `category` (obrigatório), `value` (vários) | `legend` |
+| `scatter` | `x` e `y` (medidas, obrigatórios), `series` (dimensão) | `legend` |
+| `funnel` | `category` (obrigatório), `value` (obrigatório) | `labels` |
+| `combo` | `category` (obrigatório), `value` (colunas, vários), `line` (linhas, vários) | `secondaryAxis` (linhas no eixo da direita), `legend` |
+
+`legend` vale `auto` (padrão: aparece com mais de uma série), `true` ou `false`.
+
+**Tabelas**
+
+| Tipo | Papéis | Props além de `title` |
+| --- | --- | --- |
+| `data-table` | — (todas as colunas dos dados) | `columns` (lista de `{ field, label, format, decimals }`, opcional), `pageSize` (padrão 10), `sortable` (padrão `true`), `striped` |
+| `ranking` | `category` (obrigatório), `value` (obrigatório) | `limit` (padrão 10), `format`, `decimals`, `bars` (padrão `true`). Ordena do maior para o menor |
+| `pivot` | `rows` (dimensão, obrigatório, vários), `columns` (dimensão), `value` (medida, obrigatório) | `format`, `decimals`, `totals` (padrão `true`). Soma os valores de cada célula |
+
+**Conteúdo**
+
+| Tipo | Props |
+| --- | --- |
+| `rich-text` | `content`: Markdown restrito (títulos, negrito, itálico, listas, parágrafos e links `https:`), desenhado como elementos React. HTML aparece como texto; outros esquemas de link não viram link. Nenhum JavaScript de autor |
+| `date-time` | `display`: `date`, `time` ou `datetime` (padrão); `seconds` (padrão `false`). Fuso e idioma do navegador e do provider |
+| `marquee` | `text`; `speed` em px/s (padrão 60). Parado, com o texto inteiro visível por quebra de linha, com `prefers-reduced-motion` |
+
+`image` e `iframe` passam ao pacote `add-templates-packages-server`, que cria o repositório de arquivos (`/assets`) e a lista de origens conferida no núcleo. `tabs`, `container`, `group` e `carousel` passam ao pacote `add-grid-designer`, com o ADR do campo de widget pai no esquema.
+
+**Mapa**
+
+| Tipo | Papéis | Props |
+| --- | --- | --- |
+| `choropleth-br` | `region` (dimensão: sigla da UF ou código IBGE do município, obrigatório), `value` (medida, obrigatório) | `level`: `uf` (padrão) ou `municipio`; `format`, `decimals`, `legend` |
+
+O recorte de UF vem embutido no pacote, simplificado da malha do IBGE, depois de conferida a licença dos dados. O de municípios chega pela propriedade `geojson` do provider até existir o registro de GeoJSON no servidor (ADR-015).
+
 ## 5. Designer
 
 Áreas da tela:
