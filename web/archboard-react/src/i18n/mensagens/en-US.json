@@ -223,5 +223,16 @@
   "editor.atalho.refazer": "Redo",
   "editor.atalho.salvar": "Save now",
   "editor.atalho.limpar-selecao": "Clear selection",
-  "editor.atalho.ajuda": "Show shortcuts"
+  "editor.atalho.ajuda": "Show shortcuts",
+  "editor.biblioteca.buscar": "Search components",
+  "editor.biblioteca.nada": "No components found.",
+  "editor.biblioteca.adicionar": "Add {name}",
+  "editor.categoria.indicator": "Indicators",
+  "editor.categoria.chart": "Charts",
+  "editor.categoria.table": "Tables",
+  "editor.categoria.content": "Content",
+  "editor.categoria.control": "Controls",
+  "editor.categoria.structure": "Structure",
+  "editor.categoria.map": "Map",
+  "editor.categoria.screen": "Wall display"
 }

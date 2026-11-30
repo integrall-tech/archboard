@@ -223,5 +223,16 @@
   "editor.atalho.refazer": "Rehacer",
   "editor.atalho.salvar": "Guardar ahora",
   "editor.atalho.limpar-selecao": "Limpiar la selección",
-  "editor.atalho.ajuda": "Mostrar los atajos"
+  "editor.atalho.ajuda": "Mostrar los atajos",
+  "editor.biblioteca.buscar": "Buscar componente",
+  "editor.biblioteca.nada": "Ningún componente encontrado.",
+  "editor.biblioteca.adicionar": "Agregar {name}",
+  "editor.categoria.indicator": "Indicadores",
+  "editor.categoria.chart": "Gráficos",
+  "editor.categoria.table": "Tablas",
+  "editor.categoria.content": "Contenido",
+  "editor.categoria.control": "Controles",
+  "editor.categoria.structure": "Estructura",
+  "editor.categoria.map": "Mapa",
+  "editor.categoria.screen": "Pantalla"
 }

@@ -52,3 +52,22 @@ test('editor sem violações WCAG 2.2 AA (axe-core)', async ({ page }) => {
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
 });
+
+// Cenário: Novo widget — arrastar da biblioteca para a grade.
+test('arrastar um cartão de KPI da biblioteca cria o widget com o tamanho padrão, selecionado', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/editor/index.html');
+  await expect(page.locator('[data-screen="designer-grid"]')).toHaveAttribute('data-state', 'ready');
+  await expect(page.getByTestId('kpi-faturamento')).toContainText('R$');
+  const grade = page.getByTestId('editor-grid');
+  const caixa = (await grade.boundingBox())!;
+  await page.getByTestId('library-kpi-card').dragTo(grade, { targetPosition: { x: caixa.width - 80, y: caixa.height - 20 } });
+  await expect(page.getByTestId('widget-kpi-card-1')).toBeVisible();
+  await expect(page.getByTestId('right-panel')).toContainText('kpi-card-1');
+  await expect(page.getByTestId('designer-footer')).toContainText('10 widgets');
+  // Tamanho padrão do cartão de KPI: 6 colunas por 6 linhas.
+  const novo = (await page.locator('[data-cell="kpi-card-1"]').boundingBox())!;
+  const existente = (await page.locator('[data-cell="kpi-faturamento"]').boundingBox())!;
+  expect(Math.abs(novo.width - existente.width)).toBeLessThan(2);
+  expect(Math.abs(novo.height - existente.height)).toBeLessThan(2);
+});

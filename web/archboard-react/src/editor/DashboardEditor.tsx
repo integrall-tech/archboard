@@ -16,9 +16,13 @@ import { DataScheduler, planCalls, type CallEntry, type DataCall } from '../visu
 import { gridWidgets } from '../visualizador/grade';
 import { resolveParams, winningValues } from '../visualizador/variaveis';
 import { cardStyle, widgetTheme } from '../visualizador/estilo';
-import { Grade, GradeInterna, StructureProvider, WidgetIdProvider } from '../visualizador/estrutura';
+import { GradeInterna, StructureProvider, WidgetIdProvider } from '../visualizador/estrutura';
 import { createEditorStore, type EditorBreakpoint, type EditorState, type EditorStore } from './store';
-import { renameDashboard, setTheme } from './comandos';
+import { addWidget, renameDashboard, setTheme } from './comandos';
+import { Biblioteca, type DragSource } from './Biblioteca';
+import { GradeDoEditor } from './GradeDoEditor';
+import { enabledTypes, newWidget } from './novoWidget';
+import type { AnyWidgetDefinition } from '../registro/registro';
 import { parseDuration, useAutosave, type SaveStatus } from './salvamento';
 import { SHORTCUTS, keysLabel, useShortcuts, type ShortcutName } from './atalhos';
 
@@ -172,6 +176,14 @@ function Editor({ draft, settings, onExit }: EditorProps) {
   };
 
   const columns = typeof doc.layout?.columns === 'number' ? doc.layout.columns : 24;
+  // Biblioteca: o tipo arrastado fica aqui até soltar; tipos liberados pelo tenant.
+  const [drag] = useState<DragSource>(() => ({ type: null }));
+  const allowed = useMemo(() => enabledTypes(settings['widgets.enabled-types']), [settings]);
+  const add = (def: AnyWidgetDefinition, at?: { x: number; y: number }) => {
+    const w = newWidget(store.getState().doc, def, { breakpoint, at, columns });
+    store.execute(addWidget(w));
+    store.select([w.id]);
+  };
   const boardWidth = BOARD_WIDTH[breakpoint];
   const t = i18n.t;
 
@@ -188,7 +200,7 @@ function Editor({ draft, settings, onExit }: EditorProps) {
             <Tabs.Tab value="layers">{t('editor.esquerdo.camadas')}</Tabs.Tab>
             <Tabs.Tab value="vars">{t('editor.esquerdo.variaveis')}</Tabs.Tab>
           </Tabs.List>
-          <Tabs.Panel value="lib" p="xs">{/* Biblioteca de componentes: tarefa 2.1. */}{null}</Tabs.Panel>
+          <Tabs.Panel value="lib" p="xs"><Biblioteca allowed={allowed} drag={drag} onAdd={(def) => add(def)} chrome={chrome} /></Tabs.Panel>
           <Tabs.Panel value="layers" p="xs">
             <Stack gap={2} data-testid="layers" role="listbox" aria-label={t('editor.esquerdo.camadas')}>
               {(doc.widgets ?? []).map((w) => (
@@ -211,7 +223,8 @@ function Editor({ draft, settings, onExit }: EditorProps) {
           background: theme.tokens.body, color: theme.tokens.text, borderRadius: 8,
           border: '1px solid var(--mantine-color-default-border)', padding: BOARD_PADDING, minHeight: 200 }}>
           <StructureProvider value={structure}>
-            <Grade layout={doc.layout} items={widgets.filter((w) => !w.parent)} renderItem={cell} testId="editor-grid" />
+            <GradeDoEditor layout={doc.layout} items={widgets.filter((w) => !w.parent)} breakpoint={breakpoint} renderItem={cell}
+              drag={drag} registry={registry} onDropType={(type, at) => { const def = registry.get(type); if (def && allowed(type)) add(def, at); }} />
           </StructureProvider>
         </div>
       </div>
