@@ -2,6 +2,7 @@
 // sabe aplicar e reverter a própria alteração sobre o documento, sem mutá-lo: o editor, a IA (patch)
 // e os atalhos usam os mesmos comandos.
 import type { Dashboard, DashboardTheme, DashboardWidget, GridCell } from '../modelo';
+import { setPath as setPathImmutable } from './formulario/caminho';
 
 export interface Command {
   /** Chave de mensagem que descreve a alteração (ex.: no menu de desfazer). */
@@ -277,4 +278,31 @@ export function moveToParent(id: string, parent: { id: string; slot?: string } |
       };
     })(),
   };
+}
+
+/** Uma prop do widget por caminho (formulário do painel direito); `undefined` volta ao padrão. */
+export function setWidgetProp(id: string, path: string, value: unknown): Command {
+  return updateWidgetWith(id, 'editor.comando.propriedade', (w) => ({ ...w, props: setPathImmutable(w.props, path, value) }));
+}
+
+/** Uma chave do estilo do widget (RFC-003, seção 4.1); `undefined` volta ao tema. */
+export function setWidgetStyle(id: string, key: string, value: unknown): Command {
+  return updateWidgetWith(id, 'editor.comando.estilo', (w) => {
+    const style: Record<string, unknown> = { ...(w.style ?? {}) };
+    if (value === undefined || value === '') delete style[key]; else style[key] = value;
+    const next = { ...w, style };
+    if (Object.keys(style).length === 0) delete (next as { style?: unknown }).style;
+    return next;
+  });
+}
+
+/** Filtro cruzado sem blueprint: liga o evento a uma variável, ou desliga (RFC-004, seção 1.2). */
+export function setInteraction(id: string, event: string, variable: string | undefined): Command {
+  return updateWidgetWith(id, 'editor.comando.interacao', (w) => {
+    const others = (w.interactions ?? []).filter((i) => i.event !== event);
+    const interactions = variable ? [...others, { event, variable }] : others;
+    const next = { ...w, interactions };
+    if (interactions.length === 0) delete (next as { interactions?: unknown }).interactions;
+    return next;
+  });
 }

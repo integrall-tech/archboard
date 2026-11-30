@@ -37,6 +37,20 @@ export interface ConfigField {
   editor?: string;
 }
 
+/**
+ * Editor de campo customizado (`kind: "custom"`), registrado pelo hospedeiro no provider pelo nome em
+ * `editor` (RFC-003, seção 3). Recebe o valor atual e grava pelo `onChange`, que vira um comando do editor.
+ */
+export interface FieldEditorProps<V = unknown> {
+  value: V;
+  onChange: (value: V) => void;
+  field: ConfigField;
+  /** Tipo e props do widget, para editores que dependem de outros campos. */
+  widget: { type: string; props: Readonly<Record<string, unknown>> };
+}
+
+export type FieldEditor = ComponentType<FieldEditorProps>;
+
 export interface ConfigSchema {
   tabs: readonly { key: string; label: I18nText; fields: readonly ConfigField[] }[];
 }
