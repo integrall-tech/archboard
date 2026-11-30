@@ -16,5 +16,13 @@
   "visualizador.modo-canvas": "This dashboard uses the fixed-screen mode, which this version of the viewer does not display yet.",
   "visualizador.publicado": "Published · v{number}",
   "visualizador.atualiza-segundos": "Refreshes every {n} s",
-  "visualizador.atualiza-minutos": "Refreshes every {n} min"
+  "visualizador.atualiza-minutos": "Refreshes every {n} min",
+  "periodo.today": "Today",
+  "periodo.yesterday": "Yesterday",
+  "periodo.last7Days": "Last 7 days",
+  "periodo.last30Days": "Last 30 days",
+  "periodo.thisMonth": "This month",
+  "periodo.lastMonth": "Last month",
+  "periodo.thisYear": "This year",
+  "filtro.todos": "All"
 }
