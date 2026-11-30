@@ -287,5 +287,8 @@
   "editor.variaveis.tipo.dateRange": "Período",
   "editor.variaveis.tipo.list": "Lista",
   "editor.cancelar": "Cancelar",
-  "editor.salvar": "Salvar"
+  "editor.salvar": "Salvar",
+  "editor.redefinir": "Redefinir",
+  "editor.redefinir-de": "{alvo} a partir de {origem}",
+  "editor.comando.redefinir": "Redefinir breakpoint"
 }

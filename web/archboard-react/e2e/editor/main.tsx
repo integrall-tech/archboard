@@ -23,6 +23,7 @@ const fetchEditor: typeof fetch = async (input, init) => {
     if (metodo === 'PUT') {
       (window as unknown as { gravacoes: string[] }).gravacoes.push(String((init?.headers as Record<string, string>)['If-Match']));
       documento = JSON.parse(String(init?.body));
+      (window as unknown as { documento: unknown }).documento = documento;
       revisao++;
     }
     return json(200, { id: 'fase-1', name: (documento as { name: string }).name, revision: `r${revisao}`, document: documento, activeReleaseId: null });

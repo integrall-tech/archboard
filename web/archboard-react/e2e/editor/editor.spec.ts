@@ -71,3 +71,72 @@ test('arrastar um cartão de KPI da biblioteca cria o widget com o tamanho padr�
   expect(Math.abs(novo.width - existente.width)).toBeLessThan(2);
   expect(Math.abs(novo.height - existente.height)).toBeLessThan(2);
 });
+
+type Doc = { widgets: { id: string; placement: Record<string, { x: number; y: number; w: number; h: number }> }[] };
+const salvo = (page: import('@playwright/test').Page) => page.evaluate(() => (window as unknown as { documento: Doc }).documento);
+const pronto = async (page: import('@playwright/test').Page) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/editor/index.html');
+  await expect(page.locator('[data-screen="designer-grid"]')).toHaveAttribute('data-state', 'ready');
+  await expect(page.getByTestId('kpi-faturamento')).toContainText('R$');
+};
+const posicao = async (page: import('@playwright/test').Page, id: string) => {
+  const salvoAgora = await salvo(page);
+  return salvoAgora.widgets.find((w) => w.id === id)!.placement;
+};
+const gesto = async (page: import('@playwright/test').Page, de: { x: number; y: number }, para: { x: number; y: number }) => {
+  await page.mouse.move(de.x, de.y);
+  await page.mouse.down();
+  await page.mouse.move(de.x + 5, de.y + 5, { steps: 2 });
+  await page.mouse.move(para.x, para.y, { steps: 12 });
+  await page.mouse.up();
+};
+
+test('arrastar move o widget e compacta; o comando grava só o lg e desfazer volta', async ({ page }) => {
+  await pronto(page);
+  await page.locator('[data-cell="gauge-meta"]').scrollIntoViewIfNeeded();
+  const g = (await page.locator('[data-cell="gauge-meta"]').boundingBox())!;
+  const grade = (await page.getByTestId('editor-grid').boundingBox())!;
+  // Leva o medidor (lg x=0, y=34) para a direita da mesma linha.
+  await gesto(page, { x: g.x + g.width / 2, y: g.y + 30 }, { x: grade.x + grade.width * 0.75, y: g.y + 30 });
+  await expect(page.getByTestId('save-status')).not.toHaveAttribute('data-status', 'saved');
+  await expect(page.getByTestId('save-status')).toHaveAttribute('data-status', 'saved', { timeout: 5000 });
+  const lg = (await posicao(page, 'gauge-meta')).lg!;
+  expect(lg.x).toBeGreaterThan(8);
+  expect(Object.keys(await posicao(page, 'gauge-meta'))).toEqual(['lg']);
+  await page.getByTestId('undo').click();
+  await expect(page.getByTestId('save-status')).toHaveAttribute('data-status', 'saved', { timeout: 5000 });
+  expect((await posicao(page, 'gauge-meta')).lg).toEqual({ x: 0, y: 34, w: 8, h: 12 });
+});
+
+// Cenário: Tamanho mínimo.
+test('reduzir abaixo do tamanho mínimo para no mínimo da definição', async ({ page }) => {
+  await pronto(page);
+  const c = (await page.locator('[data-cell="kpi-faturamento"]').boundingBox())!;
+  await gesto(page, { x: c.x + c.width - 6, y: c.y + c.height - 6 }, { x: c.x + 10, y: c.y + 10 });
+  await expect(page.getByTestId('save-status')).toHaveAttribute('data-status', 'saved', { timeout: 5000 });
+  // Mínimo do cartão de KPI: 3 colunas por 4 linhas.
+  expect((await posicao(page, 'kpi-faturamento')).lg).toMatchObject({ w: 3, h: 4 });
+});
+
+// Cenário: Ajuste só no celular; e redefinir a partir de outro.
+test('com o breakpoint Celular, mover grava só o xs; redefinir copia do Computador', async ({ page }) => {
+  await pronto(page);
+  await page.getByText('Celular').click();
+  await expect(page.getByTestId('editor-grid')).toHaveAttribute('data-breakpoint', 'xs');
+  // Leva os pedidos para a direita, na mesma linha (a compactação vertical desfaria um movimento para baixo).
+  await page.locator('[data-cell="kpi-pedidos"]').scrollIntoViewIfNeeded();
+  const c = (await page.locator('[data-cell="kpi-pedidos"]').boundingBox())!;
+  const grade = (await page.getByTestId('editor-grid').boundingBox())!;
+  await gesto(page, { x: c.x + 20, y: c.y + 20 }, { x: grade.x + grade.width - 30, y: c.y + 20 });
+  await expect(page.getByTestId('save-status')).not.toHaveAttribute('data-status', 'saved');
+  await expect(page.getByTestId('save-status')).toHaveAttribute('data-status', 'saved', { timeout: 5000 });
+  const p = await posicao(page, 'kpi-pedidos');
+  expect(p.lg).toEqual({ x: 6, y: 0, w: 6, h: 6 });
+  expect(p.xs).toBeDefined();
+
+  await page.getByTestId('reset-breakpoint').click();
+  await page.getByRole('menuitem', { name: 'Celular a partir de Computador' }).click();
+  await expect(page.getByTestId('save-status')).toHaveAttribute('data-status', 'saved', { timeout: 5000 });
+  expect((await posicao(page, 'kpi-pedidos')).xs).toEqual({ x: 6, y: 0, w: 6, h: 6 });
+});
