@@ -10,7 +10,8 @@ import { buildChart, tabular, type ChartType } from './opcoes';
 import fixtures from '../../../../../prototype/fixtures.json';
 
 const norm = (s: string | null | undefined) => (s ?? '').replace(/[  ]/g, ' ');
-const pronto = (rows: Record<string, unknown>[], units: Record<string, string> = {}): WidgetData => ({
+type Pronto = Extract<WidgetData, { status: 'ready' }>;
+const pronto = (rows: Record<string, unknown>[], units: Record<string, string> = {}): Pronto => ({
   status: 'ready', fields: Object.keys(rows[0] ?? {}).map((f) => ({ field: f, unit: units[f] ?? null })), rows, updatedAt: 't',
 });
 const exibir = async (w: DashboardWidget, data: WidgetData, onEvent?: (id: string, e: string, p?: unknown) => void) => {
