@@ -20,6 +20,9 @@ import { GradeInterna, StructureProvider, WidgetIdProvider } from '../visualizad
 import { createEditorStore, type EditorBreakpoint, type EditorState, type EditorStore } from './store';
 import { addWidget, renameDashboard, setTheme } from './comandos';
 import { Biblioteca, type DragSource } from './Biblioteca';
+import { Camadas } from './Camadas';
+import { Datasets } from './Datasets';
+import { Variaveis } from './Variaveis';
 import { GradeDoEditor } from './GradeDoEditor';
 import { enabledTypes, newWidget } from './novoWidget';
 import type { AnyWidgetDefinition } from '../registro/registro';
@@ -198,21 +201,13 @@ function Editor({ draft, settings, onExit }: EditorProps) {
           <Tabs.List grow>
             <Tabs.Tab value="lib">{t('editor.esquerdo.componentes')}</Tabs.Tab>
             <Tabs.Tab value="layers">{t('editor.esquerdo.camadas')}</Tabs.Tab>
+            <Tabs.Tab value="datasets">{t('editor.esquerdo.datasets')}</Tabs.Tab>
             <Tabs.Tab value="vars">{t('editor.esquerdo.variaveis')}</Tabs.Tab>
           </Tabs.List>
           <Tabs.Panel value="lib" p="xs"><Biblioteca allowed={allowed} drag={drag} onAdd={(def) => add(def)} chrome={chrome} /></Tabs.Panel>
-          <Tabs.Panel value="layers" p="xs">
-            <Stack gap={2} data-testid="layers" role="listbox" aria-label={t('editor.esquerdo.camadas')}>
-              {(doc.widgets ?? []).map((w) => (
-                <Button key={w.id} variant={selected.has(w.id) ? 'light' : 'subtle'} size="compact-sm" justify="space-between"
-                  role="option" aria-selected={selected.has(w.id)} onClick={() => store.select([w.id])}
-                  rightSection={<Text size="xs" style={{ color: chrome.dimmed }}>{w.id}</Text>}>
-                  {w.name ?? (typeof w.props?.title === 'string' ? w.props.title : resolveText(registry.get(w.type)?.name ?? w.type, i18n))}
-                </Button>
-              ))}
-            </Stack>
-          </Tabs.Panel>
-          <Tabs.Panel value="vars" p="xs">{/* Variáveis globais: tarefa 2.4. */}{null}</Tabs.Panel>
+          <Tabs.Panel value="layers" p="xs"><Camadas store={store} doc={doc} selection={selection} chrome={chrome} /></Tabs.Panel>
+          <Tabs.Panel value="datasets" p="xs"><Datasets chrome={chrome} /></Tabs.Panel>
+          <Tabs.Panel value="vars" p="xs"><Variaveis store={store} doc={doc} chrome={chrome} /></Tabs.Panel>
         </Tabs>
       </aside>
 

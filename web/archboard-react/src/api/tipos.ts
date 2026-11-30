@@ -58,3 +58,13 @@ export interface DashboardDraft {
 
 /** Valores efetivos dos parâmetros que o editor usa (`GET /settings/effective`, ADR-023). */
 export type EditorSettings = Readonly<Record<string, unknown>>;
+
+/** Dataset do catálogo, como `GET /datasets` devolve (contrato de saída para o editor). */
+export interface DatasetInfo {
+  key: string;
+  name: string;
+  type: string;
+  origin?: string;
+  params: { name: string; type: string; required: boolean }[];
+  output: { field: string; type?: string | null; role?: string | null; unit?: string | null; format?: string | null }[];
+}

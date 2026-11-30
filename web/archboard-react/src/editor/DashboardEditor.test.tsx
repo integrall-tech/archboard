@@ -8,9 +8,11 @@ import type { Dashboard } from '../modelo';
 
 const documento = (): Dashboard => ({
   schemaVersion: 1, name: 'Vendas do mês', layout: { mode: 'grid', columns: 24, rowHeight: 16, gap: 8 },
+  variables: [{ key: 'filial', type: 'string', default: 'mga' }],
+  filters: [{ id: 'f1', variable: 'filial', targets: [] }],
   widgets: [
     { id: 'w1', type: 'kpi-card', typeVersion: 1, placement: { lg: { x: 0, y: 0, w: 6, h: 6 } }, props: { title: 'Faturamento' },
-      data: { dataset: 'vendas.total', mapping: { value: 'total' } } },
+      data: { dataset: 'vendas.total', params: { filial: '{{filial}}' }, mapping: { value: 'total' } } },
     { id: 'w2', type: 'rich-text', typeVersion: 1, placement: { lg: { x: 6, y: 0, w: 6, h: 6 } }, props: { content: 'Avisos' } },
   ],
 });
@@ -38,6 +40,10 @@ function servidor({ conflito = false, tipos }: Opcoes = {}) {
       atual = corpo as Dashboard;
       revisao++;
       return json(200, { id: 'd1', name: atual.name, revision: `r${revisao}`, document: atual });
+    }
+    if (u.endsWith('/datasets')) {
+      return json(200, [{ key: 'vendas.total', name: 'Totais de venda', type: 'sql', params: [{ name: 'periodo', type: 'dateRange', required: true }],
+        output: [{ field: 'total', role: 'measure', unit: 'BRL' }, { field: 'pedidos', role: 'measure' }] }]);
     }
     if (u.endsWith('/data')) return json(200, { fields: [{ field: 'total', unit: 'BRL' }], rows: [{ total: 10 }], meta: { cached: false, truncated: false, generatedAt: 'x' } });
     return json(404, { code: 'resource.not-found', status: 404 }, 'application/problem+json');
@@ -129,7 +135,7 @@ describe('DashboardEditor', () => {
     montar(servidor().fetch);
     await esperar();
     fireEvent.click(screen.getByRole('tab', { name: 'Camadas' }));
-    fireEvent.click(within(screen.getByTestId('layers')).getByRole('option', { name: /Faturamento/ }));
+    fireEvent.click(within(screen.getByTestId('layers')).getByRole('button', { name: /^Faturamento/ }));
     expect(screen.getByTestId('right-panel').textContent).toContain('w1');
     fireEvent.click(screen.getByTestId('widget-w2'));
     expect(document.querySelector('[data-cell="w2"]')!.getAttribute('data-selected')).toBe('true');
@@ -179,5 +185,94 @@ describe('DashboardEditor', () => {
       const itens = within(screen.getByTestId('widget-library')).getAllByRole('button').map((b) => b.getAttribute('data-testid'));
       expect(itens).toEqual(['library-kpi-card', 'library-line']);
     });
+  });
+
+  describe('camadas, datasets e variáveis', () => {
+    const abrir = async (aba: string) => { fireEvent.click(screen.getByRole('tab', { name: aba })); await act(async () => {}); };
+
+    it('camadas: renomear, ocultar, bloquear e reordenar são desfazíveis', async () => {
+      montar(servidor().fetch);
+      await esperar();
+      await abrir('Camadas');
+      const camadas = () => [...screen.getByTestId('layers').querySelectorAll('[data-layer]')].map((e) => e.getAttribute('data-layer'));
+      expect(camadas()).toEqual(['w1', 'w2']);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Renomear Faturamento' }));
+      const nome = screen.getByLabelText('Nome da camada');
+      fireEvent.change(nome, { target: { value: 'KPI principal' } });
+      fireEvent.keyDown(nome, { key: 'Enter' });
+      await act(async () => {});
+      expect(screen.getByTestId('layers').textContent).toContain('KPI principal');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Descer KPI principal' }));
+      expect(camadas()).toEqual(['w2', 'w1']);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Ocultar KPI principal' }));
+      await esperar(20);
+      expect(screen.queryByTestId('widget-w1')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Ocultar KPI principal' }).getAttribute('aria-pressed')).toBe('true');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Bloquear KPI principal' }));
+      expect(screen.getByRole('button', { name: 'Bloquear KPI principal' }).getAttribute('aria-pressed')).toBe('true');
+
+      for (let i = 0; i < 4; i++) fireEvent.click(screen.getByTestId('undo'));
+      await esperar(20);
+      expect(camadas()).toEqual(['w1', 'w2']);
+      expect(screen.getByTestId('widget-w1')).toBeTruthy();
+      expect(screen.getByTestId('layers').textContent).toContain('Faturamento');
+    });
+
+    it('datasets: catálogo com parâmetros e o contrato de saída', async () => {
+      montar(servidor().fetch);
+      await esperar();
+      await abrir('Datasets');
+      await esperar(20);
+      const lista = screen.getByTestId('datasets-list');
+      expect(lista.textContent).toContain('Totais de venda');
+      fireEvent.click(within(lista).getByRole('button', { name: /Totais de venda/ }));
+      await esperar(20);
+      expect(lista.textContent).toContain('periodo · dateRange · obrigatório');
+      expect(lista.textContent).toContain('total');
+      expect(lista.textContent).toContain('medida');
+      expect(lista.textContent).toContain('BRL');
+    });
+
+    it('variáveis: criar com validação da chave, editar o padrão e excluir junto com o filtro', async () => {
+      const s = servidor();
+      montar(s.fetch);
+      await esperar();
+      await abrir('Variáveis');
+      expect(screen.getByTestId('variables').textContent).toContain('usada por 1 widgets');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Nova variável' }));
+      const form = await screen.findByTestId('variable-form');
+      const chave = within(form).getByLabelText('Chave');
+      fireEvent.change(chave, { target: { value: 'filial' } });
+      expect(form.textContent).toContain('Já existe uma variável com essa chave.');
+      fireEvent.change(chave, { target: { value: '1x' } });
+      expect(form.textContent).toContain('Use letras, números e _');
+      fireEvent.change(chave, { target: { value: 'vendedor' } });
+      fireEvent.change(within(form).getByLabelText('Valor padrão'), { target: { value: 'Ana' } });
+      fireEvent.click(within(form).getByRole('button', { name: 'Salvar' }));
+      await act(async () => {});
+      expect(screen.getByTestId('variables').textContent).toContain('vendedor');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Editar vendedor' }));
+      const edita = await screen.findByTestId('variable-form');
+      expect((within(edita).getByLabelText('Chave') as HTMLInputElement).disabled).toBe(true);
+      fireEvent.change(within(edita).getByLabelText('Valor padrão'), { target: { value: 'Bruno' } });
+      fireEvent.click(within(edita).getByRole('button', { name: 'Salvar' }));
+      await act(async () => {});
+      expect(screen.getByTestId('variables').textContent).toContain('Bruno');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Excluir filial' }));
+      await esperar();
+      const gravado = s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)!.corpo as Dashboard;
+      expect(gravado.variables!.map((v) => v.key)).toEqual(['vendedor']);
+      expect(gravado.variables![0]!.default).toBe('Bruno');
+      expect(gravado.filters).toEqual([]);
+      fireEvent.click(screen.getByTestId('undo'));
+      expect(screen.getByTestId('variables').textContent).toContain('filial');
+    }, 15_000);
   });
 });

@@ -1,7 +1,7 @@
 // Cliente da API do ArchBoard (tarefa 1.4). Um por provider; nada global. Toda resposta de erro vira
 // ArchBoardProblem, com o `code` estável do servidor ou um código do cliente (CLIENT_ERROR).
 import { ArchBoardProblem, CLIENT_ERROR } from './problema';
-import type { DashboardDraft, DataRequest, DataResponse, EditorSettings, Release } from './tipos';
+import type { DashboardDraft, DataRequest, DataResponse, DatasetInfo, EditorSettings, Release } from './tipos';
 
 /** Token do hospedeiro: fixo ou obtido a cada chamada (renovação fica com o hospedeiro). */
 export type TokenSource = string | null | undefined | (() => string | null | undefined | Promise<string | null | undefined>);
@@ -31,6 +31,8 @@ export interface ApiClient {
   saveDashboard(dashboardId: string, document: unknown, revision: string | undefined, options?: RequestOptions): Promise<DashboardDraft>;
   /** Parâmetros efetivos do tenant que o editor usa. */
   getEditorSettings(options?: RequestOptions): Promise<EditorSettings>;
+  /** Catálogo de datasets visível para o usuário, com o contrato de saída. */
+  listDatasets(options?: RequestOptions): Promise<DatasetInfo[]>;
 }
 
 const PROBLEM_JSON = 'application/problem+json';
@@ -94,6 +96,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     saveDashboard: (id, document, revision, ro) => call<DashboardDraft>('PUT', `/dashboards/${encodeURIComponent(id)}`, document, ro,
       revision ? { 'If-Match': `"${revision}"` } : {}),
     getEditorSettings: (ro) => call<EditorSettings>('GET', '/settings/effective', undefined, ro),
+    listDatasets: (ro) => call<DatasetInfo[]>('GET', '/datasets', undefined, ro),
   };
 }
 
