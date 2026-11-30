@@ -25,8 +25,8 @@
 
 ## 3. Grade
 
-- [ ] 3.1 Arrastar, redimensionar e compactar com react-grid-layout
-- [ ] 3.2 Edição por breakpoint e ação de redefinir a partir de outro
+- [x] 3.1 Arrastar, redimensionar e compactar com react-grid-layout
+- [x] 3.2 Edição por breakpoint e ação de redefinir a partir de outro
 - [ ] 3.3 Seleção múltipla, copiar, colar, duplicar, excluir
 - [ ] 3.4 Widgets de estrutura `tabs`, `container`, `group` e `carousel` com widgets filhos: ADR do campo de widget pai no esquema v1, validação no núcleo (pai existente, sem ciclo, de categoria estrutura), exibição no visualizador e edição no designer (RFC-003, seção 4.1)
 

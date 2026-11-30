@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Dashboard, DashboardWidget } from '../modelo';
 import { createEditorStore, MIN_UNDO_STEPS } from './store';
-import { addWidget, batch, removeWidgets, renameDashboard, setPlacement, setTheme, updateWidget, type Command } from './comandos';
+import { addWidget, batch, effectiveCell, removeWidgets, renameDashboard, resetBreakpoint, setPlacement, setPlacements, setTheme, updateWidget, type Command } from './comandos';
 
 const w = (id: string, extra: Partial<DashboardWidget> = {}): DashboardWidget => ({
   id, type: 'kpi-card', typeVersion: 1, placement: { lg: { x: 0, y: 0, w: 6, h: 6 } }, ...extra,
@@ -23,6 +23,8 @@ describe('comandos: aplicar e reverter devolvem o documento original', () => {
     ['excluir estrutura', removeWidgets(['caixa'])],
     ['alterar', updateWidget('a', { name: 'Faturamento', props: { title: 'X' } })],
     ['mover', setPlacement('a', 'xs', { x: 0, y: 3, w: 24, h: 6 })],
+    ['mover vários', setPlacements('md', new Map([['a', { x: 1, y: 0, w: 6, h: 6 }], ['b', { x: 7, y: 0, w: 6, h: 6 }]]))],
+    ['redefinir', resetBreakpoint('xs', 'lg')],
     ['lote', batch('editor.comando.colar', [addWidget(w('x')), updateWidget('x', { hidden: true }), removeWidgets(['c'])])],
   ];
   it.each(casos)('%s', (_nome, cmd) => {
@@ -44,6 +46,33 @@ describe('comandos: aplicar e reverter devolvem o documento original', () => {
   it('mover num breakpoint não muda os outros', () => {
     const depois = setPlacement('a', 'xs', { x: 0, y: 3, w: 24, h: 6 }).apply(base);
     expect(depois.widgets[0]!.placement).toEqual({ lg: { x: 0, y: 0, w: 6, h: 6 }, xs: { x: 0, y: 3, w: 24, h: 6 } });
+  });
+});
+
+describe('posições por breakpoint', () => {
+  const w1 = w('a', { placement: { lg: { x: 0, y: 0, w: 6, h: 6 }, xs: { x: 0, y: 6, w: 24, h: 4 } } });
+  const w2 = w('b', { placement: { lg: { x: 6, y: 0, w: 6, h: 6 } } });
+
+  it('posição efetiva: a própria ou a do maior mais próximo', () => {
+    expect(effectiveCell(w1, 'xs')).toEqual({ x: 0, y: 6, w: 24, h: 4 });
+    expect(effectiveCell(w2, 'xs')).toEqual({ x: 6, y: 0, w: 6, h: 6 });
+    expect(effectiveCell(w2, 'md')).toEqual({ x: 6, y: 0, w: 6, h: 6 });
+  });
+
+  it('redefinir xs a partir do lg copia as posições, e reverter devolve a própria ou nenhuma', () => {
+    const doc = painel([w1, w2]);
+    const cmd = resetBreakpoint('xs', 'lg');
+    const depois = cmd.apply(doc);
+    expect(depois.widgets.map((x) => x.placement.xs)).toEqual([{ x: 0, y: 0, w: 6, h: 6 }, { x: 6, y: 0, w: 6, h: 6 }]);
+    const volta = cmd.revert(depois);
+    expect(volta.widgets[0]!.placement.xs).toEqual({ x: 0, y: 6, w: 24, h: 4 });
+    expect('xs' in volta.widgets[1]!.placement).toBe(false);
+  });
+
+  // Cenário: Ajuste só no celular.
+  it('mover com xs ativo não muda os outros breakpoints', () => {
+    const depois = setPlacements('xs', new Map([['b', { x: 0, y: 12, w: 24, h: 6 }]])).apply(painel([w1, w2]));
+    expect(depois.widgets[1]!.placement).toEqual({ lg: { x: 6, y: 0, w: 6, h: 6 }, xs: { x: 0, y: 12, w: 24, h: 6 } });
   });
 });
 

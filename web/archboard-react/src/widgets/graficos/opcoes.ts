@@ -96,6 +96,7 @@ function formatters(props: ChartProps, unit: string | undefined, locale: string)
 }
 
 const legendOf = (show: boolean) => ({ show, type: 'scroll', bottom: 0 });
+// containLabel reserva o espaço dos rótulos dos eixos acima da legenda (ECharts 6: LegacyGridContainLabel, em EChart.tsx).
 const gridOf = (legend: boolean) => ({ left: 8, right: 16, top: 16, bottom: legend ? 32 : 8, containLabel: true });
 
 function cartesian(type: ChartType, props: ChartProps, data: WidgetData, ctx: ChartContext): Built {

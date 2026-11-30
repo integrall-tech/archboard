@@ -5,9 +5,12 @@ import * as echarts from 'echarts/core';
 import { BarChart, FunnelChart, LineChart, MapChart, PieChart, RadarChart, ScatterChart } from 'echarts/charts';
 import { GridComponent, LegendComponent, RadarComponent, TooltipComponent, VisualMapComponent } from 'echarts/components';
 import { SVGRenderer } from 'echarts/renderers';
+import { LegacyGridContainLabel } from 'echarts/features';
 
 echarts.use([BarChart, FunnelChart, LineChart, MapChart, PieChart, RadarChart, ScatterChart,
-  GridComponent, LegendComponent, RadarComponent, TooltipComponent, VisualMapComponent, SVGRenderer]);
+  GridComponent, LegendComponent, RadarComponent, TooltipComponent, VisualMapComponent, SVGRenderer,
+  // ECharts 6 trocou containLabel por outerBounds; com ele, os rótulos dos eixos invadem a legenda.
+  LegacyGridContainLabel]);
 
 /** Registro de recortes geográficos no ECharts (mapa coroplético, ADR-020 e ADR-021). */
 export const registerMap = (name: string, geoJson: object) => echarts.registerMap(name, geoJson as Parameters<typeof echarts.registerMap>[1]);

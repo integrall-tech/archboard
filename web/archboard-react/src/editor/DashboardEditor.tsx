@@ -2,7 +2,7 @@
 // protótipo (data-screen "designer-grid"): cabeçalho, painel esquerdo, grade, painel direito e rodapé.
 // Todo estado é desta instância: o store nasce ao montar e some ao desmontar.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
-import { Badge, Button, Center, Group, Kbd, Loader, Modal, SegmentedControl, Stack, Table, Tabs, Text, TextInput, useMantineTheme } from '@mantine/core';
+import { Badge, Button, Center, Group, Kbd, Loader, Menu, Modal, SegmentedControl, Stack, Table, Tabs, Text, TextInput, useMantineTheme } from '@mantine/core';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { problemMessage } from '../api/cliente';
 import type { DashboardDraft, EditorSettings } from '../api/tipos';
@@ -16,14 +16,14 @@ import { DataScheduler, planCalls, type CallEntry, type DataCall } from '../visu
 import { gridWidgets } from '../visualizador/grade';
 import { resolveParams, winningValues } from '../visualizador/variaveis';
 import { cardStyle, widgetTheme } from '../visualizador/estilo';
-import { GradeInterna, StructureProvider, WidgetIdProvider } from '../visualizador/estrutura';
+import { Grade, GradeInterna, StructureProvider, WidgetIdProvider } from '../visualizador/estrutura';
 import { createEditorStore, type EditorBreakpoint, type EditorState, type EditorStore } from './store';
-import { addWidget, renameDashboard, setTheme } from './comandos';
+import { addWidget, renameDashboard, resetBreakpoint, setPlacements, setTheme } from './comandos';
 import { Biblioteca, type DragSource } from './Biblioteca';
 import { Camadas } from './Camadas';
 import { Datasets } from './Datasets';
 import { Variaveis } from './Variaveis';
-import { GradeDoEditor } from './GradeDoEditor';
+import { GradeDoEditor, GradeInternaDoEditor } from './GradeDoEditor';
 import { enabledTypes, newWidget } from './novoWidget';
 import type { AnyWidgetDefinition } from '../registro/registro';
 import { parseDuration, useAutosave, type SaveStatus } from './salvamento';
@@ -174,7 +174,12 @@ function Editor({ draft, settings, onExit }: EditorProps) {
   const structure = {
     renderChildren: (parentId: string, slot?: string) => {
       const children = widgets.filter((w) => w.parent?.id === parentId && (slot === undefined ? !w.parent.slot : w.parent.slot === slot));
-      return children.length > 0 ? <GradeInterna layout={doc.layout} items={children} renderItem={cell} /> : null;
+      // Grade interna editável: soltar da biblioteca cria o widget como filho deste slot (ADR-022).
+      // Na pré-visualização, as grades do visualizador, sem edição.
+      return preview
+        ? <GradeInterna layout={doc.layout} items={children} renderItem={cell} />
+        : <GradeInternaDoEditor {...gridProps} items={children} testId={`children-${parentId}${slot ? `-${slot}` : ''}`}
+            onDropType={(type, at) => { const def = registry.get(type); if (def && allowed(type)) add(def, at, { id: parentId, slot }); }} />;
     },
   };
 
@@ -182,10 +187,15 @@ function Editor({ draft, settings, onExit }: EditorProps) {
   // Biblioteca: o tipo arrastado fica aqui até soltar; tipos liberados pelo tenant.
   const [drag] = useState<DragSource>(() => ({ type: null }));
   const allowed = useMemo(() => enabledTypes(settings['widgets.enabled-types']), [settings]);
-  const add = (def: AnyWidgetDefinition, at?: { x: number; y: number }) => {
-    const w = newWidget(store.getState().doc, def, { breakpoint, at, columns });
+  const add = (def: AnyWidgetDefinition, at?: { x: number; y: number }, parent?: { id: string; slot?: string }) => {
+    const base = newWidget(store.getState().doc, def, { breakpoint, at, columns });
+    const w = parent ? { ...base, parent: parent.slot ? { id: parent.id, slot: parent.slot } : { id: parent.id } } : base;
     store.execute(addWidget(w));
     store.select([w.id]);
+  };
+  const gridProps = {
+    layout: doc.layout, breakpoint, renderItem: (w: DashboardWidget) => cell(w), drag, registry, accent: theme.tokens.primary,
+    onCells: (cells: ReadonlyMap<string, { x: number; y: number; w: number; h: number }>) => store.execute(setPlacements(breakpoint, cells)),
   };
   const boardWidth = BOARD_WIDTH[breakpoint];
   const t = i18n.t;
@@ -218,8 +228,10 @@ function Editor({ draft, settings, onExit }: EditorProps) {
           background: theme.tokens.body, color: theme.tokens.text, borderRadius: 8,
           border: '1px solid var(--mantine-color-default-border)', padding: BOARD_PADDING, minHeight: 200 }}>
           <StructureProvider value={structure}>
-            <GradeDoEditor layout={doc.layout} items={widgets.filter((w) => !w.parent)} breakpoint={breakpoint} renderItem={cell}
-              drag={drag} registry={registry} onDropType={(type, at) => { const def = registry.get(type); if (def && allowed(type)) add(def, at); }} />
+            {preview
+              ? <Grade layout={doc.layout} items={widgets.filter((w) => !w.parent)} renderItem={cell} testId="editor-grid" />
+              : <GradeDoEditor {...gridProps} items={widgets.filter((w) => !w.parent)}
+                  onDropType={(type, at) => { const def = registry.get(type); if (def && allowed(type)) add(def, at); }} />}
           </StructureProvider>
         </div>
       </div>
@@ -292,6 +304,16 @@ function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp 
       <SegmentedControl size="xs" aria-label={t('editor.breakpoint')} value={state.breakpoint}
         onChange={(v) => store.setBreakpoint(v as EditorBreakpoint)}
         data={[{ value: 'lg', label: t('editor.bp.lg') }, { value: 'md', label: t('editor.bp.md') }, { value: 'xs', label: t('editor.bp.xs') }]} />
+      <Menu position="bottom-start" withinPortal>
+        <Menu.Target><Button size="xs" variant="default" data-testid="reset-breakpoint">{t('editor.redefinir')}</Button></Menu.Target>
+        <Menu.Dropdown>
+          {(['lg', 'md', 'xs'] as const).filter((bp) => bp !== state.breakpoint).map((bp) => (
+            <Menu.Item key={bp} onClick={() => store.execute(resetBreakpoint(state.breakpoint, bp))}>
+              {t('editor.redefinir-de', { alvo: t(`editor.bp.${state.breakpoint}`), origem: t(`editor.bp.${bp}`) })}
+            </Menu.Item>
+          ))}
+        </Menu.Dropdown>
+      </Menu>
       <SegmentedControl size="xs" aria-label={t('editor.tema-do-painel')} value={scheme}
         onChange={(v) => store.execute(setTheme({ scheme: v as 'light' | 'dark' }))}
         data={[{ value: 'light', label: t('editor.tema.claro') }, { value: 'dark', label: t('editor.tema.escuro') }]} />

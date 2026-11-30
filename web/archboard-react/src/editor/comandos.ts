@@ -193,3 +193,50 @@ export function removeVariable(key: string): Command {
     },
   };
 }
+
+/** Várias posições num breakpoint como um passo só (arrasto ou redimensionamento com compactação). */
+export function setPlacements(breakpoint: GridBreakpoint, cells: ReadonlyMap<string, GridCell>): Command {
+  return batch('editor.comando.mover', [...cells].map(([id, cell]) => setPlacement(id, breakpoint, cell)));
+}
+
+const BP_ORDER: readonly GridBreakpoint[] = ['lg', 'md', 'sm', 'xs'];
+
+/** Posição efetiva num breakpoint: a própria, ou a do maior mais próximo (ou do menor), como no visualizador. */
+export function effectiveCell(w: DashboardWidget, bp: GridBreakpoint): GridCell | undefined {
+  const own = w.placement[bp];
+  if (own) return own;
+  const at = BP_ORDER.indexOf(bp);
+  for (let i = at - 1; i >= 0; i--) { const c = w.placement[BP_ORDER[i]!]; if (c) return c; }
+  for (let i = at + 1; i < BP_ORDER.length; i++) { const c = w.placement[BP_ORDER[i]!]; if (c) return c; }
+  return undefined;
+}
+
+/** Redefine um breakpoint a partir de outro (spec designer, "Edição por breakpoint"): copia as posições. */
+export function resetBreakpoint(target: GridBreakpoint, source: GridBreakpoint): Command {
+  let before = new Map<string, GridCell | undefined>();
+  return {
+    label: 'editor.comando.redefinir',
+    apply: (doc) => {
+      before = new Map();
+      return {
+        ...doc,
+        widgets: widgetsOf(doc).map((w) => {
+          const from = effectiveCell(w, source);
+          if (!from) return w;
+          before.set(w.id, w.placement[target]);
+          return { ...w, placement: { ...w.placement, [target]: { ...from } } };
+        }),
+      };
+    },
+    revert: (doc) => ({
+      ...doc,
+      widgets: widgetsOf(doc).map((w) => {
+        if (!before.has(w.id)) return w;
+        const prev = before.get(w.id);
+        const placement = { ...w.placement };
+        if (prev) placement[target] = prev; else delete placement[target];
+        return { ...w, placement };
+      }),
+    }),
+  };
+}
