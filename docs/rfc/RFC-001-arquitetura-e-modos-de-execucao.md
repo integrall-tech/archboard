@@ -59,7 +59,10 @@ public interface AuditSink      { void record(AuditEvent event); }
 public interface SettingsProvider { /* parâmetros de tenant, ver RFC-005 */ }
 public interface SecretCipher   { /* cifra de segredos de conexão, ver RFC-005 */ }
 public interface AccessDeniedListener { void denied(String path, String action, String resourceType); }
+public interface TargetDirectory { List<TargetOption> search(Scope scope, TargetKind kind, String query, int limit); } // opcional, ADR-023
 ```
+
+`TargetDirectory` é opcional: fornece papéis, usuários e slots ao diálogo de publicação (ADR-023). Sem ele, o diálogo aceita valores digitados.
 
 `AccessDeniedListener` é avisado de cada recusa de permissão da API; o adaptador do Archbase o usa para levar as recusas à trilha de segurança do Archbase (ADR-003).
 
@@ -89,6 +92,7 @@ Base: `/api/archboard/v1`. Mesma nos dois modos.
 | `/dashboards` | Listar, criar, ler, salvar rascunho, excluir, duplicar |
 | `/dashboards/{id}/versions` | Listar, ler, restaurar |
 | `/dashboards/{id}/releases` | Publicar, listar, reverter, definir destino |
+| `/release-targets` | Papéis, usuários e slots para o destino, pelo `TargetDirectory` (ADR-023) |
 | `/releases/{id}` | Ler a publicação para exibição |
 | `/data` | Chamada única de dados (RFC-002) |
 | `/streams/{dataset}` | Canal SSE de tempo real |
@@ -99,7 +103,9 @@ Base: `/api/archboard/v1`. Mesma nos dois modos.
 | `/packages` | Exportar, analisar importação, importar |
 | `/assistant/sessions` | Conversa com o agente de IA (RFC-004) |
 | `/assets` | Imagens e fontes |
-| `/settings` | Catálogo e valores de parâmetros (RFC-005) |
+| `/settings` | Catálogo e valores de parâmetros (RFC-005); `/settings/effective`, valores efetivos para o editor (ADR-023) |
+
+O rascunho do painel usa gravação otimista: `GET /dashboards/{id}` devolve `ETag`, e `PUT` com `If-Match` desatualizado responde 409 (`dashboard.conflict`) (ADR-023).
 
 Erros seguem RFC 9457 (`application/problem+json`), com `code` estável e os valores da mensagem (o teto, a chave) como extensões, para o frontend traduzir. O texto vem de resource bundles do núcleo, escolhido por `Accept-Language`; sem o cabeçalho, vale `archboard.default-locale`.
 

@@ -1,5 +1,14 @@
 # Tasks: add-grid-designer
 
+## 0. Núcleo e esquema (ADR-022, ADR-023)
+
+- [ ] 0.1 `GET /settings/effective` para quem edita painéis
+- [ ] 0.2 Interface `TargetDirectory`, `GET /release-targets` e suíte de contrato da interface
+- [ ] 0.3 Resumo da lista de painéis com `layoutMode` e destinos da publicação ativa
+- [ ] 0.4 Gravação otimista do rascunho: `ETag`, `If-Match` e 409 `dashboard.conflict`
+- [ ] 0.5 Esquema v1: `parent`, `interactions` e chaves de `style`; tipos gerados; validação do pai no núcleo; exemplos do corpus de concordância
+- [ ] 0.6 Visualizador: filtro cruzado por `interactions`, controles ligados a variáveis, estilo por widget e widgets de estrutura
+
 ## 1. Estrutura do editor
 
 - [ ] 1.1 Store por instância, com modelo de comando `apply` e `revert`
@@ -47,10 +56,10 @@
 - [ ] 7.2 Catálogo de datasets e formulário de dataset `sql`, `provider` e `static`
 - [ ] 7.3 Cadastro de conexões SQL com teste de somente leitura
 - [ ] 7.4 Tela de parâmetros do tenant gerada do catálogo (tela `tenant-settings` do protótipo)
-- [ ] 7.5 Exportar painel como imagem, conforme `export.image.enabled`
+- [ ] 7.5 Exportar painel como imagem (`html-to-image`, ADR-010), conforme `export.image.enabled`
 
 ## 8. Testes
 
 - [ ] 8.1 E2E por tela do contrato, com os mesmos `data-testid` e dados falsos do protótipo
-- [ ] 8.2 Comparação automática protótipo × construído para cada tela
+- [ ] 8.2 Comparação automática protótipo × construído para cada tela: regiões `data-testid` e valores visíveis, sem cores e fontes
 - [ ] 8.3 Teste de desfazer e refazer para cada comando

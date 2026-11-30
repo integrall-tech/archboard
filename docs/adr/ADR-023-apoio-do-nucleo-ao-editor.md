@@ -1,0 +1,43 @@
+# ADR-023 — Apoio do núcleo ao editor
+
+- **Status:** Aceito
+- **Data:** 2026-11-30
+- **Decisor:** Edson Martins
+
+## Contexto
+
+Ao ler o pacote `add-grid-designer` contra a API do núcleo (pacote `add-core-foundation`), faltaram quatro apoios [confirmado no código em 30/11/2026]:
+
+- `GET /settings` só responde a `PLATFORM_ADMIN` e `DASH_ADMIN`; um autor não lê os parâmetros que o editor usa (passos de desfazer, salvamento automático, grade padrão, tipos liberados, exportação, intervalo mínimo).
+- Nada fornece os papéis, usuários e slots que o diálogo de publicação oferece.
+- O resumo da lista de painéis não traz o modo de layout nem o destino da publicação.
+- `PUT /dashboards/{id}` grava sem conferir a versão lida: duas abas ou dois autores se sobrescrevem em silêncio.
+
+## Decisão
+
+1. **Parâmetros efetivos para o editor.** `GET /settings/effective` devolve `{ chave: valor }` com os valores efetivos (tenant, instalação ou catálogo) das chaves do grupo "Editor e layout" da RFC-005 e de `data.min-refresh`, `export.image.enabled`, `publish.self-publish`, `blueprint.enabled` e `assistant.enabled`. Responde a quem pode editar painéis. Só leitura, sem faixa nem origem, e nunca chaves secretas.
+2. **Diretório de destinos.** Interface opcional de extensão `TargetDirectory` (RFC-001), implementada pelo hospedeiro:
+   ```java
+   public interface TargetDirectory {
+       List<TargetOption> search(Scope scope, TargetKind kind, String query, int limit); // ROLE, USER, SLOT
+   }
+   public record TargetOption(String value, String label) {}
+   ```
+   `GET /release-targets?kind=role|user|slot&q=` a expõe a quem pode publicar. Sem implementação, a resposta é vazia e o diálogo aceita valores digitados.
+3. **Resumo do painel.** O item de `GET /dashboards` passa a trazer `layoutMode` e `targets` da publicação ativa, além do que já traz.
+4. **Gravação otimista.** `GET /dashboards/{id}` devolve a revisão do rascunho no cabeçalho `ETag`. `PUT /dashboards/{id}` com `If-Match` só grava se a revisão for a mesma; senão responde 409 com `code` `dashboard.conflict`. Sem `If-Match`, grava como hoje, para não quebrar clientes. O editor sempre envia `If-Match`.
+
+## Consequências
+
+- O editor funciona com papéis de autor, sem depender de administrador.
+- O hospedeiro decide de onde vêm papéis, usuários e slots; no modo serviço, o `archboard-server` pode implementar o diretório a partir do emissor de tokens.
+- Conflito de gravação vira um aviso no editor, com opção de recarregar, e as alterações locais ficam em memória.
+- A suíte de contrato das interfaces de extensão ganha o `TargetDirectory`.
+
+## Alternativas consideradas
+
+| Alternativa | Motivo da recusa |
+| --- | --- |
+| Abrir `GET /settings` a autores | Expõe faixas, origens e chaves que não são do editor |
+| Listas de destinos pela propriedade do provider React | Não serve ao modo serviço nem a outros clientes da API |
+| Revisão numérica nova na tabela | O instante de alteração já identifica a versão do rascunho; evita migração |
