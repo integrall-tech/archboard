@@ -44,7 +44,8 @@ const clamp = (p: number | null) => Math.max(0, Math.min(100, p ?? 0));
 function Gauge({ props, data, size, theme }: WidgetRenderProps<ProgressProps>) {
   const l = useLeitura(props, data);
   const titleH = props.title ? 24 : 0;
-  const arc = Math.max(60, Math.min(size.width - 24, (size.height - titleH - 64) * 2));
+  // O meio círculo mede metade da largura de altura; o resto é título, valor e meta.
+  const arc = Math.max(60, Math.min(size.width - 24, (size.height - titleH - 110) * 1.8));
   return (
     <Stack gap={4} align="center" justify="center" h="100%" p="sm" style={{ fontFamily: theme.tokens.fontFamily }}>
       <Titulo text={props.title} theme={theme} />
@@ -65,7 +66,7 @@ function Ring({ props, data, size, theme }: WidgetRenderProps<ProgressProps>) {
       <Titulo text={props.title} theme={theme} />
       <RingProgress size={ring} thickness={Math.max(6, ring * 0.1)} roundCaps rootColor={theme.tokens.grid}
         sections={[{ value: clamp(l.percent), color: theme.palette[0] ?? theme.tokens.primary }]}
-        label={<Center><Text fw={700} style={{ color: theme.tokens.text, fontSize: Math.max(14, ring / 5), fontVariantNumeric: 'tabular-nums' }}>{l.percentText}</Text></Center>} />
+        label={<Center><Text fw={700} style={{ color: theme.tokens.text, fontSize: Math.max(14, ring / 7), fontVariantNumeric: 'tabular-nums' }}>{l.percentText}</Text></Center>} />
       {l.targetText && <Text size="sm" style={{ color: theme.tokens.dimmed }}>{l.targetText}</Text>}
     </Stack>
   );

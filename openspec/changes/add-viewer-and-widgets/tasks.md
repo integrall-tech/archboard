@@ -42,6 +42,6 @@
 
 ## 6. Testes
 
-- [ ] 6.1 Teste visual por widget nos dois temas
-- [ ] 6.2 E2E do visualizador com os dados de `prototype/fixtures.json`
-- [ ] 6.3 Teste de acessibilidade: teclado e contraste
+- [x] 6.1 Teste visual por widget nos dois temas
+- [x] 6.2 E2E do visualizador com os dados de `prototype/fixtures.json`
+- [x] 6.3 Teste de acessibilidade: teclado e contraste

@@ -161,6 +161,7 @@ A árvore é conferida no CI por `scripts/verificar-licencas-npm.mjs`: em `--pro
 | `@testing-library/react`, `@testing-library/dom` | 16.3.3, 10.4.2 | MIT | `LICENSE` dos pacotes, 2026-11-29 [confirmado] |
 | `@playwright/test` e o Chromium que ele instala | 1.65.1 | Apache-2.0 | `LICENSE` do pacote, 2026-11-29 [confirmado] |
 | `@types/react`, `@types/react-dom`, `@types/node` | 19.3.3, 19.3.0, 24.19.4 | MIT | `LICENSE` dos pacotes, 2026-11-29 [confirmado] |
+| `@axe-core/playwright`, `axe-core` | 4.14.1 | MPL-2.0 (ADR-018, só no teste; o axe-core embute trechos MIT listados em `LICENSE-3RD-PARTY.txt`) | `LICENSE` dos pacotes, 2026-11-30 [confirmado] |
 
 ### Dados geográficos (ADR-021)
 

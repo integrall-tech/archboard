@@ -207,7 +207,7 @@ function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & {
       <div data-scheme={theme.scheme} style={{ background: theme.tokens.body, color: theme.tokens.text, fontFamily: theme.tokens.fontFamily }}>
       <Group data-testid="viewer-filters" gap="xs" p="xs" align="flex-end">
         <BarraDeFiltros doc={doc} values={values} raw={raw} setVariable={setVariable} today={dateOf(today)} />
-        <Badge variant="light" color="green">{i18n.t('visualizador.publicado', { number: release.number })}</Badge>
+        <Badge variant="light" styles={{ root: { background: theme.tokens.hover, color: theme.tokens.positive } }}>{i18n.t('visualizador.publicado', { number: release.number })}</Badge>
         {interval ? <Badge variant="default">{refreshLabel(interval, i18n.t)}</Badge> : null}
       </Group>
       <div ref={containerRef} data-testid="viewer-grid" data-breakpoint={mounted ? breakpoint : ''}>

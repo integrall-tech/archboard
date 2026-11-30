@@ -8,7 +8,7 @@ export function Titulo({ text, theme }: { text: I18nText | undefined; theme: Res
   const i18n = useTranslator();
   if (text === undefined || text === '') return null;
   return (
-    <Text size="sm" fw={500} truncate style={{ color: theme.tokens.dimmed, fontFamily: theme.tokens.fontFamily }}>
+    <Text size="sm" fw={500} truncate style={{ color: theme.tokens.dimmed, fontFamily: theme.tokens.fontFamily, alignSelf: 'stretch', flexShrink: 0 }}>
       {resolveText(text, i18n)}
     </Text>
   );

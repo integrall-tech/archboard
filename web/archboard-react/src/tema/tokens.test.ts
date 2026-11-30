@@ -5,10 +5,10 @@ import { themeTokens, toPixels } from './tokens';
 describe('themeTokens', () => {
   it('segue as variáveis padrão do Mantine em cada esquema', () => {
     expect(themeTokens(DEFAULT_THEME, 'light')).toMatchObject({
-      text: '#000', dimmed: DEFAULT_THEME.colors.gray[6], border: DEFAULT_THEME.colors.gray[4], body: '#fff', fontSize: 12,
+      text: '#000', dimmed: DEFAULT_THEME.colors.gray[7], border: DEFAULT_THEME.colors.gray[4], body: '#fff', fontSize: 12,
     });
     expect(themeTokens(DEFAULT_THEME, 'dark')).toMatchObject({
-      text: DEFAULT_THEME.colors.dark[0], dimmed: DEFAULT_THEME.colors.dark[2], border: DEFAULT_THEME.colors.dark[4],
+      text: DEFAULT_THEME.colors.dark[0], dimmed: DEFAULT_THEME.colors.dark[1], border: DEFAULT_THEME.colors.dark[4],
       body: DEFAULT_THEME.colors.dark[7],
     });
   });

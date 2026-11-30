@@ -25,9 +25,10 @@ export interface ChartWidgetProps {
 function grafico(type: ChartType) {
   return function Grafico({ props, data, size, theme, emit }: WidgetRenderProps<ChartWidgetProps>) {
     const { locale, i18n } = useArchBoard();
+    const onBar = theme.scheme === 'dark' ? theme.tokens.body : '#ffffff';
     const built = useMemo(
-      () => buildChart(type, props, data, { locale, targetLabel: i18n.t('widget.papel.target') }),
-      [props, data, locale, i18n],
+      () => buildChart(type, props, data, { locale, targetLabel: i18n.t('widget.papel.target'), onBar, width: size.width }),
+      [props, data, locale, i18n, onBar, size.width],
     );
     const title = props.title ? resolveText(props.title, i18n) : i18n.t(`widget.tipo.${type}`);
     const fmt = (v: number | undefined) => formatNumber(v ?? null, built.format, locale);

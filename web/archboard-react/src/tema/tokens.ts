@@ -1,6 +1,8 @@
 // Tokens do tema Mantine do hospedeiro (RFC-003, seção 6; ADR-020). Segue o mapeamento das variáveis
 // CSS padrão do Mantine 9 (--mantine-color-text, -body, -dimmed, -default-border, -default-hover),
-// para que gráficos e tabelas fiquem com as mesmas cores dos componentes do hospedeiro.
+// para que gráficos e tabelas fiquem com as mesmas cores dos componentes do hospedeiro. Exceção: o texto
+// secundário (dimmed) usa um tom mais forte que o do Mantine (gray-7 e dark-1 no lugar de gray-6 e
+// dark-2), porque o do Mantine fica abaixo do contraste AA (4,5:1) exigido pela RFC-001 (tarefa 6.3).
 import type { MantineTheme } from '@mantine/core';
 import type { ThemeTokens } from '../contrato/widget';
 
@@ -34,7 +36,7 @@ export function themeTokens(theme: MantineTheme, scheme: 'light' | 'dark'): Them
     return {
       fontFamily, fontSize,
       text: shade(theme, 'dark', 0, '#c9c9c9'),
-      dimmed: shade(theme, 'dark', 2, '#828282'),
+      dimmed: shade(theme, 'dark', 1, '#b8b8b8'),
       border: shade(theme, 'dark', 4, '#424242'),
       grid: shade(theme, 'dark', 5, '#3b3b3b'),
       body: shade(theme, 'dark', 7, '#242424'),
@@ -48,7 +50,7 @@ export function themeTokens(theme: MantineTheme, scheme: 'light' | 'dark'): Them
   return {
     fontFamily, fontSize,
     text: theme.black ?? '#000',
-    dimmed: shade(theme, 'gray', 6, '#868e96'),
+    dimmed: shade(theme, 'gray', 7, '#495057'),
     border: shade(theme, 'gray', 4, '#ced4da'),
     grid: shade(theme, 'gray', 2, '#e9ecef'),
     body: theme.white ?? '#fff',

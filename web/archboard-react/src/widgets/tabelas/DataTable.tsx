@@ -13,7 +13,7 @@ import { FIELD, SELECT_EVENT, catalogWidget } from '../comum/definir';
 import { formatNumber, toNumber, type NumberFormat } from '../comum/formato';
 import { unitOf } from '../comum/papeis';
 import { Titulo } from '../comum/Titulo';
-import { cellText, tableStyles } from './comum';
+import { cellText, selectable, tableStyles } from './comum';
 
 export interface TableColumn {
   field: string;
@@ -74,6 +74,11 @@ function DataTable({ props, data, size, theme, emit }: WidgetRenderProps<DataTab
     enableSorting: props.sortable !== false,
   });
   const pages = table.getPageCount();
+  // Coluna numérica (pela primeira linha com valor): cabeçalho alinhado à direita, como as células.
+  const numericColumns = useMemo(() => new Set(cols.filter((c) => {
+    const v = rows.find((r) => r[c.field] !== null && r[c.field] !== undefined)?.[c.field];
+    return typeof v === 'number';
+  }).map((c) => c.field)), [cols, rows]);
   const page = pagination.pageIndex;
   const setPage = (n: number) => setPagination((p) => ({ ...p, pageIndex: n }));
   const styles = tableStyles(theme);
@@ -91,7 +96,7 @@ function DataTable({ props, data, size, theme, emit }: WidgetRenderProps<DataTab
                   const label = String(h.column.columnDef.header ?? h.id);
                   return (
                     <Table.Th key={h.id} aria-sort={dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : undefined}
-                      style={{ background: theme.table.headerBackground, color: theme.table.dimmed, whiteSpace: 'nowrap' }}>
+                      style={{ background: theme.table.headerBackground, color: theme.table.dimmed, whiteSpace: 'nowrap', textAlign: numericColumns.has(h.id) ? 'right' : undefined }}>
                       {h.column.getCanSort()
                         ? <UnstyledButton onClick={h.column.getToggleSortingHandler()} style={{ color: 'inherit', font: 'inherit', fontWeight: 600 }}
                             aria-label={i18n.t('widget.tabela.ordenar', { column: label })}>
@@ -106,12 +111,13 @@ function DataTable({ props, data, size, theme, emit }: WidgetRenderProps<DataTab
           </Table.Thead>
           <Table.Tbody>
             {table.getRowModel().rows.map((r) => (
-              <Table.Tr key={r.id}>
+              // Pelo teclado, a linha emite o select da primeira coluna; com o mouse, o da célula clicada.
+              <Table.Tr key={r.id} {...selectable(() => { const c = r.getAllCells()[0]; if (c) emit('select', { field: c.column.id, value: c.getValue() }); })}>
                 {r.getAllCells().map((c) => {
                   const numeric = toNumber(c.getValue()) !== null;
                   return (
-                    <Table.Td key={c.id} onClick={() => emit('select', { field: c.column.id, value: c.getValue() })}
-                      style={{ textAlign: numeric ? 'right' : undefined, fontVariantNumeric: numeric ? 'tabular-nums' : undefined, cursor: 'pointer' }}>
+                    <Table.Td key={c.id} onClick={(e) => { e.stopPropagation(); emit('select', { field: c.column.id, value: c.getValue() }); }}
+                      style={{ textAlign: numeric ? 'right' : undefined, fontVariantNumeric: numeric ? 'tabular-nums' : undefined }}>
                       {cellText(c.getValue(), formats.get(c.column.id) ?? {}, locale)}
                     </Table.Td>
                   );
