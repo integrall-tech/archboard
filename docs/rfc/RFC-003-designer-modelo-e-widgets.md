@@ -162,7 +162,7 @@ O `iframe` só aceita origens da lista permitida do tenant.
 | --- | --- | --- |
 | `choropleth-br` | `region` (dimensão: sigla da UF ou código IBGE do município, obrigatório), `value` (medida, obrigatório) | `level`: `uf` (padrão) ou `municipio`; `format`, `decimals`, `legend` |
 
-O recorte de UF vem embutido no pacote, simplificado da malha do IBGE, depois de conferida a licença dos dados. O de municípios chega pela propriedade `geojson` do provider até existir o registro de GeoJSON no servidor (ADR-015).
+O recorte de UF vem embutido no pacote, da malha simplificada do IBGE, com o crédito "Fonte: IBGE" visível no widget (ADR-021). O de municípios chega pela propriedade `geojson` do provider, na chave `br-municipios`, até existir o registro de GeoJSON no servidor (ADR-015). As regiões são casadas pela propriedade `codarea` de cada feição, como na API de malhas do IBGE; a sigla da UF é convertida no código.
 
 ## 5. Designer
 
