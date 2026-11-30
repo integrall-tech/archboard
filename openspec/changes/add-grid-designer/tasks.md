@@ -11,7 +11,7 @@
 
 ## 1. Estrutura do editor
 
-- [ ] 1.1 Store por instância, com modelo de comando `apply` e `revert`
+- [x] 1.1 Store por instância, com modelo de comando `apply` e `revert`
 - [ ] 1.2 Casca do editor com as cinco áreas, seguindo o protótipo
 - [ ] 1.3 Salvamento automático do rascunho e indicador de estado
 - [ ] 1.4 Atalhos de teclado e ajuda de atalhos

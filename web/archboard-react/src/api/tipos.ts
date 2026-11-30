@@ -42,3 +42,19 @@ export interface DataResponse {
   rows: Record<string, unknown>[];
   meta: { cached: boolean; truncated: boolean; generatedAt: string };
 }
+
+/** Rascunho do painel, para o editor (RFC-004, seção 3). `revision` é a do cabeçalho `ETag` (ADR-023). */
+export interface DashboardDraft {
+  id: string;
+  name: string;
+  createdAt: string;
+  createdBy: string;
+  updatedAt: string;
+  updatedBy: string;
+  activeReleaseId: string | null;
+  revision: string;
+  document: Dashboard;
+}
+
+/** Valores efetivos dos parâmetros que o editor usa (`GET /settings/effective`, ADR-023). */
+export type EditorSettings = Readonly<Record<string, unknown>>;

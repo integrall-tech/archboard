@@ -1,7 +1,7 @@
 // Cliente da API do ArchBoard (tarefa 1.4). Um por provider; nada global. Toda resposta de erro vira
 // ArchBoardProblem, com o `code` estável do servidor ou um código do cliente (CLIENT_ERROR).
 import { ArchBoardProblem, CLIENT_ERROR } from './problema';
-import type { DataRequest, DataResponse, Release } from './tipos';
+import type { DashboardDraft, DataRequest, DataResponse, EditorSettings, Release } from './tipos';
 
 /** Token do hospedeiro: fixo ou obtido a cada chamada (renovação fica com o hospedeiro). */
 export type TokenSource = string | null | undefined | (() => string | null | undefined | Promise<string | null | undefined>);
@@ -25,6 +25,12 @@ export interface ApiClient {
   getRelease(releaseId: string, options?: RequestOptions): Promise<Release>;
   getReleaseInSlot(slot: string, options?: RequestOptions): Promise<Release>;
   queryData(request: DataRequest, options?: RequestOptions): Promise<DataResponse>;
+  /** Rascunho com a revisão, para a gravação otimista (ADR-023). */
+  getDashboard(dashboardId: string, options?: RequestOptions): Promise<DashboardDraft>;
+  /** Grava o rascunho só se a revisão ainda for a atual; senão, problema `dashboard.conflict` (409). */
+  saveDashboard(dashboardId: string, document: unknown, revision: string | undefined, options?: RequestOptions): Promise<DashboardDraft>;
+  /** Parâmetros efetivos do tenant que o editor usa. */
+  getEditorSettings(options?: RequestOptions): Promise<EditorSettings>;
 }
 
 const PROBLEM_JSON = 'application/problem+json';
@@ -33,8 +39,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const baseUrl = options.baseUrl.replace(/\/+$/, '');
   const doFetch = options.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));
 
-  async function call<T>(method: 'GET' | 'POST', path: string, body: unknown, ro: RequestOptions = {}): Promise<T> {
-    const headers: Record<string, string> = { Accept: `application/json, ${PROBLEM_JSON}` };
+  async function call<T>(method: 'GET' | 'POST' | 'PUT', path: string, body: unknown, ro: RequestOptions = {},
+                         extra: Record<string, string> = {}): Promise<T> {
+    const headers: Record<string, string> = { Accept: `application/json, ${PROBLEM_JSON}`, ...extra };
     if (options.locale) headers['Accept-Language'] = options.locale;
     const token = typeof options.token === 'function' ? await options.token() : options.token;
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -83,6 +90,10 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     getRelease: (id, ro) => call<Release>('GET', `/releases/${encodeURIComponent(id)}`, undefined, ro),
     getReleaseInSlot: (slot, ro) => call<Release>('GET', `/releases?slot=${encodeURIComponent(slot)}`, undefined, ro),
     queryData: (request, ro) => call<DataResponse>('POST', '/data', request, ro),
+    getDashboard: (id, ro) => call<DashboardDraft>('GET', `/dashboards/${encodeURIComponent(id)}`, undefined, ro),
+    saveDashboard: (id, document, revision, ro) => call<DashboardDraft>('PUT', `/dashboards/${encodeURIComponent(id)}`, document, ro,
+      revision ? { 'If-Match': `"${revision}"` } : {}),
+    getEditorSettings: (ro) => call<EditorSettings>('GET', '/settings/effective', undefined, ro),
   };
 }
 
