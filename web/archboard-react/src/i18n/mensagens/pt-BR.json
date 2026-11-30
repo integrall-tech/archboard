@@ -175,5 +175,12 @@
   "widget.ia.container": "Cartão com título que agrupa outros widgets numa grade interna.",
   "widget.ia.group": "Agrupa widgets para mover e selecionar juntos, sem moldura.",
   "widget.ia.tabs": "Abas, cada uma com os próprios widgets; só a aba ativa aparece.",
-  "widget.ia.carousel": "Páginas de widgets que alternam sozinhas, com pausa e troca manual."
+  "widget.ia.carousel": "Páginas de widgets que alternam sozinhas, com pausa e troca manual.",
+  "editor.comando.renomear-painel": "Renomear o painel",
+  "editor.comando.tema": "Alterar o tema",
+  "editor.comando.adicionar": "Adicionar widget",
+  "editor.comando.excluir": "Excluir",
+  "editor.comando.alterar": "Alterar widget",
+  "editor.comando.mover": "Mover ou redimensionar",
+  "editor.comando.colar": "Colar"
 }

@@ -90,4 +90,30 @@ describe('cliente da API (tarefa 1.4)', () => {
     const p = await erroDe(createApiClient({ baseUrl: '/x', fetch }).getRelease('r')) as ArchBoardProblem;
     expect(p.code).toBe(CLIENT_ERROR.INVALID_RESPONSE);
   });
+
+  it('rascunho: lê com a revisão, grava com If-Match e o conflito vira dashboard.conflict', async () => {
+    const rascunho = { id: 'd1', name: 'Vendas', revision: 'abc', document: { schemaVersion: 1 } };
+    let n = 0;
+    const { fetch, chamadas } = capturar(() => (n++ < 2 ? json(200, rascunho)
+      : json(409, { code: 'dashboard.conflict', status: 409, detail: 'O painel foi alterado.', id: 'd1' }, 'application/problem+json')));
+    const api = createApiClient({ baseUrl: '/api', fetch });
+
+    expect((await api.getDashboard('d1')).revision).toBe('abc');
+    await api.saveDashboard('d1', { schemaVersion: 1 }, 'abc');
+    expect(chamadas[1]!.init.method).toBe('PUT');
+    expect((chamadas[1]!.init.headers as Record<string, string>)['If-Match']).toBe('"abc"');
+    expect(JSON.parse(String(chamadas[1]!.init.body))).toEqual({ schemaVersion: 1 });
+
+    const e = await erroDe(api.saveDashboard('d1', {}, 'velha'));
+    expect(e).toBeInstanceOf(ArchBoardProblem);
+    expect((e as ArchBoardProblem).code).toBe('dashboard.conflict');
+    expect((e as ArchBoardProblem).status).toBe(409);
+  });
+
+  it('parâmetros efetivos do editor', async () => {
+    const { fetch, chamadas } = capturar(() => json(200, { 'editor.undo-steps': 100 }));
+    const api = createApiClient({ baseUrl: '/api', fetch });
+    expect(await api.getEditorSettings()).toEqual({ 'editor.undo-steps': 100 });
+    expect(chamadas[0]!.url).toBe('/api/settings/effective');
+  });
 });

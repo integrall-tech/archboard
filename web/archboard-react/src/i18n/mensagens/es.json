@@ -175,5 +175,12 @@
   "widget.ia.container": "Tarjeta con título que agrupa otros widgets en una cuadrícula interna.",
   "widget.ia.group": "Agrupa widgets para moverlos y seleccionarlos juntos, sin marco.",
   "widget.ia.tabs": "Pestañas, cada una con sus widgets; solo se muestra la activa.",
-  "widget.ia.carousel": "Páginas de widgets que alternan solas, con pausa y cambio manual."
+  "widget.ia.carousel": "Páginas de widgets que alternan solas, con pausa y cambio manual.",
+  "editor.comando.renomear-painel": "Renombrar el panel",
+  "editor.comando.tema": "Cambiar el tema",
+  "editor.comando.adicionar": "Agregar widget",
+  "editor.comando.excluir": "Eliminar",
+  "editor.comando.alterar": "Modificar widget",
+  "editor.comando.mover": "Mover o redimensionar",
+  "editor.comando.colar": "Pegar"
 }
