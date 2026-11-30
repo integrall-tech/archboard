@@ -68,12 +68,48 @@ export type WidgetData =
   /** Widget sem dataset (conteúdo, estrutura). */
   | { status: 'none'; fields?: undefined; rows?: undefined; error?: undefined; updatedAt?: undefined };
 
-/** Tema resolvido do painel: esquema, paleta e temas de gráfico e tabela (pacote 4). */
+/**
+ * Valores do tema Mantine do hospedeiro no esquema em vigor (RFC-003, seção 6; ADR-020). Cores em
+ * hexadecimal ou CSS; tamanho de fonte em pixels.
+ */
+export interface ThemeTokens {
+  fontFamily: string;
+  /** Fonte pequena (rótulos de eixo, células). */
+  fontSize: number;
+  text: string;
+  dimmed: string;
+  border: string;
+  /** Linhas de grade e divisórias suaves. */
+  grid: string;
+  /** Fundo da página. */
+  body: string;
+  /** Fundo de superfícies elevadas (dica, cabeçalho de tabela). */
+  surface: string;
+  hover: string;
+  primary: string;
+}
+
+/** Tokens das tabelas (desenhadas com Mantine sobre a TanStack Table, ADR-020). */
+export interface TableTheme {
+  fontFamily: string;
+  fontSize: number;
+  text: string;
+  dimmed: string;
+  border: string;
+  headerBackground: string;
+  stripe: string;
+  hover: string;
+}
+
+/** Tema resolvido do painel: esquema, paleta, tema do ECharts e tokens de tabela. */
 export interface ResolvedTheme {
   scheme: 'light' | 'dark';
+  /** Cores categóricas da paleta do painel no esquema em vigor. */
   palette: readonly string[];
+  /** Objeto de tema do ECharts, para `echarts.init(el, theme.chart)`. */
   chart: Readonly<Record<string, unknown>>;
-  table: Readonly<Record<string, unknown>>;
+  table: TableTheme;
+  tokens: ThemeTokens;
 }
 
 export interface WidgetRenderProps<P = Record<string, unknown>> {

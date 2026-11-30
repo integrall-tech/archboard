@@ -68,6 +68,25 @@ O visualizador SHALL aplicar o esquema do painel a todos os widgets, incluindo g
 - **WHEN** o painel usa `inherit` e o hospedeiro troca para escuro
 - **THEN** todos os widgets passam ao esquema escuro sem recarregar dados
 
+#### Scenario: Gráfico no tema do hospedeiro
+
+- **WHEN** o hospedeiro define no Mantine a fonte e as cores de texto e borda
+- **THEN** os gráficos e as tabelas usam essa fonte e essas cores no esquema em vigor
+
+### Requirement: Paletas categóricas
+
+O visualizador SHALL colorir as séries com a paleta do painel, escolhida entre as embutidas (`default`, `cool`, `warm`, `mono`) e as paletas do tenant informadas pelo hospedeiro no provider, cada uma com cores para o esquema claro e o escuro. Paleta do hospedeiro com o identificador de uma embutida MUST substituí-la. Identificador desconhecido MUST usar a `default`, sem erro. Toda cor embutida MUST ter contraste de pelo menos 3:1 com o fundo padrão do esquema.
+
+#### Scenario: Paleta do tenant
+
+- **WHEN** o hospedeiro informa a paleta `vendax` e o painel usa `palette: "vendax"`
+- **THEN** os gráficos usam as cores dessa paleta no esquema em vigor
+
+#### Scenario: Paleta desconhecida
+
+- **WHEN** o painel usa uma paleta que não existe
+- **THEN** os gráficos usam a paleta `default` e nenhum erro é mostrado
+
 ### Requirement: Valores de período
 
 Uma variável `dateRange` SHALL aceitar o objeto `{ "inicio": "AAAA-MM-DD", "fim": "AAAA-MM-DD" }`, um mês `"AAAA-MM"` ou um preset (`today`, `yesterday`, `last7Days`, `last30Days`, `thisMonth`, `lastMonth`, `thisYear`). O visualizador MUST converter o valor no objeto antes da chamada de dados, calculando os presets no fuso do navegador. Mês e preset de mês ou ano cobrem o período inteiro; `last7Days` e `last30Days` terminam hoje. Valor que não se encaixa em nenhuma forma MUST ser tratado como ausente.

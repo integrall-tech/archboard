@@ -155,3 +155,66 @@ describe('DashboardViewer', () => {
     expect(screen.getByRole('alert').textContent).toContain('modo de tela fixa');
   });
 });
+
+describe('DashboardViewer: tema e paletas', () => {
+  const sonda = definicao('sonda', ({ theme, data }) => (
+    <span data-testid="sonda" data-scheme={theme.scheme} data-cor={theme.palette[0]} data-fonte={theme.tokens.fontFamily}
+      data-texto={theme.tokens.text}>{data.rows?.length ?? 0}</span>
+  ));
+  const comTema = (extra: Partial<Dashboard['theme']> = {}) => painel({
+    theme: { scheme: 'inherit', ...extra },
+    widgets: [{ id: 'w1', type: 'sonda', typeVersion: 1, placement: { lg: { x: 0, y: 0, w: 6, h: 6 } }, data: { dataset: 'vendas.total' } }],
+  });
+  const vendax = { light: ['#123456'], dark: ['#abcdef'] };
+  const ui = (fetch: typeof globalThis.fetch, scheme: 'light' | 'dark', fonte = 'Inter, sans-serif') => (
+    <MantineProvider theme={{ fontFamily: fonte }}>
+      <ArchBoardProvider baseUrl="/api" widgets={[sonda]} fetch={fetch} colorScheme={scheme} palettes={{ vendax }}>
+        <DashboardViewer releaseId="r1" />
+      </ArchBoardProvider>
+    </MantineProvider>
+  );
+
+  // Cenário: Hospedeiro muda o tema.
+  it('inherit: o hospedeiro troca para escuro e o widget muda de esquema sem nova chamada de dados', async () => {
+    const s = servidor({ releases: { r1: comTema() } });
+    const { rerender } = render(ui(s.fetch, 'light'));
+    await esperar();
+    const sondaEl = () => screen.getByTestId('sonda');
+    expect(sondaEl().dataset.scheme).toBe('light');
+    const chamadas = s.chamadas.length;
+    rerender(ui(s.fetch, 'dark'));
+    await esperar();
+    expect(sondaEl().dataset.scheme).toBe('dark');
+    expect(sondaEl().dataset.texto).toBe('#C9C9C9');
+    expect(sondaEl().textContent).toBe('1');
+    expect(s.chamadas).toHaveLength(chamadas);
+  });
+
+  it('esquema fixo no painel não segue o hospedeiro', async () => {
+    const s = servidor({ releases: { r1: comTema({ scheme: 'light' }) } });
+    render(ui(s.fetch, 'dark'));
+    await esperar();
+    expect(screen.getByTestId('sonda').dataset.scheme).toBe('light');
+  });
+
+  // Cenários: Paleta do tenant; Gráfico no tema do hospedeiro.
+  it('usa a paleta do tenant informada no provider e a fonte do Mantine do hospedeiro', async () => {
+    const s = servidor({ releases: { r1: comTema({ palette: 'vendax' }) } });
+    const { rerender } = render(ui(s.fetch, 'light'));
+    await esperar();
+    expect(screen.getByTestId('sonda').dataset.cor).toBe('#123456');
+    expect(screen.getByTestId('sonda').dataset.fonte).toBe('Inter, sans-serif');
+    rerender(ui(s.fetch, 'dark'));
+    await esperar();
+    expect(screen.getByTestId('sonda').dataset.cor).toBe('#abcdef');
+  });
+
+  // Cenário: Paleta desconhecida.
+  it('paleta desconhecida usa a default, sem erro', async () => {
+    const s = servidor({ releases: { r1: comTema({ palette: 'nao-existe' }) } });
+    render(ui(s.fetch, 'light'));
+    await esperar();
+    expect(screen.getByTestId('sonda').dataset.cor).toBe('#1d6fb8');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});

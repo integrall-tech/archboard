@@ -18,7 +18,7 @@ O produto é um núcleo Java sem dependência de framework de produto, exposto p
 | `archboard-archbase` | Adaptadores para o Archbase (ADR-003, revisão de 29/11/2026) | core, Archbase (`provided`); Java 25 |
 | `archboard-spring-boot-starter` | Autoconfiguração do modo embarcado | core, jpa, rest |
 | `archboard-server` | Aplicação do modo serviço | starter |
-| `archboard-react` (npm) | Editor, visualizador, registro de widgets, cliente da API | React, Mantine, VChart, VTable |
+| `archboard-react` (npm) | Editor, visualizador, registro de widgets, cliente da API | React, Mantine, ECharts, TanStack Table (ADR-020) |
 | `archboard_flutter` (Dart) | Visualizador nativo para os apps (ADR-014) | Flutter |
 
 Regra de dependência: `core` não conhece nenhum outro módulo. `starter` e `server` não contêm regra de negócio.

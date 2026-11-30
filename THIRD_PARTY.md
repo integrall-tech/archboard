@@ -143,6 +143,9 @@ A árvore é conferida no CI por `scripts/verificar-licencas-npm.mjs`: em `--pro
 | `react-remove-scroll-bar` | 2.3.8 | MIT | transitiva (do par) | o tarball não traz LICENSE; conferido em github.com/theKashey/react-remove-scroll-bar/blob/master/LICENSE, 2026-11-29 [confirmado] |
 | `type-fest` | 5.10.0 | MIT OR CC0-1.0, usado pela MIT | transitiva (do par) | `license` do pacote, 2026-11-29 [confirmado] |
 | `tslib` | 2.9.1 | 0BSD | transitiva (do par) | `LICENSE.txt` do pacote, 2026-11-29 [confirmado] |
+| `echarts` | 6.1.0 | Apache-2.0 | dependência (ADR-020) | `LICENSE` e `NOTICE` do pacote, 2026-11-30 [confirmado]. Traz trechos do D3 sob a licença BSD-3-Clause de `licenses/LICENSE-d3` |
+| `zrender` | 6.1.0 | BSD-3-Clause | transitiva (do ECharts) | `LICENSE` do pacote, 2026-11-30 [confirmado] |
+| `tslib` | 2.3.0 | 0BSD | transitiva (do ECharts e do zrender) | `LICENSE.txt` do pacote, 2026-11-30 [confirmado] |
 
 ### Teste e build (não distribuídos, ADR-017 e ADR-018)
 

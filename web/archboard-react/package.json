@@ -1,7 +1,7 @@
 {
   "name": "@archbase/archboard-react",
   "version": "0.0.0-dev",
-  "description": "Visualizador e editor de painéis do ArchBoard para React (Mantine, VChart, VTable).",
+  "description": "Visualizador e editor de painéis do ArchBoard para React (Mantine, ECharts, TanStack Table).",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -39,6 +39,7 @@
     "react-dom": "^19.2.0"
   },
   "dependencies": {
+    "echarts": "6.1.0",
     "react-grid-layout": "2.3.0"
   },
   "devDependencies": {

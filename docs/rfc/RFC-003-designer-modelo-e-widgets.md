@@ -124,7 +124,15 @@ Só no canvas livre: réguas, guias, encaixe em bordas e centros, alinhar e dist
 
 - Esquema claro ou escuro por painel, ou `inherit` para seguir o hospedeiro.
 - Paleta categórica escolhida de um conjunto, com possibilidade de paleta do tenant.
-- Os temas de VChart e VTable são derivados dos tokens Mantine do hospedeiro.
+
+### 6.1 Paletas (detalhado em 30/11/2026, pacote `add-viewer-and-widgets`)
+
+- **Embutidas.** O pacote traz quatro paletas categóricas: `default` (10 cores), `cool` (8), `warm` (8) e `mono` (6, tons de uma cor). Cada paleta tem uma lista de cores para o esquema claro e outra para o escuro. As cores são do ArchBoard.
+- **Contraste.** Toda cor tem contraste de pelo menos 3:1 com o fundo padrão do Mantine no seu esquema (branco no claro, `dark-7` no escuro), o mínimo da WCAG 2.1 para elementos gráficos (critério 1.4.11).
+- **Paletas do tenant.** O parâmetro `theme.palettes` (RFC-005) lista os identificadores oferecidos no editor. As cores das paletas do tenant chegam ao visualizador pela propriedade `palettes` do `ArchBoardProvider`, informada pelo hospedeiro; paleta do tenant com o mesmo identificador de uma embutida a substitui. A entrega das cores pelo servidor fica para o pacote que implementar a API `/settings`.
+- **Paleta desconhecida.** Identificador que não é embutido nem informado pelo hospedeiro usa a `default`, sem erro.
+- **Esquema.** `light` e `dark` fixam o esquema; `inherit` (ou ausente) segue o hospedeiro. Trocar o esquema troca o tema dos widgets sem nova chamada de dados.
+- O tema do ECharts e os tokens das tabelas são derivados dos tokens Mantine do hospedeiro (ADR-020).
 - Estilo por widget só sobrescreve o que o painel define.
 
 ## 7. Estado do editor
