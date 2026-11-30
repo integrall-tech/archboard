@@ -55,7 +55,8 @@ const caixa = async (page: Page, id: string, raiz = page.locator('body')) => {
   const el = raiz.getByTestId(`widget-${id}`);
   await expect(el).toHaveAttribute('data-state', 'ready');
   await expect.poll(() => el.evaluate((n) => n.closest('.react-grid-item')!.getAnimations().length)).toBe(0);
-  return (await el.boundingBox())!;
+  // A célula da grade (o cartão, com borda) é que tem a posição e o tamanho do layout.
+  return (await el.locator('xpath=ancestor::*[contains(@class,"react-grid-item")][1]').boundingBox())!;
 };
 
 test('computador: posições do lg, uma chamada por dataset e parâmetros, sem aviso no console', async ({ page }) => {

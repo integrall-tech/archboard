@@ -59,14 +59,20 @@ export interface WidgetDataField {
   unit?: string | null;
 }
 
+/**
+ * Campos de cada papel do `dataContract`, já resolvidos pelo invólucro a partir de `data.mapping` do
+ * painel (RFC-003, seção 4.1). Papel com `multiple` pode ter vários campos; os demais, um.
+ */
+export type RoleMapping = Readonly<Record<string, readonly string[]>>;
+
 /** Dados já resolvidos: o widget não busca dados (RFC-003, seção 3). */
 export type WidgetData =
-  | { status: 'loading'; fields?: undefined; rows?: undefined; error?: undefined; updatedAt?: string }
-  | { status: 'empty'; fields: readonly WidgetDataField[]; rows: readonly []; error?: undefined; updatedAt: string }
-  | { status: 'ready'; fields: readonly WidgetDataField[]; rows: readonly Readonly<Record<string, unknown>>[]; error?: undefined; updatedAt: string; truncated?: boolean }
-  | { status: 'error'; fields?: undefined; rows?: undefined; error: { code: string; message: string }; updatedAt?: string }
+  | { status: 'loading'; fields?: undefined; rows?: undefined; error?: undefined; updatedAt?: string; mapping?: undefined }
+  | { status: 'empty'; fields: readonly WidgetDataField[]; rows: readonly []; error?: undefined; updatedAt: string; mapping?: RoleMapping }
+  | { status: 'ready'; fields: readonly WidgetDataField[]; rows: readonly Readonly<Record<string, unknown>>[]; error?: undefined; updatedAt: string; truncated?: boolean; mapping?: RoleMapping }
+  | { status: 'error'; fields?: undefined; rows?: undefined; error: { code: string; message: string }; updatedAt?: string; mapping?: undefined }
   /** Widget sem dataset (conteúdo, estrutura). */
-  | { status: 'none'; fields?: undefined; rows?: undefined; error?: undefined; updatedAt?: undefined };
+  | { status: 'none'; fields?: undefined; rows?: undefined; error?: undefined; updatedAt?: undefined; mapping?: undefined };
 
 /**
  * Valores do tema Mantine do hospedeiro no esquema em vigor (RFC-003, seção 6; ADR-020). Cores em
@@ -87,6 +93,9 @@ export interface ThemeTokens {
   surface: string;
   hover: string;
   primary: string;
+  /** Variação favorável e desfavorável (indicadores). */
+  positive: string;
+  negative: string;
 }
 
 /** Tokens das tabelas (desenhadas com Mantine sobre a TanStack Table, ADR-020). */

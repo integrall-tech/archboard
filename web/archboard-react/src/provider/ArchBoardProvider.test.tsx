@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { useEffect, useState } from 'react';
 import { ArchBoardProvider, useArchBoard, PROVIDER_MISSING } from './ArchBoardProvider';
+import { builtinWidgets } from '../registro/catalogo';
 
 function Sonda({ id }: { id: string }) {
   const { i18n, hostScheme, locale, api, widgets } = useArchBoard();
@@ -32,7 +33,8 @@ describe('ArchBoardProvider (tarefa 1.3)', () => {
     );
     await waitFor(() => expect(screen.getByTestId('a').textContent).toMatch(/ok$/));
     await waitFor(() => expect(screen.getByTestId('b').textContent).toMatch(/resource.not-found$/));
-    expect(screen.getByTestId('a').textContent).toBe('pt-BR|dark|O servidor respondeu com o status 1.|0|ok');
+    // Sem a propriedade widgets, o catálogo.
+    expect(screen.getByTestId('a').textContent).toBe(`pt-BR|dark|O servidor respondeu com o status 1.|${builtinWidgets.length}|ok`);
     expect(screen.getByTestId('b').textContent).toBe('es|light|El servidor respondió con el estado 1.|1|resource.not-found');
     expect((fa.mock.calls[0] as unknown[])[0]).toBe('/a/releases/r1');
     expect(((fa.mock.calls[0] as unknown[])[1] as RequestInit).headers).toMatchObject({ Authorization: 'Bearer ta' });

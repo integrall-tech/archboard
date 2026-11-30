@@ -9,6 +9,8 @@ import { useMeasure } from './medida';
 import type { ResolvedTheme, WidgetData } from '../contrato/widget';
 import type { DashboardWidget } from '../modelo';
 import type { AnyWidgetDefinition } from '../registro/registro';
+import { resolveRoles } from '../widgets/comum/papeis';
+import { resolveText } from '../contrato/texto';
 
 export interface WidgetFrameProps {
   widget: DashboardWidget;
@@ -25,7 +27,7 @@ export interface WidgetFrameProps {
 }
 
 /** Estado visível do invólucro, também em `data-state` para testes e estilo. */
-export type FrameState = 'loading' | 'empty' | 'error' | 'ready' | 'unknown-type' | 'unsupported-version' | 'render-error';
+export type FrameState = 'loading' | 'empty' | 'error' | 'ready' | 'needs-config' | 'unknown-type' | 'unsupported-version' | 'render-error';
 
 /** Props do painel na versão do widget registrado: migra as antigas e completa com os padrões. */
 export function widgetProps(def: AnyWidgetDefinition, widget: DashboardWidget): Record<string, unknown> | null {
@@ -43,6 +45,15 @@ export function WidgetFrame(p: WidgetFrameProps) {
   const def = widgets.get(widget.type);
 
   const props = useMemo(() => (def ? widgetProps(def, widget) : null), [def, widget]);
+  // Ligação dos campos (RFC-003, seção 4.1): papéis resolvidos com o data.mapping do painel.
+  const roles = useMemo(
+    () => (def && (data.status === 'ready' || data.status === 'empty') ? resolveRoles(def.dataContract, widget.data?.mapping, data) : null),
+    [def, widget.data?.mapping, data],
+  );
+  const resolvedData = useMemo<WidgetData>(
+    () => (roles && (data.status === 'ready' || data.status === 'empty') ? { ...data, mapping: roles.mapping } : data),
+    [data, roles],
+  );
   const emit = useCallback((event: string, payload?: unknown) => onEvent?.(widget.id, event, payload), [onEvent, widget.id]);
 
   let state: FrameState;
@@ -72,6 +83,12 @@ export function WidgetFrame(p: WidgetFrameProps) {
         </Stack>
       </Center>
     );
+  } else if (roles && roles.missing.length > 0 && def.dataContract) {
+    const labels = roles.missing.map((k) => {
+      const role = def.dataContract!.roles.find((r) => r.key === k);
+      return role ? resolveText(role.label, i18n) : k;
+    });
+    aviso(i18n.t('widget.configurar', { roles: labels.join(', ') }), 'needs-config');
   } else {
     state = 'ready';
     const Render = def.render;
@@ -91,7 +108,10 @@ export function WidgetFrame(p: WidgetFrameProps) {
         )}
       >
         {width > 0 && height > 0 && (
-          <Render props={props} style={widget.style ?? {}} data={data} size={{ width, height }} theme={theme} mode={mode} emit={emit} />
+          // Conteúdo identificado pelo id do widget (spec widgets, "Conteúdo identificado pelo id").
+          <div data-testid={widget.id} style={{ width: '100%', height: '100%' }}>
+            <Render props={props} style={widget.style ?? {}} data={resolvedData} size={{ width, height }} theme={theme} mode={mode} emit={emit} />
+          </div>
         )}
       </LimiteDeErro>
     );

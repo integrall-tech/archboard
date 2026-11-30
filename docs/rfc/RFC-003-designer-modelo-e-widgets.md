@@ -105,7 +105,7 @@ O `iframe` só aceita origens da lista permitida do tenant.
 
 **Convenções comuns**
 
-- **Papéis e ligação.** Cada widget declara papéis de campo no `dataContract`. `data.mapping` liga o papel a um campo do dataset (`{ "value": "total" }`). Papel sem ligação usa o campo de mesmo nome. Papel obrigatório sem campo correspondente nos dados mostra o aviso "configure os dados" no lugar do conteúdo, sem erro.
+- **Papéis e ligação.** Cada widget declara papéis de campo no `dataContract`. `data.mapping` liga o papel a um campo do dataset (`{ "value": "total" }`). Papel sem ligação usa o campo de mesmo nome. Papel obrigatório sem campo correspondente nos dados mostra o aviso "configure os dados" no lugar do conteúdo, sem erro. Papel com `multiple` aceita vários campos separados por vírgula (`"total,meta"`). O invólucro resolve a ligação e entrega ao widget, em `data.mapping`, a lista de campos de cada papel.
 - **Números.** `format`: `number` (padrão), `integer`, `currency`, `percent` ou `compact`; `decimals` fixa as casas. A moeda vem do `unit` do campo (ex.: `BRL`), ou da prop `currency`. `percent` recebe pontos percentuais (71 é "71%"). A formatação usa o idioma do provider (`Intl.NumberFormat`). `compact` com moeda mostra "R$ 184 mil".
 - **Agregação nos indicadores.** Com mais de uma linha, o indicador soma cada medida (`aggregate: "sum"`, padrão) ou usa a primeira linha (`"first"`).
 - **Textos.** Toda prop de texto é `I18nText`.

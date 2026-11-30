@@ -1,6 +1,8 @@
-// Widgets do catálogo da v1 (RFC-003, seção 4). O hospedeiro monta a lista que quiser
-// (`[...builtinWidgets, ...proprios]`, RFC-001, seção 6). Preenchido pelo grupo 5 do pacote
-// add-viewer-and-widgets.
+// Widgets do catálogo da v1 (RFC-003, seções 4 e 4.1). O hospedeiro monta a lista que quiser
+// (`[...builtinWidgets, ...proprios]`, RFC-001, seção 6).
 import type { AnyWidgetDefinition } from './registro';
+import { kpiCard } from '../widgets/indicadores/KpiCard';
+import { counter } from '../widgets/indicadores/Counter';
+import { gauge, ringProgress } from '../widgets/indicadores/progresso';
 
-export const builtinWidgets: readonly AnyWidgetDefinition[] = Object.freeze([]);
+export const builtinWidgets: readonly AnyWidgetDefinition[] = Object.freeze([kpiCard, counter, gauge, ringProgress]);

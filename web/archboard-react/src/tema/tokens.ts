@@ -41,6 +41,8 @@ export function themeTokens(theme: MantineTheme, scheme: 'light' | 'dark'): Them
       surface: shade(theme, 'dark', 6, '#2e2e2e'),
       hover: shade(theme, 'dark', 5, '#3b3b3b'),
       primary: primary(theme, 'dark'),
+      positive: shade(theme, 'teal', 4, '#38d9a9'),
+      negative: shade(theme, 'red', 5, '#ff6b6b'),
     };
   }
   return {
@@ -53,5 +55,7 @@ export function themeTokens(theme: MantineTheme, scheme: 'light' | 'dark'): Them
     surface: theme.white ?? '#fff',
     hover: shade(theme, 'gray', 0, '#f8f9fa'),
     primary: primary(theme, 'light'),
+    positive: shade(theme, 'teal', 9, '#087f5b'),
+    negative: shade(theme, 'red', 9, '#c92a2a'),
   };
 }
