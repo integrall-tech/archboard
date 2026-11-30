@@ -140,5 +140,22 @@
   "widget.mapa.fonte": "Source: IBGE",
   "widget.mapa.sem-recorte": "The municipality boundaries were not provided by the application.",
   "widget.tipo.choropleth-br": "Map of Brazil",
-  "widget.ia.choropleth-br": "Map of Brazil coloured by a measure, per state (abbreviation or IBGE code) or municipality (IBGE code)."
+  "widget.ia.choropleth-br": "Map of Brazil coloured by a measure, per state (abbreviation or IBGE code) or municipality (IBGE code).",
+  "widget.config.variavel": "Variable",
+  "widget.config.rotulo": "Label",
+  "widget.config.multipla": "Multiple selection",
+  "widget.config.dica": "Placeholder",
+  "widget.config.valor": "Value to set",
+  "widget.evento.change": "Value changed",
+  "widget.evento.click": "Click",
+  "widget.tipo.select": "Select",
+  "widget.tipo.date-range": "Date range",
+  "widget.tipo.search": "Search",
+  "widget.tipo.button": "Button",
+  "widget.tipo.switch": "Switch",
+  "widget.ia.select": "Choose one or more values of a variable from its declared options.",
+  "widget.ia.date-range": "Choose the period of a date-range variable: presets and the last 12 months.",
+  "widget.ia.search": "Free text written to a variable 300 ms after the last keystroke.",
+  "widget.ia.button": "Button that writes a fixed value to a variable or fires a click for the blueprint.",
+  "widget.ia.switch": "Turns a boolean variable on and off."
 }

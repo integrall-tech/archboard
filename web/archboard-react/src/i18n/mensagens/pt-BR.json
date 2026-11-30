@@ -140,5 +140,22 @@
   "widget.mapa.fonte": "Fonte: IBGE",
   "widget.mapa.sem-recorte": "O recorte de municípios não foi informado pela aplicação.",
   "widget.tipo.choropleth-br": "Mapa do Brasil",
-  "widget.ia.choropleth-br": "Mapa do Brasil colorido por uma medida, por UF (sigla ou código IBGE) ou por município (código IBGE)."
+  "widget.ia.choropleth-br": "Mapa do Brasil colorido por uma medida, por UF (sigla ou código IBGE) ou por município (código IBGE).",
+  "widget.config.variavel": "Variável",
+  "widget.config.rotulo": "Rótulo",
+  "widget.config.multipla": "Seleção múltipla",
+  "widget.config.dica": "Texto de dica",
+  "widget.config.valor": "Valor a gravar",
+  "widget.evento.change": "Valor alterado",
+  "widget.evento.click": "Clique",
+  "widget.tipo.select": "Seleção",
+  "widget.tipo.date-range": "Período",
+  "widget.tipo.search": "Busca",
+  "widget.tipo.button": "Botão",
+  "widget.tipo.switch": "Chave",
+  "widget.ia.select": "Escolha de um ou vários valores de uma variável, pelas opções declaradas nela.",
+  "widget.ia.date-range": "Escolha do período de uma variável de período: presets e últimos 12 meses.",
+  "widget.ia.search": "Texto livre gravado numa variável, 300 ms depois da última tecla.",
+  "widget.ia.button": "Botão que grava um valor fixo numa variável ou dispara um clique para o blueprint.",
+  "widget.ia.switch": "Liga e desliga uma variável booleana."
 }

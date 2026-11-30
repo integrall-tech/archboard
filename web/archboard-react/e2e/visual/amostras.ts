@@ -43,6 +43,11 @@ export const AMOSTRAS: Record<string, Amostra> = {
   'rich-text': { props: { title: 'Avisos', content: '### Metas de novembro\nVendas **acima** da _meta_ em duas equipes.\n\n- Norte: 86%\n- Sul: 95%\n\nVeja [o manual](https://exemplo.com.br/manual).' } },
   'date-time': { props: { display: 'datetime' } },
   marquee: { props: { text: 'Promoção de bebidas até sexta · Frios com 10% de desconto' } },
+  select: { props: { label: 'Filial', variable: 'filial', value: 'mga', options: fixtures.filiais.map((f) => ({ value: f.id, label: f.nome })) } },
+  'date-range': { props: { label: 'Período', variable: 'periodo', value: 'thisMonth' } },
+  search: { props: { label: 'Vendedor', variable: 'vendedor', value: 'Ana', placeholder: 'Nome do vendedor' } },
+  button: { props: { label: 'Só Maringá', variable: 'filial', value: 'mga' } },
+  switch: { props: { label: 'Só clientes ativos', variable: 'ativos', value: true } },
   'choropleth-br': { props: { title: 'Vendas por UF', ...moeda }, mapping: { region: 'uf', value: 'total' }, fields: [{ field: 'uf' }, ...brl('total')],
     rows: [{ uf: 'PR', total: 744894 }, { uf: 'SC', total: 213000 }, { uf: 'SP', total: 180400 }, { uf: 'RS', total: 98000 }, { uf: 'MS', total: 48000 }] },
 };
