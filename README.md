@@ -9,7 +9,7 @@ O mesmo núcleo é entregue de duas formas:
 - **biblioteca Java embarcável**: um starter Spring Boot que entra num produto existente (o primeiro é o VendaX);
 - **serviço independente**: API e aplicação web próprias, para produtos que não são Java.
 
-O frontend é o pacote React `archboard-react`, com Mantine, VChart e VTable. Os apps usam o visualizador nativo `archboard_flutter`.
+O frontend é o pacote React `archboard-react`, com Mantine, ECharts e TanStack Table. Os apps usam o visualizador nativo `archboard_flutter`.
 
 > **Situação:** em desenvolvimento. O primeiro pacote, `add-core-foundation` (núcleo, modelo, datasets, escopo e configuração), está em andamento. Ainda não há versão publicada.
 

@@ -1,0 +1,247 @@
+// Visualizador de painel (tarefas 3.1 a 3.5; spec viewer). Exibe uma publicação a partir do id ou do
+// slot, sem estado global: cliente, variáveis, dados e atualização são desta instância.
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Badge, Button, Center, Group, Loader, Stack, Text, useMantineTheme } from '@mantine/core';
+import { Responsive, useContainerWidth } from 'react-grid-layout';
+import { useArchBoard } from '../provider/ArchBoardProvider';
+import { problemMessage } from '../api/cliente';
+import type { DataResponse, Release } from '../api/tipos';
+import type { WidgetData } from '../contrato/widget';
+import type { Dashboard, DashboardWidget } from '../modelo';
+import { WidgetFrame } from '../widget/WidgetFrame';
+import { resolveTheme } from '../tema/resolver';
+import { DataScheduler, planCalls, type CallEntry, type DataCall } from './agendador';
+import { useAutoRefresh } from './atualizacao';
+import { breakpointFor, buildGrid, gridWidgets } from './grade';
+import { resolveParams, urlValues, winningValues, type VariableValues } from './variaveis';
+import { isoDate } from './periodo';
+import { BarraDeFiltros } from './filtros';
+
+const dateOf = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y!, m! - 1, d!); };
+
+/** Maior `schemaVersion` que este visualizador conhece (ADR-012). */
+export const SUPPORTED_SCHEMA_VERSION = 1;
+
+export interface DashboardViewerProps {
+  /** Publicação a exibir. */
+  releaseId?: string;
+  /** Ou o slot do hospedeiro; o servidor escolhe a publicação para o usuário (RFC-004, seção 3). */
+  slot?: string;
+  /** Valores de variáveis vindos do hospedeiro (RFC-004, seção 1.1), sobre os padrões do painel. */
+  variables?: VariableValues;
+  /** Eventos emitidos pelos widgets. */
+  onEvent?: (widgetId: string, event: string, payload?: unknown) => void;
+}
+
+type Load =
+  | { status: 'loading' }
+  | { status: 'error'; error: unknown }
+  | { status: 'ready'; release: Release };
+
+interface ViewerVariables {
+  values: VariableValues;
+  setVariable: (key: string, value: unknown) => void;
+}
+
+const VariablesContext = createContext<ViewerVariables | null>(null);
+
+/** Variáveis do visualizador mais próximo: para controles e filtros dentro do painel. */
+export function useDashboardVariables(): ViewerVariables {
+  const ctx = useContext(VariablesContext);
+  if (!ctx) throw new Error('archboard.viewer-missing');
+  return ctx;
+}
+
+/** Mesmo valor em JSON: evita refazer o painel quando o hospedeiro passa um objeto novo igual. */
+function useStable<T>(value: T): T {
+  const ref = useRef(value);
+  if (JSON.stringify(ref.current) !== JSON.stringify(value)) ref.current = value;
+  return ref.current;
+}
+
+export function DashboardViewer({ releaseId, slot, variables, onEvent }: DashboardViewerProps) {
+  const { api, i18n } = useArchBoard();
+  const [load, setLoad] = useState<Load>({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoad({ status: 'loading' });
+    const request = releaseId !== undefined
+      ? api.getRelease(releaseId, { signal: controller.signal })
+      : api.getReleaseInSlot(slot ?? '', { signal: controller.signal });
+    request.then(
+      (release) => { if (!controller.signal.aborted) setLoad({ status: 'ready', release }); },
+      (error) => { if (!controller.signal.aborted) setLoad({ status: 'error', error }); },
+    );
+    return () => controller.abort();
+  }, [api, releaseId, slot, attempt]);
+
+  let body;
+  if (load.status === 'loading') {
+    body = <Center p="xl"><Loader aria-label={i18n.t('visualizador.carregando')} /></Center>;
+  } else if (load.status === 'error') {
+    body = (
+      <Center p="xl">
+        <Stack align="center" gap="xs" role="alert">
+          <Text fw={500}>{i18n.t('visualizador.erro-ao-carregar')}</Text>
+          <Text size="sm" c="dimmed">{problemMessage(load.error, i18n.t)}</Text>
+          <Button size="xs" variant="light" onClick={() => setAttempt((n) => n + 1)}>{i18n.t('widget.tentar-de-novo')}</Button>
+        </Stack>
+      </Center>
+    );
+  } else {
+    body = <Painel release={load.release} hostVariables={variables} onEvent={onEvent} />;
+  }
+  return <div data-screen="viewer" data-state={load.status}>{body}</div>;
+}
+
+function Aviso({ texto }: { texto: string }) {
+  return <Center p="xl"><Text role="alert" ta="center">{texto}</Text></Center>;
+}
+
+interface PainelProps {
+  release: Release;
+  hostVariables: VariableValues | undefined;
+  onEvent: DashboardViewerProps['onEvent'];
+}
+
+function Painel({ release, hostVariables, onEvent }: PainelProps) {
+  const doc = release.document;
+  const { i18n } = useArchBoard();
+  // Tarefa 3.5: versão do formato mais nova que a conhecida é recusada com mensagem.
+  if (typeof doc?.schemaVersion !== 'number' || doc.schemaVersion > SUPPORTED_SCHEMA_VERSION) {
+    return <Aviso texto={i18n.t('visualizador.versao-esquema', { version: String(doc?.schemaVersion), known: SUPPORTED_SCHEMA_VERSION })} />;
+  }
+  if (doc.layout?.mode !== 'grid') {
+    return <Aviso texto={i18n.t('visualizador.modo-canvas')} />;
+  }
+  return <PainelEmGrade release={release} doc={doc} hostVariables={hostVariables} onEvent={onEvent} />;
+}
+
+function refreshLabel(seconds: number, t: (k: string, p?: Record<string, string | number>) => string): string {
+  return seconds % 60 === 0 ? t('visualizador.atualiza-minutos', { n: seconds / 60 }) : t('visualizador.atualiza-segundos', { n: seconds });
+}
+
+function toWidgetData(entry: CallEntry | undefined, t: (k: string, p?: Record<string, string | number>) => string): WidgetData {
+  if (!entry || entry.status === 'loading') return { status: 'loading' };
+  if (entry.status === 'error') {
+    const code = (entry.error as { code?: string })?.code ?? 'client.unknown';
+    return { status: 'error', error: { code, message: problemMessage(entry.error, t) }, updatedAt: entry.updatedAt };
+  }
+  const r: DataResponse = entry.response;
+  if (r.rows.length === 0) return { status: 'empty', fields: r.fields, rows: [], updatedAt: entry.updatedAt };
+  return { status: 'ready', fields: r.fields, rows: r.rows, updatedAt: entry.updatedAt, truncated: r.meta?.truncated };
+}
+
+const NO_DATA: WidgetData = { status: 'none' };
+
+function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & { doc: Dashboard }) {
+  const { api, i18n, hostScheme, palettes } = useArchBoard();
+  const mantine = useMantineTheme();
+  const host = useStable(hostVariables);
+
+  // Variáveis desta instância (spec viewer, "Origem e precedência das variáveis"): escolha do usuário,
+  // hospedeiro, URL e padrão do painel. As escolhas do usuário ficam só aqui.
+  const [control, setControl] = useState<Record<string, unknown>>({});
+  const [search, setSearch] = useState(() => (typeof location === 'undefined' ? '' : location.search));
+  useEffect(() => {
+    const onPop = () => setSearch(location.search);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  const url = useMemo(() => urlValues(doc.variables, search), [doc.variables, search]);
+  // Os presets ("thisMonth") são calculados no dia de hoje; quando o dia vira, os períodos mudam.
+  const [today, setToday] = useState(() => isoDate(new Date()));
+  const winning = useMemo(() => winningValues(doc.variables, { control, host, url }, dateOf(today)), [doc.variables, control, host, url, today]);
+  const values = useMemo(() => Object.fromEntries(Object.entries(winning).map(([k, w]) => [k, w.value])), [winning]);
+  const raw = useMemo(() => Object.fromEntries(Object.entries(winning).map(([k, w]) => [k, w.raw])), [winning]);
+  const setVariable = useCallback((key: string, value: unknown) => setControl((v) => ({ ...v, [key]: value })), []);
+  const variablesCtx = useMemo(() => ({ values, setVariable }), [values, setVariable]);
+
+  const widgets = useMemo(() => gridWidgets(doc.widgets ?? []), [doc.widgets]);
+  const grid = useMemo(() => buildGrid(doc.layout, doc.widgets ?? []), [doc.layout, doc.widgets]);
+  // Tarefas 4.1 e 4.2: trocar o esquema do hospedeiro refaz só o tema; os dados ficam no agendador.
+  const theme = useMemo(() => resolveTheme(doc.theme, hostScheme, mantine, palettes), [doc.theme, hostScheme, mantine, palettes]);
+
+  // Tarefa 3.3: uma chamada por (dataset, parâmetros), com o resultado entregue a todos os widgets.
+  const calls = useMemo(() => planCalls(widgets.filter((w) => w.data?.dataset).map((w) => ({
+    widgetId: w.id, dataset: w.data!.dataset, params: resolveParams(w.data!.params, values),
+  }))), [widgets, values]);
+  const keyByWidget = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const c of calls) for (const id of c.widgetIds) m.set(id, c.key);
+    return m;
+  }, [calls]);
+
+  const releaseRef = useRef(release.id);
+  releaseRef.current = release.id;
+  const [scheduler] = useState(() => new DataScheduler((call: DataCall, signal) =>
+    api.queryData({ releaseId: releaseRef.current, widgetId: call.widgetIds[0]!, dataset: call.dataset, params: call.params }, { signal })));
+  useSyncExternalStore(scheduler.subscribe, scheduler.getVersion);
+  useEffect(() => scheduler.sync(calls), [scheduler, calls]);
+  useEffect(() => () => scheduler.reset(), [scheduler]);
+
+  // Tarefa 3.4.
+  const interval = doc.refresh?.intervalSeconds;
+  useAutoRefresh(interval, () => {
+    const now = isoDate(new Date());
+    // Dia novo: os períodos mudam, as chaves das chamadas também, e o sync busca o que mudou.
+    if (now !== today) setToday(now);
+    scheduler.refresh();
+  });
+
+  // Mede antes de montar: sem isso a grade nasce com a largura presumida (1280 px), no breakpoint
+  // errado, e os widgets montam duas vezes.
+  const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true });
+  const breakpoint = breakpointFor(width, grid);
+
+  const dataFor = (w: DashboardWidget): WidgetData => {
+    const key = keyByWidget.get(w.id);
+    return key ? toWidgetData(scheduler.get(key), i18n.t) : NO_DATA;
+  };
+
+  return (
+    <VariablesContext.Provider value={variablesCtx}>
+      {/* Esquema do painel em todo o conteúdo: um painel escuro fica escuro mesmo em hospedeiro claro. */}
+      <div data-scheme={theme.scheme} style={{ background: theme.tokens.body, color: theme.tokens.text, fontFamily: theme.tokens.fontFamily }}>
+      <Group data-testid="viewer-filters" gap="xs" p="xs" align="flex-end">
+        <BarraDeFiltros doc={doc} values={values} raw={raw} setVariable={setVariable} today={dateOf(today)} />
+        <Badge variant="light" styles={{ root: { background: theme.tokens.hover, color: theme.tokens.positive } }}>{i18n.t('visualizador.publicado', { number: release.number })}</Badge>
+        {interval ? <Badge variant="default">{refreshLabel(interval, i18n.t)}</Badge> : null}
+      </Group>
+      <div ref={containerRef} data-testid="viewer-grid" data-breakpoint={mounted ? breakpoint : ''}>
+        {mounted && width > 0 && (
+          <Responsive
+            width={width}
+            breakpoint={breakpoint}
+            breakpoints={grid.breakpoints}
+            cols={grid.cols}
+            layouts={grid.layouts}
+            rowHeight={grid.rowHeight}
+            margin={[grid.gap, grid.gap]}
+            dragConfig={{ enabled: false }}
+            resizeConfig={{ enabled: false }}
+          >
+            {widgets.map((w) => {
+              const key = keyByWidget.get(w.id);
+              return (
+                <div key={w.id} style={{ background: theme.tokens.surface, border: `1px solid ${theme.tokens.border}`, borderRadius: 8, overflow: 'hidden' }}>
+                  <WidgetFrame
+                    widget={w}
+                    data={dataFor(w)}
+                    theme={theme}
+                    mode="view"
+                    onRetry={key ? () => scheduler.retry(key) : undefined}
+                    onEvent={onEvent}
+                  />
+                </div>
+              );
+            })}
+          </Responsive>
+        )}
+      </div>
+      </div>
+    </VariablesContext.Provider>
+  );
+}

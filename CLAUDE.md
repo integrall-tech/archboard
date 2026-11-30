@@ -7,7 +7,7 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
 ## Fontes, nesta ordem
 
 1. `CONSTITUTION.md`: princípios e invariantes. Nada pode violá-los.
-2. `docs/adr/`: ADR-001 a ADR-019, aceitos.
+2. `docs/adr/`: ADR-001 a ADR-021, aceitos.
 3. `docs/rfc/`: RFC-001 (arquitetura), RFC-002 (dados e segurança), RFC-005 (catálogo de configuração). RFC-003 e RFC-004 nas fases de frontend, interações e IA.
 4. `openspec/project.md`: convenções e ordem dos nove change packages.
 5. `docs/prototipo/contrato-de-telas.md` e `prototype/index.html`: o protótipo é contrato de tela.
@@ -55,4 +55,4 @@ archboard/
 
 ## Pacote em andamento
 
-`add-core-foundation`. Não começar frontend, Flutter nem os outros pacotes antes dele.
+`add-grid-designer` (ordem 3 em `openspec/project.md`), sobre o `DashboardViewer` e os widgets de `web/archboard-react`. Concluídos e arquivados em `openspec/changes/archive/`, com as specs em `openspec/specs/`: `add-core-foundation`, publicado no Maven Central como `java-v0.1.0`; `add-viewer-and-widgets`, ainda sem publicação no npm. O `add-grid-designer` também recebe os widgets de estrutura (`tabs`, `container`, `group`, `carousel`), com o ADR do widget pai no esquema. Não começar o canvas livre, o blueprint, a IA, o Flutter nem os outros pacotes antes dele.

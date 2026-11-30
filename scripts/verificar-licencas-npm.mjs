@@ -1,10 +1,24 @@
 #!/usr/bin/env node
-// Confere as licenças das dependências npm de ferramentas que rodam só no build (ADR-018).
-// Uso: node scripts/verificar-licencas-npm.mjs <pasta node_modules>
-// Falha se algum pacote não declara licença ou declara licença fora da lista do ADR-018.
-// Em expressão SPDX com OR, basta uma opção permitida; com AND, todas precisam ser.
+// Confere as licenças das dependências npm.
+//
+//   node scripts/verificar-licencas-npm.mjs <pasta node_modules>
+//     Toda a árvore instalada: ferramentas de build e de teste (ADR-017, ADR-018).
+//
+//   node scripts/verificar-licencas-npm.mjs --producao <pasta do pacote>
+//     Só o que vai para o hospedeiro: dependências e dependências de par do pacote, com as transitivas.
+//     Aceita só MIT, Apache-2.0 e BSD (ADR-010) e exige o arquivo de licença no pacote instalado.
+//
+// Falha se algum pacote não declara licença ou declara licença fora da lista. Em expressão SPDX com
+// OR, basta uma opção permitida; com AND, todas precisam ser.
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Pacotes sem arquivo de licença no tarball, com o LICENSE conferido na origem (versão exata).
+const CONFERIDAS = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'licencas-npm-conferidas.json'), 'utf8'));
+
+// ADR-010: o que chega ao hospedeiro.
+const PRODUCAO = new Set(['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD']);
 
 const PERMITIDAS = new Set([
   // ADR-010
@@ -16,11 +30,6 @@ const PERMITIDAS = new Set([
   'LGPL-3.0', 'LGPL-3.0-only', 'LGPL-3.0-or-later',
 ]);
 
-const pasta = process.argv[2];
-if (!pasta || !existsSync(pasta)) {
-  console.error('informe a pasta node_modules; rode "npm ci" antes');
-  process.exit(2);
-}
 
 const licencaDe = (pkg) => {
   if (typeof pkg.license === 'string') return pkg.license;
@@ -29,11 +38,71 @@ const licencaDe = (pkg) => {
   return null;
 };
 
-const aceita = (expressao) => {
+const aceita = (expressao, permitidas = PERMITIDAS) => {
   const limpa = expressao.replace(/[()]/g, ' ').trim();
   return limpa.split(/\s+OR\s+/).some((alternativa) =>
-    alternativa.split(/\s+AND\s+/).every((termo) => PERMITIDAS.has(termo.trim())));
+    alternativa.split(/\s+AND\s+/).every((termo) => permitidas.has(termo.trim())));
 };
+
+function verificarProducao(dir) {
+  if (!dir || !existsSync(join(dir, 'node_modules'))) {
+    console.error('informe a pasta do pacote, com node_modules; rode "npm ci" antes');
+    process.exit(2);
+  }
+  const raiz = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+  // Resolve cada dependência como o Node: primeiro em node_modules da pasta do pacote, depois subindo
+  // até a raiz. Assim uma versão aninhada (ex.: tslib dentro do echarts) também é conferida.
+  const raizAbs = resolve(dir);
+  const localizar = (de, nome) => {
+    for (let atual = de; ; atual = dirname(atual)) {
+      const candidato = join(atual, 'node_modules', nome);
+      if (existsSync(join(candidato, 'package.json'))) return candidato;
+      if (atual === raizAbs || !atual.startsWith(raizAbs)) return null;
+    }
+  };
+  // Dependências e dependências de par chegam ao hospedeiro, com as transitivas.
+  const iniciais = [...Object.keys(raiz.dependencies ?? {}), ...Object.keys(raiz.peerDependencies ?? {})];
+  const fila = iniciais.map((n) => localizar(raizAbs, n)).filter(Boolean);
+  const visitados = new Set();
+  const problemas = [];
+  const vistos = [];
+  while (fila.length > 0) {
+    const pastaPacote = fila.shift();
+    if (visitados.has(pastaPacote)) continue;
+    visitados.add(pastaPacote);
+    const pkg = JSON.parse(readFileSync(join(pastaPacote, 'package.json'), 'utf8'));
+    for (const d of Object.keys(pkg.dependencies ?? {})) {
+      const achado = localizar(pastaPacote, d);
+      if (achado) fila.push(achado);
+      else if (!(pkg.optionalDependencies ?? {})[d]) problemas.push(`${pkg.name}@${pkg.version}: dependência ${d} não instalada`);
+    }
+    const licenca = licencaDe(pkg);
+    const arquivo = readdirSync(pastaPacote).find((n) => /^(license|licence|copying)/i.test(n));
+    vistos.push(`${pkg.name}@${pkg.version}`);
+    if (!licenca || !aceita(licenca, PRODUCAO)) problemas.push(`${pkg.name}@${pkg.version}: ${licenca ?? 'sem licença declarada'}`);
+    else if (!arquivo && CONFERIDAS[`${pkg.name}@${pkg.version}`]?.licenca !== licenca) {
+      problemas.push(`${pkg.name}@${pkg.version}: sem arquivo de licença no pacote nem conferência em scripts/licencas-npm-conferidas.json`);
+    }
+  }
+  if (problemas.length > 0) {
+    console.error('Dependências de produção fora do ADR-010:');
+    for (const p of problemas) console.error(`  - ${p}`);
+    process.exit(1);
+  }
+  console.log(`${new Set(vistos).size} pacotes npm de produção com MIT, Apache-2.0 ou BSD e arquivo de licença (ADR-010):`);
+  for (const v of [...new Set(vistos)].sort()) console.log(`  ${v}`);
+}
+
+if (process.argv[2] === '--producao') {
+  verificarProducao(process.argv[3]);
+  process.exit(0);
+}
+
+const pasta = process.argv[2];
+if (!pasta || !existsSync(pasta)) {
+  console.error('informe a pasta node_modules; rode "npm ci" antes');
+  process.exit(2);
+}
 
 const pacotes = [];
 const visitar = (dir) => {

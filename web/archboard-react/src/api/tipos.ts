@@ -1,0 +1,44 @@
+// Formas da API do ArchBoard que o visualizador consome (RFC-002, seção 4; Views.java do archboard-rest).
+import type { Dashboard } from '../modelo';
+
+export interface ReleaseTarget {
+  slot?: string | null;
+  role?: string | null;
+  userId?: string | null;
+}
+
+/** Publicação: documento imutável que o visualizador exibe. */
+export interface Release {
+  id: string;
+  dashboardId: string;
+  number: number;
+  datasets: string[];
+  targets: ReleaseTarget[];
+  publishedAt: string;
+  publishedBy: string;
+  document: Dashboard;
+}
+
+/**
+ * Pedido de dados. Só chaves e parâmetros: nunca SQL, URL ou credencial, e nunca tenant, usuário ou
+ * escopo, que o servidor define (ADR-007).
+ */
+export interface DataRequest {
+  releaseId?: string;
+  dashboardId?: string;
+  widgetId: string;
+  dataset: string;
+  params?: Readonly<Record<string, unknown>>;
+}
+
+export interface DataField {
+  field: string;
+  type?: string | null;
+  unit?: string | null;
+}
+
+export interface DataResponse {
+  fields: DataField[];
+  rows: Record<string, unknown>[];
+  meta: { cached: boolean; truncated: boolean; generatedAt: string };
+}

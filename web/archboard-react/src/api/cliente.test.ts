@@ -1,0 +1,93 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createApiClient, problemMessage } from './cliente';
+import { ArchBoardProblem, CLIENT_ERROR } from './problema';
+import { createTranslator } from '../i18n/i18n';
+
+const json = (status: number, body: unknown, type = 'application/json') =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': type } });
+
+const capturar = (resposta: () => Response | Promise<Response>) => {
+  const chamadas: { url: string; init: RequestInit }[] = [];
+  const fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+    chamadas.push({ url: String(url), init: init ?? {} });
+    return resposta();
+  }) as unknown as typeof globalThis.fetch;
+  return { fetch, chamadas };
+};
+
+const erroDe = async (p: Promise<unknown>) => {
+  try {
+    await p;
+  } catch (e) {
+    return e;
+  }
+  throw new Error('esperava erro');
+};
+
+describe('cliente da API (tarefa 1.4)', () => {
+  it('manda token, idioma e corpo; só chaves e parâmetros no /data', async () => {
+    const { fetch, chamadas } = capturar(() => json(200, { fields: [], rows: [], meta: { cached: false, truncated: false, generatedAt: 'x' } }));
+    const api = createApiClient({ baseUrl: '/api/archboard/v1/', token: async () => 'tk', locale: 'es', fetch });
+
+    await api.queryData({ releaseId: 'r1', widgetId: 'w1', dataset: 'vendas.total', params: { periodo: { inicio: '2026-11-01' } } });
+
+    const [c] = chamadas;
+    expect(c!.url).toBe('/api/archboard/v1/data');
+    expect(c!.init.method).toBe('POST');
+    const h = c!.init.headers as Record<string, string>;
+    expect(h.Authorization).toBe('Bearer tk');
+    expect(h['Accept-Language']).toBe('es');
+    expect(JSON.parse(String(c!.init.body))).toEqual({ releaseId: 'r1', widgetId: 'w1', dataset: 'vendas.total', params: { periodo: { inicio: '2026-11-01' } } });
+  });
+
+  it('busca a publicação pelo id e pelo slot, com escape', async () => {
+    const { fetch, chamadas } = capturar(() => json(200, { id: 'r1', document: { schemaVersion: 1 } }));
+    const api = createApiClient({ baseUrl: 'https://bi.exemplo/api', fetch });
+    await api.getRelease('a/b');
+    await api.getReleaseInSlot('home & loja');
+    expect(chamadas.map((c) => c.url)).toEqual(['https://bi.exemplo/api/releases/a%2Fb', 'https://bi.exemplo/api/releases?slot=home%20%26%20loja']);
+    expect((chamadas[0]!.init.headers as Record<string, string>).Authorization).toBeUndefined();
+  });
+
+  it('problem+json vira ArchBoardProblem com code, detail e extensões', async () => {
+    const { fetch } = capturar(() => json(400, {
+      type: 'about:blank', title: 'Bad Request', status: 400, code: 'data.param.reserved',
+      detail: 'O parâmetro tenantId é definido pelo servidor.', name: 'tenantId',
+    }, 'application/problem+json'));
+    const e = await erroDe(createApiClient({ baseUrl: '/x', fetch }).queryData({ widgetId: 'w', dataset: 'd' }));
+
+    expect(e).toBeInstanceOf(ArchBoardProblem);
+    const p = e as ArchBoardProblem;
+    expect(p.status).toBe(400);
+    expect(p.code).toBe('data.param.reserved');
+    expect(p.extensions).toEqual({ name: 'tenantId' });
+    expect(p.fromClient).toBe(false);
+    expect(problemMessage(p, createTranslator().t)).toBe('O parâmetro tenantId é definido pelo servidor.');
+  });
+
+  it('erro sem problem+json vira client.http com o status', async () => {
+    const { fetch } = capturar(() => new Response('<html>502</html>', { status: 502, headers: { 'Content-Type': 'text/html' } }));
+    const p = await erroDe(createApiClient({ baseUrl: '/x', fetch }).getRelease('r')) as ArchBoardProblem;
+    expect(p.code).toBe(CLIENT_ERROR.HTTP);
+    expect(p.status).toBe(502);
+    expect(problemMessage(p, createTranslator('en-US').t)).toBe('The server responded with status 502.');
+  });
+
+  it('falha de rede vira client.network; abortar continua sendo abortar', async () => {
+    const rede = capturar(() => { throw new TypeError('Failed to fetch'); });
+    const p = await erroDe(createApiClient({ baseUrl: '/x', fetch: rede.fetch }).getRelease('r')) as ArchBoardProblem;
+    expect(p.code).toBe(CLIENT_ERROR.NETWORK);
+    expect(problemMessage(p, createTranslator('es').t)).toMatch(/servidor/);
+
+    const ctl = new AbortController();
+    const abortado = capturar(() => { ctl.abort(); throw new DOMException('aborted', 'AbortError'); });
+    const e = await erroDe(createApiClient({ baseUrl: '/x', fetch: abortado.fetch }).getRelease('r', { signal: ctl.signal }));
+    expect(e).not.toBeInstanceOf(ArchBoardProblem);
+  });
+
+  it('sucesso com corpo que não é JSON vira client.invalid-response', async () => {
+    const { fetch } = capturar(() => new Response('ok', { status: 200 }));
+    const p = await erroDe(createApiClient({ baseUrl: '/x', fetch }).getRelease('r')) as ArchBoardProblem;
+    expect(p.code).toBe(CLIENT_ERROR.INVALID_RESPONSE);
+  });
+});
