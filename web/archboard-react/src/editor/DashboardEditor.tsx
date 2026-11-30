@@ -25,6 +25,7 @@ import { Camadas } from './Camadas';
 import { Datasets } from './Datasets';
 import { Variaveis } from './Variaveis';
 import { PainelDoWidget } from './PainelDoWidget';
+import { PainelDoPainel } from './PainelDoPainel';
 import { AbaDados } from './AbaDados';
 import { useDatasets } from './useDatasets';
 import { GradeDoEditor, GradeInternaDoEditor } from './GradeDoEditor';
@@ -260,7 +261,9 @@ function Editor({ draft, settings, onExit }: EditorProps) {
 
   return (
     <div data-screen="designer-grid" data-state="ready" data-scheme={theme.scheme}
-      style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gridTemplateColumns: '232px 1fr 288px', height: '100%', minHeight: 480, minWidth: 1040 }}>
+      // O cinza "dimmed" do Mantine fica abaixo do contraste AA; no editor, vale o texto secundário do pacote.
+      style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gridTemplateColumns: '232px 1fr 288px', height: '100%', minHeight: 480, minWidth: 1040,
+        ['--mantine-color-dimmed' as string]: chrome.dimmed }}>
       <Cabecalho store={store} state={state} preview={preview} onPreview={() => { setPreview((p) => !p); store.select([]); }}
         settings={settings} onExit={onExit && (async () => { await saveNow(); onExit(); })} onHelp={() => setHelp(true)} />
 
@@ -317,7 +320,7 @@ function Editor({ draft, settings, onExit }: EditorProps) {
           return (
             <Stack p="xs" gap="xs">
               {selection.length === 0
-                ? <Text size="sm" style={{ color: chrome.dimmed }}>{t('editor.direito.selecione')}</Text>
+                ? <PainelDoPainel store={store} doc={doc} settings={settings} chrome={chrome} />
                 : <><Text size="sm" fw={600}>{t('editor.direito.varios', { n: selection.length })}</Text>{acoes}</>}
             </Stack>
           );
@@ -327,7 +330,8 @@ function Editor({ draft, settings, onExit }: EditorProps) {
       <Rodape chrome={chrome} columns={columns} breakpoint={breakpoint} count={(doc.widgets ?? []).length} status={status}
         onRetry={() => { void saveNow(); }} onReload={() => { void reload(); }} />
 
-      <Modal opened={help} onClose={() => setHelp(false)} title={t('editor.atalho.titulo')}>
+      <Modal opened={help} onClose={() => setHelp(false)} title={t('editor.atalho.titulo')}
+        styles={{ content: { ['--mantine-color-dimmed' as string]: chrome.dimmed } }}>
         <Table data-testid="shortcuts-help">
           <Table.Tbody>
             {(Object.entries(SHORTCUTS) as [ShortcutName, (typeof SHORTCUTS)[ShortcutName]][]).map(([name, s]) => (

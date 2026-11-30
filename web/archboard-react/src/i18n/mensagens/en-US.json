@@ -335,5 +335,21 @@
   "editor.dados.dataset-ausente": "Dataset {key} is not in the catalog.",
   "editor.dados.ligacao": "Fields",
   "editor.dados.parametros": "Parameters",
-  "editor.dados.previa": "Preview first rows"
+  "editor.dados.previa": "Preview first rows",
+  "editor.comando.layout": "Change layout",
+  "editor.comando.atualizacao": "Change refresh",
+  "editor.painel.titulo": "Dashboard",
+  "editor.painel.modo-grade": "Grid · {n} columns",
+  "editor.painel.esquema": "Scheme",
+  "editor.painel.esquema.inherit": "Follow the application",
+  "editor.painel.paleta": "Palette",
+  "editor.painel.fundo": "Background",
+  "editor.painel.espacamento": "Spacing (px)",
+  "editor.painel.atualizacao": "Auto refresh (s)",
+  "editor.painel.atualizacao-dica": "Empty or 0 turns it off; tenant minimum: {n} s.",
+  "editor.painel.atualizacao-minima": "The minimum is {n} s.",
+  "editor.paleta.default": "Default",
+  "editor.paleta.cool": "Cool",
+  "editor.paleta.warm": "Warm",
+  "editor.paleta.mono": "Monochrome"
 }

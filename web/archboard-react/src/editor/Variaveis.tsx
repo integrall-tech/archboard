@@ -67,7 +67,7 @@ export function Variaveis({ store, doc, chrome }: { store: EditorStore; doc: Das
       })}
       <Button size="xs" variant="light" onClick={() => setEditing({})}>{t('editor.variaveis.nova')}</Button>
       {editing && (
-        <FormVariavel original={editing.original} existing={vars.map((v) => v.key)} onClose={() => setEditing(null)}
+        <FormVariavel dimmed={chrome.dimmed} original={editing.original} existing={vars.map((v) => v.key)} onClose={() => setEditing(null)}
           onSave={(v) => {
             store.execute(editing.original ? updateVariable(editing.original.key, v) : addVariable(v));
             setEditing(null);
@@ -77,8 +77,8 @@ export function Variaveis({ store, doc, chrome }: { store: EditorStore; doc: Das
   );
 }
 
-function FormVariavel({ original, existing, onClose, onSave }: {
-  original?: DashboardVariable; existing: readonly string[]; onClose: () => void; onSave: (v: DashboardVariable) => void;
+function FormVariavel({ dimmed, original, existing, onClose, onSave }: {
+  dimmed: string; original?: DashboardVariable; existing: readonly string[]; onClose: () => void; onSave: (v: DashboardVariable) => void;
 }) {
   const { i18n, locale } = useArchBoard();
   const t = i18n.t;
@@ -91,7 +91,8 @@ function FormVariavel({ original, existing, onClose, onSave }: {
   const listDefault = Array.isArray(f.def) ? f.def.join(', ') : typeof f.def === 'string' ? f.def : '';
 
   return (
-    <Modal opened onClose={onClose} title={t(original ? 'editor.variaveis.titulo-editar' : 'editor.variaveis.titulo-nova')}>
+    <Modal opened onClose={onClose} title={t(original ? 'editor.variaveis.titulo-editar' : 'editor.variaveis.titulo-nova')}
+      styles={{ content: { ['--mantine-color-dimmed' as string]: dimmed } }}>
       <Stack gap="sm" data-testid="variable-form">
         <TextInput label={t('editor.variaveis.chave')} value={f.key} disabled={!!original} error={keyError || undefined}
           description={original ? t('editor.variaveis.chave-fixa') : undefined} onChange={(e) => set({ key: e.currentTarget.value })} />

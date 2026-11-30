@@ -21,6 +21,8 @@ export function resolveTheme(
 ): ResolvedTheme {
   const scheme = resolveScheme(theme, hostScheme);
   const palette = resolvePalette(typeof theme?.palette === 'string' ? theme.palette : undefined, scheme, palettes);
-  const tokens = themeTokens(mantine, scheme);
+  const base = themeTokens(mantine, scheme);
+  // Fundo do painel (RFC-003, seção 2): cor livre na grade; o formato do canvas livre vem no add-free-canvas.
+  const tokens = typeof theme?.background === 'string' && theme.background ? { ...base, body: theme.background } : base;
   return { scheme, palette, chart: chartTheme(tokens, palette), table: tableTheme(tokens), tokens };
 }

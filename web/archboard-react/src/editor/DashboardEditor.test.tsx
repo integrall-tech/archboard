@@ -167,7 +167,7 @@ describe('DashboardEditor', () => {
     await esperar();
     const tela = () => document.querySelector('[data-screen="designer-grid"]')!.getAttribute('data-scheme');
     expect(tela()).toBe('light');
-    fireEvent.click(screen.getByText('Escuro'));
+    fireEvent.click(within(screen.getByTestId('designer-header')).getByText('Escuro'));
     expect(tela()).toBe('dark');
     fireEvent.click(screen.getByTestId('undo'));
     expect(tela()).toBe('light');
@@ -467,5 +467,35 @@ describe('DashboardEditor', () => {
       fireEvent.click(screen.getByRole('tab', { name: 'Dados' }));
       expect(screen.getByTestId('right-panel').textContent).toContain('Este widget não usa dados de dataset.');
     });
+  });
+
+  describe('configuração do painel', () => {
+    const ultimo = (s: ReturnType<typeof servidor>) => s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)?.corpo as Dashboard | undefined;
+
+    it('sem seleção, mostra o painel: esquema, paleta, espaçamento e atualização com o mínimo do tenant', async () => {
+      const s = servidor();
+      montar(s.fetch);
+      await esperar();
+      const painel = screen.getByTestId('dashboard-settings');
+      expect(painel.textContent).toContain('Grade · 24 colunas');
+      fireEvent.change(within(painel).getByLabelText('Espaçamento (px)'), { target: { value: '12' } });
+      const atualizacao = within(painel).getByLabelText('Atualização automática (s)');
+      fireEvent.change(atualizacao, { target: { value: '10' } });
+      expect(painel.textContent).toContain('O mínimo é 30 s.');
+      fireEvent.blur(atualizacao);
+      fireEvent.change(atualizacao, { target: { value: '120' } });
+      fireEvent.blur(atualizacao);
+      await esperar();
+      const doc = ultimo(s)!;
+      expect(doc.layout.gap).toBe(12);
+      expect(doc.refresh).toEqual({ intervalSeconds: 120 });
+      fireEvent.change(atualizacao, { target: { value: '' } });
+      fireEvent.blur(atualizacao);
+      await esperar();
+      expect(ultimo(s)!.refresh).toBeUndefined();
+      fireEvent.click(screen.getByTestId('undo'));
+      await esperar();
+      expect(ultimo(s)!.refresh).toEqual({ intervalSeconds: 120 });
+    }, 15_000);
   });
 });
