@@ -19,6 +19,10 @@ export const SHORTCUTS = {
   redo: { keys: 'Mod+Shift+Z / Mod+Y', label: 'editor.atalho.refazer', match: (e) => mod(e) && ((e.shiftKey && key(e) === 'z') || key(e) === 'y') },
   save: { keys: 'Mod+S', label: 'editor.atalho.salvar', match: (e) => mod(e) && key(e) === 's', inInputs: true },
   deselect: { keys: 'Esc', label: 'editor.atalho.limpar-selecao', match: (e) => e.key === 'Escape' },
+  remove: { keys: 'Delete', label: 'editor.atalho.excluir', match: (e) => !mod(e) && (e.key === 'Delete' || e.key === 'Backspace') },
+  duplicate: { keys: 'Mod+D', label: 'editor.atalho.duplicar', match: (e) => mod(e) && !e.shiftKey && key(e) === 'd' },
+  copy: { keys: 'Mod+C', label: 'editor.atalho.copiar', match: () => false },
+  paste: { keys: 'Mod+V', label: 'editor.atalho.colar', match: () => false },
   help: { keys: '?', label: 'editor.atalho.ajuda', match: (e) => e.key === '?' && !mod(e) },
 } satisfies Record<string, Shortcut>;
 

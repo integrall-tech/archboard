@@ -275,4 +275,56 @@ describe('DashboardEditor', () => {
       expect(screen.getByTestId('variables').textContent).toContain('filial');
     }, 15_000);
   });
+
+  describe('seleção: excluir, duplicar, copiar, colar e posição', () => {
+    it('Delete exclui a seleção; Ctrl+D duplica e seleciona a cópia', async () => {
+      montar(servidor().fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('widget-w1'));
+      fireEvent.keyDown(window, { key: 'd', ctrlKey: true });
+      await act(async () => {});
+      expect(screen.getByTestId('widget-kpi-card-1')).toBeTruthy();
+      expect(screen.getByTestId('right-panel').textContent).toContain('kpi-card-1');
+      fireEvent.keyDown(window, { key: 'Delete' });
+      await act(async () => {});
+      expect(screen.queryByTestId('widget-kpi-card-1')).toBeNull();
+      fireEvent.click(screen.getByTestId('widget-w2'));
+      fireEvent.click(screen.getByRole('button', { name: 'Excluir' }));
+      await act(async () => {});
+      expect(screen.queryByTestId('widget-w2')).toBeNull();
+    });
+
+    it('copiar põe os widgets na área de transferência; colar cria cópias com ids novos', async () => {
+      montar(servidor().fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('widget-w1'));
+      const dados = new Map<string, string>();
+      const area = { setData: (k: string, v: string) => dados.set(k, v), getData: (k: string) => dados.get(k) ?? '' };
+      fireEvent.copy(window, { clipboardData: area });
+      expect(JSON.parse(dados.get('application/x-archboard-widgets+json')!).widgets[0].id).toBe('w1');
+      fireEvent.paste(window, { clipboardData: area });
+      await act(async () => {});
+      expect(screen.getByTestId('widget-kpi-card-1')).toBeTruthy();
+      expect(screen.getByTestId('designer-footer').textContent).toContain('3 widgets');
+    });
+
+    it('posição: levar um widget para dentro de um contêiner e de volta ao painel', async () => {
+      montar(servidor().fetch);
+      await esperar();
+      fireEvent.click(within(screen.getByTestId('widget-library')).getByRole('button', { name: 'Contêiner' }));
+      await act(async () => {});
+      fireEvent.click(screen.getByTestId('widget-w2'));
+      const posicao = () => within(screen.getByTestId('right-panel')).getByLabelText('Posição', { selector: 'input' }) as HTMLInputElement;
+      expect(posicao().value).toBe('Grade do painel');
+      fireEvent.click(posicao());
+      const lista = await waitFor(() => document.getElementById(posicao().getAttribute('aria-controls') ?? '')!);
+      fireEvent.click(within(lista).getByRole('option', { name: 'Contêiner', hidden: true }));
+      await waitFor(() => expect(within(screen.getByTestId('children-container-1')).getByTestId('widget-w2')).toBeTruthy());
+      fireEvent.click(screen.getByTestId('undo'));
+      await esperar(30);
+      // A grade do contêiner continua (vazia), para receber widgets; o w2 volta para a do painel.
+      expect(within(screen.getByTestId('children-container-1')).queryByTestId('widget-w2')).toBeNull();
+      expect(within(screen.getByTestId('editor-grid')).getByTestId('widget-w2')).toBeTruthy();
+    }, 15_000);
+  });
 });

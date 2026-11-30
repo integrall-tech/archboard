@@ -240,3 +240,41 @@ export function resetBreakpoint(target: GridBreakpoint, source: GridBreakpoint):
     }),
   };
 }
+
+/** Insere vários widgets prontos (colar, duplicar) como um passo só. */
+export function insertWidgets(widgets: readonly DashboardWidget[], label = 'editor.comando.colar'): Command {
+  return batch(label, widgets.map((w) => addWidget(w)));
+}
+
+/**
+ * Leva o widget para outra grade (ADR-022): para dentro de uma estrutura (pai e slot) ou para a grade do
+ * painel (sem pai). Fica no fim da grade de destino, com a mesma largura e altura; as posições dos outros
+ * breakpoints, que eram da grade antiga, saem.
+ */
+export function moveToParent(id: string, parent: { id: string; slot?: string } | undefined): Command {
+  return {
+    label: 'editor.comando.mover-para',
+    ...(() => {
+      let before: DashboardWidget | undefined;
+      return {
+        apply: (doc: Dashboard) => {
+          const w = widgetsOf(doc).find((x) => x.id === id);
+          if (!w) return doc;
+          before = w;
+          let bottom = 0;
+          for (const x of widgetsOf(doc)) {
+            if (x.id === id || (x.parent?.id ?? undefined) !== parent?.id || (x.parent?.slot ?? undefined) !== parent?.slot) continue;
+            const c = x.placement.lg;
+            if (c) bottom = Math.max(bottom, c.y + c.h);
+          }
+          const cell = effectiveCell(w, 'lg') ?? { x: 0, y: 0, w: 6, h: 6 };
+          const moved: DashboardWidget = { ...w, placement: { lg: { x: 0, y: bottom, w: cell.w, h: cell.h } } };
+          if (parent) moved.parent = parent.slot ? { id: parent.id, slot: parent.slot } : { id: parent.id };
+          else delete moved.parent;
+          return { ...doc, widgets: widgetsOf(doc).map((x) => (x.id === id ? moved : x)) };
+        },
+        revert: (doc: Dashboard) => ({ ...doc, widgets: widgetsOf(doc).map((x) => (x.id === id && before ? before : x)) }),
+      };
+    })(),
+  };
+}

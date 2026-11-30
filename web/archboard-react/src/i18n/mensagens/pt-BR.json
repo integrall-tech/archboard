@@ -290,5 +290,16 @@
   "editor.salvar": "Salvar",
   "editor.redefinir": "Redefinir",
   "editor.redefinir-de": "{alvo} a partir de {origem}",
-  "editor.comando.redefinir": "Redefinir breakpoint"
+  "editor.comando.redefinir": "Redefinir breakpoint",
+  "editor.atalho.excluir": "Excluir a seleção",
+  "editor.atalho.duplicar": "Duplicar a seleção",
+  "editor.atalho.copiar": "Copiar a seleção",
+  "editor.atalho.colar": "Colar",
+  "editor.acao.duplicar": "Duplicar",
+  "editor.acao.copiar": "Copiar",
+  "editor.acao.excluir": "Excluir",
+  "editor.comando.duplicar": "Duplicar",
+  "editor.comando.mover-para": "Mover para outra grade",
+  "editor.posicao.titulo": "Posição",
+  "editor.posicao.painel": "Grade do painel"
 }
