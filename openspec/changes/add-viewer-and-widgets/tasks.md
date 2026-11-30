@@ -2,11 +2,11 @@
 
 ## 1. Pacote
 
-- [ ] 1.1 Criar o pacote `archboard-react` com build de biblioteca e tipos
-- [ ] 1.2 Spike: react-grid-layout 2.3.x com React 19 e Mantine; registrar resultado no ADR-010
-- [ ] 1.3 `ArchBoardProvider`: URL base, token, tema, idioma, widgets
-- [ ] 1.4 Cliente da API com tratamento de `problem+json`
-- [ ] 1.5 Infraestrutura de i18n com pt-BR, en-US e es
+- [x] 1.1 Criar o pacote `archboard-react` com build de biblioteca e tipos
+- [x] 1.2 Spike: react-grid-layout 2.3.x com React 19 e Mantine; registrar resultado no ADR-010
+- [x] 1.3 `ArchBoardProvider`: URL base, token, tema, idioma, widgets
+- [x] 1.4 Cliente da API com tratamento de `problem+json`
+- [x] 1.5 Infraestrutura de i18n com pt-BR, en-US e es
 
 ## 2. Contrato e registro
 

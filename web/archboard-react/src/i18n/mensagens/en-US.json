@@ -1,0 +1,6 @@
+{
+  "erro.rede": "Could not reach the server. Check your connection and try again.",
+  "erro.http": "The server responded with status {status}.",
+  "erro.resposta-invalida": "The server returned a response that could not be read.",
+  "erro.desconhecido": "An unexpected error occurred."
+}

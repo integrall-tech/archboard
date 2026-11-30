@@ -1,0 +1,6 @@
+node_modules/
+dist/
+# Copiado de schema/generated/ts por scripts/copiar-tipos.mjs: a fonte é o esquema.
+src/modelo/gerado/
+test-results/
+playwright-report/

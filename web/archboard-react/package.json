@@ -1,0 +1,61 @@
+{
+  "name": "@archbase/archboard-react",
+  "version": "0.0.0-dev",
+  "description": "Visualizador e editor de painéis do ArchBoard para React (Mantine, VChart, VTable).",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/integrall-tech/archboard.git",
+    "directory": "web/archboard-react"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "tipos": "node scripts/copiar-tipos.mjs",
+    "typecheck": "npm run tipos && tsc --noEmit",
+    "test": "npm run tipos && vitest run",
+    "build": "npm run tipos && vite build && tsc -p tsconfig.build.json",
+    "licencas": "node ../../scripts/verificar-licencas-npm.mjs --producao . && node ../../scripts/verificar-licencas-npm.mjs node_modules",
+    "e2e": "playwright test"
+  },
+  "peerDependencies": {
+    "@mantine/core": "^9.8.3",
+    "@mantine/hooks": "^9.8.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "dependencies": {
+    "react-grid-layout": "2.3.0"
+  },
+  "devDependencies": {
+    "@mantine/core": "9.8.3",
+    "@mantine/hooks": "9.8.3",
+    "@playwright/test": "1.65.1",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "happy-dom": "21.0.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

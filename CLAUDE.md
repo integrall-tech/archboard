@@ -55,4 +55,4 @@ archboard/
 
 ## Pacote em andamento
 
-`add-core-foundation`. Não começar frontend, Flutter nem os outros pacotes antes dele.
+`add-viewer-and-widgets`, em `web/archboard-react` (`@archbase/archboard-react`). O `add-core-foundation` está concluído e publicado no Maven Central como `java-v0.1.0`. Não começar o designer, o Flutter nem os outros pacotes antes dele.
