@@ -118,7 +118,7 @@ function Painel({ release, hostVariables, onEvent }: PainelProps) {
   if (doc.layout?.mode !== 'grid') {
     return <Aviso texto={i18n.t('visualizador.modo-canvas')} />;
   }
-  return <PainelEmGrade release={release} doc={doc} hostVariables={hostVariables} onEvent={onEvent} />;
+  return <PainelEmGrade source={{ releaseId: release.id }} releaseNumber={release.number} doc={doc} hostVariables={hostVariables} onEvent={onEvent} />;
 }
 
 function refreshLabel(seconds: number, t: (k: string, p?: Record<string, string | number>) => string): string {
@@ -138,7 +138,19 @@ function toWidgetData(entry: CallEntry | undefined, t: (k: string, p?: Record<st
 
 const NO_DATA: WidgetData = { status: 'none' };
 
-function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & { doc: Dashboard }) {
+/** De onde vêm os dados: a publicação exibida ou o rascunho em edição (pré-visualização do editor). */
+export type DataSource = { releaseId: string; dashboardId?: undefined } | { dashboardId: string; releaseId?: undefined };
+
+interface PainelEmGradeProps {
+  doc: Dashboard;
+  source: DataSource;
+  /** Número da publicação, para o selo; sem ele (pré-visualização), sem selo. */
+  releaseNumber?: number;
+  hostVariables: VariableValues | undefined;
+  onEvent: DashboardViewerProps['onEvent'];
+}
+
+export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEvent }: PainelEmGradeProps) {
   const { api, i18n, hostScheme, palettes, widgets: registry } = useArchBoard();
   const mantine = useMantineTheme();
   const host = useStable(hostVariables);
@@ -208,10 +220,10 @@ function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & {
     return m;
   }, [calls]);
 
-  const releaseRef = useRef(release.id);
-  releaseRef.current = release.id;
+  const sourceRef = useRef(source);
+  sourceRef.current = source;
   const [scheduler] = useState(() => new DataScheduler((call: DataCall, signal) =>
-    api.queryData({ releaseId: releaseRef.current, widgetId: call.widgetIds[0]!, dataset: call.dataset, params: call.params }, { signal })));
+    api.queryData({ ...sourceRef.current, widgetId: call.widgetIds[0]!, dataset: call.dataset, params: call.params }, { signal })));
   useSyncExternalStore(scheduler.subscribe, scheduler.getVersion);
   useEffect(() => scheduler.sync(calls), [scheduler, calls]);
   useEffect(() => () => scheduler.reset(), [scheduler]);
@@ -256,7 +268,9 @@ function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & {
       <div data-scheme={theme.scheme} style={{ background: theme.tokens.body, color: theme.tokens.text, fontFamily: theme.tokens.fontFamily }}>
       <Group data-testid="viewer-filters" gap="xs" p="xs" align="flex-end">
         <BarraDeFiltros doc={doc} values={values} raw={raw} setVariable={setVariable} today={dateOf(today)} />
-        <Badge variant="light" styles={{ root: { background: theme.tokens.hover, color: theme.tokens.positive } }}>{i18n.t('visualizador.publicado', { number: release.number })}</Badge>
+        {releaseNumber !== undefined && (
+          <Badge variant="light" styles={{ root: { background: theme.tokens.hover, color: theme.tokens.positive } }}>{i18n.t('visualizador.publicado', { number: releaseNumber })}</Badge>
+        )}
         {interval ? <Badge variant="default">{refreshLabel(interval, i18n.t)}</Badge> : null}
       </Group>
       <StructureProvider value={structure}>

@@ -17,6 +17,8 @@ interface Props {
   widget: { type: string; props: Readonly<Record<string, unknown>> };
   /** Campos dos dados ligados (`kind: "field"`). */
   fields?: readonly string[];
+  /** Variáveis globais do painel (`kind: "variable"`). */
+  variables?: readonly { key: string; label?: unknown }[];
 }
 
 /** Texto livre: grava ao sair ou com Enter; texto vazio volta ao padrão. */
@@ -28,7 +30,7 @@ function TextoGravado({ label, value, onCommit }: { label: string; value: string
     onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} />;
 }
 
-export function CampoConfig({ field, value, fallback, onChange, widget, fields }: Props) {
+export function CampoConfig({ field, value, fallback, onChange, widget, fields, variables }: Props) {
   const { i18n, fieldEditors } = useArchBoard();
   const label = resolveText(field.label, i18n);
   const current = value === undefined ? fallback : value;
@@ -54,6 +56,10 @@ export function CampoConfig({ field, value, fallback, onChange, widget, fields }
     case 'field':
       return <Select size="xs" label={label} data={[...(fields ?? [])]} value={typeof current === 'string' ? current : null}
         clearable searchable onChange={(v) => onChange(v ?? undefined)} />;
+    case 'variable':
+      return <Select size="xs" label={label} clearable value={typeof current === 'string' ? current : null}
+        data={(variables ?? []).map((v) => ({ value: v.key, label: typeof v.label === 'string' && v.label ? `${v.label} · ${v.key}` : v.key }))}
+        onChange={(v) => onChange(v ?? undefined)} />;
     case 'custom': {
       const Editor = (field.editor && (fieldEditors[field.editor] ?? BUILTIN_FIELD_EDITORS[field.editor])) || null;
       return (

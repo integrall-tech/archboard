@@ -31,7 +31,8 @@ export interface ConfigField {
   /** Caminho em `props` (ex.: "title", "axis.min"). */
   path: string;
   label: I18nText;
-  kind: 'text' | 'number' | 'boolean' | 'select' | 'color' | 'format' | 'field' | 'custom';
+  /** `variable`: uma das variáveis globais do painel (controles, RFC-003 seção 4.1). */
+  kind: 'text' | 'number' | 'boolean' | 'select' | 'color' | 'format' | 'field' | 'variable' | 'custom';
   options?: readonly { value: string; label: I18nText }[];
   /** Só com `kind: "custom"`: o editor procura este nome nos campos registrados pelo hospedeiro. */
   editor?: string;

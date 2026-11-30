@@ -39,9 +39,9 @@
 
 ## 5. Filtros
 
-- [ ] 5.1 Controles `select`, `date-range`, `search`, `button`, `switch`
-- [ ] 5.2 Gerenciador de filtros globais no cabeçalho
-- [ ] 5.3 Filtro cruzado por evento `select` de gráficos e tabelas
+- [x] 5.1 Controles `select`, `date-range`, `search`, `button`, `switch`
+- [x] 5.2 Gerenciador de filtros globais no cabeçalho
+- [x] 5.3 Filtro cruzado por evento `select` de gráficos e tabelas
 
 ## 6. Versões e publicação
 

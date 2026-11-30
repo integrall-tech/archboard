@@ -16,7 +16,8 @@ import { DataScheduler, planCalls, type CallEntry, type DataCall } from '../visu
 import { gridWidgets } from '../visualizador/grade';
 import { resolveParams, winningValues } from '../visualizador/variaveis';
 import { cardStyle, widgetTheme } from '../visualizador/estilo';
-import { Grade, GradeInterna, StructureProvider, WidgetIdProvider } from '../visualizador/estrutura';
+import { StructureProvider, WidgetIdProvider } from '../visualizador/estrutura';
+import { PainelEmGrade } from '../visualizador/DashboardViewer';
 import { createEditorStore, type EditorBreakpoint, type EditorState, type EditorStore } from './store';
 import { addWidget, insertWidgets, moveToParent, removeWidgets, renameDashboard, resetBreakpoint, setPlacements, setTheme, withDescendants } from './comandos';
 import { CLIPBOARD_TYPE, cloneForInsert, collect, parseClipboard } from './copia';
@@ -26,6 +27,7 @@ import { Datasets } from './Datasets';
 import { Variaveis } from './Variaveis';
 import { PainelDoWidget } from './PainelDoWidget';
 import { PainelDoPainel } from './PainelDoPainel';
+import { Filtros } from './Filtros';
 import { AbaDados } from './AbaDados';
 import { useDatasets } from './useDatasets';
 import { GradeDoEditor, GradeInternaDoEditor } from './GradeDoEditor';
@@ -124,6 +126,7 @@ function Editor({ draft, settings, onExit }: EditorProps) {
   }, [api, draft.id, store, resolved]);
 
   const [help, setHelp] = useState(false);
+  const [filtros, setFiltros] = useState(false);
   const [preview, setPreview] = useState(false);
   // Seleção (tarefa 3.3): excluir, duplicar, copiar e colar; a área de transferência leva os widgets
   // em JSON, com os filhos das estruturas, e uma cópia fica aqui para colar no mesmo editor.
@@ -234,10 +237,7 @@ function Editor({ draft, settings, onExit }: EditorProps) {
     renderChildren: (parentId: string, slot?: string) => {
       const children = widgets.filter((w) => w.parent?.id === parentId && (slot === undefined ? !w.parent.slot : w.parent.slot === slot));
       // Grade interna editável: soltar da biblioteca cria o widget como filho deste slot (ADR-022).
-      // Na pré-visualização, as grades do visualizador, sem edição.
-      return preview
-        ? <GradeInterna layout={doc.layout} items={children} renderItem={cell} />
-        : <GradeInternaDoEditor {...gridProps} items={children} testId={`children-${parentId}${slot ? `-${slot}` : ''}`}
+      return <GradeInternaDoEditor {...gridProps} items={children} testId={`children-${parentId}${slot ? `-${slot}` : ''}`}
             onDropType={(type, at) => { const def = registry.get(type); if (def && allowed(type)) add(def, at, { id: parentId, slot }); }} />;
     },
   };
@@ -264,8 +264,16 @@ function Editor({ draft, settings, onExit }: EditorProps) {
       // O cinza "dimmed" do Mantine fica abaixo do contraste AA; no editor, vale o texto secundário do pacote.
       style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gridTemplateColumns: '232px 1fr 288px', height: '100%', minHeight: 480, minWidth: 1040,
         ['--mantine-color-dimmed' as string]: chrome.dimmed }}>
-      <Cabecalho store={store} state={state} preview={preview} onPreview={() => { setPreview((p) => !p); store.select([]); }}
-        settings={settings} onExit={onExit && (async () => { await saveNow(); onExit(); })} onHelp={() => setHelp(true)} />
+      <Cabecalho store={store} state={state} preview={preview}
+        onPreview={async () => {
+          // O visualizador lê os dados do rascunho gravado: grava antes de entrar.
+          if (!preview) await saveNow();
+          setPreview((p) => !p);
+          store.select([]);
+        }}
+        settings={settings} onExit={onExit && (async () => { await saveNow(); onExit(); })} onHelp={() => setHelp(true)}
+        onFilters={() => setFiltros(true)} filterCount={(doc.filters ?? []).length} />
+      <Filtros store={store} doc={doc} datasets={datasets} chrome={chrome} opened={filtros} onClose={() => setFiltros(false)} />
 
       <aside data-testid="left-panel" style={{ borderRight: '1px solid var(--mantine-color-default-border)', overflow: 'auto', minHeight: 0 }}>
         <Tabs defaultValue="lib">
@@ -288,12 +296,14 @@ function Editor({ draft, settings, onExit }: EditorProps) {
         <div style={{ margin: '0 auto', width: boardWidth ? boardWidth + 2 * BOARD_PADDING + 2 : '100%', boxSizing: 'border-box',
           background: theme.tokens.body, color: theme.tokens.text, borderRadius: 8,
           border: '1px solid var(--mantine-color-default-border)', padding: BOARD_PADDING, minHeight: 200 }}>
-          <StructureProvider value={structure}>
-            {preview
-              ? <Grade layout={doc.layout} items={widgets.filter((w) => !w.parent)} renderItem={cell} testId="editor-grid" />
-              : <GradeDoEditor {...gridProps} items={widgets.filter((w) => !w.parent)}
-                  onDropType={(type, at) => { const def = registry.get(type); if (def && allowed(type)) add(def, at); }} />}
-          </StructureProvider>
+          {/* Pré-visualizar: o próprio visualizador sobre o rascunho gravado, com barra de filtros, controles e
+              filtro cruzado funcionando (spec designer, "Filtro cruzado sem blueprint"). */}
+          {preview
+            ? <div data-testid="editor-preview"><PainelEmGrade doc={doc} source={{ dashboardId: draft.id }} hostVariables={undefined} onEvent={undefined} /></div>
+            : <StructureProvider value={structure}>
+                <GradeDoEditor {...gridProps} items={widgets.filter((w) => !w.parent)}
+                  onDropType={(type, at) => { const def = registry.get(type); if (def && allowed(type)) add(def, at); }} />
+              </StructureProvider>}
         </div>
       </div>
 
@@ -352,9 +362,11 @@ interface CabecalhoProps {
   settings: EditorSettings;
   onExit?: () => void;
   onHelp: () => void;
+  onFilters: () => void;
+  filterCount: number;
 }
 
-function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp }: CabecalhoProps) {
+function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp, onFilters, filterCount }: CabecalhoProps) {
   const { i18n } = useArchBoard();
   const t = i18n.t;
   const [editing, setEditing] = useState(false);
@@ -394,6 +406,7 @@ function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp 
       <SegmentedControl size="xs" aria-label={t('editor.tema-do-painel')} value={scheme}
         onChange={(v) => store.execute(setTheme({ scheme: v as 'light' | 'dark' }))}
         data={[{ value: 'light', label: t('editor.tema.claro') }, { value: 'dark', label: t('editor.tema.escuro') }]} />
+      <Button size="xs" variant="default" data-testid="open-filters" onClick={onFilters}>{t('editor.filtros.botao', { n: filterCount })}</Button>
       <div style={{ flex: 1 }} />
       <Button size="xs" variant="subtle" onClick={onHelp}>{t('editor.atalho.titulo')}</Button>
       {settings['assistant.enabled'] !== false && <Button size="xs" variant="default" data-testid="open-assistant" disabled>{t('editor.assistente')}</Button>}

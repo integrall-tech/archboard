@@ -50,7 +50,8 @@ export function PainelDoWidget({ store, doc, widget, chrome, dados, acoes }: Pro
               {tab.fields.length > 0 && <Text size="xs" fw={600} style={{ color: chrome.dimmed }}>{resolveText(tab.label, i18n)}</Text>}
               {tab.fields.map((f) => (
                 <CampoConfig key={f.path} field={f} value={getPath(props, f.path)} fallback={getPath(defaults, f.path)}
-                  widget={{ type: widget.type, props }} onChange={(v) => store.execute(setWidgetProp(widget.id, f.path, v))} />
+                  widget={{ type: widget.type, props }} variables={doc.variables}
+                  onChange={(v) => store.execute(setWidgetProp(widget.id, f.path, v))} />
               ))}
             </Stack>
           ))}

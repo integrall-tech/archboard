@@ -26,7 +26,7 @@ export const SEARCH_DEBOUNCE_MS = 300;
 const CHANGE: EventSpec = { name: 'change', label: 'widget.evento.change' };
 const CLICK: EventSpec = { name: 'click', label: 'widget.evento.click' };
 const F = {
-  variable: { path: 'variable', label: 'widget.config.variavel', kind: 'text' } as ConfigField,
+  variable: { path: 'variable', label: 'widget.config.variavel', kind: 'variable' } as ConfigField,
   label: { path: 'label', label: 'widget.config.rotulo', kind: 'text' } as ConfigField,
 };
 

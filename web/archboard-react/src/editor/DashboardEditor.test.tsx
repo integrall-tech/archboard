@@ -19,13 +19,13 @@ const documento = (): Dashboard => ({
   ],
 });
 
-interface Opcoes { conflito?: boolean; tipos?: string[] }
+interface Opcoes { conflito?: boolean; tipos?: string[]; extras?: Dashboard['widgets'] }
 
-function servidor({ conflito = false, tipos }: Opcoes = {}) {
+function servidor({ conflito = false, tipos, extras = [] }: Opcoes = {}) {
   const atrasoPut = () => {};
   const chamadas: { metodo: string; url: string; headers: Record<string, string>; corpo?: unknown }[] = [];
   let revisao = 1;
-  let atual = documento();
+  let atual = { ...documento(), widgets: [...documento().widgets, ...extras] };
   const json = (s: number, b: unknown, t = 'application/json') => new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': t } });
   const fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
     const u = String(url);
@@ -497,5 +497,89 @@ describe('DashboardEditor', () => {
       await esperar();
       expect(ultimo(s)!.refresh).toEqual({ intervalSeconds: 120 });
     }, 15_000);
+  });
+
+  describe('filtros: controles e pré-visualização', () => {
+    const ultimo = (s: ReturnType<typeof servidor>) => s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)?.corpo as Dashboard | undefined;
+
+    it('controle: o campo Variável oferece as variáveis globais e grava a escolhida', async () => {
+      const s = servidor();
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(within(screen.getByTestId('widget-library')).getByRole('button', { name: 'Seleção' }));
+      await act(async () => {});
+      const campo = within(screen.getByTestId('widget-form')).getByLabelText('Variável', { selector: 'input' }) as HTMLInputElement;
+      fireEvent.click(campo);
+      const lista = await waitFor(() => document.getElementById(campo.getAttribute('aria-controls') ?? '')!);
+      fireEvent.click(within(lista).getByRole('option', { name: 'filial', hidden: true }));
+      await esperar();
+      expect(ultimo(s)!.widgets.find((w) => w.id === 'select-1')!.props).toEqual({ variable: 'filial' });
+    }, 15_000);
+
+    // Cenário: Clique filtra o painel — a pré-visualização aplica o filtro cruzado.
+    it('pré-visualizar grava o rascunho e roda o visualizador: o select do widget filtra quem usa {{filial}}', async () => {
+      const seletor = definicao('seletor', ({ emit }) => <button onClick={() => emit('select', { field: 'filial', value: 'ldb' })}>escolher</button>,
+        { events: [{ name: 'select', label: { 'pt-BR': 'Seleção' } }] });
+      const s = servidor();
+      montar(s.fetch, { widgets: [...builtinWidgets, seletor] });
+      await esperar();
+      fireEvent.click(within(screen.getByTestId('widget-library')).getByRole('button', { name: 'seletor' }));
+      await act(async () => {});
+      fireEvent.click(screen.getByRole('tab', { name: 'Interação' }));
+      const campo = screen.getByLabelText('Ao selecionar um item', { selector: 'input' }) as HTMLInputElement;
+      fireEvent.click(campo);
+      const lista = await waitFor(() => document.getElementById(campo.getAttribute('aria-controls') ?? '')!);
+      fireEvent.click(within(lista).getByRole('option', { name: 'Gravar em variável: filial', hidden: true }));
+      await act(async () => {});
+
+      fireEvent.click(screen.getByRole('button', { name: 'Pré-visualizar' }));
+      await esperar();
+      const previa = screen.getByTestId('editor-preview');
+      expect(ultimo(s)!.widgets.find((w) => w.id === 'seletor-1')!.interactions).toEqual([{ event: 'select', variable: 'filial' }]);
+      const antes = s.chamadas.filter((c) => c.url.endsWith('/data')).length;
+      fireEvent.click(within(previa).getByRole('button', { name: 'escolher' }));
+      await esperar();
+      const depois = s.chamadas.filter((c) => c.url.endsWith('/data')).slice(antes);
+      expect(depois.map((c) => c.corpo)).toEqual([{ dashboardId: 'd1', widgetId: 'w1', dataset: 'vendas.total', params: { filial: 'ldb' } }]);
+      // Sem selo de publicação na pré-visualização.
+      expect(previa.textContent).not.toContain('Publicado');
+    }, 15_000);
+  });
+
+  describe('filtros globais', () => {
+    const linha = { id: 'w3', type: 'line', typeVersion: 1, placement: { lg: { x: 12, y: 0, w: 6, h: 6 } },
+      data: { dataset: 'vendas.por-dia', mapping: { category: 'dia', value: 'valor' } } };
+    const kpi2 = { id: 'w4', type: 'kpi-card', typeVersion: 1, placement: { lg: { x: 18, y: 0, w: 6, h: 6 } },
+      data: { dataset: 'vendas.total', mapping: { value: 'pedidos' } } };
+
+    // Cenário: Filtro de período — marcar dois widgets; mudar o filtro recarrega só esses dois.
+    it('marcar widgets no filtro liga os parâmetros; na pré-visualização, mudar o filtro recarrega só eles', async () => {
+      const s = servidor({ extras: [linha, kpi2] });
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('open-filters'));
+      const gerente = await screen.findByTestId('filters-manager');
+      const filtro = gerente.querySelector('[data-filter="f1"]') as HTMLElement;
+      expect(filtro.textContent).toContain('afeta 0 widgets');
+      fireEvent.click(within(filtro).getByLabelText(/w1$/));
+      fireEvent.click(within(filtro).getByLabelText(/w3$/));
+      await act(async () => {});
+      expect(filtro.textContent).toContain('afeta 2 widgets');
+      fireEvent.click(within(gerente).getByRole('button', { name: 'Fechar' }));
+      await esperar();
+      const gravado = s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)!.corpo as Dashboard;
+      expect(gravado.filters).toEqual([{ id: 'f1', variable: 'filial', targets: ['w1', 'w3'] }]);
+      expect(gravado.widgets.find((w) => w.id === 'w3')!.data!.params).toEqual({ filial: '{{filial}}' });
+      expect(gravado.widgets.find((w) => w.id === 'w4')!.data!.params).toBeUndefined();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Pré-visualizar' }));
+      await esperar();
+      const antes = s.chamadas.filter((c) => c.url.endsWith('/data')).length;
+      const campo = within(screen.getByTestId('editor-preview')).getByTestId('filter-f1');
+      fireEvent.change(campo, { target: { value: 'ldb' } });
+      await esperar();
+      const novos = s.chamadas.filter((c) => c.url.endsWith('/data')).slice(antes).map((c) => (c.corpo as { widgetId: string }).widgetId);
+      expect(novos.sort()).toEqual(['w1', 'w3']);
+    }, 20_000);
   });
 });
