@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Dashboard, DashboardWidget } from '../modelo';
 import { createEditorStore, MIN_UNDO_STEPS } from './store';
-import { addWidget, batch, effectiveCell, removeWidgets, renameDashboard, resetBreakpoint, setPlacement, setPlacements, setTheme, updateWidget, type Command } from './comandos';
+import { addWidget, batch, effectiveCell, insertWidgets, moveToParent, removeWidgets, renameDashboard, resetBreakpoint, setPlacement, setPlacements, setTheme, updateWidget, type Command } from './comandos';
 
 const w = (id: string, extra: Partial<DashboardWidget> = {}): DashboardWidget => ({
   id, type: 'kpi-card', typeVersion: 1, placement: { lg: { x: 0, y: 0, w: 6, h: 6 } }, ...extra,
@@ -25,6 +25,9 @@ describe('comandos: aplicar e reverter devolvem o documento original', () => {
     ['mover', setPlacement('a', 'xs', { x: 0, y: 3, w: 24, h: 6 })],
     ['mover vários', setPlacements('md', new Map([['a', { x: 1, y: 0, w: 6, h: 6 }], ['b', { x: 7, y: 0, w: 6, h: 6 }]]))],
     ['redefinir', resetBreakpoint('xs', 'lg')],
+    ['inserir', insertWidgets([w('n1'), w('n2', { parent: { id: 'caixa' } })])],
+    ['para dentro', moveToParent('b', { id: 'caixa' })],
+    ['para fora', moveToParent('filho', undefined)],
     ['lote', batch('editor.comando.colar', [addWidget(w('x')), updateWidget('x', { hidden: true }), removeWidgets(['c'])])],
   ];
   it.each(casos)('%s', (_nome, cmd) => {

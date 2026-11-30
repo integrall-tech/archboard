@@ -290,5 +290,16 @@
   "editor.salvar": "Save",
   "editor.redefinir": "Reset",
   "editor.redefinir-de": "{alvo} from {origem}",
-  "editor.comando.redefinir": "Reset breakpoint"
+  "editor.comando.redefinir": "Reset breakpoint",
+  "editor.atalho.excluir": "Delete selection",
+  "editor.atalho.duplicar": "Duplicate selection",
+  "editor.atalho.copiar": "Copy selection",
+  "editor.atalho.colar": "Paste",
+  "editor.acao.duplicar": "Duplicate",
+  "editor.acao.copiar": "Copy",
+  "editor.acao.excluir": "Delete",
+  "editor.comando.duplicar": "Duplicate",
+  "editor.comando.mover-para": "Move to another grid",
+  "editor.posicao.titulo": "Position",
+  "editor.posicao.painel": "Dashboard grid"
 }

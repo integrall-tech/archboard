@@ -7,8 +7,10 @@ import '@mantine/core/styles.css';
 import { ArchBoardProvider, DashboardEditor, builtinWidgets } from '../../src';
 import { fetchFalso as dadosFalsos } from '../fase1/servidor';
 import painel from '../fase1/painel.json';
+import estruturas from '../fase1/estruturas.json';
 
-let documento: unknown = painel;
+// `?painel=estruturas`: o rascunho com abas, contêiner e carrossel.
+let documento: unknown = new URLSearchParams(location.search).get('painel') === 'estruturas' ? estruturas : painel;
 let revisao = 1;
 const json = (status: number, body: unknown, type = 'application/json') =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': type } });

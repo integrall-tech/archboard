@@ -140,3 +140,22 @@ test('com o breakpoint Celular, mover grava só o xs; redefinir copia do Computa
   await expect(page.getByTestId('save-status')).toHaveAttribute('data-status', 'saved', { timeout: 5000 });
   expect((await posicao(page, 'kpi-pedidos')).xs).toEqual({ x: 6, y: 0, w: 6, h: 6 });
 });
+
+// Cenário: Widget numa aba (spec designer, "Widgets de estrutura no editor").
+test('soltar um cartão de KPI na aba Vendas grava o pai e o slot; ele só aparece nessa aba', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/editor/index.html?painel=estruturas');
+  await expect(page.locator('[data-screen="designer-grid"]')).toHaveAttribute('data-state', 'ready');
+  const aba = page.getByTestId('children-abas-vendas');
+  await expect(aba.getByTestId('kpi-faturamento')).toContainText('R$');
+  const caixa = (await aba.boundingBox())!;
+  await page.getByTestId('library-kpi-card').dragTo(aba, { targetPosition: { x: caixa.width - 60, y: 20 } });
+  await expect(aba.getByTestId('widget-kpi-card-1')).toBeVisible();
+  await expect(page.getByTestId('save-status')).toHaveAttribute('data-status', 'saved', { timeout: 5000 });
+  const novo = (await salvo(page)).widgets.find((w) => w.id === 'kpi-card-1') as unknown as { parent: unknown };
+  expect(novo.parent).toEqual({ id: 'abas', slot: 'vendas' });
+
+  await page.getByRole('tab', { name: 'Metas' }).click();
+  await expect(page.getByTestId('widget-kpi-card-1')).toHaveCount(0);
+  await expect(page.getByTestId('gauge-meta')).toContainText('86,8%');
+});

@@ -2,7 +2,7 @@
 // protótipo (data-screen "designer-grid"): cabeçalho, painel esquerdo, grade, painel direito e rodapé.
 // Todo estado é desta instância: o store nasce ao montar e some ao desmontar.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
-import { Badge, Button, Center, Group, Kbd, Loader, Menu, Modal, SegmentedControl, Stack, Table, Tabs, Text, TextInput, useMantineTheme } from '@mantine/core';
+import { Badge, Button, Center, Group, Kbd, Loader, Menu, Modal, SegmentedControl, Select, Stack, Table, Tabs, Text, TextInput, useMantineTheme } from '@mantine/core';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { problemMessage } from '../api/cliente';
 import type { DashboardDraft, EditorSettings } from '../api/tipos';
@@ -18,7 +18,8 @@ import { resolveParams, winningValues } from '../visualizador/variaveis';
 import { cardStyle, widgetTheme } from '../visualizador/estilo';
 import { Grade, GradeInterna, StructureProvider, WidgetIdProvider } from '../visualizador/estrutura';
 import { createEditorStore, type EditorBreakpoint, type EditorState, type EditorStore } from './store';
-import { addWidget, renameDashboard, resetBreakpoint, setPlacements, setTheme } from './comandos';
+import { addWidget, insertWidgets, moveToParent, removeWidgets, renameDashboard, resetBreakpoint, setPlacements, setTheme, withDescendants } from './comandos';
+import { CLIPBOARD_TYPE, cloneForInsert, collect, parseClipboard } from './copia';
 import { Biblioteca, type DragSource } from './Biblioteca';
 import { Camadas } from './Camadas';
 import { Datasets } from './Datasets';
@@ -120,12 +121,61 @@ function Editor({ draft, settings, onExit }: EditorProps) {
 
   const [help, setHelp] = useState(false);
   const [preview, setPreview] = useState(false);
+  // Seleção (tarefa 3.3): excluir, duplicar, copiar e colar; a área de transferência leva os widgets
+  // em JSON, com os filhos das estruturas, e uma cópia fica aqui para colar no mesmo editor.
+  const clipboard = useRef<string | null>(null);
+  const removeSelected = useCallback(() => {
+    const ids = store.getState().selection;
+    if (ids.length > 0) store.execute(removeWidgets(ids));
+  }, [store]);
+  const insertCopies = useCallback((source: Dashboard['widgets'], label: string) => {
+    if (!source || source.length === 0) return;
+    const copies = cloneForInsert(store.getState().doc, source);
+    store.execute(insertWidgets(copies, label));
+    const roots = copies.filter((c) => !c.parent || !copies.some((x) => x.id === c.parent!.id));
+    store.select(roots.map((c) => c.id));
+  }, [store]);
+  const duplicate = useCallback(() => {
+    const { doc: d, selection: sel } = store.getState();
+    insertCopies(collect(d, sel), 'editor.comando.duplicar');
+  }, [store, insertCopies]);
+  const copyText = useCallback(() => {
+    const { doc: d, selection: sel } = store.getState();
+    if (sel.length === 0) return null;
+    const text = JSON.stringify({ archboard: 'widgets', widgets: collect(d, sel) });
+    clipboard.current = text;
+    return text;
+  }, [store]);
+  useEffect(() => {
+    const editing = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('input, textarea, [contenteditable="true"]');
+    const onCopy = (e: ClipboardEvent) => {
+      if (editing(e.target)) return;
+      const text = copyText();
+      if (!text || !e.clipboardData) return;
+      e.clipboardData.setData(CLIPBOARD_TYPE, text);
+      e.clipboardData.setData('text/plain', text);
+      e.preventDefault();
+    };
+    const onPaste = (e: ClipboardEvent) => {
+      if (editing(e.target)) return;
+      const source = parseClipboard(e.clipboardData?.getData(CLIPBOARD_TYPE) || e.clipboardData?.getData('text/plain')) ?? parseClipboard(clipboard.current);
+      if (!source) return;
+      e.preventDefault();
+      insertCopies(source, 'editor.comando.colar');
+    };
+    window.addEventListener('copy', onCopy);
+    window.addEventListener('paste', onPaste);
+    return () => { window.removeEventListener('copy', onCopy); window.removeEventListener('paste', onPaste); };
+  }, [copyText, insertCopies]);
+
   useShortcuts({
     undo: () => store.undo(),
     redo: () => store.redo(),
     save: () => { void saveNow(); },
     deselect: () => store.select([]),
     help: () => setHelp(true),
+    remove: removeSelected,
+    duplicate,
   });
 
   // Dados de prévia do rascunho: mesma regra de chamadas do visualizador, com os padrões das variáveis.
@@ -160,8 +210,9 @@ function Editor({ draft, settings, onExit }: EditorProps) {
     const style: CSSProperties = { ...cardStyle(theme, w.style, w.type === 'group'), outline: isSel ? `2px solid ${theme.tokens.primary}` : undefined, outlineOffset: -2 };
     return (
       <div style={style} data-cell={w.id} data-selected={isSel || undefined}
+        // Seleciona sem interromper o clique: abas e controles dentro do widget continuam funcionando. Em
+        // estruturas, a célula de dentro é a última a selecionar.
         onClickCapture={preview ? undefined : (e) => {
-          e.stopPropagation();
           store.select(e.shiftKey || e.metaKey || e.ctrlKey ? (selected.has(w.id) ? selection.filter((x) => x !== w.id) : [...selection, w.id]) : [w.id]);
         }}>
         <WidgetIdProvider value={w.id}>
@@ -221,7 +272,7 @@ function Editor({ draft, settings, onExit }: EditorProps) {
         </Tabs>
       </aside>
 
-      <div data-testid="canvas-grid" onClick={() => !preview && store.select([])}
+      <div data-testid="canvas-grid" onClick={(e) => { if (!preview && !(e.target as HTMLElement).closest('[data-cell]')) store.select([]); }}
         style={{ overflow: 'auto', minHeight: 0, padding: 16, background: 'var(--mantine-color-default-hover)' }}>
         {/* A grade de dentro fica com a largura exata do breakpoint: soma-se o espaçamento e a borda da prancha. */}
         <div style={{ margin: '0 auto', width: boardWidth ? boardWidth + 2 * BOARD_PADDING + 2 : '100%', boxSizing: 'border-box',
@@ -247,7 +298,17 @@ function Editor({ draft, settings, onExit }: EditorProps) {
         <Stack p="xs" gap="xs">
           {selection.length === 0
             ? <Text size="sm" style={{ color: chrome.dimmed }}>{t('editor.direito.selecione')}</Text>
-            : <Text size="sm" fw={600}>{selection.length === 1 ? selection[0] : t('editor.direito.varios', { n: selection.length })}</Text>}
+            : <>
+                <Text size="sm" fw={600}>{selection.length === 1 ? selection[0] : t('editor.direito.varios', { n: selection.length })}</Text>
+                <Group gap={4}>
+                  <Button size="compact-xs" variant="default" onClick={duplicate}>{t('editor.acao.duplicar')}</Button>
+                  <Button size="compact-xs" variant="default" onClick={() => { const text = copyText(); if (text) void navigator.clipboard?.writeText(text).catch(() => {}); }}>
+                    {t('editor.acao.copiar')}
+                  </Button>
+                  <Button size="compact-xs" variant="default" color="red" onClick={removeSelected}>{t('editor.acao.excluir')}</Button>
+                </Group>
+                {selection.length === 1 && <PosicaoDoWidget store={store} doc={doc} id={selection[0]!} />}
+              </>}
         </Stack>
       </aside>
 
@@ -349,5 +410,36 @@ function Rodape({ chrome, columns, breakpoint, count, status, onRetry, onReload 
         {status === 'conflict' && <Button size="compact-xs" variant="light" color="orange" onClick={onReload}>{t('editor.recarregar')}</Button>}
       </Group>
     </Group>
+  );
+}
+
+/** Onde o widget fica (ADR-022): a grade do painel ou o slot de uma estrutura. Mudar é um comando. */
+function PosicaoDoWidget({ store, doc, id }: { store: EditorStore; doc: Dashboard; id: string }) {
+  const { i18n, widgets: registry } = useArchBoard();
+  const t = i18n.t;
+  const w = (doc.widgets ?? []).find((x) => x.id === id);
+  if (!w) return null;
+  // Não pode ir para dentro de si mesmo nem de um descendente.
+  const blocked = withDescendants(doc, [id]);
+  const nameOf = (x: DashboardWidget) => x.name ?? (typeof x.props?.title === 'string' && x.props.title ? x.props.title : resolveText(registry.get(x.type)?.name ?? x.type, i18n));
+  const options: { value: string; label: string }[] = [{ value: '', label: t('editor.posicao.painel') }];
+  for (const s of doc.widgets ?? []) {
+    if (blocked.has(s.id) || registry.get(s.type)?.category !== 'structure') continue;
+    const slots = s.type === 'tabs' ? s.props?.tabs : s.type === 'carousel' ? s.props?.pages : undefined;
+    if (Array.isArray(slots)) {
+      for (const sl of slots as { key: string; label?: unknown }[]) {
+        options.push({ value: JSON.stringify({ id: s.id, slot: sl.key }), label: `${nameOf(s)} › ${typeof sl.label === 'string' ? sl.label : sl.key}` });
+      }
+    } else {
+      options.push({ value: JSON.stringify({ id: s.id }), label: nameOf(s) });
+    }
+  }
+  const current = w.parent ? JSON.stringify(w.parent.slot ? { id: w.parent.id, slot: w.parent.slot } : { id: w.parent.id }) : '';
+  return (
+    <Select size="xs" label={t('editor.posicao.titulo')} data={options} value={current} allowDeselect={false}
+      onChange={(v) => {
+        if (v === null || v === current) return;
+        store.execute(moveToParent(id, v === '' ? undefined : JSON.parse(v) as { id: string; slot?: string }));
+      }} />
   );
 }

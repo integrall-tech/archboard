@@ -290,5 +290,16 @@
   "editor.salvar": "Guardar",
   "editor.redefinir": "Redefinir",
   "editor.redefinir-de": "{alvo} a partir de {origem}",
-  "editor.comando.redefinir": "Redefinir breakpoint"
+  "editor.comando.redefinir": "Redefinir breakpoint",
+  "editor.atalho.excluir": "Eliminar la selección",
+  "editor.atalho.duplicar": "Duplicar la selección",
+  "editor.atalho.copiar": "Copiar la selección",
+  "editor.atalho.colar": "Pegar",
+  "editor.acao.duplicar": "Duplicar",
+  "editor.acao.copiar": "Copiar",
+  "editor.acao.excluir": "Eliminar",
+  "editor.comando.duplicar": "Duplicar",
+  "editor.comando.mover-para": "Mover a otra cuadrícula",
+  "editor.posicao.titulo": "Posición",
+  "editor.posicao.painel": "Cuadrícula del panel"
 }
