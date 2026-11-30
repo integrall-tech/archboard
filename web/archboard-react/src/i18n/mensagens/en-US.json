@@ -351,5 +351,17 @@
   "editor.paleta.default": "Default",
   "editor.paleta.cool": "Cool",
   "editor.paleta.warm": "Warm",
-  "editor.paleta.mono": "Monochrome"
+  "editor.paleta.mono": "Monochrome",
+  "editor.comando.filtro": "Change global filters",
+  "editor.filtros.botao": "Filters ({n})",
+  "editor.filtros.titulo": "Global filters",
+  "editor.filtros.nenhum": "No global filters. Each filter becomes a control in the dashboard filter bar.",
+  "editor.filtros.afeta": "affects {n} widgets",
+  "editor.filtros.excluir": "Delete filter {key}",
+  "editor.filtros.sem-widgets": "No widgets with a dataset.",
+  "editor.filtros.parametro": "Parameter of {name} that receives the filter",
+  "editor.filtros.escolha-parametro": "Parameter",
+  "editor.filtros.nova-variavel": "New filter by variable…",
+  "editor.filtros.crie-variavel": "Create a global variable in the Variables tab.",
+  "editor.fechar": "Close"
 }

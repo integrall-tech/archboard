@@ -340,3 +340,70 @@ export function setRefresh(intervalSeconds: number | undefined): Command {
     },
   };
 }
+
+type Filter = NonNullable<Dashboard['filters']>[number];
+
+/** Acrescenta um filtro global (RFC-004, seção 1.2). */
+export function addFilter(filter: Filter): Command {
+  return {
+    label: 'editor.comando.filtro',
+    apply: (doc) => ({ ...doc, filters: [...(doc.filters ?? []), filter] }),
+    revert: (doc) => ({ ...doc, filters: (doc.filters ?? []).filter((f) => f.id !== filter.id) }),
+  };
+}
+
+/** Exclui um filtro global; as variáveis e os parâmetros dos widgets ficam como estão. */
+export function removeFilter(id: string): Command {
+  let removed: { index: number; filter: Filter } | undefined;
+  return {
+    label: 'editor.comando.filtro',
+    apply: (doc) => {
+      const list = doc.filters ?? [];
+      const index = list.findIndex((f) => f.id === id);
+      if (index < 0) return doc;
+      removed = { index, filter: list[index]! };
+      return { ...doc, filters: list.filter((f) => f.id !== id) };
+    },
+    revert: (doc) => {
+      if (!removed) return doc;
+      const list = [...(doc.filters ?? [])];
+      list.splice(removed.index, 0, removed.filter);
+      return { ...doc, filters: list };
+    },
+  };
+}
+
+/**
+ * Marca ou desmarca um widget como afetado pelo filtro (spec designer, "Filtros globais sem blueprint").
+ * Marcar liga o parâmetro do dataset a `{{variável}}`, porque é pelo parâmetro que o visualizador
+ * recarrega; desmarcar tira a ligação, se o parâmetro ainda apontar para a variável.
+ */
+export function setFilterTarget(filterId: string, widgetId: string, on: boolean, param?: string): Command {
+  let before: { filters: Dashboard['filters']; widget?: DashboardWidget } | undefined;
+  return {
+    label: 'editor.comando.filtro',
+    apply: (doc) => {
+      const filter = (doc.filters ?? []).find((f) => f.id === filterId);
+      if (!filter) return doc;
+      const w = widgetsOf(doc).find((x) => x.id === widgetId);
+      before = { filters: doc.filters, widget: w };
+      const targets = on ? [...new Set([...filter.targets, widgetId])] : filter.targets.filter((x) => x !== widgetId);
+      const filters = (doc.filters ?? []).map((f) => (f.id === filterId ? { ...f, targets } : f));
+      const ref = `{{${filter.variable}}}`;
+      const widgets = widgetsOf(doc).map((x) => {
+        if (x.id !== widgetId || !x.data) return x;
+        const params: Record<string, unknown> = { ...(x.data.params ?? {}) };
+        if (on && param) params[param] = ref;
+        if (!on) for (const [k, v] of Object.entries(params)) if (v === ref) delete params[k];
+        return { ...x, data: { ...x.data, params } };
+      });
+      return { ...doc, filters, widgets };
+    },
+    revert: (doc) => {
+      if (!before) return doc;
+      const next: Dashboard = { ...doc, widgets: widgetsOf(doc).map((x) => (x.id === widgetId && before!.widget ? before!.widget : x)) };
+      if (before.filters === undefined) delete next.filters; else next.filters = before.filters;
+      return next;
+    },
+  };
+}

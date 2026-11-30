@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Dashboard, DashboardWidget } from '../modelo';
 import { createEditorStore, MIN_UNDO_STEPS } from './store';
-import { addWidget, batch, effectiveCell, insertWidgets, moveToParent, removeWidgets, renameDashboard, resetBreakpoint, setPlacement, setPlacements, setTheme, updateWidget, type Command } from './comandos';
+import { addFilter, addWidget, batch, effectiveCell, insertWidgets, moveToParent, removeFilter, removeWidgets, setFilterTarget, renameDashboard, resetBreakpoint, setPlacement, setPlacements, setTheme, updateWidget, type Command } from './comandos';
 
 const w = (id: string, extra: Partial<DashboardWidget> = {}): DashboardWidget => ({
   id, type: 'kpi-card', typeVersion: 1, placement: { lg: { x: 0, y: 0, w: 6, h: 6 } }, ...extra,
@@ -11,10 +11,11 @@ const painel = (widgets: DashboardWidget[]): Dashboard => ({
 });
 
 describe('comandos: aplicar e reverter devolvem o documento original', () => {
-  const base = painel([
-    w('a', { data: { dataset: 'vendas.total' }, style: { background: '#fff' } }), w('b'), w('c'),
+  const base: Dashboard = { ...painel([
+    w('a', { data: { dataset: 'vendas.total' }, style: { background: '#fff' } }), w('b'),
+    w('c', { data: { dataset: 'vendas.total', params: { filial: '{{filial}}' } } }),
     w('caixa', { type: 'container' }), w('filho', { parent: { id: 'caixa' } }),
-  ]);
+  ]), filters: [{ id: 'f1', variable: 'filial', targets: ['c'] }] };
   const casos: [string, Command][] = [
     ['renomear', renameDashboard('Outro')],
     ['tema', setTheme({ scheme: 'dark' })],
@@ -28,6 +29,10 @@ describe('comandos: aplicar e reverter devolvem o documento original', () => {
     ['inserir', insertWidgets([w('n1'), w('n2', { parent: { id: 'caixa' } })])],
     ['para dentro', moveToParent('b', { id: 'caixa' })],
     ['para fora', moveToParent('filho', undefined)],
+    ['novo filtro', addFilter({ id: 'f2', variable: 'periodo', targets: [] })],
+    ['excluir filtro', removeFilter('f1')],
+    ['marcar alvo', setFilterTarget('f1', 'a', true, 'filial')],
+    ['desmarcar alvo', setFilterTarget('f1', 'c', false)],
     ['lote', batch('editor.comando.colar', [addWidget(w('x')), updateWidget('x', { hidden: true }), removeWidgets(['c'])])],
   ];
   it.each(casos)('%s', (_nome, cmd) => {
@@ -36,6 +41,15 @@ describe('comandos: aplicar e reverter devolvem o documento original', () => {
     expect(cmd.revert(depois)).toEqual(base);
     // Reaplicar (refazer) dá o mesmo resultado.
     expect(cmd.apply(base)).toEqual(depois);
+  });
+
+  it('marcar alvo liga o parâmetro à variável; desmarcar tira a ligação', () => {
+    const marcado = setFilterTarget('f1', 'a', true, 'filial').apply(base);
+    expect(marcado.filters![0]!.targets).toEqual(['c', 'a']);
+    expect(marcado.widgets[0]!.data!.params).toEqual({ filial: '{{filial}}' });
+    const desmarcado = setFilterTarget('f1', 'c', false).apply(base);
+    expect(desmarcado.filters![0]!.targets).toEqual([]);
+    expect(desmarcado.widgets[2]!.data!.params).toEqual({});
   });
 
   // Cenário: Excluir a estrutura (spec designer).

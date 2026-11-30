@@ -164,3 +164,16 @@ test('soltar um cartão de KPI na aba Vendas grava o pai e o slot; ele só apare
   await expect(page.getByTestId('widget-kpi-card-1')).toHaveCount(0);
   await expect(page.getByTestId('gauge-meta')).toContainText('86,8%');
 });
+
+test('pré-visualizar roda o visualizador sobre o rascunho: a barra de filtros recalcula os valores', async ({ page }) => {
+  await pronto(page);
+  await page.getByRole('button', { name: 'Pré-visualizar' }).click();
+  const previa = page.getByTestId('editor-preview');
+  await expect(previa.getByTestId('kpi-faturamento')).toContainText('R$ 1.284.300');
+  await previa.getByTestId('viewer-filters').getByLabel('Filial').click();
+  await page.getByRole('option', { name: 'Maringá' }).click();
+  // 1.284.300 × 0,58 (fator da filial no protótipo).
+  await expect(previa.getByTestId('kpi-faturamento')).toContainText('R$ 744.894');
+  await page.getByRole('button', { name: 'Pré-visualizar' }).click();
+  await expect(page.getByTestId('editor-grid')).toBeVisible();
+});
