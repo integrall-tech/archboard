@@ -10,7 +10,7 @@ function Sonda({ id }: { id: string }) {
   useEffect(() => {
     api.getRelease('r1').then(() => setStatus('ok'), (e) => setStatus(e.code));
   }, [api]);
-  return <div data-testid={id}>{[locale, hostScheme, i18n.t('erro.http', { status: 1 }), widgets.length, status].join('|')}</div>;
+  return <div data-testid={id}>{[locale, hostScheme, i18n.t('erro.http', { status: 1 }), widgets.list().length, status].join('|')}</div>;
 }
 
 const ok = () => new Response('{"id":"r1"}', { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -25,7 +25,7 @@ describe('ArchBoardProvider (tarefa 1.3)', () => {
           <Sonda id="a" />
         </ArchBoardProvider>
         <ArchBoardProvider baseUrl="/b" token={() => 'tb'} locale="es" colorScheme="light" fetch={fb as unknown as typeof fetch}
-          widgets={[{ type: 'meu' } as never]}>
+          widgets={[{ type: 'meu', typeVersion: 1, platforms: ['web'], render: () => null } as never]}>
           <Sonda id="b" />
         </ArchBoardProvider>
       </MantineProvider>,

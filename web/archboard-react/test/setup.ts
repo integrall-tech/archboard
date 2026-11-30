@@ -9,12 +9,18 @@ if (!window.matchMedia) {
     addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
   }) as MediaQueryList;
 }
-if (!('ResizeObserver' in window)) {
-  (window as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  };
-}
+
+// O ambiente de teste não mede elementos: todo elemento observado informa este tamanho.
+export const TAMANHO_DE_TESTE = { width: 320, height: 200 };
+(window as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
+  constructor(private readonly cb: ResizeObserverCallback) {}
+  observe(target: Element) {
+    const { width, height } = TAMANHO_DE_TESTE;
+    const rect = { x: 0, y: 0, top: 0, left: 0, right: width, bottom: height, width, height };
+    queueMicrotask(() => this.cb([{ target, contentRect: rect } as unknown as ResizeObserverEntry], this as unknown as ResizeObserver));
+  }
+  unobserve() {}
+  disconnect() {}
+};
 
 afterEach(() => cleanup());

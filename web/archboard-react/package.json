@@ -27,7 +27,7 @@
   "scripts": {
     "tipos": "node scripts/copiar-tipos.mjs",
     "typecheck": "npm run tipos && tsc --noEmit",
-    "test": "npm run tipos && vitest run",
+    "test": "npm run tipos && vitest run --typecheck",
     "build": "npm run tipos && vite build && tsc -p tsconfig.build.json",
     "licencas": "node ../../scripts/verificar-licencas-npm.mjs --producao . && node ../../scripts/verificar-licencas-npm.mjs node_modules",
     "e2e": "playwright test"

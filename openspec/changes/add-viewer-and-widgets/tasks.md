@@ -10,9 +10,9 @@
 
 ## 2. Contrato e registro
 
-- [ ] 2.1 Tipos `WidgetDefinition`, `WidgetRenderProps`, `DataContract`, `ConfigSchema`
-- [ ] 2.2 Registro de widgets por instância de provider
-- [ ] 2.3 Invólucro de widget com estados de carregamento, vazio e erro, e limite de erro por widget
+- [x] 2.1 Tipos `WidgetDefinition`, `WidgetRenderProps`, `DataContract`, `ConfigSchema`
+- [x] 2.2 Registro de widgets por instância de provider
+- [x] 2.3 Invólucro de widget com estados de carregamento, vazio e erro, e limite de erro por widget
 
 ## 3. Visualizador
 
