@@ -2,6 +2,7 @@ package tech.integrall.archboard.jpa;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -72,6 +73,22 @@ public final class JpaDashboardStore implements DashboardStore {
         return persistence.inTransaction(em -> {
             DashboardEntity e = dashboard(em, tenantId, draft.id());
             if (e == null) {
+                return Optional.<DashboardDraft>empty();
+            }
+            e.name = draft.name();
+            e.document = draft.documentJson();
+            e.updatedAt = draft.updatedAt();
+            e.updatedBy = draft.updatedBy();
+            return Optional.of(toDraft(e));
+        });
+    }
+
+    /** Trava a linha do painel, confere a última gravação e grava, na mesma transação (ADR-023). */
+    @Override
+    public Optional<DashboardDraft> updateIfUnchanged(String tenantId, DashboardDraft draft, Instant expectedUpdatedAt) {
+        return persistence.inTransaction(em -> {
+            DashboardEntity e = em.find(DashboardEntity.class, new TenantKey(tenantId, draft.id()), LockModeType.PESSIMISTIC_WRITE);
+            if (e == null || !DashboardDraft.revisionOf(e.updatedAt).equals(DashboardDraft.revisionOf(expectedUpdatedAt))) {
                 return Optional.<DashboardDraft>empty();
             }
             e.name = draft.name();

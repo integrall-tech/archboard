@@ -47,6 +47,12 @@ public class ArchBoardRestConfiguration {
     }
 
     @Bean
+    ReleaseTargetController archBoardReleaseTargetController(
+            tech.integrall.archboard.core.painel.destino.ReleaseTargetSearch search) {
+        return new ReleaseTargetController(search);
+    }
+
+    @Bean
     DatasetController archBoardDatasetController(tech.integrall.archboard.core.dados.catalogo.DatasetService datasets,
                                                  tech.integrall.archboard.core.dados.conexao.ConnectionService connections,
                                                  tech.integrall.archboard.core.dados.DataService data,

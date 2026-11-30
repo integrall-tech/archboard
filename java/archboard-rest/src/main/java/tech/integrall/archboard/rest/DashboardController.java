@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -48,24 +49,49 @@ public class DashboardController {
 
     @GetMapping("/dashboards")
     public List<Views.DashboardSummary> list(Scope scope) {
-        return dashboards.list(scope).stream().map(Views::summary).toList();
+        return dashboards.listing(scope).stream().map(Views::summary).toList();
     }
 
     /** Corpo: o documento do painel. Campos desconhecidos são preservados. */
     @PostMapping("/dashboards")
     public ResponseEntity<Views.DashboardView> create(Scope scope, @RequestBody String document) {
         var created = dashboards.create(scope, document);
-        return ResponseEntity.created(URI.create("dashboards/" + created.id())).body(Views.dashboard(created));
+        return ResponseEntity.created(URI.create("dashboards/" + created.id())).eTag(created.revision())
+                .body(Views.dashboard(created));
     }
 
+    /** Devolve a revisão do rascunho em {@code ETag}, para a gravação otimista (ADR-023). */
     @GetMapping("/dashboards/{id}")
-    public Views.DashboardView get(Scope scope, @PathVariable("id") String id) {
-        return Views.dashboard(dashboards.get(scope, id));
+    public ResponseEntity<Views.DashboardView> get(Scope scope, @PathVariable("id") String id) {
+        var draft = dashboards.get(scope, id);
+        return ResponseEntity.ok().eTag(draft.revision()).body(Views.dashboard(draft));
     }
 
+    /**
+     * Com {@code If-Match}, grava só se a revisão for a atual; senão responde 409 {@code dashboard.conflict}
+     * (ADR-023). Sem o cabeçalho, grava como antes.
+     */
     @PutMapping("/dashboards/{id}")
-    public Views.DashboardView saveDraft(Scope scope, @PathVariable("id") String id, @RequestBody String document) {
-        return Views.dashboard(dashboards.saveDraft(scope, id, document));
+    public ResponseEntity<Views.DashboardView> saveDraft(Scope scope, @PathVariable("id") String id,
+                                                         @RequestHeader(value = "If-Match", required = false) String ifMatch,
+                                                         @RequestBody String document) {
+        var saved = dashboards.saveDraft(scope, id, document, revision(ifMatch));
+        return ResponseEntity.ok().eTag(saved.revision()).body(Views.dashboard(saved));
+    }
+
+    /** Revisão de um {@code If-Match}: sem aspas e sem o prefixo de validador fraco. {@code *} vale qualquer. */
+    static String revision(String ifMatch) {
+        if (ifMatch == null || ifMatch.isBlank() || ifMatch.strip().equals("*")) {
+            return null;
+        }
+        String v = ifMatch.strip();
+        if (v.startsWith("W/")) {
+            v = v.substring(2);
+        }
+        if (v.length() >= 2 && v.startsWith("\"") && v.endsWith("\"")) {
+            v = v.substring(1, v.length() - 1);
+        }
+        return v;
     }
 
     @DeleteMapping("/dashboards/{id}")

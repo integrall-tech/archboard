@@ -124,6 +124,33 @@ public final class TenantSettings {
         return views;
     }
 
+    /** Chaves fora do grupo do editor que o editor também usa (ADR-023). */
+    private static final List<SettingKey<?>> EDITOR_EXTRA = List.of(SettingsCatalog.DATA_MIN_REFRESH,
+            SettingsCatalog.EXPORT_IMAGE_ENABLED, SettingsCatalog.PUBLISH_SELF_PUBLISH, SettingsCatalog.BLUEPRINT_ENABLED,
+            SettingsCatalog.ASSISTANT_ENABLED);
+
+    /**
+     * Valores efetivos que o editor usa (ADR-023, {@code GET /settings/effective}): as chaves de tenant do
+     * grupo "Editor e layout" e as de {@link #EDITOR_EXTRA}, no tipo JSON de cada chave, sem faixa, origem nem
+     * segredo. Para quem pode
+     * editar painéis.
+     */
+    public Map<String, JsonNode> effectiveForEditor(Scope scope) {
+        if (!permissions.can(scope, Action.EDIT, ResourceRef.collection(ResourceType.DASHBOARD))) {
+            throw new PermissionDeniedException(Action.EDIT.name(), ResourceType.SETTINGS.name());
+        }
+        Map<String, JsonNode> values = new LinkedHashMap<>();
+        for (SettingKey<?> key : SettingsCatalog.all()) {
+            boolean wanted = SettingsCatalog.GROUP_EDITOR.equals(key.group()) || EDITOR_EXTRA.contains(key);
+            if (wanted && key.level() == SettingLevel.TENANT && !key.secret()) {
+                Object value = get(scope.tenantId(), key);
+                // Valor no tipo JSON da chave: número, booleano, lista, mapa ou texto (duração como "5s").
+                values.put(key.key(), value == null ? null : SettingValues.toJson(key, value));
+            }
+        }
+        return values;
+    }
+
     private static Object displayOrNull(SettingKey<?> key, Object value) {
         return value == null ? null : SettingValues.display(key, value);
     }

@@ -128,6 +128,16 @@ public class ArchBoardAutoConfiguration {
         return new AesGcmSecretCipher(installation.get(SettingsCatalog.SECRETS_MASTER_KEY));
     }
 
+    /** Destinos de publicação pelo {@code TargetDirectory} do hospedeiro, se houver (ADR-023). */
+    @Bean
+    @ConditionalOnMissingBean
+    tech.integrall.archboard.core.painel.destino.ReleaseTargetSearch archBoardReleaseTargetSearch(
+            ObjectProvider<tech.integrall.archboard.core.painel.destino.TargetDirectory> directory,
+            PermissionEvaluator permissions) {
+        return new tech.integrall.archboard.core.painel.destino.ReleaseTargetSearch(
+                java.util.Optional.ofNullable(directory.getIfAvailable()), permissions);
+    }
+
     @Bean
     @ConditionalOnMissingBean
     CacheStore archBoardCacheStore(ObjectProvider<Clock> clock) {

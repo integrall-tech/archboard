@@ -1,6 +1,8 @@
 package tech.integrall.archboard.core.painel;
 
 import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -77,7 +79,7 @@ public final class DashboardService {
         tenantRules(scope, dashboard);
         String id = UUID.randomUUID().toString();
         dashboard.setId(id);
-        var now = clock.instant();
+        var now = now();
         DashboardDraft saved = store.insert(scope.tenantId(), new DashboardDraft(
                 id, dashboard.getName(), format.write(dashboard), now, scope.userId(), now, scope.userId(), null));
         record(scope, AuditEventTypes.DASHBOARD_CREATED, RESOURCE_DASHBOARD, id, Map.of());
@@ -86,14 +88,36 @@ public final class DashboardService {
 
     /** Grava o rascunho. O identificador do documento passa a ser o do painel. */
     public DashboardDraft saveDraft(Scope scope, String dashboardId, String documentJson) {
+        return saveDraft(scope, dashboardId, documentJson, null);
+    }
+
+    /**
+     * Grava o rascunho só se a revisão lida pelo cliente ainda for a atual (ADR-023). Sem revisão
+     * ({@code null}), grava como antes.
+     *
+     * @throws DashboardConflictException o rascunho mudou desde a leitura
+     */
+    public DashboardDraft saveDraft(Scope scope, String dashboardId, String documentJson, String expectedRevision) {
         require(scope, Action.EDIT, ResourceRef.of(ResourceType.DASHBOARD, dashboardId));
         DashboardDraft current = draftOrNotFound(scope, dashboardId);
+        if (expectedRevision != null && !expectedRevision.equals(current.revision())) {
+            throw new DashboardConflictException(dashboardId);
+        }
         Dashboard dashboard = format.read(documentJson);
         tenantRules(scope, dashboard);
         dashboard.setId(dashboardId);
-        DashboardDraft saved = store.update(scope.tenantId(),
-                        current.withContent(dashboard.getName(), format.write(dashboard), clock.instant(), scope.userId()))
-                .orElseThrow(() -> new NotFoundException(RESOURCE_DASHBOARD, dashboardId));
+        DashboardDraft next = current.withContent(dashboard.getName(), format.write(dashboard), now(), scope.userId());
+        DashboardDraft saved;
+        if (expectedRevision == null) {
+            saved = store.update(scope.tenantId(), next)
+                    .orElseThrow(() -> new NotFoundException(RESOURCE_DASHBOARD, dashboardId));
+        } else {
+            // A conferência e a gravação são atômicas no armazenamento: outra gravação no meio vira conflito.
+            saved = store.updateIfUnchanged(scope.tenantId(), next, current.updatedAt()).orElseThrow(() ->
+                    store.find(scope.tenantId(), dashboardId).isPresent()
+                            ? new DashboardConflictException(dashboardId)
+                            : new NotFoundException(RESOURCE_DASHBOARD, dashboardId));
+        }
         record(scope, AuditEventTypes.DASHBOARD_DRAFT_SAVED, RESOURCE_DASHBOARD, dashboardId, Map.of());
         return saved;
     }
@@ -111,6 +135,24 @@ public final class DashboardService {
     public List<DashboardDraft> list(Scope scope) {
         require(scope, Action.VIEW, ResourceRef.collection(ResourceType.DASHBOARD));
         return store.list(scope.tenantId());
+    }
+
+    /** Lista de painéis com o modo de layout e os destinos da publicação ativa (ADR-023). */
+    public List<DashboardListing> listing(Scope scope) {
+        return list(scope).stream().map(d -> new DashboardListing(d, layoutMode(d),
+                d.activeReleaseId() == null ? List.of()
+                        : store.release(scope.tenantId(), d.activeReleaseId()).map(DashboardRelease::targets).orElse(List.of())))
+                .toList();
+    }
+
+    private String layoutMode(DashboardDraft d) {
+        var layout = format.read(d.documentJson()).getLayout();
+        return layout == null || layout.getMode() == null ? null : layout.getMode().value();
+    }
+
+    /** Instante de gravação na precisão do armazenamento (microssegundos), para a revisão bater depois da leitura. */
+    private Instant now() {
+        return clock.instant().truncatedTo(ChronoUnit.MICROS);
     }
 
     public void delete(Scope scope, String dashboardId) {
