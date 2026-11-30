@@ -132,5 +132,13 @@
   "widget.tipo.marquee": "Letreiro",
   "widget.ia.rich-text": "Texto fixo com títulos, listas, negrito, itálico e links https (Markdown restrito).",
   "widget.ia.date-time": "Relógio com a data e a hora atuais do navegador.",
-  "widget.ia.marquee": "Texto que passa da direita para a esquerda, para avisos em telões; pode ser pausado."
+  "widget.ia.marquee": "Texto que passa da direita para a esquerda, para avisos em telões; pode ser pausado.",
+  "widget.papel.region": "Região",
+  "widget.config.recorte": "Recorte",
+  "widget.mapa.uf": "Unidades da Federação",
+  "widget.mapa.municipio": "Municípios",
+  "widget.mapa.fonte": "Fonte: IBGE",
+  "widget.mapa.sem-recorte": "O recorte de municípios não foi informado pela aplicação.",
+  "widget.tipo.choropleth-br": "Mapa do Brasil",
+  "widget.ia.choropleth-br": "Mapa do Brasil colorido por uma medida, por UF (sigla ou código IBGE) ou por município (código IBGE)."
 }

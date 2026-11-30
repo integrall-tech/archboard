@@ -132,5 +132,13 @@
   "widget.tipo.marquee": "Ticker",
   "widget.ia.rich-text": "Static text with headings, lists, bold, italics and https links (restricted Markdown).",
   "widget.ia.date-time": "Clock with the browser's current date and time.",
-  "widget.ia.marquee": "Text scrolling from right to left, for notices on wall displays; can be paused."
+  "widget.ia.marquee": "Text scrolling from right to left, for notices on wall displays; can be paused.",
+  "widget.papel.region": "Region",
+  "widget.config.recorte": "Boundaries",
+  "widget.mapa.uf": "States",
+  "widget.mapa.municipio": "Municipalities",
+  "widget.mapa.fonte": "Source: IBGE",
+  "widget.mapa.sem-recorte": "The municipality boundaries were not provided by the application.",
+  "widget.tipo.choropleth-br": "Map of Brazil",
+  "widget.ia.choropleth-br": "Map of Brazil coloured by a measure, per state (abbreviation or IBGE code) or municipality (IBGE code)."
 }

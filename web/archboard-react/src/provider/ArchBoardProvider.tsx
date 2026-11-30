@@ -34,6 +34,11 @@ export interface ArchBoardProviderProps {
    * esquema claro e o escuro. Substituem a embutida de mesmo identificador.
    */
   palettes?: PaletteSet;
+  /**
+   * Recortes geográficos informados pelo hospedeiro, por identificador (`maps.geojson`, RFC-005), como
+   * GeoJSON com a propriedade `codarea` em cada feição. Hoje: `br-municipios` (ADR-021).
+   */
+  geojson?: Readonly<Record<string, object>>;
   /** Mensagens do hospedeiro por idioma, sobre as do pacote. */
   messages?: Readonly<Record<string, Messages>>;
   /** fetch alternativo (testes, interceptação pelo hospedeiro). */
@@ -51,12 +56,15 @@ export interface ArchBoardContextValue {
   widgets: WidgetRegistry;
   /** Paletas do tenant informadas pelo hospedeiro. */
   palettes: PaletteSet;
+  /** Recortes geográficos do hospedeiro. */
+  geojson: Readonly<Record<string, object>>;
 }
 
 const ArchBoardContext = createContext<ArchBoardContextValue | null>(null);
+const NO_GEOJSON: Readonly<Record<string, object>> = Object.freeze({});
 
 export function ArchBoardProvider(props: ArchBoardProviderProps) {
-  const { baseUrl, getToken, locale = DEFAULT_LOCALE, colorScheme, widgets = builtinWidgets, palettes, messages, fetch, children } = props;
+  const { baseUrl, getToken, locale = DEFAULT_LOCALE, colorScheme, widgets = builtinWidgets, palettes, geojson, messages, fetch, children } = props;
   const computed = useComputedColorScheme('light');
   const hostScheme = colorScheme ?? computed;
 
@@ -84,8 +92,8 @@ export function ArchBoardProvider(props: ArchBoardProviderProps) {
   const stablePalettes = useMemo<PaletteSet>(() => JSON.parse(palettesKey), [palettesKey]);
 
   const value = useMemo<ArchBoardContextValue>(
-    () => ({ api, i18n, locale, hostScheme, widgets: registry, palettes: stablePalettes }),
-    [api, i18n, locale, hostScheme, registry, stablePalettes],
+    () => ({ api, i18n, locale, hostScheme, widgets: registry, palettes: stablePalettes, geojson: geojson ?? NO_GEOJSON }),
+    [api, i18n, locale, hostScheme, registry, stablePalettes, geojson],
   );
   return <ArchBoardContext.Provider value={value}>{children}</ArchBoardContext.Provider>;
 }
