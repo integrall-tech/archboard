@@ -4,5 +4,6 @@ import type { AnyWidgetDefinition } from './registro';
 import { kpiCard } from '../widgets/indicadores/KpiCard';
 import { counter } from '../widgets/indicadores/Counter';
 import { gauge, ringProgress } from '../widgets/indicadores/progresso';
+import { chartWidgets } from '../widgets/graficos/graficos';
 
-export const builtinWidgets: readonly AnyWidgetDefinition[] = Object.freeze([kpiCard, counter, gauge, ringProgress]);
+export const builtinWidgets: readonly AnyWidgetDefinition[] = Object.freeze([kpiCard, counter, gauge, ringProgress, ...chartWidgets]);
