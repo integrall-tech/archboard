@@ -2,7 +2,6 @@
 // slot, sem estado global: cliente, variáveis, dados e atualização são desta instância.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Badge, Button, Center, Group, Loader, Stack, Text, useMantineTheme } from '@mantine/core';
-import { Responsive, useContainerWidth } from 'react-grid-layout';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { problemMessage } from '../api/cliente';
 import type { DataResponse, Release } from '../api/tipos';
@@ -12,7 +11,8 @@ import { WidgetFrame } from '../widget/WidgetFrame';
 import { resolveTheme } from '../tema/resolver';
 import { DataScheduler, planCalls, type CallEntry, type DataCall } from './agendador';
 import { useAutoRefresh } from './atualizacao';
-import { breakpointFor, buildGrid, gridWidgets } from './grade';
+import { gridWidgets } from './grade';
+import { Grade, GradeInterna, StructureProvider, WidgetIdProvider } from './estrutura';
 import { resolveParams, urlValues, winningValues, type VariableValues } from './variaveis';
 import { isoDate } from './periodo';
 import { BarraDeFiltros, optionsOf } from './filtros';
@@ -193,7 +193,6 @@ function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & {
     if (w.type !== 'button') extra.value = w.type === 'date-range' ? raw[key] : values[key];
     return { ...w, props: { ...w.props, ...extra } };
   }), [baseWidgets, variableByKey, registry, values, raw]);
-  const grid = useMemo(() => buildGrid(doc.layout, doc.widgets ?? []), [doc.layout, doc.widgets]);
   // Tarefas 4.1 e 4.2: trocar o esquema do hospedeiro refaz só o tema; os dados ficam no agendador.
   const theme = useMemo(() => resolveTheme(doc.theme, hostScheme, mantine, palettes), [doc.theme, hostScheme, mantine, palettes]);
   // Tema por widget só muda com o tema do painel ou o estilo: o gráfico não é recriado a cada render.
@@ -226,14 +225,29 @@ function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & {
     scheduler.refresh();
   });
 
-  // Mede antes de montar: sem isso a grade nasce com a largura presumida (1280 px), no breakpoint
-  // errado, e os widgets montam duas vezes.
-  const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true });
-  const breakpoint = breakpointFor(width, grid);
-
   const dataFor = (w: DashboardWidget): WidgetData => {
     const key = keyByWidget.get(w.id);
     return key ? toWidgetData(scheduler.get(key), i18n.t) : NO_DATA;
+  };
+
+  // Widgets de estrutura (ADR-022): os de cima ficam na grade do painel; os filhos, na grade do pai.
+  const topLevel = widgets.filter((w) => !w.parent);
+  const cell = (w: DashboardWidget) => {
+    const key = keyByWidget.get(w.id);
+    return (
+      <div style={cardStyle(theme, w.style, w.type === 'group')} data-cell={w.id}>
+        <WidgetIdProvider value={w.id}>
+          <WidgetFrame widget={w} data={dataFor(w)} theme={themeById.get(w.id) ?? theme} mode="view"
+            onRetry={key ? () => scheduler.retry(key) : undefined} onEvent={handleEvent} />
+        </WidgetIdProvider>
+      </div>
+    );
+  };
+  const structure = {
+    renderChildren: (parentId: string, slot?: string) => {
+      const children = widgets.filter((w) => w.parent?.id === parentId && (slot === undefined ? !w.parent.slot : w.parent.slot === slot));
+      return children.length > 0 ? <GradeInterna layout={doc.layout} items={children} renderItem={cell} testId={`children-${parentId}${slot ? `-${slot}` : ''}`} /> : null;
+    },
   };
 
   return (
@@ -245,37 +259,9 @@ function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & {
         <Badge variant="light" styles={{ root: { background: theme.tokens.hover, color: theme.tokens.positive } }}>{i18n.t('visualizador.publicado', { number: release.number })}</Badge>
         {interval ? <Badge variant="default">{refreshLabel(interval, i18n.t)}</Badge> : null}
       </Group>
-      <div ref={containerRef} data-testid="viewer-grid" data-breakpoint={mounted ? breakpoint : ''}>
-        {mounted && width > 0 && (
-          <Responsive
-            width={width}
-            breakpoint={breakpoint}
-            breakpoints={grid.breakpoints}
-            cols={grid.cols}
-            layouts={grid.layouts}
-            rowHeight={grid.rowHeight}
-            margin={[grid.gap, grid.gap]}
-            dragConfig={{ enabled: false }}
-            resizeConfig={{ enabled: false }}
-          >
-            {widgets.map((w) => {
-              const key = keyByWidget.get(w.id);
-              return (
-                <div key={w.id} style={cardStyle(theme, w.style)}>
-                  <WidgetFrame
-                    widget={w}
-                    data={dataFor(w)}
-                    theme={themeById.get(w.id) ?? theme}
-                    mode="view"
-                    onRetry={key ? () => scheduler.retry(key) : undefined}
-                    onEvent={handleEvent}
-                  />
-                </div>
-              );
-            })}
-          </Responsive>
-        )}
-      </div>
+      <StructureProvider value={structure}>
+        <Grade layout={doc.layout} items={topLevel} renderItem={cell} testId="viewer-grid" />
+      </StructureProvider>
       </div>
     </VariablesContext.Provider>
   );

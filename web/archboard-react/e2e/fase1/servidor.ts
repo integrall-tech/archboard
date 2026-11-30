@@ -2,6 +2,7 @@
 // dados falsos do protótipo (prototype/fixtures.json, contrato de telas). Não entra no pacote.
 import fixtures from '../../../../prototype/fixtures.json';
 import painel from './painel.json';
+import estruturas from './estruturas.json';
 
 type Linha = Record<string, unknown>;
 
@@ -43,8 +44,10 @@ const json = (status: number, body: unknown, type = 'application/json') =>
 /** fetch do ArchBoardProvider: publicação da fase 1 e dados dos datasets. */
 export const fetchFalso: typeof fetch = async (input, init) => {
   const url = String(input);
-  if (url.endsWith('/releases/fase-1')) {
-    return json(200, { id: 'fase-1', dashboardId: 'fase-1', number: 1, datasets: [], targets: [], publishedAt: '2026-11-30T09:00:00Z', publishedBy: 'exemplo', document: painel });
+  // Duas publicações: o painel da fase 1 e o mesmo conteúdo em abas, contêiner e carrossel.
+  const doc = url.endsWith('/releases/fase-1') ? painel : url.endsWith('/releases/estruturas') ? estruturas : null;
+  if (doc) {
+    return json(200, { id: doc.id, dashboardId: doc.id, number: 1, datasets: [], targets: [], publishedAt: '2026-11-30T09:00:00Z', publishedBy: 'exemplo', document: doc });
   }
   if (url.endsWith('/data')) {
     const corpo = JSON.parse(String(init?.body ?? '{}')) as { dataset: string; params?: Record<string, unknown> };
