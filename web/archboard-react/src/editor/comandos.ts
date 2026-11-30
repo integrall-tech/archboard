@@ -121,3 +121,75 @@ export function batch(label: string, commands: readonly Command[]): Command {
     revert: (doc) => [...commands].reverse().reduce((d, c) => c.revert(d), doc),
   };
 }
+
+/** Move o widget na lista (ordem das camadas e de leitura entre widgets do mesmo pai). */
+export function reorderWidget(id: string, toIndex: number): Command {
+  let from = -1;
+  return {
+    label: 'editor.comando.reordenar',
+    apply: (doc) => {
+      const list = [...widgetsOf(doc)];
+      from = list.findIndex((w) => w.id === id);
+      if (from < 0) return doc;
+      const [w] = list.splice(from, 1);
+      list.splice(Math.max(0, Math.min(toIndex, list.length)), 0, w!);
+      return { ...doc, widgets: list };
+    },
+    revert: (doc) => {
+      const list = [...widgetsOf(doc)];
+      const at = list.findIndex((w) => w.id === id);
+      if (at < 0 || from < 0) return doc;
+      const [w] = list.splice(at, 1);
+      list.splice(from, 0, w!);
+      return { ...doc, widgets: list };
+    },
+  };
+}
+
+type Variable = NonNullable<Dashboard['variables']>[number];
+
+/** Acrescenta uma variável global (RFC-004, seção 1.1). */
+export function addVariable(variable: Variable): Command {
+  return {
+    label: 'editor.comando.variavel',
+    apply: (doc) => ({ ...doc, variables: [...(doc.variables ?? []), variable] }),
+    revert: (doc) => ({ ...doc, variables: (doc.variables ?? []).filter((v) => v.key !== variable.key) }),
+  };
+}
+
+/** Troca a definição de uma variável (a chave pode mudar). */
+export function updateVariable(key: string, next: Variable): Command {
+  let before: Variable | undefined;
+  return {
+    label: 'editor.comando.variavel',
+    apply: (doc) => ({ ...doc, variables: (doc.variables ?? []).map((v) => { if (v.key !== key) return v; before = v; return next; }) }),
+    revert: (doc) => ({ ...doc, variables: (doc.variables ?? []).map((v) => (v.key === next.key && before ? before : v)) }),
+  };
+}
+
+/** Exclui uma variável, guardando a posição. Os filtros dela também saem. */
+export function removeVariable(key: string): Command {
+  let removed: { index: number; variable: Variable } | undefined;
+  let filters: Dashboard['filters'];
+  return {
+    label: 'editor.comando.variavel',
+    apply: (doc) => {
+      const list = doc.variables ?? [];
+      const index = list.findIndex((v) => v.key === key);
+      if (index < 0) return doc;
+      removed = { index, variable: list[index]! };
+      filters = doc.filters;
+      const next: Dashboard = { ...doc, variables: list.filter((v) => v.key !== key) };
+      if (doc.filters) next.filters = doc.filters.filter((f) => f.variable !== key);
+      return next;
+    },
+    revert: (doc) => {
+      if (!removed) return doc;
+      const list = [...(doc.variables ?? [])];
+      list.splice(removed.index, 0, removed.variable);
+      const next: Dashboard = { ...doc, variables: list };
+      if (filters !== undefined) next.filters = filters;
+      return next;
+    },
+  };
+}

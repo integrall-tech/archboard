@@ -19,9 +19,9 @@
 ## 2. Painel esquerdo
 
 - [x] 2.1 Biblioteca de componentes por categoria, com busca e arrastar para a grade
-- [ ] 2.2 Lista de camadas com renomear, ocultar, bloquear e reordenar
-- [ ] 2.3 Lista de datasets com contrato de saída
-- [ ] 2.4 Editor de variáveis globais
+- [x] 2.2 Lista de camadas com renomear, ocultar, bloquear e reordenar
+- [x] 2.3 Lista de datasets com contrato de saída
+- [x] 2.4 Editor de variáveis globais
 
 ## 3. Grade
 
