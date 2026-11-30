@@ -39,6 +39,12 @@ O painel é um documento JSON versionado. O designer edita esse documento em doi
 }
 ```
 
+Campos opcionais do widget aprovados em 30/11/2026 (pacote `add-grid-designer`), aditivos ao `schemaVersion` 1:
+
+- `parent`: `{ "id", "slot" }`, widget pai de estrutura (ADR-022).
+- `interactions`: lista de `{ "event", "variable" }`, filtro cruzado sem blueprint (RFC-004, seção 1.2).
+- `style`: chaves da seção 4.1.
+
 No modo `canvas`, `layout` vira `{ "mode": "canvas", "width": 1920, "height": 1080, "fit": "contain" }` e o `placement` de cada widget vira `{ "x": 120, "y": 80, "w": 480, "h": 270, "rotation": 0, "z": 3 }`.
 
 ## 3. Contrato de widget
@@ -155,6 +161,27 @@ O `iframe` só aceita origens da lista permitida do tenant.
 | `marquee` | `text`; `speed` em px/s (padrão 60). Parado, com o texto inteiro visível por quebra de linha, com `prefers-reduced-motion` |
 
 `image` e `iframe` passam ao pacote `add-templates-packages-server`, que cria o repositório de arquivos (`/assets`) e a lista de origens conferida no núcleo. `tabs`, `container`, `group` e `carousel` passam ao pacote `add-grid-designer`, com o ADR do campo de widget pai no esquema.
+
+**Controles** (detalhado em 30/11/2026, pacote `add-grid-designer`). O controle não lê nem grava variável direto: declara `variable`, recebe o valor atual em `value` (o visualizador preenche) e emite `change` com o novo valor; o visualizador grava a variável como escolha do usuário. As opções vêm das `options` da variável.
+
+| Tipo | Props | Comportamento |
+| --- | --- | --- |
+| `select` | `variable`, `label`, `multiple` | Seleção única ou múltipla (variável `list`) |
+| `date-range` | `variable`, `label` | Presets e últimos 12 meses, como a barra de filtros |
+| `search` | `variable`, `label`, `placeholder` | Grava 300 ms depois da última tecla |
+| `button` | `label`, `variable`, `value` | Com `variable`, grava `value`; sem, só emite `click` para o blueprint |
+| `switch` | `variable`, `label` | Grava `true` ou `false` |
+
+**Estrutura** (ADR-022). Os filhos ficam na grade interna do pai.
+
+| Tipo | Props |
+| --- | --- |
+| `container` | `title` |
+| `group` | — (sem moldura) |
+| `tabs` | `tabs`: lista de `{ key, label }`; `defaultTab` |
+| `carousel` | `pages`: lista de `{ key, label }`; `intervalSeconds` (padrão 8); pausa ao passar o mouse ou focar, botão de pausa (WCAG 2.2.2) e troca manual com `prefers-reduced-motion` |
+
+**Estilo por widget.** `style` aceita `background`, `borderColor`, `borderWidth`, `radius`, `padding`, `textColor` e `showTitle`. Cada chave só sobrescreve o que o painel define; chave ausente segue o tema.
 
 **Mapa**
 

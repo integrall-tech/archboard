@@ -22,6 +22,7 @@ Versões, licenças e dependências de par conferidas no registro npm em 28/11/2
 | Editor de nós do blueprint | `@xyflow/react` | 13.0.3 | MIT | >=18 |
 | Canvas livre | Motor próprio | — | — | — |
 | Linguagem de expressões | Interpretador próprio (ADR-008) | — | — | — |
+| Exportar painel como imagem | `html-to-image` (pacote `add-grid-designer`, aprovado em 30/11/2026) | 1.11.13 | MIT, sem dependências | — |
 | Mapa coroplético | ~~VChart com GeoJSON registrado~~, ECharts pelo ADR-020 (ADR-015) | — | MIT | — |
 
 Regras:

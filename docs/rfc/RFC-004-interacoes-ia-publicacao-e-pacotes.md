@@ -27,6 +27,8 @@ Detalhamento aprovado em 29/11/2026 (spec `viewer` do pacote `add-viewer-and-wid
 
 Um controle grava numa variável e lista os widgets alvo. Filtro cruzado: um widget de gráfico declara o evento `select`; a configuração do widget liga esse evento a uma variável, sem abrir o blueprint.
 
+Detalhamento aprovado em 30/11/2026 (pacote `add-grid-designer`): a ligação fica no widget, em `interactions: [{ "event": "select", "variable": "filial" }]`. No visualizador, o `select` grava `value` na variável, como escolha do usuário (maior precedência); selecionar de novo o mesmo valor limpa a escolha. Os controles (`select`, `date-range`, `search`, `button`, `switch`) gravam pela mesma via: declaram `variable` nas props e emitem `change` (RFC-003, seção 4.1).
+
 No visualizador, cada item de `filters` vira um controle na barra de filtros, conforme o tipo e as `options` da variável. O campo `targets` é informativo, usado pelo editor ("afeta 8 widgets"); o que cada widget recebe vem dos parâmetros dele. Opções vindas de dataset ficam para outro pacote: o servidor hoje só aceita `/data` para um widget que usa o dataset, e isso exige mudança na RFC-002 e no núcleo.
 
 ### 1.3 Blueprint

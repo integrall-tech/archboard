@@ -95,3 +95,71 @@ As telas do editor SHALL usar os identificadores `data-screen` e `data-testid` d
 
 - **WHEN** a suíte E2E abre a tela `designer-grid` com os dados falsos do protótipo
 - **THEN** todas as regiões listadas no contrato existem e mostram os mesmos valores
+
+### Requirement: Gravação sem sobrescrever outro autor
+
+O editor SHALL salvar o rascunho com a revisão que leu e, quando o servidor recusar por conflito, avisar o autor, manter as alterações em memória e oferecer recarregar o rascunho atual.
+
+#### Scenario: Duas abas
+
+- **WHEN** o mesmo painel está aberto em duas abas e a primeira salva
+- **THEN** o salvamento da segunda recebe conflito, nada é sobrescrito e a segunda aba mostra o aviso com a opção de recarregar
+
+### Requirement: Widgets de estrutura no editor
+
+O editor SHALL permitir soltar widgets dentro de `tabs`, `container`, `group` e `carousel`, movê-los para fora e editar a grade interna, gravando o widget pai no campo `parent` (ADR-022).
+
+#### Scenario: Widget numa aba
+
+- **WHEN** o autor solta um `kpi-card` na aba "Vendas" de um `tabs`
+- **THEN** o widget recebe `parent` com o id do `tabs` e o slot da aba, e só aparece quando essa aba está ativa
+
+#### Scenario: Excluir a estrutura
+
+- **WHEN** o autor exclui um `container` com dois filhos e aciona desfazer
+- **THEN** a exclusão remove o container e os filhos, e desfazer devolve os três
+
+### Requirement: Filtro cruzado sem blueprint
+
+A aba de interação SHALL permitir ligar o evento `select` de um gráfico ou tabela a uma variável global, gravando em `interactions`.
+
+#### Scenario: Clique filtra o painel
+
+- **WHEN** o autor liga o `select` da rosca de famílias à variável `familia`
+- **THEN** o widget passa a ter `interactions` com `select` e `familia`, e a pré-visualização filtra os widgets que usam `{{familia}}` ao clicar numa fatia
+
+### Requirement: Destinos da publicação
+
+O diálogo de publicação SHALL oferecer papéis, usuários e slots fornecidos pelo `TargetDirectory` do hospedeiro e, sem ele, aceitar valores digitados.
+
+#### Scenario: Sem diretório
+
+- **WHEN** o hospedeiro não implementa o `TargetDirectory`
+- **THEN** o diálogo aceita o papel e o slot digitados e publica com esse destino
+
+### Requirement: Parâmetros do tenant no editor
+
+O editor SHALL usar os valores efetivos dos parâmetros do tenant (passos de desfazer, intervalo do salvamento automático, grade de painéis novos, tipos de widget liberados, exportação em imagem, intervalo mínimo de atualização).
+
+#### Scenario: Tipos liberados
+
+- **WHEN** o tenant libera só `kpi-card` e `line` em `widgets.enabled-types`
+- **THEN** a biblioteca de componentes mostra só esses dois tipos
+
+### Requirement: Exportar como imagem
+
+O editor e o visualizador SHALL exportar o painel como imagem PNG quando `export.image.enabled` estiver ligado, e esconder a ação quando estiver desligado.
+
+#### Scenario: Exportação desligada
+
+- **WHEN** o tenant desliga `export.image.enabled`
+- **THEN** a ação de exportar não aparece
+
+### Requirement: Comparação com o protótipo
+
+A suíte E2E SHALL abrir cada tela do contrato no protótipo e na implementação e conferir as mesmas regiões `data-testid` e os mesmos valores visíveis, sem comparar cores e fontes.
+
+#### Scenario: Tela de designer
+
+- **WHEN** a comparação roda para `designer-grid`
+- **THEN** as regiões do contrato existem nas duas telas e os valores dos widgets são os mesmos
