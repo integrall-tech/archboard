@@ -15,9 +15,9 @@ const documento = (): Dashboard => ({
   ],
 });
 
-interface Opcoes { conflito?: boolean }
+interface Opcoes { conflito?: boolean; tipos?: string[] }
 
-function servidor({ conflito = false }: Opcoes = {}) {
+function servidor({ conflito = false, tipos }: Opcoes = {}) {
   const chamadas: { metodo: string; url: string; headers: Record<string, string>; corpo?: unknown }[] = [];
   let revisao = 1;
   let atual = documento();
@@ -27,7 +27,9 @@ function servidor({ conflito = false }: Opcoes = {}) {
     const metodo = init?.method ?? 'GET';
     const corpo = init?.body ? JSON.parse(String(init.body)) : undefined;
     chamadas.push({ metodo, url: u, headers: (init?.headers ?? {}) as Record<string, string>, corpo });
-    if (u.endsWith('/settings/effective')) return json(200, { 'editor.autosave': '30ms', 'editor.undo-steps': 100, 'assistant.enabled': true });
+    if (u.endsWith('/settings/effective')) {
+      return json(200, { 'editor.autosave': '30ms', 'editor.undo-steps': 100, 'assistant.enabled': true, 'widgets.enabled-types': tipos ?? ['*'] });
+    }
     if (u.endsWith('/dashboards/d1') && metodo === 'GET') {
       return json(200, { id: 'd1', name: atual.name, revision: `r${revisao}`, document: atual, activeReleaseId: null });
     }
@@ -150,5 +152,32 @@ describe('DashboardEditor', () => {
     expect(tela()).toBe('dark');
     fireEvent.click(screen.getByTestId('undo'));
     expect(tela()).toBe('light');
+  });
+
+  describe('biblioteca de componentes', () => {
+    it('por categoria, com busca; clique cria o widget no fim, selecionado, e desfazer remove', async () => {
+      montar(servidor().fetch);
+      await esperar();
+      const lib = screen.getByTestId('widget-library');
+      expect(within(lib).getByRole('group', { name: 'Indicadores' })).toBeTruthy();
+      expect(within(lib).getByRole('group', { name: 'Estrutura' })).toBeTruthy();
+      fireEvent.change(within(lib).getByRole('searchbox'), { target: { value: 'medidor' } });
+      expect(within(lib).queryByTestId('library-kpi-card')).toBeNull();
+      fireEvent.click(within(lib).getByRole('button', { name: 'Medidor' }));
+      await act(async () => {});
+      expect(screen.getByTestId('widget-gauge-1')).toBeTruthy();
+      expect(screen.getByTestId('right-panel').textContent).toContain('gauge-1');
+      expect(screen.getByTestId('designer-footer').textContent).toContain('3 widgets');
+      fireEvent.click(screen.getByTestId('undo'));
+      expect(screen.queryByTestId('widget-gauge-1')).toBeNull();
+    });
+
+    // Cenário: Tipos liberados.
+    it('mostra só os tipos liberados pelo tenant', async () => {
+      montar(servidor({ tipos: ['kpi-card', 'line'] }).fetch);
+      await esperar();
+      const itens = within(screen.getByTestId('widget-library')).getAllByRole('button').map((b) => b.getAttribute('data-testid'));
+      expect(itens).toEqual(['library-kpi-card', 'library-line']);
+    });
   });
 });
