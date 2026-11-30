@@ -1,7 +1,7 @@
 // Visualizador de painel (tarefas 3.1 a 3.5; spec viewer). Exibe uma publicação a partir do id ou do
 // slot, sem estado global: cliente, variáveis, dados e atualização são desta instância.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Badge, Button, Center, Group, Loader, Stack, Text } from '@mantine/core';
+import { Badge, Button, Center, Group, Loader, Stack, Text, useMantineTheme } from '@mantine/core';
 import { Responsive, useContainerWidth } from 'react-grid-layout';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { problemMessage } from '../api/cliente';
@@ -137,7 +137,8 @@ function toWidgetData(entry: CallEntry | undefined, t: (k: string, p?: Record<st
 const NO_DATA: WidgetData = { status: 'none' };
 
 function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & { doc: Dashboard }) {
-  const { api, i18n, hostScheme } = useArchBoard();
+  const { api, i18n, hostScheme, palettes } = useArchBoard();
+  const mantine = useMantineTheme();
   const host = useStable(hostVariables);
 
   // Variáveis desta instância (spec viewer, "Origem e precedência das variáveis"): escolha do usuário,
@@ -160,7 +161,8 @@ function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & {
 
   const widgets = useMemo(() => gridWidgets(doc.widgets ?? []), [doc.widgets]);
   const grid = useMemo(() => buildGrid(doc.layout, doc.widgets ?? []), [doc.layout, doc.widgets]);
-  const theme = useMemo(() => resolveTheme(doc.theme, hostScheme), [doc.theme, hostScheme]);
+  // Tarefas 4.1 e 4.2: trocar o esquema do hospedeiro refaz só o tema; os dados ficam no agendador.
+  const theme = useMemo(() => resolveTheme(doc.theme, hostScheme, mantine, palettes), [doc.theme, hostScheme, mantine, palettes]);
 
   // Tarefa 3.3: uma chamada por (dataset, parâmetros), com o resultado entregue a todos os widgets.
   const calls = useMemo(() => planCalls(widgets.filter((w) => w.data?.dataset).map((w) => ({

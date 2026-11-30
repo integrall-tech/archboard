@@ -11,9 +11,8 @@
 // Falha se algum pacote não declara licença ou declara licença fora da lista. Em expressão SPDX com
 // OR, basta uma opção permitida; com AND, todas precisam ser.
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
 
 // Pacotes sem arquivo de licença no tarball, com o LICENSE conferido na origem (versão exata).
 const CONFERIDAS = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'licencas-npm-conferidas.json'), 'utf8'));
@@ -51,31 +50,32 @@ function verificarProducao(dir) {
     process.exit(2);
   }
   const raiz = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-  const arvore = JSON.parse(execFileSync('npm', ['ls', '--omit=dev', '--all', '--json'], { cwd: dir, encoding: 'utf8' }));
-  const nomes = new Set(Object.keys(raiz.peerDependencies ?? {}));
-  const coletar = (deps) => {
-    for (const [nome, no] of Object.entries(deps ?? {})) {
-      if (nomes.has(nome) && !no.dependencies) continue;
-      nomes.add(nome);
-      coletar(no.dependencies);
+  // Resolve cada dependência como o Node: primeiro em node_modules da pasta do pacote, depois subindo
+  // até a raiz. Assim uma versão aninhada (ex.: tslib dentro do echarts) também é conferida.
+  const raizAbs = resolve(dir);
+  const localizar = (de, nome) => {
+    for (let atual = de; ; atual = dirname(atual)) {
+      const candidato = join(atual, 'node_modules', nome);
+      if (existsSync(join(candidato, 'package.json'))) return candidato;
+      if (atual === raizAbs || !atual.startsWith(raizAbs)) return null;
     }
   };
-  coletar(arvore.dependencies);
-  // As dependências de par também chegam ao hospedeiro, com as transitivas delas.
-  for (const nome of Object.keys(raiz.peerDependencies ?? {})) {
-    const m = join(dir, 'node_modules', nome, 'package.json');
-    if (existsSync(m)) for (const d of Object.keys(JSON.parse(readFileSync(m, 'utf8')).dependencies ?? {})) nomes.add(d);
-  }
+  // Dependências e dependências de par chegam ao hospedeiro, com as transitivas.
+  const iniciais = [...Object.keys(raiz.dependencies ?? {}), ...Object.keys(raiz.peerDependencies ?? {})];
+  const fila = iniciais.map((n) => localizar(raizAbs, n)).filter(Boolean);
+  const visitados = new Set();
   const problemas = [];
   const vistos = [];
-  const fila = [...nomes];
   while (fila.length > 0) {
-    const nome = fila.shift();
-    const pastaPacote = join(dir, 'node_modules', nome);
-    const manifesto = join(pastaPacote, 'package.json');
-    if (!existsSync(manifesto)) continue;
-    const pkg = JSON.parse(readFileSync(manifesto, 'utf8'));
-    for (const d of Object.keys(pkg.dependencies ?? {})) if (!nomes.has(d)) { nomes.add(d); fila.push(d); }
+    const pastaPacote = fila.shift();
+    if (visitados.has(pastaPacote)) continue;
+    visitados.add(pastaPacote);
+    const pkg = JSON.parse(readFileSync(join(pastaPacote, 'package.json'), 'utf8'));
+    for (const d of Object.keys(pkg.dependencies ?? {})) {
+      const achado = localizar(pastaPacote, d);
+      if (achado) fila.push(achado);
+      else if (!(pkg.optionalDependencies ?? {})[d]) problemas.push(`${pkg.name}@${pkg.version}: dependência ${d} não instalada`);
+    }
     const licenca = licencaDe(pkg);
     const arquivo = readdirSync(pastaPacote).find((n) => /^(license|licence|copying)/i.test(n));
     vistos.push(`${pkg.name}@${pkg.version}`);
@@ -89,8 +89,8 @@ function verificarProducao(dir) {
     for (const p of problemas) console.error(`  - ${p}`);
     process.exit(1);
   }
-  console.log(`${vistos.length} pacotes npm de produção com MIT, Apache-2.0 ou BSD e arquivo de licença (ADR-010):`);
-  for (const v of vistos.sort()) console.log(`  ${v}`);
+  console.log(`${new Set(vistos).size} pacotes npm de produção com MIT, Apache-2.0 ou BSD e arquivo de licença (ADR-010):`);
+  for (const v of [...new Set(vistos)].sort()) console.log(`  ${v}`);
 }
 
 if (process.argv[2] === '--producao') {

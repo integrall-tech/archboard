@@ -1,11 +1,12 @@
 // Apoio dos testes de componente: provider com Mantine e widgets de teste.
 import type { ReactNode } from 'react';
-import { MantineProvider } from '@mantine/core';
+import { DEFAULT_THEME, MantineProvider } from '@mantine/core';
 import { ArchBoardProvider } from '../src/provider/ArchBoardProvider';
 import type { ResolvedTheme, WidgetDefinition, WidgetRenderProps } from '../src/contrato/widget';
 import type { AnyWidgetDefinition } from '../src/registro/registro';
+import { resolveTheme } from '../src/tema/resolver';
 
-export const TEMA: ResolvedTheme = { scheme: 'light', palette: ['#111', '#222'], chart: {}, table: {} };
+export const TEMA: ResolvedTheme = resolveTheme({ scheme: 'light' }, 'light', DEFAULT_THEME);
 
 export function definicao<P extends Record<string, unknown>>(
   type: string,

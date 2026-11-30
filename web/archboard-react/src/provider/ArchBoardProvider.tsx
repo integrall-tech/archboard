@@ -6,6 +6,7 @@ import { createApiClient, type ApiClient, type TokenSource } from '../api/client
 import { createTranslator, DEFAULT_LOCALE, type Messages, type Translator } from '../i18n/i18n';
 import { createWidgetRegistry, type AnyWidgetDefinition, type WidgetRegistry } from '../registro/registro';
 import { builtinWidgets } from '../registro/catalogo';
+import type { PaletteSet } from '../tema/paletas';
 
 export interface ArchBoardProviderProps {
   /** URL base da API, com o prefixo (`archboard.api.prefix` do servidor, RFC-005). */
@@ -28,6 +29,11 @@ export interface ArchBoardProviderProps {
    * nova a cada render recria o registro.
    */
   widgets?: readonly AnyWidgetDefinition[];
+  /**
+   * Paletas do tenant (`theme.palettes`, RFC-003 seção 6.1), por identificador, com cores para o
+   * esquema claro e o escuro. Substituem a embutida de mesmo identificador.
+   */
+  palettes?: PaletteSet;
   /** Mensagens do hospedeiro por idioma, sobre as do pacote. */
   messages?: Readonly<Record<string, Messages>>;
   /** fetch alternativo (testes, interceptação pelo hospedeiro). */
@@ -43,12 +49,14 @@ export interface ArchBoardContextValue {
   hostScheme: 'light' | 'dark';
   /** Widgets desta instância. */
   widgets: WidgetRegistry;
+  /** Paletas do tenant informadas pelo hospedeiro. */
+  palettes: PaletteSet;
 }
 
 const ArchBoardContext = createContext<ArchBoardContextValue | null>(null);
 
 export function ArchBoardProvider(props: ArchBoardProviderProps) {
-  const { baseUrl, getToken, locale = DEFAULT_LOCALE, colorScheme, widgets = builtinWidgets, messages, fetch, children } = props;
+  const { baseUrl, getToken, locale = DEFAULT_LOCALE, colorScheme, widgets = builtinWidgets, palettes, messages, fetch, children } = props;
   const computed = useComputedColorScheme('light');
   const hostScheme = colorScheme ?? computed;
 
@@ -71,9 +79,13 @@ export function ArchBoardProvider(props: ArchBoardProviderProps) {
 
   const i18n = useMemo(() => createTranslator(locale, { messages }), [locale, messages]);
 
+  // Objeto novo com as mesmas cores não deve refazer o tema dos widgets.
+  const palettesKey = JSON.stringify(palettes ?? {});
+  const stablePalettes = useMemo<PaletteSet>(() => JSON.parse(palettesKey), [palettesKey]);
+
   const value = useMemo<ArchBoardContextValue>(
-    () => ({ api, i18n, locale, hostScheme, widgets: registry }),
-    [api, i18n, locale, hostScheme, registry],
+    () => ({ api, i18n, locale, hostScheme, widgets: registry, palettes: stablePalettes }),
+    [api, i18n, locale, hostScheme, registry, stablePalettes],
   );
   return <ArchBoardContext.Provider value={value}>{children}</ArchBoardContext.Provider>;
 }

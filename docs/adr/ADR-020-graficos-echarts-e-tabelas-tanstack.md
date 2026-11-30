@@ -16,6 +16,7 @@ O ADR-010 escolheu VChart 2.2.2 e VTable 1.26.9 (VisActor) conferindo a licença
 | Unlicense | `text-encoding` 0.6.4 | `shapefile`, via `geobuf` |
 | Dupla licença MPL-2.0 ou Apache-2.0 | `dompurify` 3.4.17 | VTable |
 | Exige React ^18.2 | `react-reconciler` 0.29.0 | `@visactor/react-vtable`; `npm ls` falha com React 19 |
+| Sem arquivo de licença no tarball | os 15 pacotes `@visactor/*` e `cssfontparser` 1.2.1 | VChart e VTable |
 
 Manter o VisActor exigiria abrir exceções à política de licenças (CONSTITUTION, ADR-010) e escrever um invólucro React próprio para o VTable.
 
@@ -43,6 +44,7 @@ Regras:
 - O mapa coroplético registra o GeoJSON no ECharts; os recortes continuam sendo os do ADR-015.
 - O ECharts tem renderizador SVG sem DOM (`ssr: true`), o que permite testar o tema e os gráficos fora do navegador. [confirmado na documentação do ECharts 5.3 em diante; conferido no teste do grupo 4]
 - A conferência de licença passa a ser feita na árvore completa instalada, não só no pacote de topo, antes de propor uma biblioteca num ADR.
+- O `scripts/verificar-licencas-npm.mjs --producao` passou a resolver cada dependência pelo caminho de instalação, como o Node. Antes ele procurava só `node_modules/<nome>` e não conferia versões aninhadas, como o `tslib` 2.3.0 do ECharts.
 
 ## Alternativas consideradas
 

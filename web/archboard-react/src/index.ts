@@ -24,3 +24,9 @@ export { DashboardViewer, useDashboardVariables, SUPPORTED_SCHEMA_VERSION } from
 export type { DashboardViewerProps } from './visualizador/DashboardViewer';
 export { interpolate, resolveParams } from './visualizador/variaveis';
 export type { VariableValues } from './visualizador/variaveis';
+
+export { resolveTheme, resolveScheme } from './tema/resolver';
+export { BUILTIN_PALETTES, DEFAULT_PALETTE, resolvePalette } from './tema/paletas';
+export type { Palette, PaletteSet } from './tema/paletas';
+export { themeTokens } from './tema/tokens';
+export { chartTheme, tableTheme } from './tema/grafico';
