@@ -2,5 +2,12 @@
   "erro.rede": "No fue posible comunicarse con el servidor. Verifique la conexión e intente de nuevo.",
   "erro.http": "El servidor respondió con el estado {status}.",
   "erro.resposta-invalida": "El servidor devolvió una respuesta que no se pudo leer.",
-  "erro.desconhecido": "Ocurrió un error inesperado."
+  "erro.desconhecido": "Ocurrió un error inesperado.",
+  "widget.carregando": "Cargando datos",
+  "widget.vazio": "No hay datos para mostrar.",
+  "widget.erro.titulo": "No fue posible cargar los datos.",
+  "widget.erro.exibir": "No fue posible mostrar este widget.",
+  "widget.tentar-de-novo": "Intentar de nuevo",
+  "widget.tipo-desconhecido": "El tipo de widget {type} no está disponible en esta aplicación.",
+  "widget.versao-nova": "El widget {type} está en la versión {version}, más nueva que la de esta aplicación ({known})."
 }

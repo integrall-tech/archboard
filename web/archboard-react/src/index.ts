@@ -11,4 +11,10 @@ export { createTranslator, localeChain, BUNDLED_LOCALES, DEFAULT_LOCALE } from '
 export type { Messages, Translator, TranslatorOptions, TranslationParams } from './i18n/i18n';
 
 export type * from './contrato/widget';
+export { resolveText } from './contrato/texto';
+
+export { createWidgetRegistry, WidgetRegistryError, REGISTRY_ERROR } from './registro/registro';
+export type { WidgetRegistry, AnyWidgetDefinition } from './registro/registro';
+export { WidgetFrame, widgetProps } from './widget/WidgetFrame';
+export type { WidgetFrameProps, FrameState } from './widget/WidgetFrame';
 export type * from './modelo';

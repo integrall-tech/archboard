@@ -2,5 +2,12 @@
   "erro.rede": "Could not reach the server. Check your connection and try again.",
   "erro.http": "The server responded with status {status}.",
   "erro.resposta-invalida": "The server returned a response that could not be read.",
-  "erro.desconhecido": "An unexpected error occurred."
+  "erro.desconhecido": "An unexpected error occurred.",
+  "widget.carregando": "Loading data",
+  "widget.vazio": "No data to display.",
+  "widget.erro.titulo": "The data could not be loaded.",
+  "widget.erro.exibir": "This widget could not be displayed.",
+  "widget.tentar-de-novo": "Try again",
+  "widget.tipo-desconhecido": "The widget type {type} is not available in this application.",
+  "widget.versao-nova": "The widget {type} is at version {version}, newer than this application's ({known})."
 }

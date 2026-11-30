@@ -4,7 +4,8 @@ import { createContext, useContext, useMemo, useRef, type ReactNode } from 'reac
 import { useComputedColorScheme } from '@mantine/core';
 import { createApiClient, type ApiClient, type TokenSource } from '../api/cliente';
 import { createTranslator, DEFAULT_LOCALE, type Messages, type Translator } from '../i18n/i18n';
-import type { WidgetDefinition } from '../contrato/widget';
+import { createWidgetRegistry, type AnyWidgetDefinition, type WidgetRegistry } from '../registro/registro';
+import { CATALOG_WIDGETS } from '../registro/catalogo';
 
 export interface ArchBoardProviderProps {
   /** URL base da API, com o prefixo (`archboard.api.prefix` do servidor, RFC-005). */
@@ -18,8 +19,11 @@ export interface ArchBoardProviderProps {
    * calculado do MantineProvider do hospedeiro.
    */
   colorScheme?: 'light' | 'dark';
-  /** Widgets do hospedeiro, somados aos do catálogo. */
-  widgets?: readonly WidgetDefinition<any>[];
+  /**
+   * Widgets do hospedeiro, somados aos do catálogo. Tipo repetido é recusado. Passe uma lista estável
+   * (constante ou memorizada): lista nova a cada render recria o registro.
+   */
+  widgets?: readonly AnyWidgetDefinition[];
   /** Mensagens do hospedeiro por idioma, sobre as do pacote. */
   messages?: Readonly<Record<string, Messages>>;
   /** fetch alternativo (testes, interceptação pelo hospedeiro). */
@@ -33,7 +37,8 @@ export interface ArchBoardContextValue {
   locale: string;
   /** Esquema do hospedeiro, já resolvido. */
   hostScheme: 'light' | 'dark';
-  widgets: readonly WidgetDefinition<any>[];
+  /** Catálogo mais os widgets do hospedeiro, só desta instância. */
+  widgets: WidgetRegistry;
 }
 
 const ArchBoardContext = createContext<ArchBoardContextValue | null>(null);
@@ -60,11 +65,13 @@ export function ArchBoardProvider(props: ArchBoardProviderProps) {
     },
   }), [baseUrl, locale, fetch]);
 
+  const registry = useMemo(() => createWidgetRegistry(CATALOG_WIDGETS, widgets), [widgets]);
+
   const i18n = useMemo(() => createTranslator(locale, { messages }), [locale, messages]);
 
   const value = useMemo<ArchBoardContextValue>(
-    () => ({ api, i18n, locale, hostScheme, widgets }),
-    [api, i18n, locale, hostScheme, widgets],
+    () => ({ api, i18n, locale, hostScheme, widgets: registry }),
+    [api, i18n, locale, hostScheme, registry],
   );
   return <ArchBoardContext.Provider value={value}>{children}</ArchBoardContext.Provider>;
 }
