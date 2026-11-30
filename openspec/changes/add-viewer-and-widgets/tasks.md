@@ -34,7 +34,7 @@
 - [x] 5.1 Convenções comuns (RFC-003, seção 4.1): ligação dos campos, formato de números, agregação, título, evento `select`, acessibilidade e conteúdo com `data-testid` igual ao id
 - [x] 5.2 Indicadores: `kpi-card`, `counter`, `gauge`, `ring-progress`
 - [x] 5.3 Gráficos: `line`, `area`, `column`, `bar`, `stacked`, `grouped`, `pie`, `donut`, `radar`, `scatter`, `funnel`, `combo`
-- [ ] 5.4 Tabelas: `data-table`, `ranking`, `pivot`
+- [x] 5.4 Tabelas: `data-table`, `ranking`, `pivot`
 - [ ] 5.5 Conteúdo: `rich-text` com Markdown restrito, `date-time`, `marquee`
 - [ ] 5.6 Mapa `choropleth-br`: UF embutido da malha do IBGE (licença dos dados conferida) e municípios pela propriedade `geojson` do provider
 

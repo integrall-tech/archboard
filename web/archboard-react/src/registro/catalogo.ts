@@ -5,5 +5,8 @@ import { kpiCard } from '../widgets/indicadores/KpiCard';
 import { counter } from '../widgets/indicadores/Counter';
 import { gauge, ringProgress } from '../widgets/indicadores/progresso';
 import { chartWidgets } from '../widgets/graficos/graficos';
+import { dataTable } from '../widgets/tabelas/DataTable';
+import { ranking } from '../widgets/tabelas/Ranking';
+import { pivotTable } from '../widgets/tabelas/Pivot';
 
-export const builtinWidgets: readonly AnyWidgetDefinition[] = Object.freeze([kpiCard, counter, gauge, ringProgress, ...chartWidgets]);
+export const builtinWidgets: readonly AnyWidgetDefinition[] = Object.freeze([kpiCard, counter, gauge, ringProgress, ...chartWidgets, dataTable, ranking, pivotTable]);
