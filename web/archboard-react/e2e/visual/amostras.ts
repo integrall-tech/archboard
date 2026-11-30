@@ -48,6 +48,11 @@ export const AMOSTRAS: Record<string, Amostra> = {
   search: { props: { label: 'Vendedor', variable: 'vendedor', value: 'Ana', placeholder: 'Nome do vendedor' } },
   button: { props: { label: 'Só Maringá', variable: 'filial', value: 'mga' } },
   switch: { props: { label: 'Só clientes ativos', variable: 'ativos', value: true } },
+  // Estruturas sem filhos: a amostra mostra a moldura, as abas e os controles do carrossel.
+  container: { props: { title: 'Detalhe do mês' } },
+  group: { props: {} },
+  tabs: { props: { tabs: [{ key: 'vendas', label: 'Vendas' }, { key: 'metas', label: 'Metas' }], defaultTab: 'vendas' } },
+  carousel: { props: { pages: [{ key: 'p1' }, { key: 'p2' }, { key: 'p3' }], intervalSeconds: 8 } },
   'choropleth-br': { props: { title: 'Vendas por UF', ...moeda }, mapping: { region: 'uf', value: 'total' }, fields: [{ field: 'uf' }, ...brl('total')],
     rows: [{ uf: 'PR', total: 744894 }, { uf: 'SC', total: 213000 }, { uf: 'SP', total: 180400 }, { uf: 'RS', total: 98000 }, { uf: 'MS', total: 48000 }] },
 };

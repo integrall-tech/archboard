@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { ArchBoardProvider } from '../provider/ArchBoardProvider';
@@ -313,5 +313,114 @@ describe('DashboardViewer: controles ligados a variáveis', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Voltar a Maringá' }));
     await esperar();
     expect(screen.getByTestId('v-b').textContent).toBe('mga|mga');
+  });
+});
+
+describe('DashboardViewer: widgets de estrutura', () => {
+  const filho = (id: string, parent: { id: string; slot?: string }, rotulo: string, x = 0) => ({
+    id, type: 'valor', typeVersion: 1, parent, placement: { lg: { x, y: 0, w: 12, h: 6 } }, props: { rotulo },
+    data: { dataset: 'vendas.total', params: { filial: '{{filial}}', quem: rotulo } },
+  });
+  const comEstruturas = () => painel({
+    widgets: [
+      { id: 'abas', type: 'tabs', typeVersion: 1, placement: { lg: { x: 0, y: 0, w: 24, h: 20 } },
+        props: { tabs: [{ key: 'vendas', label: 'Vendas' }, { key: 'metas', label: 'Metas' }] } },
+      filho('a1', { id: 'abas', slot: 'vendas' }, 'a1'), filho('a2', { id: 'abas', slot: 'vendas' }, 'a2', 12),
+      filho('m1', { id: 'abas', slot: 'metas' }, 'm1'),
+      { id: 'caixa', type: 'container', typeVersion: 1, placement: { lg: { x: 0, y: 20, w: 12, h: 14 } }, props: { title: 'Detalhe' } },
+      filho('c1', { id: 'caixa' }, 'c1'),
+      { id: 'grupo', type: 'group', typeVersion: 1, placement: { lg: { x: 12, y: 20, w: 12, h: 14 } } },
+      filho('g1', { id: 'grupo' }, 'g1'),
+    ],
+  });
+  const montarComCatalogo = (fetch: typeof globalThis.fetch) => render(
+    <MantineProvider>
+      <ArchBoardProvider baseUrl="/api" widgets={[...builtinWidgets, valor]} fetch={fetch}><DashboardViewer releaseId="r1" /></ArchBoardProvider>
+    </MantineProvider>,
+  );
+
+  // Cenário: Abas.
+  it('só os filhos da aba ativa aparecem, e trocar de aba não refaz chamadas já feitas', async () => {
+    const s = servidor({ releases: { r1: comEstruturas() } });
+    montarComCatalogo(s.fetch);
+    await esperar();
+    const chamadas = () => s.chamadas.filter((c) => c.url.endsWith('/data')).length;
+    // Uma chamada por widget com parâmetros distintos, inclusive o da aba inativa.
+    expect(chamadas()).toBe(5);
+    expect(screen.getByTestId('v-a1')).toBeTruthy();
+    expect(screen.getByTestId('v-a2')).toBeTruthy();
+    expect(screen.queryByTestId('v-m1')).toBeNull();
+    // Filhos não aparecem na grade do painel, só dentro do pai.
+    expect(within(screen.getByTestId('children-abas-vendas')).getByTestId('widget-a1')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Metas' }));
+    await esperar();
+    expect(screen.getByTestId('v-m1').textContent).toBe('mga|mga');
+    expect(screen.queryByTestId('v-a1')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Vendas' }));
+    await esperar();
+    expect(screen.getByTestId('v-a1')).toBeTruthy();
+    expect(chamadas()).toBe(5);
+  });
+
+  it('container mostra título e filhos; group não tem moldura', async () => {
+    const s = servidor({ releases: { r1: comEstruturas() } });
+    montarComCatalogo(s.fetch);
+    await esperar();
+    const caixa = screen.getByTestId('caixa');
+    expect(caixa.textContent).toContain('Detalhe');
+    expect(within(caixa).getByTestId('v-c1')).toBeTruthy();
+    expect(within(screen.getByTestId('grupo')).getByTestId('v-g1')).toBeTruthy();
+    const moldura = (id: string) => (document.querySelector(`[data-cell="${id}"]`) as HTMLElement).style;
+    expect(moldura('grupo').background).toBe('transparent');
+    expect(moldura('grupo').border).toMatch(/^0px/);
+    expect(moldura('caixa').border).toMatch(/^1px/);
+  });
+
+  describe('carousel', () => {
+    afterEach(() => vi.useRealTimers());
+    const comCarrossel = () => painel({
+      widgets: [
+        { id: 'car', type: 'carousel', typeVersion: 1, placement: { lg: { x: 0, y: 0, w: 24, h: 20 } },
+          props: { pages: [{ key: 'p1' }, { key: 'p2' }], intervalSeconds: 5 } },
+        filho('x1', { id: 'car', slot: 'p1' }, 'x1'), filho('x2', { id: 'car', slot: 'p2' }, 'x2'),
+      ],
+    });
+
+    it('alterna as páginas no intervalo, pausa com o botão e troca pelas setas', async () => {
+      // Só o intervalo é falso: o resto da carga segue com os temporizadores reais.
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      const s = servidor({ releases: { r1: comCarrossel() } });
+      montarComCatalogo(s.fetch);
+      await esperar();
+      expect(screen.getByTestId('v-x1')).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(5000); });
+      expect(screen.queryByTestId('v-x1')).toBeNull();
+      expect(screen.getByText('Página 2 de 2')).toBeTruthy();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Pausar o carrossel' }));
+      act(() => { vi.advanceTimersByTime(20000); });
+      expect(screen.getByText('Página 2 de 2')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Continuar o carrossel' }).getAttribute('aria-pressed')).toBe('true');
+    });
+
+    // Cenário: Movimento reduzido.
+    it('com prefers-reduced-motion, fica na primeira página até o usuário trocar', async () => {
+      vi.spyOn(window, 'matchMedia').mockImplementation((q: string) => ({
+        matches: q.includes('reduce'), media: q, onchange: null, addListener: () => {}, removeListener: () => {},
+        addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+      }) as MediaQueryList);
+      const s = servidor({ releases: { r1: comCarrossel() } });
+      montarComCatalogo(s.fetch);
+      await esperar();
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      act(() => { vi.advanceTimersByTime(30000); });
+      expect(screen.getByTestId('v-x1')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Pausar o carrossel' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Próxima página' }));
+      await esperar();
+      expect(screen.getByTestId('v-x2')).toBeTruthy();
+      vi.restoreAllMocks();
+    });
   });
 });
