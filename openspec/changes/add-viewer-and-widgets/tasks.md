@@ -26,7 +26,7 @@
 
 ## 4. Tema
 
-- [ ] 4.1 Tema VChart e VTable derivado dos tokens Mantine
+- [ ] 4.1 Tema do ECharts e tokens de tabela derivados dos tokens Mantine (ADR-020)
 - [ ] 4.2 Paletas categóricas e esquema claro, escuro e herdado
 
 ## 5. Widgets
