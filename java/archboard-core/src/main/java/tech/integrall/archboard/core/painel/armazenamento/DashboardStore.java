@@ -1,5 +1,6 @@
 package tech.integrall.archboard.core.painel.armazenamento;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -31,6 +32,21 @@ public interface DashboardStore {
      * @return o rascunho gravado, ou vazio se não existe no tenant
      */
     Optional<DashboardDraft> update(String tenantId, DashboardDraft draft);
+
+    /**
+     * Grava o rascunho só se a última gravação ainda for a de {@code expectedUpdatedAt}, comparada em
+     * microssegundos (ADR-023). Implementações devem fazer a conferência e a gravação de forma atômica; a
+     * implementação padrão abaixo serve a armazenamentos de um processo só.
+     *
+     * @return o rascunho gravado, ou vazio se o painel não existe no tenant ou mudou desde a leitura
+     */
+    default Optional<DashboardDraft> updateIfUnchanged(String tenantId, DashboardDraft draft, Instant expectedUpdatedAt) {
+        synchronized (this) {
+            return find(tenantId, draft.id())
+                    .filter(current -> current.revision().equals(DashboardDraft.revisionOf(expectedUpdatedAt)))
+                    .flatMap(current -> update(tenantId, draft));
+        }
+    }
 
     /** Exclui o painel com versões, publicações e destinos. Devolve falso se não existe no tenant. */
     boolean delete(String tenantId, String dashboardId);

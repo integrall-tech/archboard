@@ -107,4 +107,23 @@ class ContratosNoNucleoTest {
             return new Scope("t1", "ana", Set.of(Roles.DASH_ADMIN), Map.of());
         }
     }
+
+    /** Diretório de memória, como exemplo do contrato para o hospedeiro. */
+    @Nested
+    class DiretorioDeDestinos extends TargetDirectoryContract {
+        @Override
+        protected tech.integrall.archboard.core.painel.destino.TargetDirectory directory() {
+            var opcoes = java.util.Map.of(
+                    tech.integrall.archboard.core.painel.destino.TargetKind.ROLE, List.of(op("supervisor", "Supervisor"), op("gestor", "Gestor comercial")),
+                    tech.integrall.archboard.core.painel.destino.TargetKind.USER, List.of(op("u1", "Ana Prado"), op("u2", "Bruno Tavares")),
+                    tech.integrall.archboard.core.painel.destino.TargetKind.SLOT, List.of(op("home.vendedor", "Início do vendedor"), op("home.supervisor", "Início do supervisor")));
+            return (scope, kind, query, limit) -> opcoes.get(kind).stream()
+                    .filter(o -> o.value().contains(query) || o.label().toLowerCase().contains(query.toLowerCase()))
+                    .limit(limit).toList();
+        }
+
+        private static tech.integrall.archboard.core.painel.destino.TargetOption op(String v, String l) {
+            return new tech.integrall.archboard.core.painel.destino.TargetOption(v, l);
+        }
+    }
 }

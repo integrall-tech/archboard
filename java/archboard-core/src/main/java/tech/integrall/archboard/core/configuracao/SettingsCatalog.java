@@ -26,6 +26,8 @@ public final class SettingsCatalog {
     private static final String G_INSTALACAO = "instalacao";
     private static final String G_DADOS = "dados";
     private static final String G_EDITOR = "editor";
+    /** Grupo "Editor e layout" da RFC-005. */
+    public static final String GROUP_EDITOR = G_EDITOR;
     private static final String G_INTERACOES = "interacoes";
     private static final String G_PUBLICACAO = "publicacao";
 

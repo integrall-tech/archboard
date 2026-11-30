@@ -28,6 +28,18 @@ public record DashboardDraft(String id, String name, String documentJson, Instan
         Objects.requireNonNull(updatedBy, "updatedBy");
     }
 
+    /**
+     * Revisão do rascunho para gravação otimista (ADR-023): o instante da última gravação, em
+     * microssegundos, a precisão do PostgreSQL. Opaca para o cliente.
+     */
+    public String revision() {
+        return revisionOf(updatedAt);
+    }
+
+    public static String revisionOf(Instant at) {
+        return Long.toString(at.getEpochSecond() * 1_000_000L + at.getNano() / 1_000L, 36);
+    }
+
     public DashboardDraft withContent(String newName, String newDocumentJson, Instant at, String by) {
         return new DashboardDraft(id, newName, newDocumentJson, createdAt, createdBy, at, by, activeReleaseId);
     }

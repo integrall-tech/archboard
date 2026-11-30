@@ -2,10 +2,10 @@
 
 ## 0. Núcleo e esquema (ADR-022, ADR-023)
 
-- [ ] 0.1 `GET /settings/effective` para quem edita painéis
-- [ ] 0.2 Interface `TargetDirectory`, `GET /release-targets` e suíte de contrato da interface
-- [ ] 0.3 Resumo da lista de painéis com `layoutMode` e destinos da publicação ativa
-- [ ] 0.4 Gravação otimista do rascunho: `ETag`, `If-Match` e 409 `dashboard.conflict`
+- [x] 0.1 `GET /settings/effective` para quem edita painéis
+- [x] 0.2 Interface `TargetDirectory`, `GET /release-targets` e suíte de contrato da interface
+- [x] 0.3 Resumo da lista de painéis com `layoutMode` e destinos da publicação ativa
+- [x] 0.4 Gravação otimista do rascunho: `ETag`, `If-Match` e 409 `dashboard.conflict`
 - [ ] 0.5 Esquema v1: `parent`, `interactions` e chaves de `style`; tipos gerados; validação do pai no núcleo; exemplos do corpus de concordância
 - [ ] 0.6 Visualizador: filtro cruzado por `interactions`, controles ligados a variáveis, estilo por widget e widgets de estrutura
 

@@ -33,6 +33,12 @@ public class SettingsController {
         return settings.describe(scope);
     }
 
+    /** Valores efetivos que o editor usa, para quem edita painéis (ADR-023). */
+    @GetMapping("/effective")
+    public java.util.Map<String, JsonNode> effective(Scope scope) {
+        return settings.effectiveForEditor(scope);
+    }
+
     /** Corpo {@code {"value": ...}}, com o valor no formato JSON do tipo da chave. */
     @PutMapping("/{key}")
     public SettingView put(Scope scope, @PathVariable("key") String key, @RequestBody JsonNode body) {
