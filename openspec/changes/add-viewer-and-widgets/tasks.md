@@ -21,6 +21,8 @@
 - [x] 3.3 Agendador de dados: uma chamada por (dataset, parâmetros), compartilhada entre widgets
 - [x] 3.4 Atualização automática, pausada com a aba oculta
 - [x] 3.5 Recusa de `schemaVersion` maior que a conhecida, com mensagem
+- [ ] 3.6 Valores de período (objeto, mês e presets) e origem das variáveis com precedência e URL `v.<chave>`
+- [ ] 3.7 Barra de filtros com um controle por filtro, conforme o tipo e as `options` da variável
 
 ## 4. Tema
 

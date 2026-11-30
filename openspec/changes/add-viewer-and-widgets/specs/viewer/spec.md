@@ -67,3 +67,40 @@ O visualizador SHALL aplicar o esquema do painel a todos os widgets, incluindo g
 
 - **WHEN** o painel usa `inherit` e o hospedeiro troca para escuro
 - **THEN** todos os widgets passam ao esquema escuro sem recarregar dados
+
+### Requirement: Valores de período
+
+Uma variável `dateRange` SHALL aceitar o objeto `{ "inicio": "AAAA-MM-DD", "fim": "AAAA-MM-DD" }`, um mês `"AAAA-MM"` ou um preset (`today`, `yesterday`, `last7Days`, `last30Days`, `thisMonth`, `lastMonth`, `thisYear`). O visualizador MUST converter o valor no objeto antes da chamada de dados, calculando os presets no fuso do navegador. Mês e preset de mês ou ano cobrem o período inteiro; `last7Days` e `last30Days` terminam hoje. Valor que não se encaixa em nenhuma forma MUST ser tratado como ausente.
+
+#### Scenario: Preset do mês
+
+- **WHEN** a variável `periodo` vale `thisMonth` e hoje é 29/11/2026
+- **THEN** a chamada de dados recebe `periodo` igual a `{ "inicio": "2026-11-01", "fim": "2026-11-30" }`
+
+#### Scenario: Mês informado pelo hospedeiro
+
+- **WHEN** o hospedeiro passa `variables={{ periodo: "2026-10" }}`
+- **THEN** a chamada recebe `{ "inicio": "2026-10-01", "fim": "2026-10-31" }`
+
+### Requirement: Origem e precedência das variáveis
+
+O valor de uma variável SHALL vir, da maior para a menor precedência, da escolha do usuário num controle do painel, da propriedade `variables` do hospedeiro, da URL e do padrão do painel. A URL MUST valer só para variáveis com `source: "url"`, pelo parâmetro `v.<chave>`; lista vem do parâmetro repetido, e número e booleano são convertidos pelo tipo da variável.
+
+#### Scenario: Link com filial
+
+- **WHEN** a variável `filial` tem `source: "url"` e a página abre com `?v.filial=mga`
+- **THEN** os widgets recebem `filial` igual a `mga`, e um parâmetro `v.filial` não altera variável sem `source: "url"`
+
+#### Scenario: Escolha do usuário
+
+- **WHEN** o hospedeiro passa `filial` e o usuário escolhe outra filial no controle do painel
+- **THEN** vale a escolha do usuário, só naquela instância do visualizador
+
+### Requirement: Barra de filtros
+
+A região `viewer-filters` SHALL mostrar um controle para cada item de `filters`, conforme o tipo da variável, com o `label` dela: período com os presets e os últimos 12 meses; texto, número, data e booleano com o campo correspondente; e, quando a variável declara `options` (lista de `{ "value", "label" }`), seleção única ou, para `list`, múltipla. Mudar um controle MUST refazer só as chamadas cujos parâmetros mudaram. O campo `targets` do filtro é informativo; o que cada widget recebe vem dos parâmetros dele.
+
+#### Scenario: Trocar a filial
+
+- **WHEN** o usuário escolhe Maringá no filtro de filial
+- **THEN** os widgets cujos parâmetros usam `{{filial}}` são recarregados com `mga`, e os demais não fazem nova chamada

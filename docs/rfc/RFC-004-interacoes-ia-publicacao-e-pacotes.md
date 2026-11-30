@@ -16,9 +16,18 @@ Três níveis, do mais simples ao mais livre.
 
 Tipos: `string`, `number`, `boolean`, `date`, `dateRange`, `list`. Entram nos parâmetros dos datasets e em textos com `{{chave}}`. O hospedeiro pode passar valores pela propriedade `variables` do visualizador.
 
+Detalhamento aprovado em 29/11/2026 (spec `viewer` do pacote `add-viewer-and-widgets`):
+
+- **Período.** `dateRange` aceita `{ "inicio", "fim" }` (datas ISO), um mês `"AAAA-MM"` ou um preset: `today`, `yesterday`, `last7Days`, `last30Days`, `thisMonth`, `lastMonth` ou `thisYear`. O visualizador converte para o objeto antes da chamada, no fuso do navegador. `date` aceita `"AAAA-MM-DD"`, `today` e `yesterday`.
+- **Precedência.** Da maior para a menor: escolha do usuário num controle, propriedade `variables` do hospedeiro, URL e padrão do painel.
+- **URL.** Só para `source: "url"`, pelo parâmetro `v.<chave>`; lista pelo parâmetro repetido.
+- **Opções.** Uma variável pode declarar `options`, lista de `{ "value", "label" }`, para controles de seleção.
+
 ### 1.2 Filtros globais
 
 Um controle grava numa variável e lista os widgets alvo. Filtro cruzado: um widget de gráfico declara o evento `select`; a configuração do widget liga esse evento a uma variável, sem abrir o blueprint.
+
+No visualizador, cada item de `filters` vira um controle na barra de filtros, conforme o tipo e as `options` da variável. O campo `targets` é informativo, usado pelo editor ("afeta 8 widgets"); o que cada widget recebe vem dos parâmetros dele. Opções vindas de dataset ficam para outro pacote: o servidor hoje só aceita `/data` para um widget que usa o dataset, e isso exige mudança na RFC-002 e no núcleo.
 
 ### 1.3 Blueprint
 
