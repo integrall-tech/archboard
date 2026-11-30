@@ -30,3 +30,7 @@ export { BUILTIN_PALETTES, DEFAULT_PALETTE, resolvePalette } from './tema/paleta
 export type { Palette, PaletteSet } from './tema/paletas';
 export { themeTokens } from './tema/tokens';
 export { chartTheme, tableTheme } from './tema/grafico';
+
+export { DashboardEditor } from './editor/DashboardEditor';
+export type { DashboardEditorProps } from './editor/DashboardEditor';
+export type { DashboardDraft, EditorSettings } from './api/tipos';
