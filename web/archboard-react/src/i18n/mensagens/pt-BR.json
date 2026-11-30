@@ -116,5 +116,21 @@
   "widget.tipo.pivot": "Tabela dinâmica",
   "widget.ia.data-table": "Linhas dos dados em colunas, com ordenação e paginação.",
   "widget.ia.ranking": "Os maiores itens de uma medida, do maior para o menor, com barra proporcional (ex.: vendedores).",
-  "widget.ia.pivot": "Cruzamento de dimensões em linhas e colunas, com a soma de uma medida e totais."
+  "widget.ia.pivot": "Cruzamento de dimensões em linhas e colunas, com a soma de uma medida e totais.",
+  "widget.config.conteudo": "Conteúdo (Markdown)",
+  "widget.config.exibir": "Exibir",
+  "widget.config.segundos": "Mostrar segundos",
+  "widget.config.texto": "Texto",
+  "widget.config.velocidade": "Velocidade (px/s)",
+  "widget.data-hora.date": "Data",
+  "widget.data-hora.time": "Hora",
+  "widget.data-hora.datetime": "Data e hora",
+  "widget.letreiro.pausar": "Pausar o letreiro",
+  "widget.letreiro.continuar": "Continuar o letreiro",
+  "widget.tipo.rich-text": "Texto",
+  "widget.tipo.date-time": "Data e hora",
+  "widget.tipo.marquee": "Letreiro",
+  "widget.ia.rich-text": "Texto fixo com títulos, listas, negrito, itálico e links https (Markdown restrito).",
+  "widget.ia.date-time": "Relógio com a data e a hora atuais do navegador.",
+  "widget.ia.marquee": "Texto que passa da direita para a esquerda, para avisos em telões; pode ser pausado."
 }

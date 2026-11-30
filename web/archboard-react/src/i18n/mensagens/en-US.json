@@ -116,5 +116,21 @@
   "widget.tipo.pivot": "Pivot table",
   "widget.ia.data-table": "Data rows in columns, with sorting and pagination.",
   "widget.ia.ranking": "Top items of a measure, from largest to smallest, with a proportional bar (e.g. salespeople).",
-  "widget.ia.pivot": "Cross-tabulation of dimensions in rows and columns, summing a measure, with totals."
+  "widget.ia.pivot": "Cross-tabulation of dimensions in rows and columns, summing a measure, with totals.",
+  "widget.config.conteudo": "Content (Markdown)",
+  "widget.config.exibir": "Show",
+  "widget.config.segundos": "Show seconds",
+  "widget.config.texto": "Text",
+  "widget.config.velocidade": "Speed (px/s)",
+  "widget.data-hora.date": "Date",
+  "widget.data-hora.time": "Time",
+  "widget.data-hora.datetime": "Date and time",
+  "widget.letreiro.pausar": "Pause the ticker",
+  "widget.letreiro.continuar": "Resume the ticker",
+  "widget.tipo.rich-text": "Text",
+  "widget.tipo.date-time": "Date and time",
+  "widget.tipo.marquee": "Ticker",
+  "widget.ia.rich-text": "Static text with headings, lists, bold, italics and https links (restricted Markdown).",
+  "widget.ia.date-time": "Clock with the browser's current date and time.",
+  "widget.ia.marquee": "Text scrolling from right to left, for notices on wall displays; can be paused."
 }
