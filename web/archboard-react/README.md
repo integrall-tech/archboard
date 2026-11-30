@@ -1,0 +1,40 @@
+# @archbase/archboard-react
+
+Visualizador de painéis do [ArchBoard](https://github.com/integrall-tech/archboard) para React: provider, cliente da API, `DashboardViewer` e o catálogo de widgets da v1 (indicadores, gráficos, tabelas, conteúdo e mapa do Brasil). Os gráficos usam ECharts, e as tabelas, TanStack Table com componentes Mantine. O tema segue o Mantine do hospedeiro.
+
+## Instalação
+
+```bash
+npm install @archbase/archboard-react @mantine/core @mantine/hooks react react-dom
+```
+
+React 19 e Mantine 9 são dependências de par.
+
+## Uso
+
+O `ArchBoardProvider` fica dentro do `MantineProvider`. A API é a do núcleo ArchBoard, embarcado (`archboard-spring-boot-starter`) ou em modo serviço:
+
+```tsx
+import '@mantine/core/styles.css';
+import { MantineProvider } from '@mantine/core';
+import { ArchBoardProvider, DashboardViewer, builtinWidgets } from '@archbase/archboard-react';
+
+<MantineProvider>
+  <ArchBoardProvider baseUrl="/api/archboard/v1" getToken={() => auth.token()} locale="pt-BR" widgets={builtinWidgets}>
+    <DashboardViewer releaseId={id} variables={{ periodo: '2026-11' }} />
+  </ArchBoardProvider>
+</MantineProvider>
+```
+
+- `releaseId` exibe uma publicação; `slot` deixa o servidor escolher a publicação do usuário.
+- `variables` passa valores do hospedeiro para as variáveis do painel.
+- `palettes` (no provider) informa as paletas do tenant; `geojson` informa o recorte de municípios (`br-municipios`).
+- Widgets próprios entram pelo mesmo contrato: `widgets={[...builtinWidgets, meuWidget]}`.
+
+O navegador nunca envia SQL, URL ou credencial: só a chave do dataset e os parâmetros. O escopo do usuário sai do token, no servidor.
+
+Idiomas incluídos: pt-BR, en-US e es.
+
+## Licença
+
+Apache-2.0. O recorte das Unidades da Federação embutido é a malha territorial do IBGE (Fonte: IBGE); ver `NOTICE`.

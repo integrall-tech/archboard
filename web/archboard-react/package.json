@@ -13,7 +13,8 @@
   "files": [
     "dist",
     "LICENSE",
-    "NOTICE"
+    "NOTICE",
+    "README.md"
   ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -63,5 +64,23 @@
     "typescript": "7.0.2",
     "vite": "8.4.0",
     "vitest": "5.1.2"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "homepage": "https://github.com/integrall-tech/archboard/tree/main/web/archboard-react#readme",
+  "bugs": {
+    "url": "https://github.com/integrall-tech/archboard/issues"
+  },
+  "keywords": [
+    "dashboard",
+    "react",
+    "mantine",
+    "echarts",
+    "archboard"
+  ],
+  "engines": {
+    "node": ">=20"
   }
 }

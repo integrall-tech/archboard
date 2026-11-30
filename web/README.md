@@ -16,6 +16,8 @@ npm run licencas    # produção só MIT, Apache-2.0 e BSD; teste e build pelo A
 npm run exemplo     # aplicação de exemplo: o painel da fase 1 com os dados falsos do protótipo
 ```
 
+**Publicação.** O pacote sai no npm como `@archbase/archboard-react` pela tag `react-v<semver>` criada na `main` (`.github/workflows/release-react.yml`, ADR-019), com proveniência. A versão vem da tag. Antes da primeira tag, rodar o ensaio: `gh workflow run release-react.yml -f versao=0.1.0`, que confere o token no escopo `@archbase` e termina em `npm publish --dry-run`.
+
 **Aplicação de exemplo.** `e2e/fase1/` é o painel fixo da fase 1 com os widgets do catálogo, servido por um servidor falso montado a partir de `prototype/fixtures.json`. `?tema=dark` ou `?tema=light` força o esquema. Os testes E2E do contrato de telas e de acessibilidade usam essa página.
 
 **Teste visual.** As imagens de referência (`e2e/visual/__screenshots__`) são do Chromium da imagem `mcr.microsoft.com/playwright` na versão do `@playwright/test`. Para atualizá-las depois de mudar um widget: `npm run e2e:visual:docker -- --update-snapshots=all`, e conferir as imagens antes do commit. O script copia os arquivos para dentro do contêiner, sem montar pastas do host.
