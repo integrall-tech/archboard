@@ -7,6 +7,7 @@ import type { ThemeTokens } from '../contrato/widget';
 import type { Dashboard, DashboardVariable } from '../modelo';
 import { periodOptions } from '../visualizador/filtros';
 import { addVariable, removeVariable, updateVariable } from './comandos';
+import { useStrongColor } from './cores';
 import type { EditorStore } from './store';
 
 export const VARIABLE_TYPES = ['string', 'number', 'boolean', 'date', 'dateRange', 'list'] as const;
@@ -82,6 +83,7 @@ function FormVariavel({ dimmed, original, existing, onClose, onSave }: {
 }) {
   const { i18n, locale } = useArchBoard();
   const t = i18n.t;
+  const strong = useStrongColor();
   const [f, setF] = useState<Form>(() => toForm(original));
   const set = (patch: Partial<Form>) => setF((x) => ({ ...x, ...patch }));
   const periods = useMemo(() => periodOptions(new Date(), locale, t), [locale, t]);
@@ -125,7 +127,7 @@ function FormVariavel({ dimmed, original, existing, onClose, onSave }: {
         </Stack>
         <Group justify="flex-end" gap="xs">
           <Button size="xs" variant="default" onClick={onClose}>{t('editor.cancelar')}</Button>
-          <Button size="xs" disabled={!!keyError} onClick={() => onSave(fromForm(f, original))}>{t('editor.salvar')}</Button>
+          <Button size="xs" color={strong} autoContrast disabled={!!keyError} onClick={() => onSave(fromForm(f, original))}>{t('editor.salvar')}</Button>
         </Group>
       </Stack>
     </Modal>

@@ -28,12 +28,15 @@ import { Variaveis } from './Variaveis';
 import { PainelDoWidget } from './PainelDoWidget';
 import { PainelDoPainel } from './PainelDoPainel';
 import { Filtros } from './Filtros';
+import { useStrongColor } from './cores';
+import { Historico } from './Historico';
+import { Publicacao } from './Publicacao';
 import { AbaDados } from './AbaDados';
 import { useDatasets } from './useDatasets';
 import { GradeDoEditor, GradeInternaDoEditor } from './GradeDoEditor';
 import { enabledTypes, newWidget } from './novoWidget';
 import type { AnyWidgetDefinition } from '../registro/registro';
-import { parseDuration, useAutosave, type SaveStatus } from './salvamento';
+import { ensureSaved, parseDuration, useAutosave, type SaveStatus } from './salvamento';
 import { SHORTCUTS, keysLabel, useShortcuts, type ShortcutName } from './atalhos';
 
 export interface DashboardEditorProps {
@@ -127,6 +130,15 @@ function Editor({ draft, settings, onExit }: EditorProps) {
 
   const [help, setHelp] = useState(false);
   const [filtros, setFiltros] = useState(false);
+  const [historico, setHistorico] = useState(false);
+  const [publicar, setPublicar] = useState(false);
+  const [activeReleaseId, setActiveReleaseId] = useState(draft.activeReleaseId);
+  const saved = useCallback(() => ensureSaved(store, saveNow), [store, saveNow]);
+  // Restaurar troca o rascunho no servidor: o editor recomeça dele, com a revisão nova.
+  const restored = useCallback((d: DashboardDraft) => {
+    revision.current = d.revision;
+    store.reset(d.document);
+  }, [store]);
   const [preview, setPreview] = useState(false);
   // Seleção (tarefa 3.3): excluir, duplicar, copiar e colar; a área de transferência leva os widgets
   // em JSON, com os filhos das estruturas, e uma cópia fica aqui para colar no mesmo editor.
@@ -206,6 +218,7 @@ function Editor({ draft, settings, onExit }: EditorProps) {
   const inSync = state.version === state.savedVersion;
   useEffect(() => { if (inSync) scheduler.sync(calls); }, [scheduler, calls, inSync]);
   const datasets = useDatasets();
+  const datasetList = datasets.status === 'ready' ? datasets.list : undefined;
   useEffect(() => () => scheduler.reset(), [scheduler]);
 
   const theme = useMemo(() => resolveTheme(doc.theme, hostScheme, mantine, palettes), [doc.theme, hostScheme, mantine, palettes]);
@@ -272,7 +285,13 @@ function Editor({ draft, settings, onExit }: EditorProps) {
           store.select([]);
         }}
         settings={settings} onExit={onExit && (async () => { await saveNow(); onExit(); })} onHelp={() => setHelp(true)}
-        onFilters={() => setFiltros(true)} filterCount={(doc.filters ?? []).length} />
+        onFilters={() => setFiltros(true)} filterCount={(doc.filters ?? []).length}
+        onHistory={() => setHistorico(true)} onPublish={() => setPublicar(true)} />
+      <Historico opened={historico} onClose={() => setHistorico(false)} dashboardId={draft.id} activeReleaseId={activeReleaseId}
+        chrome={chrome} saveNow={saved} onRestored={restored} onReverted={(d) => setActiveReleaseId(d.activeReleaseId)} />
+      <Publicacao opened={publicar} onClose={() => setPublicar(false)} doc={doc} dashboardId={draft.id} chrome={chrome} saveNow={saved}
+        datasets={datasetList} onGoTo={(id) => { setPreview(false); store.select([id]); }}
+        onPublished={(r) => setActiveReleaseId(r.id)} />
       <Filtros store={store} doc={doc} datasets={datasets} chrome={chrome} opened={filtros} onClose={() => setFiltros(false)} />
 
       <aside data-testid="left-panel" style={{ borderRight: '1px solid var(--mantine-color-default-border)', overflow: 'auto', minHeight: 0 }}>
@@ -364,9 +383,12 @@ interface CabecalhoProps {
   onHelp: () => void;
   onFilters: () => void;
   filterCount: number;
+  onHistory: () => void;
+  onPublish: () => void;
 }
 
-function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp, onFilters, filterCount }: CabecalhoProps) {
+function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp, onFilters, filterCount, onHistory, onPublish }: CabecalhoProps) {
+  const strong = useStrongColor();
   const { i18n } = useArchBoard();
   const t = i18n.t;
   const [editing, setEditing] = useState(false);
@@ -411,8 +433,9 @@ function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp,
       <Button size="xs" variant="subtle" onClick={onHelp}>{t('editor.atalho.titulo')}</Button>
       {settings['assistant.enabled'] !== false && <Button size="xs" variant="default" data-testid="open-assistant" disabled>{t('editor.assistente')}</Button>}
       {settings['blueprint.enabled'] !== false && <Button size="xs" variant="default" disabled>{t('editor.blueprint')}</Button>}
-      <Button size="xs" variant={preview ? 'filled' : 'default'} aria-pressed={preview} onClick={onPreview}>{t('editor.pre-visualizar')}</Button>
-      <Button size="xs" data-testid="open-publish" disabled>{t('editor.publicar')}</Button>
+      <Button size="xs" variant={preview ? 'filled' : 'default'} color={preview ? strong : undefined} autoContrast aria-pressed={preview} onClick={onPreview}>{t('editor.pre-visualizar')}</Button>
+      <Button size="xs" variant="default" data-testid="open-history" onClick={onHistory}>{t('editor.historico.botao')}</Button>
+      <Button size="xs" color={strong} autoContrast data-testid="open-publish" onClick={onPublish}>{t('editor.publicar')}</Button>
       {onExit && <Button size="xs" variant="subtle" onClick={onExit}>{t('editor.sair')}</Button>}
     </Group>
   );

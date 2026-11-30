@@ -45,10 +45,10 @@
 
 ## 6. Versões e publicação
 
-- [ ] 6.1 Histórico de versões com restauração
-- [ ] 6.2 Validação antes de publicar, com lista de problemas clicável
-- [ ] 6.3 Diálogo de publicação com destino por papel, usuário e slot
-- [ ] 6.4 Reversão de publicação
+- [x] 6.1 Histórico de versões com restauração
+- [x] 6.2 Validação antes de publicar, com lista de problemas clicável
+- [x] 6.3 Diálogo de publicação com destino por papel, usuário e slot
+- [x] 6.4 Reversão de publicação
 
 ## 7. Telas de apoio
 

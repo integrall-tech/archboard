@@ -9,6 +9,7 @@ import { addFilter, removeFilter, setFilterTarget } from './comandos';
 import type { EditorStore } from './store';
 import type { DatasetsState } from './useDatasets';
 import { useLayerName } from './Camadas';
+import { useStrongColor } from './cores';
 
 interface Props {
   store: EditorStore;
@@ -31,6 +32,7 @@ export function Filtros({ store, doc, datasets, chrome, opened, onClose }: Props
   const { i18n } = useArchBoard();
   const t = i18n.t;
   const nameOf = useLayerName();
+  const strong = useStrongColor();
   const filters = doc.filters ?? [];
   const free = (doc.variables ?? []).filter((v) => !filters.some((f) => f.variable === v.key));
   const withData = (doc.widgets ?? []).filter((w) => w.data?.dataset);
@@ -81,7 +83,7 @@ export function Filtros({ store, doc, datasets, chrome, opened, onClose }: Props
             onChange={(key) => key && store.execute(addFilter({ id: nextFilterId(doc), variable: key, targets: [] }))} />
           {free.length === 0 && (doc.variables ?? []).length === 0 && <Text size="xs" c="dimmed">{t('editor.filtros.crie-variavel')}</Text>}
         </Group>
-        <Group justify="flex-end"><Button size="xs" onClick={onClose}>{t('editor.fechar')}</Button></Group>
+        <Group justify="flex-end"><Button size="xs" color={strong} autoContrast onClick={onClose}>{t('editor.fechar')}</Button></Group>
       </Stack>
     </Modal>
   );

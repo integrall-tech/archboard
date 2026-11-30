@@ -94,3 +94,22 @@ export function useAutosave({ store, save, delayMs }: AutosaveOptions) {
 
   return { status, saveNow: flush, resolved };
 }
+
+/** O rascunho não pôde ser gravado (erro ou conflito): publicar ou versionar usaria um documento antigo. */
+export class UnsavedDraftError extends Error {
+  constructor() { super('editor.nao-gravado'); this.name = 'UnsavedDraftError'; }
+}
+
+/**
+ * Grava agora e confirma que o rascunho do servidor é o que está no editor; espera uma gravação já em
+ * andamento terminar. Falha com {@link UnsavedDraftError}.
+ */
+export async function ensureSaved(store: EditorStore, saveNow: () => Promise<void>, tries = 50): Promise<void> {
+  for (let i = 0; i < tries; i++) {
+    await saveNow();
+    const { version, savedVersion } = store.getState();
+    if (version <= savedVersion) return;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new UnsavedDraftError();
+}

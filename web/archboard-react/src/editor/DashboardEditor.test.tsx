@@ -19,13 +19,28 @@ const documento = (): Dashboard => ({
   ],
 });
 
-interface Opcoes { conflito?: boolean; tipos?: string[]; extras?: Dashboard['widgets'] }
+interface Opcoes {
+  conflito?: boolean; tipos?: string[]; extras?: Dashboard['widgets'];
+  ajuste?: (d: Dashboard) => Dashboard;
+  /** Resposta do `TargetDirectory`; sem ela, o servidor responde vazio (hospedeiro sem diretório). */
+  diretorio?: Record<string, { value: string; label: string }[]>;
+  /** Violações que o núcleo devolve ao publicar. */
+  violacoes?: unknown[];
+}
 
-function servidor({ conflito = false, tipos, extras = [] }: Opcoes = {}) {
+function servidor({ conflito = false, tipos, extras = [], ajuste = (d) => d, diretorio = {}, violacoes }: Opcoes = {}) {
   const atrasoPut = () => {};
   const chamadas: { metodo: string; url: string; headers: Record<string, string>; corpo?: unknown }[] = [];
   let revisao = 1;
-  let atual = { ...documento(), widgets: [...documento().widgets, ...extras] };
+  let atual = ajuste({ ...documento(), widgets: [...documento().widgets, ...extras] });
+  const versoes: { id: string; number: number; label: string | null; createdAt: string; createdBy: string; document: Dashboard }[] = [
+    { id: 'v1', number: 1, label: 'Inicial', createdAt: '2026-11-01T10:00:00Z', createdBy: 'ana', document: { ...atual, name: 'Vendas (v1)' } },
+  ];
+  const publicacoes: { id: string; number: number; datasets: string[]; targets: unknown[]; publishedAt: string; publishedBy: string }[] = [
+    { id: 'r1', number: 1, datasets: ['vendas.total'], targets: [{ slot: 'home.vendedor', role: 'VENDEDOR', userId: null }], publishedAt: '2026-11-02T10:00:00Z', publishedBy: 'ana' },
+  ];
+  let ativa: string | null = 'r1';
+  const rascunho = () => ({ id: 'd1', name: atual.name, revision: `r${revisao}`, document: atual, activeReleaseId: ativa });
   const json = (s: number, b: unknown, t = 'application/json') => new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': t } });
   const fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
     const u = String(url);
@@ -36,7 +51,33 @@ function servidor({ conflito = false, tipos, extras = [] }: Opcoes = {}) {
       return json(200, { 'editor.autosave': '30ms', 'editor.undo-steps': 100, 'assistant.enabled': true, 'widgets.enabled-types': tipos ?? ['*'] });
     }
     if (u.endsWith('/dashboards/d1') && metodo === 'GET') {
-      return json(200, { id: 'd1', name: atual.name, revision: `r${revisao}`, document: atual, activeReleaseId: null });
+      return json(200, rascunho());
+    }
+    if (u.endsWith('/dashboards/d1/versions') && metodo === 'GET') return json(200, versoes.map(({ document: _, ...v }) => v));
+    if (u.endsWith('/dashboards/d1/versions') && metodo === 'POST') {
+      const v = { id: `v${versoes.length + 1}`, number: versoes.length + 1, label: (corpo as { label?: string }).label ?? null, createdAt: '2026-11-30T10:00:00Z', createdBy: 'ana', document: atual };
+      versoes.push(v);
+      return json(201, v);
+    }
+    const restaurar = /\/dashboards\/d1\/versions\/(\d+)\/restore$/.exec(u);
+    if (restaurar) {
+      atual = versoes.find((v) => v.number === Number(restaurar[1]))!.document;
+      revisao++;
+      return json(200, rascunho());
+    }
+    if (u.endsWith('/dashboards/d1/releases') && metodo === 'GET') return json(200, publicacoes);
+    if (u.endsWith('/dashboards/d1/releases') && metodo === 'POST') {
+      if (violacoes) return json(422, { code: 'release.rejected', status: 422, detail: 'Publicação recusada.', violations: violacoes }, 'application/problem+json');
+      const r = { id: `r${publicacoes.length + 1}`, number: publicacoes.length + 1, datasets: [], targets: (corpo as { targets: unknown[] }).targets, publishedAt: '2026-11-30T10:00:00Z', publishedBy: 'ana', document: atual };
+      publicacoes.push(r);
+      ativa = r.id;
+      return json(201, r);
+    }
+    const reverter = /\/dashboards\/d1\/releases\/(\w+)\/revert$/.exec(u);
+    if (reverter) { ativa = reverter[1]!; return json(200, rascunho()); }
+    if (u.includes('/release-targets?')) {
+      const q = new URL(u, 'http://x').searchParams;
+      return json(200, (diretorio[q.get('kind')!] ?? []).filter((o) => o.value.includes(q.get('q') ?? '')));
     }
     if (u.endsWith('/dashboards/d1') && metodo === 'PUT') {
       atrasoPut();
@@ -581,5 +622,117 @@ describe('DashboardEditor', () => {
       const novos = s.chamadas.filter((c) => c.url.endsWith('/data')).slice(antes).map((c) => (c.corpo as { widgetId: string }).widgetId);
       expect(novos.sort()).toEqual(['w1', 'w3']);
     }, 20_000);
+  });
+
+  describe('versões e publicação', () => {
+    const valido = (d: Dashboard): Dashboard => ({ ...d, widgets: d.widgets.map((w) => (w.id === 'w1' ? { ...w, data: { ...w.data!, params: { ...w.data!.params, periodo: 'mes' } } } : w)) });
+    const posts = (s: ReturnType<typeof servidor>, fim: string) => s.chamadas.filter((c) => c.metodo === 'POST' && c.url.endsWith(fim));
+
+    // Cenário: Painel com problema.
+    it('painel com widget sem dataset obrigatório não publica; o problema leva ao widget', async () => {
+      const linha = { id: 'w3', type: 'line', typeVersion: 1, placement: { lg: { x: 12, y: 0, w: 6, h: 6 } } };
+      const s = servidor({ ajuste: valido, extras: [linha] });
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('open-publish'));
+      const lista = await screen.findByTestId('publish-problems');
+      expect(lista.textContent).toContain('Escolha um dataset na aba Dados.');
+      expect(screen.queryByTestId('publish-targets')).toBeNull();
+      fireEvent.click(lista.querySelector('[data-problem-widget="w3"]')!);
+      await esperar();
+      expect(screen.getByTestId('widget-w3').closest('[data-cell]')!.getAttribute('data-selected')).toBe('true');
+      expect(posts(s, '/releases')).toHaveLength(0);
+    }, 15_000);
+
+    it('violações do núcleo também viram a lista, apontando o widget pelo caminho', async () => {
+      const s = servidor({ ajuste: valido, violacoes: [{ path: '$.widgets[0].data.dataset', code: 'dataset.not-allowed', dataset: 'vendas.total' }] });
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('open-publish'));
+      await screen.findByTestId('publish-targets');
+      fireEvent.change(within(screen.getByTestId('publish-targets')).getByLabelText('Slot'), { target: { value: 'home' } });
+      fireEvent.click(screen.getByTestId('confirm-publish'));
+      const lista = await screen.findByTestId('publish-problems');
+      expect(lista.querySelector('[data-problem-widget="w1"]')!.textContent).toContain('dataset.not-allowed');
+    }, 15_000);
+
+    // Cenários: Publicação com destino; Sem diretório.
+    it('sem diretório, publica com papel e slot digitados; exige ao menos um destino', async () => {
+      const s = servidor({ ajuste: valido });
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('open-publish'));
+      const destinos = await screen.findByTestId('publish-targets');
+      expect((screen.getByTestId('confirm-publish') as HTMLButtonElement).disabled).toBe(true);
+      fireEvent.change(within(destinos).getByLabelText('Papel'), { target: { value: 'supervisor' } });
+      fireEvent.change(within(destinos).getByLabelText('Slot'), { target: { value: 'home.supervisor' } });
+      fireEvent.click(screen.getByTestId('confirm-publish'));
+      await esperar();
+      expect(posts(s, '/releases').at(-1)!.corpo).toEqual({ targets: [{ slot: 'home.supervisor', role: 'supervisor', userId: null }] });
+      expect(screen.getByTestId('publish-dialog').textContent).toContain('Publicado como publicação 2.');
+    }, 15_000);
+
+    it('com diretório, sugere os papéis do hospedeiro', async () => {
+      const s = servidor({ ajuste: valido, diretorio: { role: [{ value: 'SUPERVISOR', label: 'Supervisor de vendas' }] } });
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('open-publish'));
+      const destinos = await screen.findByTestId('publish-targets');
+      const papel = within(destinos).getByLabelText('Papel') as HTMLInputElement;
+      fireEvent.change(papel, { target: { value: 'SUP' } });
+      await esperar(300);
+      fireEvent.focus(papel);
+      fireEvent.click(papel);
+      const lista = await waitFor(() => document.getElementById(papel.getAttribute('aria-controls') ?? '')!);
+      fireEvent.click(within(lista).getByRole('option', { name: 'Supervisor de vendas · SUPERVISOR', hidden: true }));
+      expect(papel.value).toBe('SUPERVISOR');
+      expect(s.chamadas.some((c) => c.url.includes('/release-targets?kind=role&q=SUP'))).toBe(true);
+    }, 15_000);
+
+    it('histórico: salvar versão, restaurar (troca o rascunho) e reverter publicação', async () => {
+      const s = servidor({ ajuste: valido });
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('open-history'));
+      const versoes = await screen.findByTestId('versions');
+      fireEvent.change(within(versoes).getByLabelText('Nome da versão (opcional)'), { target: { value: 'Antes da campanha' } });
+      fireEvent.click(screen.getByTestId('create-version'));
+      await esperar();
+      expect(posts(s, '/versions').at(-1)!.corpo).toEqual({ label: 'Antes da campanha' });
+      expect(screen.getByTestId('versions').textContent).toContain('Versão 2 · Antes da campanha');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Restaurar a versão 1' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Substituir o rascunho' }));
+      await esperar();
+      expect(screen.getByTestId('dashboard-name').textContent).toBe('Vendas (v1)');
+      // Restaurar não entra no desfazer: o rascunho do servidor é o novo ponto de partida.
+      expect((screen.getByTestId('undo') as HTMLButtonElement).disabled).toBe(true);
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Publicações' }));
+      const pubs = screen.getByTestId('releases');
+      expect(pubs.querySelector('[data-release="1"]')!.textContent).toContain('Ativa');
+      expect(pubs.textContent).toContain('home.vendedor · VENDEDOR · qualquer');
+    }, 15_000);
+
+    it('reverter reativa a publicação anterior, com confirmação', async () => {
+      const s = servidor({ ajuste: valido });
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('open-publish'));
+      const destinos = await screen.findByTestId('publish-targets');
+      fireEvent.change(within(destinos).getByLabelText('Slot'), { target: { value: 'home' } });
+      fireEvent.click(screen.getByTestId('confirm-publish'));
+      await esperar();
+      fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+      fireEvent.click(screen.getByTestId('open-history'));
+      await screen.findByTestId('versions');
+      fireEvent.click(screen.getByRole('tab', { name: 'Publicações' }));
+      expect(screen.getByTestId('releases').querySelector('[data-release="2"]')!.textContent).toContain('Ativa');
+      fireEvent.click(screen.getByRole('button', { name: 'Reverter para a publicação 1' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Reativar esta publicação' }));
+      await esperar();
+      expect(posts(s, '/releases/r1/revert')).toHaveLength(1);
+      expect(screen.getByTestId('releases').querySelector('[data-release="1"]')!.textContent).toContain('Ativa');
+    }, 15_000);
   });
 });
