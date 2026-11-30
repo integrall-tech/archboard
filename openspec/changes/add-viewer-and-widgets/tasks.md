@@ -35,7 +35,7 @@
 - [x] 5.2 Indicadores: `kpi-card`, `counter`, `gauge`, `ring-progress`
 - [x] 5.3 Gráficos: `line`, `area`, `column`, `bar`, `stacked`, `grouped`, `pie`, `donut`, `radar`, `scatter`, `funnel`, `combo`
 - [x] 5.4 Tabelas: `data-table`, `ranking`, `pivot`
-- [ ] 5.5 Conteúdo: `rich-text` com Markdown restrito, `date-time`, `marquee`
+- [x] 5.5 Conteúdo: `rich-text` com Markdown restrito, `date-time`, `marquee`
 - [ ] 5.6 Mapa `choropleth-br`: UF embutido da malha do IBGE (licença dos dados conferida) e municípios pela propriedade `geojson` do provider
 
 `image` e `iframe` passaram ao `add-templates-packages-server`; `tabs`, `container`, `group` e `carousel`, ao `add-grid-designer` (decisão de 30/11/2026).
