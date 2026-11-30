@@ -24,6 +24,7 @@ import { Biblioteca, type DragSource } from './Biblioteca';
 import { Camadas } from './Camadas';
 import { Datasets } from './Datasets';
 import { Variaveis } from './Variaveis';
+import { PainelDoWidget } from './PainelDoWidget';
 import { GradeDoEditor, GradeInternaDoEditor } from './GradeDoEditor';
 import { enabledTypes, newWidget } from './novoWidget';
 import type { AnyWidgetDefinition } from '../registro/registro';
@@ -288,28 +289,32 @@ function Editor({ draft, settings, onExit }: EditorProps) {
       </div>
 
       <aside data-testid="right-panel" style={{ borderLeft: '1px solid var(--mantine-color-default-border)', overflow: 'auto', minHeight: 0 }}>
-        <Tabs defaultValue="data">
-          <Tabs.List grow>
-            <Tabs.Tab value="data">{t('editor.direito.dados')}</Tabs.Tab>
-            <Tabs.Tab value="style">{t('editor.direito.estilo')}</Tabs.Tab>
-            <Tabs.Tab value="inter">{t('editor.direito.interacao')}</Tabs.Tab>
-          </Tabs.List>
-        </Tabs>
-        <Stack p="xs" gap="xs">
-          {selection.length === 0
-            ? <Text size="sm" style={{ color: chrome.dimmed }}>{t('editor.direito.selecione')}</Text>
-            : <>
-                <Text size="sm" fw={600}>{selection.length === 1 ? selection[0] : t('editor.direito.varios', { n: selection.length })}</Text>
-                <Group gap={4}>
-                  <Button size="compact-xs" variant="default" onClick={duplicate}>{t('editor.acao.duplicar')}</Button>
-                  <Button size="compact-xs" variant="default" onClick={() => { const text = copyText(); if (text) void navigator.clipboard?.writeText(text).catch(() => {}); }}>
-                    {t('editor.acao.copiar')}
-                  </Button>
-                  <Button size="compact-xs" variant="default" color="red" onClick={removeSelected}>{t('editor.acao.excluir')}</Button>
-                </Group>
-                {selection.length === 1 && <PosicaoDoWidget store={store} doc={doc} id={selection[0]!} />}
-              </>}
-        </Stack>
+        {(() => {
+          const acoes = (
+            <Stack gap={6}>
+              <Group gap={4}>
+                <Button size="compact-xs" variant="default" onClick={duplicate}>{t('editor.acao.duplicar')}</Button>
+                <Button size="compact-xs" variant="default" onClick={() => { const text = copyText(); if (text) void navigator.clipboard?.writeText(text).catch(() => {}); }}>
+                  {t('editor.acao.copiar')}
+                </Button>
+                <Button size="compact-xs" variant="default" color="red" onClick={removeSelected}>{t('editor.acao.excluir')}</Button>
+              </Group>
+              {selection.length === 1 && <PosicaoDoWidget store={store} doc={doc} id={selection[0]!} />}
+            </Stack>
+          );
+          const one = selection.length === 1 ? (doc.widgets ?? []).find((w) => w.id === selection[0]) : undefined;
+          if (one) {
+            return <PainelDoWidget key={one.id} store={store} doc={doc} widget={one} chrome={chrome} acoes={acoes}
+              dados={<Text size="sm" style={{ fontFamily: 'monospace' }}>{one.data?.dataset ?? t('editor.dados.sem-dataset')}</Text>} />;
+          }
+          return (
+            <Stack p="xs" gap="xs">
+              {selection.length === 0
+                ? <Text size="sm" style={{ color: chrome.dimmed }}>{t('editor.direito.selecione')}</Text>
+                : <><Text size="sm" fw={600}>{t('editor.direito.varios', { n: selection.length })}</Text>{acoes}</>}
+            </Stack>
+          );
+        })()}
       </aside>
 
       <Rodape chrome={chrome} columns={columns} breakpoint={breakpoint} count={(doc.widgets ?? []).length} status={status}

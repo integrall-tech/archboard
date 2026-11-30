@@ -51,6 +51,11 @@ test('editor sem violações WCAG 2.2 AA (axe-core)', async ({ page }) => {
   await expect(page.getByTestId('kpi-faturamento')).toContainText('R$');
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  // Com um widget selecionado: o formulário do painel direito.
+  await page.getByTestId('widget-kpi-faturamento').click();
+  await expect(page.getByTestId('widget-form')).toBeVisible();
+  const r2 = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(r2.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
 });
 
 // Cenário: Novo widget — arrastar da biblioteca para a grade.

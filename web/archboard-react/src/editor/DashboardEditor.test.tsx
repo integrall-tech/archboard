@@ -5,6 +5,8 @@ import { ArchBoardProvider } from '../provider/ArchBoardProvider';
 import { builtinWidgets } from '../registro/catalogo';
 import { DashboardEditor } from './DashboardEditor';
 import type { Dashboard } from '../modelo';
+import type { FieldEditor } from '../contrato/widget';
+import { definicao } from '../../test/apoio';
 
 const documento = (): Dashboard => ({
   schemaVersion: 1, name: 'Vendas do mês', layout: { mode: 'grid', columns: 24, rowHeight: 16, gap: 8 },
@@ -51,9 +53,9 @@ function servidor({ conflito = false, tipos }: Opcoes = {}) {
   return { fetch: fetch as unknown as typeof globalThis.fetch, chamadas, mudarNoServidor: (nome: string) => { atual = { ...atual, name: nome }; revisao++; } };
 }
 
-const montar = (fetch: typeof globalThis.fetch) => render(
+const montar = (fetch: typeof globalThis.fetch, extra: { widgets?: typeof builtinWidgets; fieldEditors?: Record<string, FieldEditor> } = {}) => render(
   <MantineProvider>
-    <ArchBoardProvider baseUrl="/api" widgets={builtinWidgets} fetch={fetch}><DashboardEditor dashboardId="d1" /></ArchBoardProvider>
+    <ArchBoardProvider baseUrl="/api" widgets={extra.widgets ?? builtinWidgets} fieldEditors={extra.fieldEditors} fetch={fetch}><DashboardEditor dashboardId="d1" /></ArchBoardProvider>
   </MantineProvider>,
 );
 const esperar = (ms = 60) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
@@ -325,6 +327,89 @@ describe('DashboardEditor', () => {
       // A grade do contêiner continua (vazia), para receber widgets; o w2 volta para a do painel.
       expect(within(screen.getByTestId('children-container-1')).queryByTestId('widget-w2')).toBeNull();
       expect(within(screen.getByTestId('editor-grid')).getByTestId('widget-w2')).toBeTruthy();
+    }, 15_000);
+  });
+
+  describe('painel do widget: formulário, estilo e interação', () => {
+    const ultimo = (s: ReturnType<typeof servidor>) => s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)?.corpo as Dashboard | undefined;
+
+    it('campos do configSchema gravam nas props; texto grava ao sair; desfazer volta', async () => {
+      const s = servidor();
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('widget-w1'));
+      const form = screen.getByTestId('widget-form');
+      const titulo = within(form).getByLabelText('Título') as HTMLInputElement;
+      expect(titulo.value).toBe('Faturamento');
+      fireEvent.change(titulo, { target: { value: 'Receita' } });
+      expect(screen.getByTestId('w1').textContent).toContain('Faturamento');
+      fireEvent.blur(titulo);
+      await act(async () => {});
+      expect(screen.getByTestId('w1').textContent).toContain('Receita');
+      fireEvent.click(within(form).getByLabelText('Alta é favorável'));
+      await esperar();
+      expect(ultimo(s)!.widgets[0]!.props).toMatchObject({ title: 'Receita', positiveIsGood: false });
+      fireEvent.click(screen.getByTestId('undo'));
+      fireEvent.click(screen.getByTestId('undo'));
+      expect(screen.getByTestId('w1').textContent).toContain('Faturamento');
+    });
+
+    it('estilo do cartão: espessura da borda e esconder o título', async () => {
+      const s = servidor();
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('widget-w1'));
+      const form = screen.getByTestId('widget-form');
+      fireEvent.change(within(form).getByLabelText('Espessura da borda (px)'), { target: { value: '3' } });
+      fireEvent.click(within(form).getByLabelText('Mostrar o título'));
+      await esperar();
+      expect(ultimo(s)!.widgets[0]!.style).toEqual({ borderWidth: 3, showTitle: false });
+      expect(screen.getByTestId('w1').textContent).not.toContain('Faturamento');
+    });
+
+    // Cenário: Clique filtra o painel (spec designer, "Filtro cruzado sem blueprint").
+    it('interação: liga o select de um gráfico a uma variável', async () => {
+      const s = servidor();
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(within(screen.getByTestId('widget-library')).getByRole('button', { name: 'Rosca' }));
+      await act(async () => {});
+      fireEvent.click(screen.getByRole('tab', { name: 'Interação' }));
+      const campo = screen.getByLabelText('Ao selecionar um item', { selector: 'input' }) as HTMLInputElement;
+      expect(campo.value).toBe('Não faz nada');
+      fireEvent.click(campo);
+      const lista = await waitFor(() => document.getElementById(campo.getAttribute('aria-controls') ?? '')!);
+      fireEvent.click(within(lista).getByRole('option', { name: 'Gravar em variável: filial', hidden: true }));
+      await esperar();
+      const rosca = ultimo(s)!.widgets.find((w) => w.id === 'donut-1')!;
+      expect(rosca.interactions).toEqual([{ event: 'select', variable: 'filial' }]);
+      fireEvent.click(screen.getByTestId('widget-w1'));
+      fireEvent.click(screen.getByRole('tab', { name: 'Interação' }));
+      expect(screen.getByTestId('right-panel').textContent).toContain('Este widget não emite seleção de item.');
+    }, 15_000);
+
+    it('editor customizado do pacote (abas) e o registrado pelo hospedeiro', async () => {
+      const meu = definicao('meu', () => <span>meu</span>, {
+        configSchema: { tabs: [{ key: 'a', label: { 'pt-BR': 'Geral' }, fields: [{ path: 'cor', label: { 'pt-BR': 'Cor da marca' }, kind: 'custom', editor: 'marca' }] }] },
+      });
+      const Marca: FieldEditor = ({ value, onChange }) => (
+        <button onClick={() => onChange('#ff0000')}>marca: {String(value ?? 'nenhuma')}</button>
+      );
+      const s = servidor();
+      montar(s.fetch, { widgets: [...builtinWidgets, meu], fieldEditors: { marca: Marca } });
+      await esperar();
+      fireEvent.click(within(screen.getByTestId('widget-library')).getByRole('button', { name: 'Abas' }));
+      await act(async () => {});
+      fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
+      await act(async () => {});
+      expect((screen.getByLabelText('Chave 1') as HTMLInputElement).value).toBe('s1');
+
+      fireEvent.click(within(screen.getByTestId('widget-library')).getByRole('button', { name: 'meu' }));
+      await act(async () => {});
+      fireEvent.click(screen.getByRole('button', { name: 'marca: nenhuma' }));
+      await esperar();
+      expect(ultimo(s)!.widgets.find((w) => w.id === 'meu-1')!.props).toEqual({ cor: '#ff0000' });
+      expect(ultimo(s)!.widgets.find((w) => w.id === 'tabs-1')!.props).toEqual({ tabs: [{ key: 's1', label: '1' }] });
     }, 15_000);
   });
 });
