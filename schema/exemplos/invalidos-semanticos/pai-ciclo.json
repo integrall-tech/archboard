@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "name": "Estruturas",
+  "layout": {
+    "mode": "grid",
+    "columns": 24,
+    "rowHeight": 16,
+    "gap": 8,
+    "breakpoints": {}
+  },
+  "variables": [
+    {
+      "key": "familia",
+      "type": "string"
+    }
+  ],
+  "widgets": [
+    {
+      "id": "a",
+      "type": "container",
+      "typeVersion": 1,
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        }
+      },
+      "parent": {
+        "id": "b"
+      }
+    },
+    {
+      "id": "b",
+      "type": "container",
+      "typeVersion": 1,
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        }
+      },
+      "parent": {
+        "id": "a"
+      }
+    }
+  ]
+}

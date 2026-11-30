@@ -320,14 +320,22 @@
           "existingJavaType": "java.util.Map<String, Object>"
         },
         "style": {
-          "type": "object",
-          "existingJavaType": "java.util.Map<String, Object>"
+          "$ref": "#/$defs/widgetStyle"
         },
         "locked": {
           "type": "boolean"
         },
         "hidden": {
           "type": "boolean"
+        },
+        "parent": {
+          "$ref": "#/$defs/widgetParent"
+        },
+        "interactions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/interaction"
+          }
         }
       }
     },
@@ -458,6 +466,78 @@
             "type": "object",
             "existingJavaType": "java.util.Map<String, Object>"
           }
+        }
+      }
+    },
+    "widgetParent": {
+      "description": "Widget pai de estrutura (tabs, container, group, carousel). O filho fica na grade interna do pai (ADR-022). Pai existente, de estrutura, sem ciclo, até 3 níveis e slot declarado são regras do núcleo.",
+      "javaType": "tech.integrall.archboard.core.painel.modelo.WidgetParent",
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slot": {
+          "description": "Chave da aba (tabs) ou da página (carousel).",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "interaction": {
+      "description": "Filtro cruzado sem blueprint: o evento do widget grava o valor na variável (RFC-004, seção 1.2).",
+      "javaType": "tech.integrall.archboard.core.painel.modelo.Interaction",
+      "type": "object",
+      "required": [
+        "event",
+        "variable"
+      ],
+      "properties": {
+        "event": {
+          "type": "string",
+          "minLength": 1
+        },
+        "variable": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "widgetStyle": {
+      "description": "Estilo por widget: cada chave só sobrescreve o que o painel define (RFC-003, seção 4.1).",
+      "javaType": "tech.integrall.archboard.core.painel.modelo.WidgetStyle",
+      "type": "object",
+      "properties": {
+        "background": {
+          "type": "string",
+          "minLength": 1
+        },
+        "borderColor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "borderWidth": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "radius": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "padding": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "textColor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "showTitle": {
+          "type": "boolean"
         }
       }
     }
