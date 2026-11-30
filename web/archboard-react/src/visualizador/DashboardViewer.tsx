@@ -16,6 +16,8 @@ import { breakpointFor, buildGrid, gridWidgets } from './grade';
 import { resolveParams, urlValues, winningValues, type VariableValues } from './variaveis';
 import { isoDate } from './periodo';
 import { BarraDeFiltros } from './filtros';
+import { applyInteraction } from './interacoes';
+import { cardStyle, widgetTheme } from './estilo';
 
 const dateOf = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y!, m! - 1, d!); };
 
@@ -157,12 +159,20 @@ function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & {
   const values = useMemo(() => Object.fromEntries(Object.entries(winning).map(([k, w]) => [k, w.value])), [winning]);
   const raw = useMemo(() => Object.fromEntries(Object.entries(winning).map(([k, w]) => [k, w.raw])), [winning]);
   const setVariable = useCallback((key: string, value: unknown) => setControl((v) => ({ ...v, [key]: value })), []);
+  // Filtro cruzado: o evento do widget passa pelas `interactions` dele antes de ir ao hospedeiro.
+  const widgetById = useMemo(() => new Map((doc.widgets ?? []).map((w) => [w.id, w])), [doc.widgets]);
+  const handleEvent = useCallback((widgetId: string, event: string, payload?: unknown) => {
+    setControl((c) => applyInteraction(widgetById.get(widgetId), event, payload, c));
+    onEvent?.(widgetId, event, payload);
+  }, [widgetById, onEvent]);
   const variablesCtx = useMemo(() => ({ values, setVariable }), [values, setVariable]);
 
   const widgets = useMemo(() => gridWidgets(doc.widgets ?? []), [doc.widgets]);
   const grid = useMemo(() => buildGrid(doc.layout, doc.widgets ?? []), [doc.layout, doc.widgets]);
   // Tarefas 4.1 e 4.2: trocar o esquema do hospedeiro refaz só o tema; os dados ficam no agendador.
   const theme = useMemo(() => resolveTheme(doc.theme, hostScheme, mantine, palettes), [doc.theme, hostScheme, mantine, palettes]);
+  // Tema por widget só muda com o tema do painel ou o estilo: o gráfico não é recriado a cada render.
+  const themeById = useMemo(() => new Map(widgets.map((w) => [w.id, widgetTheme(theme, w.style)])), [widgets, theme]);
 
   // Tarefa 3.3: uma chamada por (dataset, parâmetros), com o resultado entregue a todos os widgets.
   const calls = useMemo(() => planCalls(widgets.filter((w) => w.data?.dataset).map((w) => ({
@@ -226,14 +236,14 @@ function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & {
             {widgets.map((w) => {
               const key = keyByWidget.get(w.id);
               return (
-                <div key={w.id} style={{ background: theme.tokens.surface, border: `1px solid ${theme.tokens.border}`, borderRadius: 8, overflow: 'hidden' }}>
+                <div key={w.id} style={cardStyle(theme, w.style)}>
                   <WidgetFrame
                     widget={w}
                     data={dataFor(w)}
-                    theme={theme}
+                    theme={themeById.get(w.id) ?? theme}
                     mode="view"
                     onRetry={key ? () => scheduler.retry(key) : undefined}
-                    onEvent={onEvent}
+                    onEvent={handleEvent}
                   />
                 </div>
               );
