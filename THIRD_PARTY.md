@@ -146,6 +146,9 @@ A árvore é conferida no CI por `scripts/verificar-licencas-npm.mjs`: em `--pro
 | `echarts` | 6.1.0 | Apache-2.0 | dependência (ADR-020) | `LICENSE` e `NOTICE` do pacote, 2026-11-30 [confirmado]. Traz trechos do D3 sob a licença BSD-3-Clause de `licenses/LICENSE-d3` |
 | `zrender` | 6.1.0 | BSD-3-Clause | transitiva (do ECharts) | `LICENSE` do pacote, 2026-11-30 [confirmado] |
 | `tslib` | 2.3.0 | 0BSD | transitiva (do ECharts e do zrender) | `LICENSE.txt` do pacote, 2026-11-30 [confirmado] |
+| `@tanstack/react-table`, `@tanstack/table-core` | 9.3.1 | MIT | dependência (ADR-020) | `LICENSE` dos pacotes, 2026-11-30 [confirmado] |
+| `@tanstack/react-store`, `@tanstack/store` | 0.11.4, 0.11.3 | MIT | transitiva (da TanStack Table) | `LICENSE` dos pacotes, 2026-11-30 [confirmado] |
+| `use-sync-external-store` | 1.7.0 | MIT | transitiva (do `@tanstack/react-store`) | `LICENSE` do pacote, 2026-11-30 [confirmado] |
 
 ### Teste e build (não distribuídos, ADR-017 e ADR-018)
 
