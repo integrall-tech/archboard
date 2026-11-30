@@ -16,5 +16,13 @@
   "visualizador.modo-canvas": "Este painel usa o modo de tela fixa, que esta versão do visualizador ainda não exibe.",
   "visualizador.publicado": "Publicado · v{number}",
   "visualizador.atualiza-segundos": "Atualiza a cada {n} s",
-  "visualizador.atualiza-minutos": "Atualiza a cada {n} min"
+  "visualizador.atualiza-minutos": "Atualiza a cada {n} min",
+  "periodo.today": "Hoje",
+  "periodo.yesterday": "Ontem",
+  "periodo.last7Days": "Últimos 7 dias",
+  "periodo.last30Days": "Últimos 30 dias",
+  "periodo.thisMonth": "Este mês",
+  "periodo.lastMonth": "Mês passado",
+  "periodo.thisYear": "Este ano",
+  "filtro.todos": "Todos"
 }

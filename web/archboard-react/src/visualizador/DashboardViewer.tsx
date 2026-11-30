@@ -13,7 +13,11 @@ import { resolveTheme } from '../tema/resolver';
 import { DataScheduler, planCalls, type CallEntry, type DataCall } from './agendador';
 import { useAutoRefresh } from './atualizacao';
 import { breakpointFor, buildGrid, gridWidgets } from './grade';
-import { initialValues, resolveParams, type VariableValues } from './variaveis';
+import { resolveParams, urlValues, winningValues, type VariableValues } from './variaveis';
+import { isoDate } from './periodo';
+import { BarraDeFiltros } from './filtros';
+
+const dateOf = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y!, m! - 1, d!); };
 
 /** Maior `schemaVersion` que este visualizador conhece (ADR-012). */
 export const SUPPORTED_SCHEMA_VERSION = 1;
@@ -136,10 +140,22 @@ function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & {
   const { api, i18n, hostScheme } = useArchBoard();
   const host = useStable(hostVariables);
 
-  // Variáveis desta instância: padrões do painel, por cima os do hospedeiro; controles alteram aqui.
-  const [values, setValues] = useState<Record<string, unknown>>(() => initialValues(doc.variables, host));
-  useEffect(() => setValues(initialValues(doc.variables, host)), [doc.variables, host]);
-  const setVariable = useCallback((key: string, value: unknown) => setValues((v) => ({ ...v, [key]: value })), []);
+  // Variáveis desta instância (spec viewer, "Origem e precedência das variáveis"): escolha do usuário,
+  // hospedeiro, URL e padrão do painel. As escolhas do usuário ficam só aqui.
+  const [control, setControl] = useState<Record<string, unknown>>({});
+  const [search, setSearch] = useState(() => (typeof location === 'undefined' ? '' : location.search));
+  useEffect(() => {
+    const onPop = () => setSearch(location.search);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  const url = useMemo(() => urlValues(doc.variables, search), [doc.variables, search]);
+  // Os presets ("thisMonth") são calculados no dia de hoje; quando o dia vira, os períodos mudam.
+  const [today, setToday] = useState(() => isoDate(new Date()));
+  const winning = useMemo(() => winningValues(doc.variables, { control, host, url }, dateOf(today)), [doc.variables, control, host, url, today]);
+  const values = useMemo(() => Object.fromEntries(Object.entries(winning).map(([k, w]) => [k, w.value])), [winning]);
+  const raw = useMemo(() => Object.fromEntries(Object.entries(winning).map(([k, w]) => [k, w.raw])), [winning]);
+  const setVariable = useCallback((key: string, value: unknown) => setControl((v) => ({ ...v, [key]: value })), []);
   const variablesCtx = useMemo(() => ({ values, setVariable }), [values, setVariable]);
 
   const widgets = useMemo(() => gridWidgets(doc.widgets ?? []), [doc.widgets]);
@@ -166,7 +182,12 @@ function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & {
 
   // Tarefa 3.4.
   const interval = doc.refresh?.intervalSeconds;
-  useAutoRefresh(interval, () => scheduler.refresh());
+  useAutoRefresh(interval, () => {
+    const now = isoDate(new Date());
+    // Dia novo: os períodos mudam, as chaves das chamadas também, e o sync busca o que mudou.
+    if (now !== today) setToday(now);
+    scheduler.refresh();
+  });
 
   // Mede antes de montar: sem isso a grade nasce com a largura presumida (1280 px), no breakpoint
   // errado, e os widgets montam duas vezes.
@@ -180,7 +201,8 @@ function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & {
 
   return (
     <VariablesContext.Provider value={variablesCtx}>
-      <Group data-testid="viewer-filters" gap="xs" p="xs">
+      <Group data-testid="viewer-filters" gap="xs" p="xs" align="flex-end">
+        <BarraDeFiltros doc={doc} values={values} raw={raw} setVariable={setVariable} today={dateOf(today)} />
         <Badge variant="light" color="green">{i18n.t('visualizador.publicado', { number: release.number })}</Badge>
         {interval ? <Badge variant="default">{refreshLabel(interval, i18n.t)}</Badge> : null}
       </Group>
