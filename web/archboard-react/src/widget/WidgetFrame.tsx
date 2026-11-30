@@ -3,9 +3,9 @@
 // só é chamado com dados prontos (ou sem dataset) e não sabe em que modo de layout está (ADR-004).
 import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Alert, Button, Center, Loader, Stack, Text } from '@mantine/core';
-import { useElementSize } from '@mantine/hooks';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { LimiteDeErro } from './LimiteDeErro';
+import { useMeasure } from './medida';
 import type { ResolvedTheme, WidgetData } from '../contrato/widget';
 import type { DashboardWidget } from '../modelo';
 import type { AnyWidgetDefinition } from '../registro/registro';
@@ -38,7 +38,7 @@ export function widgetProps(def: AnyWidgetDefinition, widget: DashboardWidget): 
 export function WidgetFrame(p: WidgetFrameProps) {
   const { widget, data, theme, mode = 'view', onRetry, onEvent, onRenderError } = p;
   const { widgets, i18n } = useArchBoard();
-  const { ref, width, height } = useElementSize();
+  const { ref, width, height } = useMeasure<HTMLDivElement>();
   const [tentativa, setTentativa] = useState(0);
   const def = widgets.get(widget.type);
 

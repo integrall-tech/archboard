@@ -15,6 +15,12 @@ export { resolveText } from './contrato/texto';
 
 export { createWidgetRegistry, WidgetRegistryError, REGISTRY_ERROR } from './registro/registro';
 export type { WidgetRegistry, AnyWidgetDefinition } from './registro/registro';
+export { builtinWidgets } from './registro/catalogo';
 export { WidgetFrame, widgetProps } from './widget/WidgetFrame';
 export type { WidgetFrameProps, FrameState } from './widget/WidgetFrame';
 export type * from './modelo';
+
+export { DashboardViewer, useDashboardVariables, SUPPORTED_SCHEMA_VERSION } from './visualizador/DashboardViewer';
+export type { DashboardViewerProps } from './visualizador/DashboardViewer';
+export { interpolate, resolveParams } from './visualizador/variaveis';
+export type { VariableValues } from './visualizador/variaveis';

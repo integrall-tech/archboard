@@ -1,0 +1,157 @@
+import { describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { MantineProvider } from '@mantine/core';
+import { ArchBoardProvider } from '../provider/ArchBoardProvider';
+import { DashboardViewer, useDashboardVariables } from './DashboardViewer';
+import { definicao } from '../../test/apoio';
+import type { Dashboard } from '../modelo';
+
+// Widget de teste: mostra linhas e um botão que muda a variável "filial" do visualizador.
+const valor = definicao('valor', ({ data, props }) => {
+  const { values, setVariable } = useDashboardVariables();
+  return (
+    <div>
+      <span data-testid={`v-${String(props.rotulo)}`}>{data.rows?.map((r) => String(r.v)).join(',')}|{String(values.filial ?? '')}</span>
+      <button onClick={() => setVariable('filial', 'ldb')}>trocar {String(props.rotulo)}</button>
+    </div>
+  );
+});
+
+const painel = (extra: Partial<Dashboard> = {}): Dashboard => ({
+  schemaVersion: 1, name: 'Vendas',
+  layout: { mode: 'grid', columns: 24, rowHeight: 16, gap: 8, breakpoints: { lg: 1200, md: 996, sm: 768, xs: 480 } },
+  variables: [{ key: 'filial', type: 'string', default: 'mga' }],
+  refresh: { intervalSeconds: 300 },
+  widgets: [
+    { id: 'w1', type: 'valor', typeVersion: 1, placement: { lg: { x: 0, y: 0, w: 6, h: 6 } }, props: { rotulo: 'a' },
+      data: { dataset: 'vendas.total', params: { filial: '{{filial}}' } } },
+    { id: 'w2', type: 'valor', typeVersion: 1, placement: { lg: { x: 6, y: 0, w: 6, h: 6 } }, props: { rotulo: 'b' },
+      data: { dataset: 'vendas.total', params: { filial: '{{filial}}' } } },
+  ],
+  ...extra,
+});
+
+interface Rota { releases: Record<string, Dashboard>; data?: (corpo: Record<string, unknown>) => Response }
+
+function servidor({ releases, data }: Rota) {
+  const chamadas: { url: string; corpo?: Record<string, unknown> }[] = [];
+  const fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+    const u = String(url);
+    const corpo = init?.body ? JSON.parse(String(init.body)) : undefined;
+    chamadas.push({ url: u, corpo });
+    const json = (s: number, b: unknown, t = 'application/json') => new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': t } });
+    const m = /\/releases\/([^?]+)$/.exec(u) ?? /\/releases\?slot=(.+)$/.exec(u)?.map((x, i) => (i === 1 ? `slot:${x}` : x));
+    if (m) {
+      const doc = releases[m[1]!];
+      return doc ? json(200, { id: m[1], dashboardId: 'd', number: 3, datasets: [], targets: [], publishedAt: 'x', publishedBy: 'u', document: doc })
+        : json(404, { code: 'resource.not-found', status: 404, detail: 'Publicação não encontrada.' }, 'application/problem+json');
+    }
+    if (u.endsWith('/data')) {
+      return data ? data(corpo) : json(200, { fields: [{ field: 'v' }], rows: [{ v: `${corpo.params.filial}` }], meta: { cached: false, truncated: false, generatedAt: 'x' } });
+    }
+    return json(500, {});
+  });
+  return { fetch: fetch as unknown as typeof globalThis.fetch, chamadas };
+}
+
+const montar = (ui: React.ReactNode, fetch: typeof globalThis.fetch, locale = 'pt-BR') => render(
+  <MantineProvider>
+    <ArchBoardProvider baseUrl="/api" locale={locale} widgets={[valor]} fetch={fetch}>{ui}</ArchBoardProvider>
+  </MantineProvider>,
+);
+const esperar = () => act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+
+describe('DashboardViewer', () => {
+  // Cenário: Dois widgets, um dataset.
+  it('dois widgets com o mesmo dataset e parâmetros: uma chamada /data, resultado nos dois', async () => {
+    const s = servidor({ releases: { r1: painel() } });
+    montar(<DashboardViewer releaseId="r1" />, s.fetch);
+    await esperar();
+    const dados = s.chamadas.filter((c) => c.url.endsWith('/data'));
+    expect(dados).toHaveLength(1);
+    expect(dados[0]!.corpo).toEqual({ releaseId: 'r1', widgetId: 'w1', dataset: 'vendas.total', params: { filial: 'mga' } });
+    expect(screen.getByTestId('v-a').textContent).toBe('mga|mga');
+    expect(screen.getByTestId('v-b').textContent).toBe('mga|mga');
+    expect(screen.getByTestId('viewer-filters').textContent).toContain('Publicado · v3');
+    expect(screen.getByTestId('viewer-filters').textContent).toContain('Atualiza a cada 5 min');
+  });
+
+  // Cenário: Duas instâncias na mesma página.
+  it('duas instâncias: cada uma o próprio painel, e a variável de uma não muda a outra', async () => {
+    const s = servidor({ releases: { r1: painel(), r2: painel({ name: 'Outro' }) } });
+    montar(<>
+      <div data-testid="um"><DashboardViewer releaseId="r1" /></div>
+      <div data-testid="dois"><DashboardViewer releaseId="r2" /></div>
+    </>, s.fetch);
+    await esperar();
+    const um = within(screen.getByTestId('um'));
+    const dois = within(screen.getByTestId('dois'));
+    fireEvent.click(um.getByRole('button', { name: 'trocar a' }));
+    await esperar();
+    expect(um.getByTestId('v-a').textContent).toBe('ldb|ldb');
+    expect(dois.getByTestId('v-a').textContent).toBe('mga|mga');
+    expect(s.chamadas.filter((c) => c.url.endsWith('/data')).map((c) => c.corpo!.releaseId)).toEqual(['r1', 'r2', 'r1']);
+  });
+
+  it('valores do hospedeiro valem sobre os padrões e refazem a chamada quando mudam', async () => {
+    const s = servidor({ releases: { r1: painel() } });
+    const { rerender } = montar(<DashboardViewer releaseId="r1" variables={{ filial: 'ldb' }} />, s.fetch);
+    await esperar();
+    expect(screen.getByTestId('v-a').textContent).toBe('ldb|ldb');
+    rerender(<MantineProvider><ArchBoardProvider baseUrl="/api" widgets={[valor]} fetch={s.fetch}>
+      <DashboardViewer releaseId="r1" variables={{ filial: 'ldb' }} /></ArchBoardProvider></MantineProvider>);
+    await esperar();
+    expect(s.chamadas.filter((c) => c.url.endsWith('/data'))).toHaveLength(1);
+  });
+
+  // Cenário: Falha em um dataset.
+  it('falha de um dataset aparece só nos widgets dele, com tentar de novo', async () => {
+    let falhar = true;
+    const doc = painel();
+    doc.widgets[1] = { ...doc.widgets[1]!, data: { dataset: 'metas', params: {} } };
+    const s = servidor({
+      releases: { r1: doc },
+      data: (c) => c.dataset === 'metas' && falhar
+        ? new Response(JSON.stringify({ code: 'data.timeout', status: 504, detail: 'A consulta passou de 30 s.' }), { status: 504, headers: { 'Content-Type': 'application/problem+json' } })
+        : new Response(JSON.stringify({ fields: [], rows: [{ v: c.dataset }], meta: { cached: false, truncated: false, generatedAt: 'x' } }), { status: 200 }),
+    });
+    montar(<DashboardViewer releaseId="r1" />, s.fetch);
+    await esperar();
+    expect(screen.getByTestId('widget-w1').getAttribute('data-state')).toBe('ready');
+    expect(screen.getByTestId('widget-w2').getAttribute('data-state')).toBe('error');
+    expect(screen.getByTestId('widget-w2').textContent).toContain('A consulta passou de 30 s.');
+    falhar = false;
+    fireEvent.click(within(screen.getByTestId('widget-w2')).getByRole('button', { name: 'Tentar de novo' }));
+    await esperar();
+    expect(screen.getByTestId('widget-w2').getAttribute('data-state')).toBe('ready');
+    expect(s.chamadas.filter((c) => c.url.endsWith('/data') && c.corpo!.dataset === 'vendas.total')).toHaveLength(1);
+  });
+
+  // Tarefa 3.5.
+  it('recusa schemaVersion maior que a conhecida, com mensagem e sem buscar dados', async () => {
+    const s = servidor({ releases: { r1: { ...painel(), schemaVersion: 2 as 1 } } });
+    montar(<DashboardViewer releaseId="r1" />, s.fetch, 'en-US');
+    await esperar();
+    expect(screen.getByRole('alert').textContent).toBe('This dashboard uses format version 2, newer than this application supports (1). Update the application to display it.');
+    expect(s.chamadas.some((c) => c.url.endsWith('/data'))).toBe(false);
+  });
+
+  it('publicação inexistente: mensagem do servidor e tentar de novo', async () => {
+    const s = servidor({ releases: {} });
+    montar(<DashboardViewer releaseId="nada" />, s.fetch);
+    await esperar();
+    expect(screen.getByRole('alert').textContent).toContain('Publicação não encontrada.');
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    await esperar();
+    expect(s.chamadas.filter((c) => c.url.includes('/releases/'))).toHaveLength(2);
+  });
+
+  it('busca pelo slot e avisa que o modo canvas ainda não é exibido', async () => {
+    const doc = { ...painel(), layout: { mode: 'canvas' as const, width: 1920, height: 1080 } };
+    const s = servidor({ releases: { 'slot:home': doc } });
+    montar(<DashboardViewer slot="home" />, s.fetch);
+    await esperar();
+    expect(s.chamadas[0]!.url).toBe('/api/releases?slot=home');
+    expect(screen.getByRole('alert').textContent).toContain('modo de tela fixa');
+  });
+});

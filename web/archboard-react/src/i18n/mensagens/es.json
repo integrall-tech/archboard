@@ -9,5 +9,12 @@
   "widget.erro.exibir": "No fue posible mostrar este widget.",
   "widget.tentar-de-novo": "Intentar de nuevo",
   "widget.tipo-desconhecido": "El tipo de widget {type} no está disponible en esta aplicación.",
-  "widget.versao-nova": "El widget {type} está en la versión {version}, más nueva que la de esta aplicación ({known})."
+  "widget.versao-nova": "El widget {type} está en la versión {version}, más nueva que la de esta aplicación ({known}).",
+  "visualizador.carregando": "Cargando panel",
+  "visualizador.erro-ao-carregar": "No fue posible abrir el panel.",
+  "visualizador.versao-esquema": "Este panel usa la versión {version} del formato, más nueva que la que admite esta aplicación ({known}). Actualice la aplicación para mostrarlo.",
+  "visualizador.modo-canvas": "Este panel usa el modo de pantalla fija, que esta versión del visor aún no muestra.",
+  "visualizador.publicado": "Publicado · v{number}",
+  "visualizador.atualiza-segundos": "Se actualiza cada {n} s",
+  "visualizador.atualiza-minutos": "Se actualiza cada {n} min"
 }
