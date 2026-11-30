@@ -1,7 +1,10 @@
 // Cliente da API do ArchBoard (tarefa 1.4). Um por provider; nada global. Toda resposta de erro vira
 // ArchBoardProblem, com o `code` estável do servidor ou um código do cliente (CLIENT_ERROR).
 import { ArchBoardProblem, CLIENT_ERROR } from './problema';
-import type { DashboardDraft, DataRequest, DataResponse, DatasetInfo, EditorSettings, Release } from './tipos';
+import type {
+  DashboardDraft, DashboardVersionInfo, DataRequest, DataResponse, DatasetInfo, EditorSettings, Release, ReleaseSummary,
+  ReleaseTarget, TargetKind, TargetOption,
+} from './tipos';
 
 /** Token do hospedeiro: fixo ou obtido a cada chamada (renovação fica com o hospedeiro). */
 export type TokenSource = string | null | undefined | (() => string | null | undefined | Promise<string | null | undefined>);
@@ -33,6 +36,18 @@ export interface ApiClient {
   getEditorSettings(options?: RequestOptions): Promise<EditorSettings>;
   /** Catálogo de datasets visível para o usuário, com o contrato de saída. */
   listDatasets(options?: RequestOptions): Promise<DatasetInfo[]>;
+  /** Versões nomeadas do rascunho, da mais recente à mais antiga. */
+  listVersions(dashboardId: string, options?: RequestOptions): Promise<DashboardVersionInfo[]>;
+  createVersion(dashboardId: string, label: string | undefined, options?: RequestOptions): Promise<DashboardVersionInfo>;
+  /** Volta o rascunho ao documento da versão; devolve o rascunho com a nova revisão. */
+  restoreVersion(dashboardId: string, number: number, options?: RequestOptions): Promise<DashboardDraft>;
+  listReleases(dashboardId: string, options?: RequestOptions): Promise<ReleaseSummary[]>;
+  /** Publica o rascunho gravado; painel inválido vem como problema com `violations` (422). */
+  publish(dashboardId: string, targets: ReleaseTarget[], options?: RequestOptions): Promise<Release>;
+  /** Volta o rascunho ao documento de uma publicação anterior. */
+  revertRelease(dashboardId: string, releaseId: string, options?: RequestOptions): Promise<DashboardDraft>;
+  /** Papéis, usuários ou slots do `TargetDirectory`; sem diretório, lista vazia. */
+  searchTargets(kind: TargetKind, query: string, options?: RequestOptions): Promise<TargetOption[]>;
 }
 
 const PROBLEM_JSON = 'application/problem+json';
@@ -97,6 +112,15 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       revision ? { 'If-Match': `"${revision}"` } : {}),
     getEditorSettings: (ro) => call<EditorSettings>('GET', '/settings/effective', undefined, ro),
     listDatasets: (ro) => call<DatasetInfo[]>('GET', '/datasets', undefined, ro),
+    listVersions: (id, ro) => call<DashboardVersionInfo[]>('GET', `/dashboards/${encodeURIComponent(id)}/versions`, undefined, ro),
+    createVersion: (id, label, ro) => call<DashboardVersionInfo>('POST', `/dashboards/${encodeURIComponent(id)}/versions`, label ? { label } : {}, ro),
+    restoreVersion: (id, n, ro) => call<DashboardDraft>('POST', `/dashboards/${encodeURIComponent(id)}/versions/${n}/restore`, undefined, ro),
+    listReleases: (id, ro) => call<ReleaseSummary[]>('GET', `/dashboards/${encodeURIComponent(id)}/releases`, undefined, ro),
+    publish: (id, targets, ro) => call<Release>('POST', `/dashboards/${encodeURIComponent(id)}/releases`, { targets }, ro),
+    revertRelease: (id, releaseId, ro) =>
+      call<DashboardDraft>('POST', `/dashboards/${encodeURIComponent(id)}/releases/${encodeURIComponent(releaseId)}/revert`, undefined, ro),
+    searchTargets: (kind, q, ro) =>
+      call<TargetOption[]>('GET', `/release-targets?${new URLSearchParams({ kind, q }).toString()}`, undefined, ro),
   };
 }
 

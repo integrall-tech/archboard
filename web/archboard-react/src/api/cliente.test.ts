@@ -117,3 +117,32 @@ describe('cliente da API (tarefa 1.4)', () => {
     expect(chamadas[0]!.url).toBe('/api/settings/effective');
   });
 });
+
+describe('versões, publicações e destinos', () => {
+  it('monta método, caminho e corpo de cada chamada', async () => {
+    const pedidos: [string, string, unknown][] = [];
+    const fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      pedidos.push([init?.method ?? 'GET', String(url), init?.body ? JSON.parse(String(init.body)) : undefined]);
+      return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as unknown as typeof globalThis.fetch;
+    const api = createApiClient({ baseUrl: '/api', fetch });
+    await api.listVersions('d 1');
+    await api.createVersion('d1', 'Antes');
+    await api.createVersion('d1', undefined);
+    await api.restoreVersion('d1', 3);
+    await api.listReleases('d1');
+    await api.publish('d1', [{ slot: 'home', role: null, userId: null }]);
+    await api.revertRelease('d1', 'r/2');
+    await api.searchTargets('role', 'sup er');
+    expect(pedidos).toEqual([
+      ['GET', '/api/dashboards/d%201/versions', undefined],
+      ['POST', '/api/dashboards/d1/versions', { label: 'Antes' }],
+      ['POST', '/api/dashboards/d1/versions', {}],
+      ['POST', '/api/dashboards/d1/versions/3/restore', undefined],
+      ['GET', '/api/dashboards/d1/releases', undefined],
+      ['POST', '/api/dashboards/d1/releases', { targets: [{ slot: 'home', role: null, userId: null }] }],
+      ['POST', '/api/dashboards/d1/releases/r%2F2/revert', undefined],
+      ['GET', '/api/release-targets?kind=role&q=sup+er', undefined],
+    ]);
+  });
+});

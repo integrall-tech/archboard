@@ -68,3 +68,24 @@ export interface DatasetInfo {
   params: { name: string; type: string; required: boolean }[];
   output: { field: string; type?: string | null; role?: string | null; unit?: string | null; format?: string | null }[];
 }
+
+/** Versão nomeada do rascunho (lista sem o documento). */
+export interface DashboardVersionInfo {
+  id: string;
+  number: number;
+  label: string | null;
+  createdAt: string;
+  createdBy: string;
+}
+
+/** Tipo de destino da publicação (ADR-023). */
+export type TargetKind = 'role' | 'user' | 'slot';
+
+/** Opção do `TargetDirectory` do hospedeiro. */
+export interface TargetOption {
+  value: string;
+  label: string;
+}
+
+/** Publicação na lista do painel: sem o documento. */
+export type ReleaseSummary = Omit<Release, 'document'> & { document?: Release['document'] | null };

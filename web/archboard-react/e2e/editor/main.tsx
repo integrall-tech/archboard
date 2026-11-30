@@ -16,6 +16,7 @@ const json = (status: number, body: unknown, type = 'application/json') =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': type } });
 // Para os testes: quantas gravações chegaram e com que If-Match.
 (window as unknown as { gravacoes: string[] }).gravacoes = [];
+(window as unknown as { publicacoes: unknown[] }).publicacoes = [];
 
 const fetchEditor: typeof fetch = async (input, init) => {
   const url = String(input);
@@ -29,6 +30,12 @@ const fetchEditor: typeof fetch = async (input, init) => {
       revisao++;
     }
     return json(200, { id: 'fase-1', name: (documento as { name: string }).name, revision: `r${revisao}`, document: documento, activeReleaseId: null });
+  }
+  // Publicação, sem TargetDirectory no hospedeiro: destinos vazios, o autor digita.
+  if (url.includes('/release-targets?')) return json(200, []);
+  if (url.endsWith('/dashboards/fase-1/releases') && metodo === 'POST') {
+    (window as unknown as { publicacoes: unknown[] }).publicacoes.push(JSON.parse(String(init?.body)));
+    return json(201, { id: 'r1', dashboardId: 'fase-1', number: 1, datasets: [], targets: [], publishedAt: '2026-11-30T10:00:00Z', publishedBy: 'e2e', document: documento });
   }
   // /data do rascunho: os mesmos dados falsos do protótipo.
   return dadosFalsos(input, init);

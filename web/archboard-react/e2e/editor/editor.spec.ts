@@ -177,3 +177,22 @@ test('pré-visualizar roda o visualizador sobre o rascunho: a barra de filtros r
   await page.getByRole('button', { name: 'Pré-visualizar' }).click();
   await expect(page.getByTestId('editor-grid')).toBeVisible();
 });
+
+// Cenário: Sem diretório — o diálogo aceita papel e slot digitados e publica com esse destino.
+test('publicar: valida, aceita destino digitado sem diretório e passa no axe-core', async ({ page }) => {
+  const { default: AxeBuilder } = await import('@axe-core/playwright');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/editor/index.html');
+  await expect(page.locator('[data-screen="designer-grid"]')).toHaveAttribute('data-state', 'ready');
+  await page.getByTestId('open-publish').click();
+  const destinos = page.getByTestId('publish-targets');
+  await expect(destinos).toBeVisible();
+  await destinos.getByLabel('Papel').fill('supervisor');
+  await destinos.getByLabel('Slot').fill('home.supervisor');
+  const r = await new AxeBuilder({ page }).include('[data-testid="publish-dialog"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  await page.getByTestId('confirm-publish').click();
+  await expect(page.getByTestId('publish-dialog')).toContainText('Publicado como publicação 1.');
+  expect(await page.evaluate(() => (window as unknown as { publicacoes: unknown[] }).publicacoes))
+    .toEqual([{ targets: [{ slot: 'home.supervisor', role: 'supervisor', userId: null }] }]);
+});
