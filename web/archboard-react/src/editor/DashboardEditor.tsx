@@ -1,0 +1,323 @@
+// Editor de painel em grade (pacote add-grid-designer; tarefas 1.2 a 1.4). Casca com as cinco áreas do
+// protótipo (data-screen "designer-grid"): cabeçalho, painel esquerdo, grade, painel direito e rodapé.
+// Todo estado é desta instância: o store nasce ao montar e some ao desmontar.
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { Badge, Button, Center, Group, Kbd, Loader, Modal, SegmentedControl, Stack, Table, Tabs, Text, TextInput, useMantineTheme } from '@mantine/core';
+import { useArchBoard } from '../provider/ArchBoardProvider';
+import { problemMessage } from '../api/cliente';
+import type { DashboardDraft, EditorSettings } from '../api/tipos';
+import type { ThemeTokens, WidgetData } from '../contrato/widget';
+import { resolveText } from '../contrato/texto';
+import type { Dashboard, DashboardWidget } from '../modelo';
+import { resolveTheme } from '../tema/resolver';
+import { themeTokens } from '../tema/tokens';
+import { WidgetFrame } from '../widget/WidgetFrame';
+import { DataScheduler, planCalls, type CallEntry, type DataCall } from '../visualizador/agendador';
+import { gridWidgets } from '../visualizador/grade';
+import { resolveParams, winningValues } from '../visualizador/variaveis';
+import { cardStyle, widgetTheme } from '../visualizador/estilo';
+import { Grade, GradeInterna, StructureProvider, WidgetIdProvider } from '../visualizador/estrutura';
+import { createEditorStore, type EditorBreakpoint, type EditorState, type EditorStore } from './store';
+import { renameDashboard, setTheme } from './comandos';
+import { parseDuration, useAutosave, type SaveStatus } from './salvamento';
+import { SHORTCUTS, keysLabel, useShortcuts, type ShortcutName } from './atalhos';
+
+export interface DashboardEditorProps {
+  dashboardId: string;
+  /** Sair do editor; o rascunho é salvo antes. Sem a propriedade, não há botão de sair. */
+  onExit?: () => void;
+}
+
+/** Espera do salvamento automático quando o parâmetro do tenant não chega (RFC-005: `editor.autosave`). */
+const DEFAULT_AUTOSAVE_MS = 5000;
+/** Largura da área de edição por breakpoint; `lg` ocupa o espaço disponível. */
+const BOARD_WIDTH: Record<EditorBreakpoint, number | undefined> = { lg: undefined, md: 996, sm: 768, xs: 480 };
+const BOARD_PADDING = 4;
+
+type Load = { status: 'loading' } | { status: 'error'; error: unknown } | { status: 'ready'; draft: DashboardDraft; settings: EditorSettings };
+
+export function DashboardEditor({ dashboardId, onExit }: DashboardEditorProps) {
+  const { api, i18n } = useArchBoard();
+  const [load, setLoad] = useState<Load>({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoad({ status: 'loading' });
+    Promise.all([api.getDashboard(dashboardId, { signal: controller.signal }), api.getEditorSettings({ signal: controller.signal })]).then(
+      ([draft, settings]) => { if (!controller.signal.aborted) setLoad({ status: 'ready', draft, settings }); },
+      (error) => { if (!controller.signal.aborted) setLoad({ status: 'error', error }); },
+    );
+    return () => controller.abort();
+  }, [api, dashboardId, attempt]);
+
+  if (load.status === 'loading') {
+    return <div data-screen="designer-grid" data-state="loading"><Center p="xl"><Loader aria-label={i18n.t('editor.carregando')} /></Center></div>;
+  }
+  if (load.status === 'error') {
+    return (
+      <div data-screen="designer-grid" data-state="error">
+        <Center p="xl">
+          <Stack align="center" gap="xs" role="alert">
+            <Text fw={500}>{i18n.t('editor.erro-ao-carregar')}</Text>
+            <Text size="sm">{problemMessage(load.error, i18n.t)}</Text>
+            <Button size="xs" variant="light" onClick={() => setAttempt((n) => n + 1)}>{i18n.t('widget.tentar-de-novo')}</Button>
+          </Stack>
+        </Center>
+      </div>
+    );
+  }
+  return <Editor key={load.draft.id} draft={load.draft} settings={load.settings} onExit={onExit} />;
+}
+
+function useEditorState<T>(store: EditorStore, pick: (s: EditorState) => T): T {
+  return pick(useSyncExternalStore(store.subscribe, store.getState));
+}
+
+const NO_DATA: WidgetData = { status: 'none' };
+
+function toWidgetData(entry: CallEntry | undefined, t: (k: string, p?: Record<string, string | number>) => string): WidgetData {
+  if (!entry || entry.status === 'loading') return { status: 'loading' };
+  if (entry.status === 'error') {
+    return { status: 'error', error: { code: (entry.error as { code?: string })?.code ?? 'client.unknown', message: problemMessage(entry.error, t) }, updatedAt: entry.updatedAt };
+  }
+  const r = entry.response;
+  return r.rows.length === 0 ? { status: 'empty', fields: r.fields, rows: [], updatedAt: entry.updatedAt }
+    : { status: 'ready', fields: r.fields, rows: r.rows, updatedAt: entry.updatedAt, truncated: r.meta?.truncated };
+}
+
+interface EditorProps { draft: DashboardDraft; settings: EditorSettings; onExit?: () => void }
+
+function Editor({ draft, settings, onExit }: EditorProps) {
+  const { api, i18n, hostScheme, palettes, widgets: registry } = useArchBoard();
+  const mantine = useMantineTheme();
+  const undoSteps = typeof settings['editor.undo-steps'] === 'number' ? settings['editor.undo-steps'] : undefined;
+  const [store] = useState(() => createEditorStore(draft.document, { undoSteps }));
+  const state = useEditorState(store, (s) => s);
+  const { doc, selection, breakpoint } = state;
+
+  // Salvamento: revisão lida e gravada guardada fora do store (não é alteração do documento).
+  const revision = useRef(draft.revision);
+  const save = useCallback(async (d: Dashboard) => {
+    const saved = await api.saveDashboard(draft.id, d, revision.current);
+    revision.current = saved.revision;
+  }, [api, draft.id]);
+  const delayMs = parseDuration(settings['editor.autosave'], DEFAULT_AUTOSAVE_MS);
+  const { status, saveNow, resolved } = useAutosave({ store, save, delayMs });
+  const reload = useCallback(async () => {
+    const current = await api.getDashboard(draft.id);
+    revision.current = current.revision;
+    store.reset(current.document);
+    resolved();
+  }, [api, draft.id, store, resolved]);
+
+  const [help, setHelp] = useState(false);
+  const [preview, setPreview] = useState(false);
+  useShortcuts({
+    undo: () => store.undo(),
+    redo: () => store.redo(),
+    save: () => { void saveNow(); },
+    deselect: () => store.select([]),
+    help: () => setHelp(true),
+  });
+
+  // Dados de prévia do rascunho: mesma regra de chamadas do visualizador, com os padrões das variáveis.
+  const [today] = useState(() => new Date());
+  const values = useMemo(() => Object.fromEntries(Object.entries(winningValues(doc.variables, { control: {}, host: {}, url: {} }, today))
+    .map(([k, w]) => [k, w.value])), [doc.variables, today]);
+  const widgets = useMemo(() => gridWidgets(doc.widgets ?? []), [doc.widgets]);
+  const calls = useMemo(() => planCalls(widgets.filter((w) => w.data?.dataset).map((w) => ({
+    widgetId: w.id, dataset: w.data!.dataset, params: resolveParams(w.data!.params, values),
+  }))), [widgets, values]);
+  const keyByWidget = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const c of calls) for (const id of c.widgetIds) m.set(id, c.key);
+    return m;
+  }, [calls]);
+  const [scheduler] = useState(() => new DataScheduler((call: DataCall, signal) =>
+    api.queryData({ dashboardId: draft.id, widgetId: call.widgetIds[0]!, dataset: call.dataset, params: call.params }, { signal })));
+  useSyncExternalStore(scheduler.subscribe, scheduler.getVersion);
+  useEffect(() => scheduler.sync(calls), [scheduler, calls]);
+  useEffect(() => () => scheduler.reset(), [scheduler]);
+
+  const theme = useMemo(() => resolveTheme(doc.theme, hostScheme, mantine, palettes), [doc.theme, hostScheme, mantine, palettes]);
+  // Moldura do editor no esquema do hospedeiro, com o texto secundário de contraste AA (tokens do pacote).
+  const chrome = useMemo(() => themeTokens(mantine, hostScheme), [mantine, hostScheme]);
+  const themeById = useMemo(() => new Map(widgets.map((w) => [w.id, widgetTheme(theme, w.style)])), [widgets, theme]);
+  const selected = new Set(selection);
+
+  const cell = (w: DashboardWidget) => {
+    const key = keyByWidget.get(w.id);
+    const data = key ? toWidgetData(scheduler.get(key), i18n.t) : NO_DATA;
+    const isSel = !preview && selected.has(w.id);
+    const style: CSSProperties = { ...cardStyle(theme, w.style, w.type === 'group'), outline: isSel ? `2px solid ${theme.tokens.primary}` : undefined, outlineOffset: -2 };
+    return (
+      <div style={style} data-cell={w.id} data-selected={isSel || undefined}
+        onClickCapture={preview ? undefined : (e) => {
+          e.stopPropagation();
+          store.select(e.shiftKey || e.metaKey || e.ctrlKey ? (selected.has(w.id) ? selection.filter((x) => x !== w.id) : [...selection, w.id]) : [w.id]);
+        }}>
+        <WidgetIdProvider value={w.id}>
+          <WidgetFrame widget={w} data={data} theme={themeById.get(w.id) ?? theme} mode={preview ? 'view' : 'edit'}
+            onRetry={key ? () => scheduler.retry(key) : undefined} />
+        </WidgetIdProvider>
+      </div>
+    );
+  };
+  const structure = {
+    renderChildren: (parentId: string, slot?: string) => {
+      const children = widgets.filter((w) => w.parent?.id === parentId && (slot === undefined ? !w.parent.slot : w.parent.slot === slot));
+      return children.length > 0 ? <GradeInterna layout={doc.layout} items={children} renderItem={cell} /> : null;
+    },
+  };
+
+  const columns = typeof doc.layout?.columns === 'number' ? doc.layout.columns : 24;
+  const boardWidth = BOARD_WIDTH[breakpoint];
+  const t = i18n.t;
+
+  return (
+    <div data-screen="designer-grid" data-state="ready" data-scheme={theme.scheme}
+      style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gridTemplateColumns: '232px 1fr 288px', height: '100%', minHeight: 480, minWidth: 1040 }}>
+      <Cabecalho store={store} state={state} preview={preview} onPreview={() => { setPreview((p) => !p); store.select([]); }}
+        settings={settings} onExit={onExit && (async () => { await saveNow(); onExit(); })} onHelp={() => setHelp(true)} />
+
+      <aside data-testid="left-panel" style={{ borderRight: '1px solid var(--mantine-color-default-border)', overflow: 'auto', minHeight: 0 }}>
+        <Tabs defaultValue="lib">
+          <Tabs.List grow>
+            <Tabs.Tab value="lib">{t('editor.esquerdo.componentes')}</Tabs.Tab>
+            <Tabs.Tab value="layers">{t('editor.esquerdo.camadas')}</Tabs.Tab>
+            <Tabs.Tab value="vars">{t('editor.esquerdo.variaveis')}</Tabs.Tab>
+          </Tabs.List>
+          <Tabs.Panel value="lib" p="xs">{/* Biblioteca de componentes: tarefa 2.1. */}{null}</Tabs.Panel>
+          <Tabs.Panel value="layers" p="xs">
+            <Stack gap={2} data-testid="layers" role="listbox" aria-label={t('editor.esquerdo.camadas')}>
+              {(doc.widgets ?? []).map((w) => (
+                <Button key={w.id} variant={selected.has(w.id) ? 'light' : 'subtle'} size="compact-sm" justify="space-between"
+                  role="option" aria-selected={selected.has(w.id)} onClick={() => store.select([w.id])}
+                  rightSection={<Text size="xs" style={{ color: chrome.dimmed }}>{w.id}</Text>}>
+                  {w.name ?? (typeof w.props?.title === 'string' ? w.props.title : resolveText(registry.get(w.type)?.name ?? w.type, i18n))}
+                </Button>
+              ))}
+            </Stack>
+          </Tabs.Panel>
+          <Tabs.Panel value="vars" p="xs">{/* Variáveis globais: tarefa 2.4. */}{null}</Tabs.Panel>
+        </Tabs>
+      </aside>
+
+      <div data-testid="canvas-grid" onClick={() => !preview && store.select([])}
+        style={{ overflow: 'auto', minHeight: 0, padding: 16, background: 'var(--mantine-color-default-hover)' }}>
+        {/* A grade de dentro fica com a largura exata do breakpoint: soma-se o espaçamento e a borda da prancha. */}
+        <div style={{ margin: '0 auto', width: boardWidth ? boardWidth + 2 * BOARD_PADDING + 2 : '100%', boxSizing: 'border-box',
+          background: theme.tokens.body, color: theme.tokens.text, borderRadius: 8,
+          border: '1px solid var(--mantine-color-default-border)', padding: BOARD_PADDING, minHeight: 200 }}>
+          <StructureProvider value={structure}>
+            <Grade layout={doc.layout} items={widgets.filter((w) => !w.parent)} renderItem={cell} testId="editor-grid" />
+          </StructureProvider>
+        </div>
+      </div>
+
+      <aside data-testid="right-panel" style={{ borderLeft: '1px solid var(--mantine-color-default-border)', overflow: 'auto', minHeight: 0 }}>
+        <Tabs defaultValue="data">
+          <Tabs.List grow>
+            <Tabs.Tab value="data">{t('editor.direito.dados')}</Tabs.Tab>
+            <Tabs.Tab value="style">{t('editor.direito.estilo')}</Tabs.Tab>
+            <Tabs.Tab value="inter">{t('editor.direito.interacao')}</Tabs.Tab>
+          </Tabs.List>
+        </Tabs>
+        <Stack p="xs" gap="xs">
+          {selection.length === 0
+            ? <Text size="sm" style={{ color: chrome.dimmed }}>{t('editor.direito.selecione')}</Text>
+            : <Text size="sm" fw={600}>{selection.length === 1 ? selection[0] : t('editor.direito.varios', { n: selection.length })}</Text>}
+        </Stack>
+      </aside>
+
+      <Rodape chrome={chrome} columns={columns} breakpoint={breakpoint} count={(doc.widgets ?? []).length} status={status}
+        onRetry={() => { void saveNow(); }} onReload={() => { void reload(); }} />
+
+      <Modal opened={help} onClose={() => setHelp(false)} title={t('editor.atalho.titulo')}>
+        <Table data-testid="shortcuts-help">
+          <Table.Tbody>
+            {(Object.entries(SHORTCUTS) as [ShortcutName, (typeof SHORTCUTS)[ShortcutName]][]).map(([name, s]) => (
+              <Table.Tr key={name}><Table.Td>{t(s.label)}</Table.Td><Table.Td><Kbd>{keysLabel(s.keys)}</Kbd></Table.Td></Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Modal>
+    </div>
+  );
+}
+
+interface CabecalhoProps {
+  store: EditorStore;
+  state: EditorState;
+  preview: boolean;
+  onPreview: () => void;
+  settings: EditorSettings;
+  onExit?: () => void;
+  onHelp: () => void;
+}
+
+function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp }: CabecalhoProps) {
+  const { i18n } = useArchBoard();
+  const t = i18n.t;
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(state.doc.name);
+  const commit = () => {
+    setEditing(false);
+    const v = name.trim();
+    if (v && v !== state.doc.name) store.execute(renameDashboard(v));
+    else setName(state.doc.name);
+  };
+  useEffect(() => { if (!editing) setName(state.doc.name); }, [state.doc.name, editing]);
+  const scheme = state.doc.theme?.scheme === 'dark' ? 'dark' : 'light';
+
+  return (
+    <Group data-testid="designer-header" gap="xs" px="sm" py={6} wrap="wrap"
+      style={{ gridColumn: '1 / -1', borderBottom: '1px solid var(--mantine-color-default-border)' }}>
+      {editing
+        ? <TextInput size="xs" value={name} autoFocus aria-label={t('editor.nome')} onChange={(e) => setName(e.currentTarget.value)}
+            onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') { setName(state.doc.name); setEditing(false); } }} />
+        : <Button variant="subtle" size="compact-sm" fw={600} data-testid="dashboard-name" onClick={() => setEditing(true)}
+            title={t('editor.renomear')}>{state.doc.name}</Button>}
+      <Button size="xs" variant="default" data-testid="undo" disabled={!state.canUndo} onClick={() => store.undo()}>{t('editor.desfazer')}</Button>
+      <Button size="xs" variant="default" data-testid="redo" disabled={!state.canRedo} onClick={() => store.redo()}>{t('editor.refazer')}</Button>
+      <SegmentedControl size="xs" aria-label={t('editor.breakpoint')} value={state.breakpoint}
+        onChange={(v) => store.setBreakpoint(v as EditorBreakpoint)}
+        data={[{ value: 'lg', label: t('editor.bp.lg') }, { value: 'md', label: t('editor.bp.md') }, { value: 'xs', label: t('editor.bp.xs') }]} />
+      <SegmentedControl size="xs" aria-label={t('editor.tema-do-painel')} value={scheme}
+        onChange={(v) => store.execute(setTheme({ scheme: v as 'light' | 'dark' }))}
+        data={[{ value: 'light', label: t('editor.tema.claro') }, { value: 'dark', label: t('editor.tema.escuro') }]} />
+      <div style={{ flex: 1 }} />
+      <Button size="xs" variant="subtle" onClick={onHelp}>{t('editor.atalho.titulo')}</Button>
+      {settings['assistant.enabled'] !== false && <Button size="xs" variant="default" data-testid="open-assistant" disabled>{t('editor.assistente')}</Button>}
+      {settings['blueprint.enabled'] !== false && <Button size="xs" variant="default" disabled>{t('editor.blueprint')}</Button>}
+      <Button size="xs" variant={preview ? 'filled' : 'default'} aria-pressed={preview} onClick={onPreview}>{t('editor.pre-visualizar')}</Button>
+      <Button size="xs" data-testid="open-publish" disabled>{t('editor.publicar')}</Button>
+      {onExit && <Button size="xs" variant="subtle" onClick={onExit}>{t('editor.sair')}</Button>}
+    </Group>
+  );
+}
+
+
+function Rodape({ chrome, columns, breakpoint, count, status, onRetry, onReload }: {
+  chrome: ThemeTokens; columns: number; breakpoint: EditorBreakpoint; count: number; status: SaveStatus; onRetry: () => void; onReload: () => void;
+}) {
+  const { i18n } = useArchBoard();
+  const t = i18n.t;
+  const dimmed = chrome.dimmed;
+  // Cor do estado com contraste AA sobre o fundo do selo (tokens do pacote, não as cores claras do Mantine).
+  const color = status === 'saved' ? chrome.positive : status === 'error' || status === 'conflict' ? chrome.negative : chrome.text;
+  return (
+    <Group data-testid="designer-footer" gap="md" px="sm" py={4} wrap="wrap"
+      style={{ gridColumn: '1 / -1', borderTop: '1px solid var(--mantine-color-default-border)', fontSize: 12 }}>
+      <Text size="xs" style={{ color: dimmed }}>{t('editor.rodape.grade', { n: columns })}</Text>
+      <Text size="xs" style={{ color: dimmed }}>{t('editor.rodape.breakpoint', { bp: breakpoint })}</Text>
+      <Text size="xs" style={{ color: dimmed }}>{t('editor.rodape.widgets', { n: count })}</Text>
+      <Group gap={6} aria-live="polite" data-testid="save-status" data-status={status}>
+        <Badge size="sm" variant="light" styles={{ root: { background: chrome.hover, color, textTransform: 'none' } }}>{t(`editor.salvamento.${status}`)}</Badge>
+        {status === 'error' && <Button size="compact-xs" variant="subtle" onClick={onRetry}>{t('widget.tentar-de-novo')}</Button>}
+        {status === 'conflict' && <Button size="compact-xs" variant="light" color="orange" onClick={onReload}>{t('editor.recarregar')}</Button>}
+      </Group>
+    </Group>
+  );
+}
