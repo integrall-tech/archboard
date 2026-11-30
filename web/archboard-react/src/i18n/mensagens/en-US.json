@@ -327,5 +327,13 @@
   "editor.interacao.gravar-em": "Write to variable: {key}",
   "editor.interacao.sem-selecao": "This widget does not emit item selection.",
   "editor.dados.sem-dataset": "No dataset",
-  "editor.estilo.conta-gotas": "Pick a color from the screen"
+  "editor.estilo.conta-gotas": "Pick a color from the screen",
+  "editor.comando.dados": "Change data",
+  "editor.dados.nao-usa": "This widget does not use dataset data.",
+  "editor.dados.dataset": "Dataset",
+  "editor.dados.compativeis": "{n} of {total} compatible with this widget",
+  "editor.dados.dataset-ausente": "Dataset {key} is not in the catalog.",
+  "editor.dados.ligacao": "Fields",
+  "editor.dados.parametros": "Parameters",
+  "editor.dados.previa": "Preview first rows"
 }

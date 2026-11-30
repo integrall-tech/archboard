@@ -22,6 +22,7 @@ const documento = (): Dashboard => ({
 interface Opcoes { conflito?: boolean; tipos?: string[] }
 
 function servidor({ conflito = false, tipos }: Opcoes = {}) {
+  const atrasoPut = () => {};
   const chamadas: { metodo: string; url: string; headers: Record<string, string>; corpo?: unknown }[] = [];
   let revisao = 1;
   let atual = documento();
@@ -38,16 +39,26 @@ function servidor({ conflito = false, tipos }: Opcoes = {}) {
       return json(200, { id: 'd1', name: atual.name, revision: `r${revisao}`, document: atual, activeReleaseId: null });
     }
     if (u.endsWith('/dashboards/d1') && metodo === 'PUT') {
+      atrasoPut();
       if (conflito) return json(409, { code: 'dashboard.conflict', status: 409, detail: 'Painel alterado.' }, 'application/problem+json');
       atual = corpo as Dashboard;
       revisao++;
       return json(200, { id: 'd1', name: atual.name, revision: `r${revisao}`, document: atual });
     }
     if (u.endsWith('/datasets')) {
-      return json(200, [{ key: 'vendas.total', name: 'Totais de venda', type: 'sql', params: [{ name: 'periodo', type: 'dateRange', required: true }],
-        output: [{ field: 'total', role: 'measure', unit: 'BRL' }, { field: 'pedidos', role: 'measure' }] }]);
+      return json(200, [
+        { key: 'vendas.total', name: 'Totais de venda', type: 'sql', params: [{ name: 'periodo', type: 'dateRange', required: true }],
+          output: [{ field: 'total', role: 'measure', unit: 'BRL' }, { field: 'pedidos', role: 'measure' }] },
+        { key: 'vendas.por-dia', name: 'Faturamento por dia', type: 'sql', params: [{ name: 'filial', type: 'string', required: false }],
+          output: [{ field: 'dia', role: 'time' }, { field: 'valor', role: 'measure', unit: 'BRL' }] },
+      ]);
     }
-    if (u.endsWith('/data')) return json(200, { fields: [{ field: 'total', unit: 'BRL' }], rows: [{ total: 10 }], meta: { cached: false, truncated: false, generatedAt: 'x' } });
+    if (u.endsWith('/data')) {
+      if ((corpo as { dataset: string }).dataset === 'vendas.por-dia') {
+        return json(200, { fields: [{ field: 'dia' }, { field: 'valor', unit: 'BRL' }], rows: [{ dia: '15', valor: 41200 }, { dia: '16', valor: 44850 }], meta: { cached: false, truncated: false, generatedAt: 'x' } });
+      }
+      return json(200, { fields: [{ field: 'total', unit: 'BRL' }], rows: [{ total: 10 }], meta: { cached: false, truncated: false, generatedAt: 'x' } });
+    }
     return json(404, { code: 'resource.not-found', status: 404 }, 'application/problem+json');
   });
   return { fetch: fetch as unknown as typeof globalThis.fetch, chamadas, mudarNoServidor: (nome: string) => { atual = { ...atual, name: nome }; revisao++; } };
@@ -411,5 +422,50 @@ describe('DashboardEditor', () => {
       expect(ultimo(s)!.widgets.find((w) => w.id === 'meu-1')!.props).toEqual({ cor: '#ff0000' });
       expect(ultimo(s)!.widgets.find((w) => w.id === 'tabs-1')!.props).toEqual({ tabs: [{ key: 's1', label: '1' }] });
     }, 15_000);
+  });
+
+  describe('aba Dados', () => {
+    const escolher = async (rotulo: string, opcao: string) => {
+      const campo = within(screen.getByTestId('widget-data')).getByLabelText(rotulo, { selector: 'input' }) as HTMLInputElement;
+      fireEvent.click(campo);
+      const lista = await waitFor(() => document.getElementById(campo.getAttribute('aria-controls') ?? '')!);
+      fireEvent.click(within(lista).getByRole('option', { name: opcao, hidden: true }));
+      await act(async () => {});
+    };
+
+    // Cenários: Gráfico de linha; Prévia.
+    it('linha: só datasets compatíveis; escolher liga os campos, e a prévia mostra as primeiras linhas', async () => {
+      const s = servidor();
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(within(screen.getByTestId('widget-library')).getByRole('button', { name: 'Linha' }));
+      await act(async () => {});
+      fireEvent.click(screen.getByRole('tab', { name: 'Dados' }));
+      await esperar(20);
+      const aba = screen.getByTestId('widget-data');
+      expect(aba.textContent).toContain('1 de 2 compatíveis com este widget');
+      await escolher('Dataset', 'Faturamento por dia · vendas.por-dia');
+      expect((within(aba).getByLabelText('Categoria *', { selector: 'input' }) as HTMLInputElement).value).toBe('dia');
+
+      fireEvent.click(within(aba).getByRole('button', { name: 'Prévia das primeiras linhas' }));
+      await esperar();
+      const previa = screen.getByTestId('data-preview');
+      expect(previa.textContent).toContain('dia');
+      expect(previa.textContent).toContain('41200');
+      // A prévia grava o rascunho antes, e a chamada usa o id do painel.
+      const put = s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)!.corpo as Dashboard;
+      expect(put.widgets.find((w) => w.id === 'line-1')!.data).toEqual({ dataset: 'vendas.por-dia', params: { filial: '{{filial}}' }, mapping: { category: 'dia', value: 'valor' } });
+      expect(s.chamadas.filter((c) => c.url.endsWith('/data')).at(-1)!.corpo).toMatchObject({ dashboardId: 'd1', widgetId: 'line-1', dataset: 'vendas.por-dia' });
+      // Depois de gravado, o widget passa a exibir os dados.
+      await waitFor(() => expect(screen.getByTestId('widget-line-1').dataset.state).toBe('ready'));
+    }, 15_000);
+
+    it('widget de conteúdo avisa que não usa dados', async () => {
+      montar(servidor().fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('widget-w2'));
+      fireEvent.click(screen.getByRole('tab', { name: 'Dados' }));
+      expect(screen.getByTestId('right-panel').textContent).toContain('Este widget não usa dados de dataset.');
+    });
   });
 });
