@@ -132,5 +132,13 @@
   "widget.tipo.marquee": "Cartel deslizante",
   "widget.ia.rich-text": "Texto fijo con títulos, listas, negrita, cursiva y enlaces https (Markdown restringido).",
   "widget.ia.date-time": "Reloj con la fecha y la hora actuales del navegador.",
-  "widget.ia.marquee": "Texto que se desplaza de derecha a izquierda, para avisos en pantallas; se puede pausar."
+  "widget.ia.marquee": "Texto que se desplaza de derecha a izquierda, para avisos en pantallas; se puede pausar.",
+  "widget.papel.region": "Región",
+  "widget.config.recorte": "Recorte",
+  "widget.mapa.uf": "Estados",
+  "widget.mapa.municipio": "Municipios",
+  "widget.mapa.fonte": "Fuente: IBGE",
+  "widget.mapa.sem-recorte": "La aplicación no proporcionó el recorte de municipios.",
+  "widget.tipo.choropleth-br": "Mapa de Brasil",
+  "widget.ia.choropleth-br": "Mapa de Brasil coloreado por una medida, por estado (sigla o código IBGE) o municipio (código IBGE)."
 }

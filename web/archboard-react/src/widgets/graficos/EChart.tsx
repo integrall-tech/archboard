@@ -2,12 +2,15 @@
 // com renderizador SVG (texto no DOM) e o tema do painel. Trocar o tema recria a instância.
 import { useEffect, useRef } from 'react';
 import * as echarts from 'echarts/core';
-import { BarChart, FunnelChart, LineChart, PieChart, RadarChart, ScatterChart } from 'echarts/charts';
-import { GridComponent, LegendComponent, RadarComponent, TooltipComponent } from 'echarts/components';
+import { BarChart, FunnelChart, LineChart, MapChart, PieChart, RadarChart, ScatterChart } from 'echarts/charts';
+import { GridComponent, LegendComponent, RadarComponent, TooltipComponent, VisualMapComponent } from 'echarts/components';
 import { SVGRenderer } from 'echarts/renderers';
 
-echarts.use([BarChart, FunnelChart, LineChart, PieChart, RadarChart, ScatterChart,
-  GridComponent, LegendComponent, RadarComponent, TooltipComponent, SVGRenderer]);
+echarts.use([BarChart, FunnelChart, LineChart, MapChart, PieChart, RadarChart, ScatterChart,
+  GridComponent, LegendComponent, RadarComponent, TooltipComponent, VisualMapComponent, SVGRenderer]);
+
+/** Registro de recortes geográficos no ECharts (mapa coroplético, ADR-020 e ADR-021). */
+export const registerMap = (name: string, geoJson: object) => echarts.registerMap(name, geoJson as Parameters<typeof echarts.registerMap>[1]);
 
 export interface ChartClick {
   name: string;

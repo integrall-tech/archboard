@@ -162,6 +162,12 @@ A árvore é conferida no CI por `scripts/verificar-licencas-npm.mjs`: em `--pro
 | `@playwright/test` e o Chromium que ele instala | 1.65.1 | Apache-2.0 | `LICENSE` do pacote, 2026-11-29 [confirmado] |
 | `@types/react`, `@types/react-dom`, `@types/node` | 19.3.3, 19.3.0, 24.19.4 | MIT | `LICENSE` dos pacotes, 2026-11-29 [confirmado] |
 
+### Dados geográficos (ADR-021)
+
+| Dados | Origem | Condições | Conferido em |
+| --- | --- | --- | --- |
+| Recorte das Unidades da Federação (`web/archboard-react/src/widgets/mapa/br-uf.json`) | IBGE, API de malhas v4, `qualidade=minima`, obtida em 2026-11-30; a API não informa o ano da malha | Dados públicos sem licença explícita; crédito "Fonte: IBGE" visível no widget e no `NOTICE`; limites aproximados, não oficiais, conforme o "Leia-me" da Malha Municipal Digital 2022, o mais recente publicado | Página de malhas e "Leia-me" de 2022, 2026-11-30 [confirmado] |
+
 ## Flutter
 
 Entra com o pacote `add-flutter-renderer`.
