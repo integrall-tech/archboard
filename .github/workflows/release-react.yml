@@ -1,0 +1,150 @@
+# Release do pacote React (ADR-019), como no reportlenz. Disparado por tag react-v<semver> criada na
+# main (ex.: react-v0.1.0). Publica @archbase/archboard-react no npm, com proveniência.
+#
+# A versão vem da tag: o package.json é ajustado no runner antes do build. Publicar é IRREVERSÍVEL: o
+# job recusa versão já publicada e roda licenças, tipos, testes, build, E2E e teste visual antes.
+#
+# Ensaio (workflow_dispatch com a versão): roda tudo, confere o token no escopo @archbase e termina
+# em npm publish --dry-run, sem publicar nada. Fazer um ensaio antes da primeira tag.
+#
+# Segredo: NPM_TOKEN, o token que publica no escopo @archbase (o mesmo do reportlenz).
+name: Release React
+
+on:
+  push:
+    tags:
+      - 'react-v*'
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: 'Versão do ensaio (ex.: 0.1.0). Não publica.'
+        required: true
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  visual:
+    name: Teste visual
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --ipc=host
+    defaults:
+      run:
+        working-directory: web/archboard-react
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run tipos
+      - run: npx playwright test --project=visual
+        env:
+          HOME: /root
+
+  npm:
+    name: Publicar no npm (@archbase)
+    needs: visual
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web/archboard-react
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Ensaio ou publicação
+        id: modo
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "VERSION=${{ inputs.versao }}" >> $GITHUB_OUTPUT
+            echo "DRY=--dry-run" >> $GITHUB_OUTPUT
+            echo "Ensaio da versão ${{ inputs.versao }}: nada será publicado."
+          else
+            echo "VERSION=${GITHUB_REF_NAME#react-v}" >> $GITHUB_OUTPUT
+            echo "DRY=" >> $GITHUB_OUTPUT
+          fi
+
+      # A tag tem de estar na main: é o fluxo feature -> develop -> main.
+      - name: Tag na main
+        if: github.event_name == 'push'
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error title=Tag fora da main::$GITHUB_REF_NAME não aponta para um commit da main."
+            exit 1
+          fi
+
+      - name: Versão em semver
+        run: |
+          echo "${{ steps.modo.outputs.VERSION }}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' \
+            || { echo "::error title=Versão inválida::${{ steps.modo.outputs.VERSION }}"; exit 1; }
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: 'https://registry.npmjs.org'
+          cache: npm
+          cache-dependency-path: web/archboard-react/package-lock.json
+
+      # Versão no npm é imutável: uma segunda tentativa na mesma versão falha, e isso lê como erro de
+      # build quando é a publicação anterior que deu certo.
+      - name: Recusar se a versão já está no npm
+        run: |
+          V="${{ steps.modo.outputs.VERSION }}"
+          if npm view "@archbase/archboard-react@$V" version >/dev/null 2>&1; then
+            echo "::error title=Versão já publicada::$V já está no npm. Para corrigir algo, publique outra versão (tag nova)."
+            exit 1
+          fi
+          echo "$V não está no npm: seguindo."
+
+      - run: npm ci --ignore-scripts
+      - name: Versão do pacote a partir da tag
+        run: npm pkg set version="${{ steps.modo.outputs.VERSION }}"
+      - name: Licenças (ADR-010, ADR-017, ADR-018)
+        run: npm run licencas
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: E2E no Chromium
+        run: npm run e2e
+
+      # Diagnóstico antes de publicar (lição do archbase-react): o npm devolve E404 no PUT em vez de 403
+      # para quem não tem escrita no escopo. Nada aqui falha o job, e o token não aparece na saída.
+      - name: Diagnóstico de autenticação no npm
+        run: |
+          echo "== NODE_AUTH_TOKEN definido: $([ -n "$NODE_AUTH_TOKEN" ] && echo sim || echo NAO)"
+          echo "== whoami:"
+          npm whoami || echo ">>> whoami FALHOU: o NPM_TOKEN não autentica"
+          echo "== pacotes que este token alcança em @archbase:"
+          npm access list packages @archbase 2>&1 | head -5 || true
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Publicar
+        run: npm publish --access public --provenance ${{ steps.modo.outputs.DRY }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Notas do release
+        if: github.event_name == 'push'
+        run: |
+          V="${{ steps.modo.outputs.VERSION }}"
+          cat > notas.md <<NOTAS
+          Pacote npm [\`@archbase/archboard-react@$V\`](https://www.npmjs.com/package/@archbase/archboard-react/v/$V).
+
+          \`\`\`bash
+          npm install @archbase/archboard-react@$V
+          \`\`\`
+          NOTAS
+
+      - uses: softprops/action-gh-release@v2
+        if: github.event_name == 'push'
+        with:
+          name: ArchBoard React ${{ github.ref_name }}
+          body_path: web/archboard-react/notas.md
+          draft: false
+          prerelease: false
