@@ -27,6 +27,17 @@ public final class ViolationCodes {
     /** {@code schemaVersion} sem migração até a atual. Parâmetro {@code current}. */
     public static final String UNKNOWN_VERSION = "schemaVersion.unknown";
 
+    /** {@code parent} aponta para widget que não existe no painel. Parâmetro {@code value}. Regra do núcleo (ADR-022). */
+    public static final String PARENT_NOT_FOUND = "widget.parent.not-found";
+    /** O pai não é de estrutura ({@code tabs}, {@code container}, {@code group}, {@code carousel}). Parâmetro {@code type}. */
+    public static final String PARENT_NOT_STRUCTURE = "widget.parent.not-structure";
+    /** A cadeia de pais volta ao próprio widget. */
+    public static final String PARENT_CYCLE = "widget.parent.cycle";
+    /** Mais níveis de estrutura que o permitido. Parâmetro {@code limit}. */
+    public static final String PARENT_TOO_DEEP = "widget.parent.too-deep";
+    /** Em {@code tabs} ou {@code carousel}, slot ausente ou fora das chaves declaradas. Parâmetros {@code value} e {@code allowed}. */
+    public static final String PARENT_SLOT = "widget.parent.slot-unknown";
+
     private ViolationCodes() {
     }
 }

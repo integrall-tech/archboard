@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "name": "Estruturas",
+  "layout": {
+    "mode": "grid",
+    "columns": 24,
+    "rowHeight": 16,
+    "gap": 8,
+    "breakpoints": {}
+  },
+  "variables": [
+    {
+      "key": "familia",
+      "type": "string"
+    }
+  ],
+  "widgets": [
+    {
+      "id": "car",
+      "type": "carousel",
+      "typeVersion": 1,
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        }
+      },
+      "props": {
+        "pages": [
+          {
+            "key": "p1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "k",
+      "type": "kpi-card",
+      "typeVersion": 1,
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        }
+      },
+      "parent": {
+        "id": "car"
+      }
+    }
+  ]
+}

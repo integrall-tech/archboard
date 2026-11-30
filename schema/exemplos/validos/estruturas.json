@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "name": "Estruturas",
+  "layout": {
+    "mode": "grid",
+    "columns": 24,
+    "rowHeight": 16,
+    "gap": 8,
+    "breakpoints": {}
+  },
+  "variables": [
+    {
+      "key": "familia",
+      "type": "string"
+    }
+  ],
+  "widgets": [
+    {
+      "id": "abas",
+      "type": "tabs",
+      "typeVersion": 1,
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 20
+        }
+      },
+      "props": {
+        "tabs": [
+          {
+            "key": "vendas",
+            "label": "Vendas"
+          },
+          {
+            "key": "metas",
+            "label": "Metas"
+          }
+        ],
+        "defaultTab": "vendas"
+      }
+    },
+    {
+      "id": "k1",
+      "type": "kpi-card",
+      "typeVersion": 1,
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        }
+      },
+      "parent": {
+        "id": "abas",
+        "slot": "vendas"
+      },
+      "data": {
+        "dataset": "vendas.total",
+        "mapping": {
+          "value": "total"
+        }
+      },
+      "style": {
+        "background": "#f8f9fa",
+        "borderColor": "#ced4da",
+        "borderWidth": 1,
+        "radius": 8,
+        "padding": 12,
+        "textColor": "#212529",
+        "showTitle": false
+      }
+    },
+    {
+      "id": "rosca",
+      "type": "donut",
+      "typeVersion": 1,
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        }
+      },
+      "parent": {
+        "id": "abas",
+        "slot": "metas"
+      },
+      "data": {
+        "dataset": "vendas.por-familia",
+        "mapping": {
+          "category": "familia",
+          "value": "valor"
+        }
+      },
+      "interactions": [
+        {
+          "event": "select",
+          "variable": "familia"
+        }
+      ]
+    },
+    {
+      "id": "caixa",
+      "type": "container",
+      "typeVersion": 1,
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 20,
+          "w": 12,
+          "h": 12
+        }
+      },
+      "props": {
+        "title": "Detalhe"
+      }
+    },
+    {
+      "id": "grupo",
+      "type": "group",
+      "typeVersion": 1,
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        }
+      },
+      "parent": {
+        "id": "caixa"
+      }
+    },
+    {
+      "id": "k2",
+      "type": "kpi-card",
+      "typeVersion": 1,
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        }
+      },
+      "parent": {
+        "id": "grupo"
+      }
+    },
+    {
+      "id": "carrossel",
+      "type": "carousel",
+      "typeVersion": 1,
+      "placement": {
+        "lg": {
+          "x": 12,
+          "y": 20,
+          "w": 12,
+          "h": 12
+        }
+      },
+      "props": {
+        "pages": [
+          {
+            "key": "p1"
+          },
+          {
+            "key": "p2"
+          }
+        ],
+        "intervalSeconds": 8
+      }
+    },
+    {
+      "id": "texto",
+      "type": "rich-text",
+      "typeVersion": 1,
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        }
+      },
+      "parent": {
+        "id": "carrossel",
+        "slot": "p2"
+      },
+      "props": {
+        "content": "Avisos"
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "name": "Estruturas",
+  "layout": {
+    "mode": "grid",
+    "columns": 24,
+    "rowHeight": 16,
+    "gap": 8,
+    "breakpoints": {}
+  },
+  "variables": [
+    {
+      "key": "familia",
+      "type": "string"
+    }
+  ],
+  "widgets": [
+    {
+      "id": "abas",
+      "type": "tabs",
+      "typeVersion": 1,
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        }
+      },
+      "props": {
+        "tabs": [
+          {
+            "key": "vendas"
+          }
+        ]
+      }
+    },
+    {
+      "id": "k",
+      "type": "kpi-card",
+      "typeVersion": 1,
+      "placement": {
+        "lg": {
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        }
+      },
+      "parent": {
+        "id": "abas",
+        "slot": "metas"
+      }
+    }
+  ]
+}
