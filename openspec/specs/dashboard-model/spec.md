@@ -1,0 +1,53 @@
+# dashboard-model Specification
+
+## Purpose
+Modelo do painel no núcleo: documento JSON versionado por `schemaVersion`, migração na leitura, rascunho, versão e publicação separados e isolamento por tenant no armazenamento (ADR-012, ADR-016, RFC-003 seção 2). Criada pelo pacote `add-core-foundation`.
+
+## Requirements
+
+### Requirement: Painel como documento versionado
+
+O núcleo SHALL representar cada painel como um documento JSON com `schemaVersion`, validado contra o JSON Schema canônico antes de qualquer gravação.
+
+#### Scenario: Painel válido é gravado
+
+- **WHEN** um autor salva um painel que respeita o esquema da versão atual
+- **THEN** o núcleo grava o rascunho e devolve o identificador e a data de alteração
+
+#### Scenario: Painel inválido é recusado
+
+- **WHEN** um painel tem um widget sem `type`
+- **THEN** o núcleo recusa a gravação com erro 422
+- **AND** a resposta indica o caminho JSON do campo com problema
+
+### Requirement: Migração de formato na leitura
+
+O núcleo SHALL migrar para a versão atual todo painel gravado em versão anterior e MUST preservar campos que não conhece.
+
+#### Scenario: Painel antigo é lido
+
+- **WHEN** um painel com `schemaVersion` menor que a atual é lido
+- **THEN** o núcleo aplica as migrações em sequência e devolve o painel na versão atual
+
+#### Scenario: Campo desconhecido sobrevive
+
+- **WHEN** um painel contém um campo que o esquema atual não define
+- **THEN** o campo permanece no documento após ler e gravar
+
+### Requirement: Rascunho, versão e publicação separados
+
+O núcleo SHALL manter rascunho, histórico de versões e publicações como registros distintos, e uma publicação MUST ser imutável.
+
+#### Scenario: Edição não altera o que está publicado
+
+- **WHEN** um painel publicado tem o rascunho alterado
+- **THEN** a publicação ativa continua devolvendo o conteúdo do momento da publicação
+
+### Requirement: Isolamento por tenant no armazenamento
+
+O núcleo SHALL filtrar toda leitura e gravação de painel pelo tenant do escopo da requisição.
+
+#### Scenario: Painel de outro tenant não é encontrado
+
+- **WHEN** um usuário do tenant A pede um painel do tenant B pelo identificador
+- **THEN** o núcleo responde 404
