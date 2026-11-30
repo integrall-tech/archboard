@@ -1,3 +1,5 @@
+<p align="center"><img src="https://raw.githubusercontent.com/integrall-tech/archboard/main/docs/marca/archboard-logo-1086.png" alt="ArchBoard" width="360"></p>
+
 # @archbase/archboard-react
 
 Visualizador de painéis do [ArchBoard](https://github.com/integrall-tech/archboard) para React: provider, cliente da API, `DashboardViewer` e o catálogo de widgets da v1 (indicadores, gráficos, tabelas, conteúdo e mapa do Brasil). Os gráficos usam ECharts, e as tabelas, TanStack Table com componentes Mantine. O tema segue o Mantine do hospedeiro.

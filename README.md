@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/marca/archboard-logo-1086.png" alt="ArchBoard" width="420"></p>
+
 # ArchBoard
 
 [![CI](https://github.com/integrall-tech/archboard/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/integrall-tech/archboard/actions/workflows/ci.yml)
