@@ -21,10 +21,10 @@ describe('ArchBoardProvider (tarefa 1.3)', () => {
     const fb = vi.fn(async () => new Response('{"code":"resource.not-found","status":404}', { status: 404, headers: { 'Content-Type': 'application/problem+json' } }));
     render(
       <MantineProvider forceColorScheme="dark">
-        <ArchBoardProvider baseUrl="/a" token="ta" fetch={fa as unknown as typeof fetch}>
+        <ArchBoardProvider baseUrl="/a" getToken="ta" fetch={fa as unknown as typeof fetch}>
           <Sonda id="a" />
         </ArchBoardProvider>
-        <ArchBoardProvider baseUrl="/b" token={() => 'tb'} locale="es" colorScheme="light" fetch={fb as unknown as typeof fetch}
+        <ArchBoardProvider baseUrl="/b" getToken={() => 'tb'} locale="es" colorScheme="light" fetch={fb as unknown as typeof fetch}
           widgets={[{ type: 'meu', typeVersion: 1, platforms: ['web'], render: () => null } as never]}>
           <Sonda id="b" />
         </ArchBoardProvider>
@@ -43,7 +43,7 @@ describe('ArchBoardProvider (tarefa 1.3)', () => {
     const f = vi.fn(async () => ok());
     const ui = (token: string) => (
       <MantineProvider>
-        <ArchBoardProvider baseUrl="/a" token={token} fetch={f as unknown as typeof fetch}><Sonda id="a" /></ArchBoardProvider>
+        <ArchBoardProvider baseUrl="/a" getToken={token} fetch={f as unknown as typeof fetch}><Sonda id="a" /></ArchBoardProvider>
       </MantineProvider>
     );
     const { rerender } = render(ui('t1'));

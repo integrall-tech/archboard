@@ -9,5 +9,12 @@
   "widget.erro.exibir": "This widget could not be displayed.",
   "widget.tentar-de-novo": "Try again",
   "widget.tipo-desconhecido": "The widget type {type} is not available in this application.",
-  "widget.versao-nova": "The widget {type} is at version {version}, newer than this application's ({known})."
+  "widget.versao-nova": "The widget {type} is at version {version}, newer than this application's ({known}).",
+  "visualizador.carregando": "Loading dashboard",
+  "visualizador.erro-ao-carregar": "The dashboard could not be opened.",
+  "visualizador.versao-esquema": "This dashboard uses format version {version}, newer than this application supports ({known}). Update the application to display it.",
+  "visualizador.modo-canvas": "This dashboard uses the fixed-screen mode, which this version of the viewer does not display yet.",
+  "visualizador.publicado": "Published · v{number}",
+  "visualizador.atualiza-segundos": "Refreshes every {n} s",
+  "visualizador.atualiza-minutos": "Refreshes every {n} min"
 }

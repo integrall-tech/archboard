@@ -1,4 +1,6 @@
-// Widgets do catálogo da v1 (RFC-003, seção 4). Preenchido pelo grupo 5 do pacote add-viewer-and-widgets.
+// Widgets do catálogo da v1 (RFC-003, seção 4). O hospedeiro monta a lista que quiser
+// (`[...builtinWidgets, ...proprios]`, RFC-001, seção 6). Preenchido pelo grupo 5 do pacote
+// add-viewer-and-widgets.
 import type { AnyWidgetDefinition } from './registro';
 
-export const CATALOG_WIDGETS: readonly AnyWidgetDefinition[] = Object.freeze([]);
+export const builtinWidgets: readonly AnyWidgetDefinition[] = Object.freeze([]);

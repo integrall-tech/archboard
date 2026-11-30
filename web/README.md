@@ -20,7 +20,7 @@ No hospedeiro, o `ArchBoardProvider` fica dentro do `MantineProvider`:
 
 ```tsx
 <MantineProvider>
-  <ArchBoardProvider baseUrl="/api/archboard/v1" token={() => auth.token()} locale="pt-BR">
+  <ArchBoardProvider baseUrl="/api/archboard/v1" getToken={() => auth.token()} locale="pt-BR">
     …
   </ArchBoardProvider>
 </MantineProvider>

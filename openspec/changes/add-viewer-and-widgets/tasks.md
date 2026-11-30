@@ -16,11 +16,11 @@
 
 ## 3. Visualizador
 
-- [ ] 3.1 Renderização em grade por breakpoint
-- [ ] 3.2 Resolução de variáveis e parâmetros `{{chave}}`
-- [ ] 3.3 Agendador de dados: uma chamada por (dataset, parâmetros), compartilhada entre widgets
-- [ ] 3.4 Atualização automática, pausada com a aba oculta
-- [ ] 3.5 Recusa de `schemaVersion` maior que a conhecida, com mensagem
+- [x] 3.1 Renderização em grade por breakpoint
+- [x] 3.2 Resolução de variáveis e parâmetros `{{chave}}`
+- [x] 3.3 Agendador de dados: uma chamada por (dataset, parâmetros), compartilhada entre widgets
+- [x] 3.4 Atualização automática, pausada com a aba oculta
+- [x] 3.5 Recusa de `schemaVersion` maior que a conhecida, com mensagem
 
 ## 4. Tema
 
