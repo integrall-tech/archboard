@@ -11,6 +11,7 @@ Com painéis sendo exibidos, os autores precisam montá-los sem editar JSON. O d
 - Implementa comandos com desfazer e refazer, salvamento automático e atalhos.
 - Implementa configuração de dados por widget, com datasets filtrados pelo contrato.
 - Implementa variáveis globais, filtros globais e filtro cruzado.
+- Implementa os widgets de estrutura (`tabs`, `container`, `group`, `carousel`) com widgets filhos, vindos do pacote `add-viewer-and-widgets`; o campo de widget pai no esquema entra por ADR.
 - Implementa versões, validação e publicação com destino.
 - Adiciona a lista de painéis e o catálogo de datasets como telas.
 

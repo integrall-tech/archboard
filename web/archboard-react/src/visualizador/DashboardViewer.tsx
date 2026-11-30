@@ -203,6 +203,8 @@ function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & {
 
   return (
     <VariablesContext.Provider value={variablesCtx}>
+      {/* Esquema do painel em todo o conteúdo: um painel escuro fica escuro mesmo em hospedeiro claro. */}
+      <div data-scheme={theme.scheme} style={{ background: theme.tokens.body, color: theme.tokens.text, fontFamily: theme.tokens.fontFamily }}>
       <Group data-testid="viewer-filters" gap="xs" p="xs" align="flex-end">
         <BarraDeFiltros doc={doc} values={values} raw={raw} setVariable={setVariable} today={dateOf(today)} />
         <Badge variant="light" color="green">{i18n.t('visualizador.publicado', { number: release.number })}</Badge>
@@ -224,7 +226,7 @@ function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & {
             {widgets.map((w) => {
               const key = keyByWidget.get(w.id);
               return (
-                <div key={w.id}>
+                <div key={w.id} style={{ background: theme.tokens.surface, border: `1px solid ${theme.tokens.border}`, borderRadius: 8, overflow: 'hidden' }}>
                   <WidgetFrame
                     widget={w}
                     data={dataFor(w)}
@@ -238,6 +240,7 @@ function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & {
             })}
           </Responsive>
         )}
+      </div>
       </div>
     </VariablesContext.Provider>
   );

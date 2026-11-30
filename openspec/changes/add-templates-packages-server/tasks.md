@@ -23,6 +23,9 @@
 - [ ] 3.3 Telas de administração: usuários e papéis vindos do token, conexões, hosts permitidos, IA, limites
 - [ ] 3.4 Imagem Docker, verificação de saúde e documentação de implantação
 - [ ] 3.5 Incorporação por iframe com token de curta duração e lista de origens permitidas
+- [ ] 3.6 `AssetStore` e API `/assets` por tenant (imagens e fontes), com a suíte de contrato da interface
+- [ ] 3.7 Widget `image` só com arquivos do `/assets` (RFC-003, seção 4.1)
+- [ ] 3.8 Widget `iframe`: origem conferida contra `widgets.iframe-allowed-origins` no núcleo, ao salvar e ao publicar, e de novo no visualizador
 
 ## 4. Testes
 
