@@ -768,4 +768,20 @@ describe('DashboardEditor', () => {
     expect(screen.queryAllByTestId('datasets-error')).toHaveLength(0);
     expect(screen.getByTestId('widget-data').textContent).toContain('compatíveis com este widget');
   });
+
+  // A aba do painel direito não volta ao padrão quando o autor seleciona outro widget.
+  it('a aba aberta (Dados, Estilo, Interação) continua ao selecionar outro widget', async () => {
+    montar(servidor().fetch);
+    await esperar();
+    fireEvent.click(screen.getByTestId('widget-w1'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Dados' }));
+    expect(screen.getByRole('tab', { name: 'Dados' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByTestId('widget-w2'));
+    await act(async () => {});
+    expect(screen.getByRole('tab', { name: 'Dados' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Interação' }));
+    fireEvent.click(screen.getByTestId('widget-w1'));
+    await act(async () => {});
+    expect(screen.getByRole('tab', { name: 'Interação' }).getAttribute('aria-selected')).toBe('true');
+  });
 });

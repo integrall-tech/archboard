@@ -26,7 +26,7 @@ import { Biblioteca, type DragSource } from './Biblioteca';
 import { Camadas } from './Camadas';
 import { Datasets } from './Datasets';
 import { Variaveis } from './Variaveis';
-import { PainelDoWidget } from './PainelDoWidget';
+import { PainelDoWidget, type AbaDoWidget } from './PainelDoWidget';
 import { PainelDoPainel } from './PainelDoPainel';
 import { Filtros } from './Filtros';
 import { BotaoExportar } from '../exportar/BotaoExportar';
@@ -133,6 +133,8 @@ function Editor({ draft, settings, onExit }: EditorProps) {
   const [help, setHelp] = useState(false);
   const [filtros, setFiltros] = useState(false);
   const [historico, setHistorico] = useState(false);
+  // Aba do painel direito: a mesma ao trocar de widget selecionado.
+  const [abaDireita, setAbaDireita] = useState<AbaDoWidget>('style');
   const exportRef = useRef<HTMLDivElement>(null);
   const [publicar, setPublicar] = useState(false);
   const [activeReleaseId, setActiveReleaseId] = useState(draft.activeReleaseId);
@@ -352,7 +354,7 @@ function Editor({ draft, settings, onExit }: EditorProps) {
           );
           const one = selection.length === 1 ? (doc.widgets ?? []).find((w) => w.id === selection[0]) : undefined;
           if (one) {
-            return <PainelDoWidget key={one.id} store={store} doc={doc} widget={one} chrome={chrome} acoes={acoes}
+            return <PainelDoWidget key={one.id} store={store} doc={doc} widget={one} chrome={chrome} acoes={acoes} aba={abaDireita} onAba={setAbaDireita}
               dados={<AbaDados store={store} doc={doc} widget={one} datasets={datasets} chrome={chrome} dashboardId={draft.id}
                 saveNow={async () => { await saveNow(); }} />} />;
           }
