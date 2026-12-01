@@ -13,7 +13,6 @@
   "visualizador.carregando": "Cargando panel",
   "visualizador.erro-ao-carregar": "No fue posible abrir el panel.",
   "visualizador.versao-esquema": "Este panel usa la versión {version} del formato, más nueva que la que admite esta aplicación ({known}). Actualice la aplicación para mostrarlo.",
-  "visualizador.modo-canvas": "Este panel usa el modo de pantalla fija, que esta versión del visor aún no muestra.",
   "visualizador.publicado": "Publicado · v{number}",
   "visualizador.atualiza-segundos": "Se actualiza cada {n} s",
   "visualizador.atualiza-minutos": "Se actualiza cada {n} min",
@@ -581,5 +580,8 @@
   "exportar.botao": "Exportar PNG",
   "exportar.falhou": "No fue posible generar la imagen.",
   "telas.paineis.publicado-n": "Publicado · v{n}",
-  "editor.datasets.erro": "No fue posible cargar el catálogo de datasets."
+  "editor.datasets.erro": "No fue posible cargar el catálogo de datasets.",
+  "visualizador.modo-desconhecido": "Este panel usa el modo de diseño {mode}, que esta versión no muestra.",
+  "visualizador.tela-cheia": "Pantalla completa",
+  "visualizador.sair-tela-cheia": "Salir de pantalla completa"
 }

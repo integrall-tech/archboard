@@ -3,6 +3,7 @@
 import fixtures from '../../../../prototype/fixtures.json';
 import painel from './painel.json';
 import estruturas from './estruturas.json';
+import telao from './telao.json';
 
 type Linha = Record<string, unknown>;
 
@@ -45,7 +46,8 @@ const json = (status: number, body: unknown, type = 'application/json') =>
 export const fetchFalso: typeof fetch = async (input, init) => {
   const url = String(input);
   // Duas publicações: o painel da fase 1 e o mesmo conteúdo em abas, contêiner e carrossel.
-  const doc = url.endsWith('/releases/fase-1') ? painel : url.endsWith('/releases/estruturas') ? estruturas : null;
+  const doc = url.endsWith('/releases/fase-1') ? painel : url.endsWith('/releases/estruturas') ? estruturas
+    : url.endsWith('/releases/telao') ? telao : null;
   if (doc) {
     return json(200, { id: doc.id, dashboardId: doc.id, number: 1, datasets: [], targets: [], publishedAt: '2026-11-30T09:00:00Z', publishedBy: 'exemplo', document: doc });
   }

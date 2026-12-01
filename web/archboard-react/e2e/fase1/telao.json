@@ -1,0 +1,244 @@
+{
+  "id": "telao",
+  "name": "Telão da sala de vendas",
+  "schemaVersion": 1,
+  "theme": {
+    "scheme": "dark",
+    "palette": "display",
+    "background": {
+      "type": "linear",
+      "angle": 135,
+      "stops": [
+        "#0b1d2a",
+        "#081318"
+      ]
+    }
+  },
+  "refresh": {
+    "intervalSeconds": 300
+  },
+  "variables": [
+    {
+      "key": "periodo",
+      "type": "dateRange",
+      "default": "thisMonth",
+      "label": "Período"
+    },
+    {
+      "key": "filial",
+      "type": "string",
+      "default": "todas",
+      "label": "Filial",
+      "source": "url",
+      "options": [
+        {
+          "value": "todas",
+          "label": "Todas as filiais"
+        },
+        {
+          "value": "mga",
+          "label": "Maringá"
+        },
+        {
+          "value": "ldb",
+          "label": "Londrina"
+        }
+      ]
+    }
+  ],
+  "filters": [
+    {
+      "id": "f1",
+      "variable": "periodo",
+      "targets": []
+    },
+    {
+      "id": "f2",
+      "variable": "filial",
+      "targets": []
+    }
+  ],
+  "layout": {
+    "mode": "canvas",
+    "width": 1920,
+    "height": 1080,
+    "fit": "contain"
+  },
+  "widgets": [
+    {
+      "id": "kpi-faturamento",
+      "type": "kpi-card",
+      "typeVersion": 1,
+      "placement": {
+        "x": 40,
+        "y": 160,
+        "w": 440,
+        "h": 220,
+        "rotation": 0,
+        "z": 1
+      },
+      "data": {
+        "dataset": "vendas.total",
+        "params": {
+          "periodo": "{{periodo}}",
+          "filial": "{{filial}}"
+        },
+        "mapping": {
+          "value": "total",
+          "compare": "totalAnterior"
+        }
+      },
+      "props": {
+        "title": "Faturamento",
+        "format": "currency",
+        "decimals": 0,
+        "compareLabel": "vs. outubro"
+      }
+    },
+    {
+      "id": "kpi-pedidos",
+      "type": "kpi-card",
+      "typeVersion": 1,
+      "placement": {
+        "x": 504,
+        "y": 160,
+        "w": 440,
+        "h": 220,
+        "rotation": 0,
+        "z": 2
+      },
+      "data": {
+        "dataset": "vendas.total",
+        "params": {
+          "periodo": "{{periodo}}",
+          "filial": "{{filial}}"
+        },
+        "mapping": {
+          "value": "pedidos",
+          "compare": "pedidosAnterior"
+        }
+      },
+      "props": {
+        "title": "Pedidos",
+        "format": "integer",
+        "compareLabel": "vs. outubro"
+      }
+    },
+    {
+      "id": "chart-por-dia",
+      "type": "line",
+      "typeVersion": 1,
+      "placement": {
+        "x": 40,
+        "y": 404,
+        "w": 904,
+        "h": 636,
+        "rotation": 0,
+        "z": 3
+      },
+      "data": {
+        "dataset": "vendas.por-dia",
+        "params": {
+          "periodo": "{{periodo}}",
+          "filial": "{{filial}}"
+        },
+        "mapping": {
+          "category": "dia",
+          "value": "valor"
+        }
+      },
+      "props": {
+        "title": "Faturamento por dia",
+        "format": "currency",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "chart-por-familia",
+      "type": "donut",
+      "typeVersion": 1,
+      "placement": {
+        "x": 1432,
+        "y": 160,
+        "w": 448,
+        "h": 420,
+        "rotation": 0,
+        "z": 4
+      },
+      "data": {
+        "dataset": "vendas.por-familia",
+        "params": {
+          "periodo": "{{periodo}}",
+          "filial": "{{filial}}"
+        },
+        "mapping": {
+          "category": "familia",
+          "value": "valor"
+        }
+      },
+      "props": {
+        "title": "Vendas por família",
+        "format": "currency",
+        "decimals": 0,
+        "legend": "false"
+      }
+    },
+    {
+      "id": "ranking-vendedores",
+      "type": "ranking",
+      "typeVersion": 1,
+      "placement": {
+        "x": 968,
+        "y": 604,
+        "w": 912,
+        "h": 436,
+        "rotation": 0,
+        "z": 5
+      },
+      "data": {
+        "dataset": "vendas.por-vendedor",
+        "params": {
+          "periodo": "{{periodo}}",
+          "filial": "{{filial}}"
+        },
+        "mapping": {
+          "category": "vendedor",
+          "value": "total"
+        }
+      },
+      "props": {
+        "title": "Ranking de vendedores",
+        "format": "compact",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "gauge-meta",
+      "type": "gauge",
+      "typeVersion": 1,
+      "placement": {
+        "x": 968,
+        "y": 160,
+        "w": 440,
+        "h": 420,
+        "rotation": 0,
+        "z": 6
+      },
+      "data": {
+        "dataset": "metas.supervisor",
+        "params": {
+          "periodo": "{{periodo}}"
+        },
+        "mapping": {
+          "value": "realizado",
+          "target": "meta"
+        }
+      },
+      "props": {
+        "title": "Meta do mês",
+        "format": "currency",
+        "decimals": 0
+      }
+    }
+  ]
+}

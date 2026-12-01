@@ -13,7 +13,6 @@
   "visualizador.carregando": "Loading dashboard",
   "visualizador.erro-ao-carregar": "The dashboard could not be opened.",
   "visualizador.versao-esquema": "This dashboard uses format version {version}, newer than this application supports ({known}). Update the application to display it.",
-  "visualizador.modo-canvas": "This dashboard uses the fixed-screen mode, which this version of the viewer does not display yet.",
   "visualizador.publicado": "Published · v{number}",
   "visualizador.atualiza-segundos": "Refreshes every {n} s",
   "visualizador.atualiza-minutos": "Refreshes every {n} min",
@@ -581,5 +580,8 @@
   "exportar.botao": "Export PNG",
   "exportar.falhou": "Could not generate the image.",
   "telas.paineis.publicado-n": "Published · v{n}",
-  "editor.datasets.erro": "Could not load the dataset catalog."
+  "editor.datasets.erro": "Could not load the dataset catalog.",
+  "visualizador.modo-desconhecido": "This dashboard uses layout mode {mode}, which this version cannot display.",
+  "visualizador.tela-cheia": "Full screen",
+  "visualizador.sair-tela-cheia": "Exit full screen"
 }

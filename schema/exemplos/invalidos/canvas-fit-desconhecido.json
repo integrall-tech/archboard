@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "name": "Ajuste desconhecido",
+  "layout": {
+    "mode": "canvas",
+    "width": 1920,
+    "height": 1080,
+    "fit": "zoom"
+  },
+  "widgets": [
+    {
+      "id": "t",
+      "type": "panel-title",
+      "typeVersion": 1,
+      "placement": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 120,
+        "rotation": 0,
+        "z": 1
+      }
+    }
+  ]
+}

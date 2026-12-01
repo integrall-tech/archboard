@@ -13,7 +13,6 @@
   "visualizador.carregando": "Carregando painel",
   "visualizador.erro-ao-carregar": "Não foi possível abrir o painel.",
   "visualizador.versao-esquema": "Este painel está na versão {version} do formato, mais nova que a suportada por esta aplicação ({known}). Atualize a aplicação para exibi-lo.",
-  "visualizador.modo-canvas": "Este painel usa o modo de tela fixa, que esta versão do visualizador ainda não exibe.",
   "visualizador.publicado": "Publicado · v{number}",
   "visualizador.atualiza-segundos": "Atualiza a cada {n} s",
   "visualizador.atualiza-minutos": "Atualiza a cada {n} min",
@@ -581,5 +580,8 @@
   "exportar.botao": "Exportar PNG",
   "exportar.falhou": "Não foi possível gerar a imagem.",
   "telas.paineis.publicado-n": "Publicado · v{n}",
-  "editor.datasets.erro": "Não foi possível carregar o catálogo de datasets."
+  "editor.datasets.erro": "Não foi possível carregar o catálogo de datasets.",
+  "visualizador.modo-desconhecido": "Este painel usa o modo de layout {mode}, que esta versão não exibe.",
+  "visualizador.tela-cheia": "Tela cheia",
+  "visualizador.sair-tela-cheia": "Sair da tela cheia"
 }

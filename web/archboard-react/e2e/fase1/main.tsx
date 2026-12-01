@@ -10,7 +10,9 @@ import { fetchFalso } from './servidor';
 const tema = new URLSearchParams(location.search).get('tema');
 const esquema = tema === 'dark' || tema === 'light' ? tema : undefined;
 // `?painel=estruturas` mostra o mesmo conteúdo em abas, contêiner e carrossel.
-const publicacao = new URLSearchParams(location.search).get('painel') === 'estruturas' ? 'estruturas' : 'fase-1';
+// `?painel=telao` mostra o painel em canvas livre (add-free-canvas).
+const pedido = new URLSearchParams(location.search).get('painel');
+const publicacao = pedido === 'estruturas' || pedido === 'telao' ? pedido : 'fase-1';
 
 function Exemplo() {
   // Último evento dos widgets, para os testes conferirem (sem texto na tela).

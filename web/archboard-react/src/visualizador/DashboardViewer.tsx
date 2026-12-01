@@ -19,6 +19,7 @@ import { BarraDeFiltros, optionsOf } from './filtros';
 import { applyInteraction } from './interacoes';
 import { BotaoExportar } from '../exportar/BotaoExportar';
 import { exportEnabled, useViewerSettings } from '../exportar/useViewerSettings';
+import { CanvasInterno, canvasWidgets, fundoCss, TelaFixa, useCursorOculto, useTelaCheia } from './canvas';
 import { cardStyle, widgetTheme } from './estilo';
 
 const dateOf = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y!, m! - 1, d!); };
@@ -118,8 +119,9 @@ function Painel({ release, hostVariables, onEvent }: PainelProps) {
   if (typeof doc?.schemaVersion !== 'number' || doc.schemaVersion > SUPPORTED_SCHEMA_VERSION) {
     return <Aviso texto={i18n.t('visualizador.versao-esquema', { version: String(doc?.schemaVersion), known: SUPPORTED_SCHEMA_VERSION })} />;
   }
-  if (doc.layout?.mode !== 'grid') {
-    return <Aviso texto={i18n.t('visualizador.modo-canvas')} />;
+  // Grade e canvas livre (ADR-004); outro modo não é conhecido por esta versão.
+  if (doc.layout?.mode !== 'grid' && doc.layout?.mode !== 'canvas') {
+    return <Aviso texto={i18n.t('visualizador.modo-desconhecido', { mode: String(doc.layout?.mode) })} />;
   }
   return <PainelEmGrade source={{ releaseId: release.id }} releaseNumber={release.number} doc={doc} hostVariables={hostVariables} onEvent={onEvent}
     exportable={exportEnabled(viewerSettings)} />;
@@ -158,6 +160,11 @@ interface PainelEmGradeProps {
 
 export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEvent, exportable = false }: PainelEmGradeProps) {
   const exportRef = useRef<HTMLDivElement>(null);
+  const canvas = doc.layout?.mode === 'canvas';
+  const telaCheia = useTelaCheia(exportRef);
+  const cursorOculto = useCursorOculto(telaCheia.ativa);
+  // Fundo do painel: cor ou gradiente (RFC-003, seção 6).
+  const fundo = fundoCss(doc.theme?.background);
   const { api, i18n, hostScheme, palettes, widgets: registry } = useArchBoard();
   const mantine = useMantineTheme();
   const host = useStable(hostVariables);
@@ -202,7 +209,7 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
   const variablesCtx = useMemo(() => ({ values, setVariable }), [values, setVariable]);
 
   // Controles recebem o valor atual e as opções da variável ligada (o `button` mantém o próprio `value`).
-  const baseWidgets = useMemo(() => gridWidgets(doc.widgets ?? []), [doc.widgets]);
+  const baseWidgets = useMemo(() => (doc.layout?.mode === 'canvas' ? canvasWidgets : gridWidgets)(doc.widgets ?? []), [doc.widgets, doc.layout?.mode]);
   const widgets = useMemo(() => baseWidgets.map((w) => {
     const key = typeof w.props?.variable === 'string' ? w.props.variable : undefined;
     const v = key ? variableByKey.get(key) : undefined;
@@ -265,24 +272,38 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
   const structure = {
     renderChildren: (parentId: string, slot?: string) => {
       const children = widgets.filter((w) => w.parent?.id === parentId && (slot === undefined ? !w.parent.slot : w.parent.slot === slot));
-      return children.length > 0 ? <GradeInterna layout={doc.layout} items={children} renderItem={cell} testId={`children-${parentId}${slot ? `-${slot}` : ''}`} /> : null;
+      if (children.length === 0) return null;
+      const testId = `children-${parentId}${slot ? `-${slot}` : ''}`;
+      // No canvas, filhos em pixels relativos ao pai (ADR-022, item 7); na grade, grade interna.
+      return canvas ? <CanvasInterno items={children} renderItem={cell} testId={testId} />
+        : <GradeInterna layout={doc.layout} items={children} renderItem={cell} testId={testId} />;
     },
   };
 
   return (
     <VariablesContext.Provider value={variablesCtx}>
       {/* Esquema do painel em todo o conteúdo: um painel escuro fica escuro mesmo em hospedeiro claro. */}
-      <div ref={exportRef} data-scheme={theme.scheme} style={{ background: theme.tokens.body, color: theme.tokens.text, fontFamily: theme.tokens.fontFamily }}>
-      <Group data-testid="viewer-filters" gap="xs" p="xs" align="flex-end">
+      <div ref={exportRef} data-scheme={theme.scheme} data-fullscreen={telaCheia.ativa || undefined}
+        style={{ background: fundo ?? theme.tokens.body, color: theme.tokens.text, fontFamily: theme.tokens.fontFamily,
+          cursor: cursorOculto ? 'none' : undefined, ...(telaCheia.ativa ? { width: '100vw', height: '100vh' } : {}) }}>
+      {/* Em tela cheia (TV, modo quiosque), só o painel: a barra some, e os filtros continuam com os valores escolhidos. */}
+      <Group data-testid="viewer-filters" gap="xs" p="xs" align="flex-end" style={telaCheia.ativa ? { display: 'none' } : undefined}>
         <BarraDeFiltros doc={doc} values={values} raw={raw} setVariable={setVariable} today={dateOf(today)} />
         {releaseNumber !== undefined && (
           <Badge variant="light" styles={{ root: { background: theme.tokens.hover, color: theme.tokens.positive } }}>{i18n.t('visualizador.publicado', { number: releaseNumber })}</Badge>
         )}
         {interval ? <Badge variant="default">{refreshLabel(interval, i18n.t)}</Badge> : null}
         {exportable && <BotaoExportar target={exportRef} name={doc.name} background={theme.tokens.body} />}
+        {canvas && telaCheia.disponivel && (
+          <Button size="xs" variant="default" data-testid="viewer-fullscreen" data-export-ignore="" onClick={() => { void telaCheia.alternar(); }}>
+            {telaCheia.ativa ? i18n.t('visualizador.sair-tela-cheia') : i18n.t('visualizador.tela-cheia')}
+          </Button>
+        )}
       </Group>
       <StructureProvider value={structure}>
-        <Grade layout={doc.layout} items={topLevel} renderItem={cell} testId="viewer-grid" />
+        {canvas
+          ? <TelaFixa layout={doc.layout} items={topLevel} renderItem={cell} background={fundo ?? theme.tokens.body} preencherAltura={telaCheia.ativa} testId="viewer-grid" />
+          : <Grade layout={doc.layout} items={topLevel} renderItem={cell} testId="viewer-grid" />}
       </StructureProvider>
       </div>
     </VariablesContext.Provider>

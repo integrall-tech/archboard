@@ -177,8 +177,13 @@
           "minimum": 1
         },
         "fit": {
+          "description": "Ajuste da tela fixa na exibição: contain amplia sem cortar, cover cobre cortando, stretch estica.",
           "type": "string",
-          "minLength": 1
+          "enum": [
+            "contain",
+            "cover",
+            "stretch"
+          ]
         }
       }
     },
