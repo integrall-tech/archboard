@@ -3,7 +3,7 @@
 import { ArchBoardProblem, CLIENT_ERROR } from './problema';
 import type {
   ConnectionInfo, DashboardDraft, DashboardSummary, DatasetDocument, DashboardVersionInfo, DataRequest, DataResponse, DatasetInfo, EditorSettings, Release, ReleaseSummary,
-  ReleaseTarget, TargetKind, TargetOption,
+  ReleaseTarget, SettingInfo, TargetKind, TargetOption,
 } from './tipos';
 
 /** Token do hospedeiro: fixo ou obtido a cada chamada (renovação fica com o hospedeiro). */
@@ -55,6 +55,10 @@ export interface ApiClient {
   /** Grava e confere a conexão: o núcleo conecta e recusa usuário com privilégio de escrita. */
   saveConnection(key: string, body: { jdbcUrl: string; username: string; password?: string }, options?: RequestOptions): Promise<ConnectionInfo>;
   deleteConnection(key: string, options?: RequestOptions): Promise<void>;
+  /** Parâmetros do tenant com padrão, limite e origem (quem administra o tenant). */
+  listSettings(options?: RequestOptions): Promise<SettingInfo[]>;
+  /** Grava o valor do tenant, no formato JSON do tipo; fora da faixa vem como problema. */
+  saveSetting(key: string, value: unknown, options?: RequestOptions): Promise<SettingInfo>;
   /** Painéis do tenant visíveis ao usuário, com modo e destinos. */
   listDashboards(options?: RequestOptions): Promise<DashboardSummary[]>;
   createDashboard(document: unknown, options?: RequestOptions): Promise<DashboardDraft>;
@@ -144,6 +148,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     listConnections: (ro) => call<ConnectionInfo[]>('GET', '/connections', undefined, ro),
     saveConnection: (key, body, ro) => call<ConnectionInfo>('PUT', `/connections/${encodeURIComponent(key)}`, { key, type: 'sql', ...body }, ro),
     deleteConnection: async (key, ro) => { await call<unknown>('DELETE', `/connections/${encodeURIComponent(key)}`, undefined, ro); },
+    listSettings: (ro) => call<SettingInfo[]>('GET', '/settings', undefined, ro),
+    saveSetting: (key, value, ro) => call<SettingInfo>('PUT', `/settings/${encodeURIComponent(key)}`, { value }, ro),
     listDashboards: (ro) => call<DashboardSummary[]>('GET', '/dashboards', undefined, ro),
     createDashboard: (doc, ro) => call<DashboardDraft>('POST', '/dashboards', doc, ro),
     duplicateDashboard: (id, name, ro) => call<DashboardDraft>('POST', `/dashboards/${encodeURIComponent(id)}/duplicate`, { name }, ro),

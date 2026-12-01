@@ -134,3 +134,24 @@ export interface ConnectionInfo {
   updatedAt: string;
   updatedBy: string;
 }
+
+/** Tipo de um parâmetro do catálogo (RFC-005). */
+export type SettingType = 'TEXT' | 'INTEGER' | 'BOOLEAN' | 'DURATION' | 'SIZE' | 'ENUM' | 'LIST' | 'INTEGER_MAP';
+
+/**
+ * Parâmetro do tenant como o núcleo descreve (`GET /settings`). Valores de lista, mapa e booleano chegam
+ * como texto JSON; `limit` é o teto ou piso da instalação (`limitKind`).
+ */
+export interface SettingInfo {
+  key: string;
+  group: string;
+  type: SettingType;
+  defaultValue: unknown;
+  minimum: unknown;
+  allowed: string[];
+  limit: unknown;
+  limitKey: string | null;
+  limitKind: 'CEILING' | 'FLOOR' | null;
+  value: unknown;
+  origin: 'CATALOG' | 'INSTALLATION' | 'TENANT';
+}

@@ -40,3 +40,5 @@ export type { DashboardListProps } from './telas/ListaDePaineis';
 export type { DashboardSummary } from './api/tipos';
 export { DatasetCatalog } from './telas/CatalogoDeDatasets';
 export type { DatasetInfo, DatasetDocument, ConnectionInfo } from './api/tipos';
+export { TenantSettings } from './telas/ParametrosDoTenant';
+export type { SettingInfo, SettingType } from './api/tipos';

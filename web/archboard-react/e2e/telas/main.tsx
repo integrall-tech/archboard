@@ -4,7 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MantineProvider } from '@mantine/core';
 import '@mantine/core/styles.css';
-import { ArchBoardProvider, DashboardList, DatasetCatalog } from '../../src';
+import { ArchBoardProvider, DashboardList, DatasetCatalog, TenantSettings } from '../../src';
 import fixtures from '../../../../prototype/fixtures.json';
 
 const json = (status: number, body?: unknown) =>
@@ -30,6 +30,20 @@ const datasets = fixtures.datasets.filter((d) => ['sql', 'provider', 'static'].i
   return { key: d.chave, name: d.nome, type: d.tipo, origin: 'TENANT', tenantRule: 'required', byAttribute: true, attribute: 'vendedorId', params, output, document };
 });
 const conexoes = [{ key: 'erp-leitura', type: 'sql', jdbcUrl: 'jdbc:postgresql://erp/aurora', username: 'leitor', hasSecret: true, dialect: 'POSTGRESQL', updatedAt: '2026-11-20T10:00:00-03:00', updatedBy: 'Marina Reis' }];
+// Parâmetros do protótipo no formato de GET /settings (valores de lista e booleano em texto JSON).
+const grupos: Record<string, string> = { Dados: 'dados', 'Editor e layout': 'editor', 'Interações e IA': 'interacoes', 'Publicação': 'publicacao' };
+const parametros = fixtures.parametros.flatMap((g) => g.itens.map((i) => {
+  const lista = i.tipo === 'opcao' && i.chave === 'layout.modes-enabled';
+  const tipo = i.tipo === 'booleano' ? 'BOOLEAN' : i.tipo === 'numero' ? 'INTEGER' : lista ? 'LIST' : 'ENUM';
+  const valor = (v: unknown) => (tipo === 'BOOLEAN' ? JSON.stringify(v) : lista ? JSON.stringify(String(v).split(', ')) : v);
+  const limite = 'limite' in i && typeof i.limite === 'string' ? /(teto|piso)[^:]*: ([\d.]+)/.exec(i.limite) : null;
+  return {
+    key: i.chave, group: grupos[g.grupo] ?? g.grupo, type: tipo, defaultValue: valor(i.padrao), minimum: tipo === 'INTEGER' ? 1 : null,
+    allowed: lista ? ['canvas', 'grid'] : 'opcoes' in i && Array.isArray(i.opcoes) ? i.opcoes : [],
+    limit: limite ? Number(limite[2]!.replace('.', '')) : null, limitKey: null, limitKind: limite ? (limite[1] === 'teto' ? 'CEILING' : 'FLOOR') : null,
+    value: valor(i.valor), origin: i.valor === i.padrao ? 'CATALOG' : 'TENANT',
+  };
+}));
 const gravados: unknown[] = [];
 (window as unknown as { gravados: unknown[] }).gravados = gravados;
 const abertos: string[] = [];
@@ -44,6 +58,13 @@ const fetchTelas: typeof fetch = async (input, init) => {
     const doc = JSON.parse(String(init?.body));
     paineis = [...paineis, { id: 'novo', name: doc.name, updatedAt: new Date().toISOString(), updatedBy: 'e2e', activeReleaseId: null, layoutMode: 'grid', targets: [] }];
     return json(201, { id: 'novo', name: doc.name, revision: 'r1', document: doc });
+  }
+  if (url.endsWith('/settings') && metodo === 'GET') return json(200, parametros);
+  if (url.includes('/settings/') && metodo === 'PUT') {
+    const key = decodeURIComponent(url.split('/settings/')[1]!);
+    const v = JSON.parse(String(init?.body)).value;
+    gravados.push({ key, value: v });
+    return json(200, { ...parametros.find((x) => x.key === key), value: typeof v === 'string' || typeof v === 'number' ? v : JSON.stringify(v), origin: 'TENANT' });
   }
   if (url.endsWith('/datasets') && metodo === 'GET') return json(200, datasets);
   if (url.endsWith('/connections') && metodo === 'GET') return json(200, conexoes);
@@ -64,6 +85,7 @@ createRoot(document.getElementById('raiz')!).render(
       <ArchBoardProvider baseUrl="/api/archboard/v1" fetch={fetchTelas}>
         {tela === 'paineis' && <DashboardList onOpen={(id) => abertos.push(id)} />}
         {tela === 'datasets' && <DatasetCatalog />}
+        {tela === 'parametros' && <TenantSettings />}
       </ArchBoardProvider>
     </MantineProvider>
   </StrictMode>,
