@@ -87,7 +87,7 @@ const TELAS: Record<string, Tela> = {
       const col = async (i: number) => (await linhas.locator(`td:nth-child(${i})`).allInnerTexts()).map((s) => s.trim());
       // Destino: as partes em qualquer ordem (o protótipo mostra papel · slot; a tela, slot · papel · usuário).
       const destinos = (await col(4)).map((s) => s.split(' · ').filter((x) => x !== 'qualquer').sort().join(' · '));
-      return { nomes: await col(1), modos: await col(2), destinos, autores: await col(6) };
+      return { nomes: await col(1), modos: await col(2), estados: await col(3), destinos, autores: await col(6) };
     },
   },
   datasets: {
@@ -97,8 +97,7 @@ const TELAS: Record<string, Tela> = {
       const linhas = raiz.getByTestId('datasets-table').locator('tbody tr');
       return {
         chaves: (await linhas.locator('td:nth-child(1)').allInnerTexts()).map((s) => s.trim()).sort(),
-        // O selo do tipo sai em maiúsculas pelo CSS.
-        tipos: (await linhas.locator('td:nth-child(2)').allInnerTexts()).map((s) => s.trim().split(/\s/)[0]!.toLowerCase()).sort(),
+        tipos: (await linhas.locator('td:nth-child(2)').allInnerTexts()).map((s) => s.trim().split(/\s/)[0]!).sort(),
       };
     },
   },

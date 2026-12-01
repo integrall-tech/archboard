@@ -16,7 +16,9 @@ let paineis = fixtures.paineis.map((p, i) => {
   const [papel, slot] = p.destino.split(' · ');
   return {
     id: `p${i + 1}`, name: p.nome, updatedAt: quando(p.alterado), updatedBy: p.autor,
-    activeReleaseId: p.estado.startsWith('Publicado') ? `r${i + 1}` : null, layoutMode: p.modo === 'Grade' ? 'grid' : 'canvas',
+    activeReleaseId: p.estado.startsWith('Publicado') ? `r${i + 1}` : null,
+    activeReleaseNumber: /· v(\d+)$/.test(p.estado) ? Number(/· v(\d+)$/.exec(p.estado)![1]) : null,
+    layoutMode: p.modo === 'Grade' ? 'grid' : 'canvas',
     targets: slot ? [{ slot, role: papel!, userId: null }] : [],
   };
 });
@@ -60,7 +62,7 @@ const fetchTelas: typeof fetch = async (input, init) => {
   if (url.endsWith('/dashboards') && metodo === 'GET') return json(200, paineis);
   if (url.endsWith('/dashboards') && metodo === 'POST') {
     const doc = JSON.parse(String(init?.body));
-    paineis = [...paineis, { id: 'novo', name: doc.name, updatedAt: new Date().toISOString(), updatedBy: 'e2e', activeReleaseId: null, layoutMode: 'grid', targets: [] }];
+    paineis = [...paineis, { id: 'novo', name: doc.name, updatedAt: new Date().toISOString(), updatedBy: 'e2e', activeReleaseId: null, activeReleaseNumber: null, layoutMode: 'grid', targets: [] }];
     return json(201, { id: 'novo', name: doc.name, revision: 'r1', document: doc });
   }
   if (url.endsWith('/settings') && metodo === 'GET') return json(200, parametros);

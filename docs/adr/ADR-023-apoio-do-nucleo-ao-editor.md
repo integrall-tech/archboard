@@ -24,7 +24,7 @@ Ao ler o pacote `add-grid-designer` contra a API do núcleo (pacote `add-core-fo
    public record TargetOption(String value, String label) {}
    ```
    `GET /release-targets?kind=role|user|slot&q=` a expõe a quem pode publicar. Sem implementação, a resposta é vazia e o diálogo aceita valores digitados.
-3. **Resumo do painel.** O item de `GET /dashboards` passa a trazer `layoutMode` e `targets` da publicação ativa, além do que já traz.
+3. **Resumo do painel.** O item de `GET /dashboards` passa a trazer `layoutMode` e `targets` da publicação ativa, além do que já traz. Adendo de 01/12/2026: traz também `activeReleaseNumber`, o número da publicação ativa (nulo se nunca publicado), para a lista mostrar "Publicado · v3" como o protótipo.
 4. **Gravação otimista.** `GET /dashboards/{id}` devolve a revisão do rascunho no cabeçalho `ETag`. `PUT /dashboards/{id}` com `If-Match` só grava se a revisão for a mesma; senão responde 409 com `code` `dashboard.conflict`. Sem `If-Match`, grava como hoje, para não quebrar clientes. O editor sempre envia `If-Match`.
 
 5. **Parâmetros efetivos para o visualizador** (adendo de 01/12/2026). `GET /settings/viewer` devolve `{ chave: valor }` com os valores efetivos de `export.image.enabled` e `mobile.offline-cache`, a quem pode ver painéis. Mesmas regras do item 1: só leitura, sem faixa nem origem, nunca chaves secretas. Motivo: a spec `designer` pede a ação de exportar também no visualizador, escondida quando o tenant desliga `export.image.enabled`, e quem só vê painéis não pode ler `/settings/effective`. [confirmado: `TenantSettings.effectiveForEditor` exige `EDIT`]

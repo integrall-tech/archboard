@@ -139,10 +139,12 @@ public final class DashboardService {
 
     /** Lista de painéis com o modo de layout e os destinos da publicação ativa (ADR-023). */
     public List<DashboardListing> listing(Scope scope) {
-        return list(scope).stream().map(d -> new DashboardListing(d, layoutMode(d),
-                d.activeReleaseId() == null ? List.of()
-                        : store.release(scope.tenantId(), d.activeReleaseId()).map(DashboardRelease::targets).orElse(List.of())))
-                .toList();
+        return list(scope).stream().map(d -> {
+            java.util.Optional<DashboardRelease> active = d.activeReleaseId() == null ? java.util.Optional.empty()
+                    : store.release(scope.tenantId(), d.activeReleaseId());
+            return new DashboardListing(d, layoutMode(d), active.map(DashboardRelease::number).orElse(null),
+                    active.map(DashboardRelease::targets).orElse(List.of()));
+        }).toList();
     }
 
     private String layoutMode(DashboardDraft d) {

@@ -95,7 +95,7 @@ export function DatasetCatalog() {
                     <UnstyledButton style={{ fontFamily: 'monospace', fontSize: 13, color: chrome.text, textDecoration: 'underline', textUnderlineOffset: 3 }}
                       onClick={(e) => { e.stopPropagation(); setSelected(d.key); setMode('view'); setConfirm(false); }}>{d.key}</UnstyledButton>
                   </Table.Td>
-                  <Table.Td><Badge size="sm" variant="default" styles={{ root: { background: chrome.hover, color: chrome.text } }}>{d.type}</Badge>
+                  <Table.Td><Badge tt="none" size="sm" variant="default" styles={{ root: { background: chrome.hover, color: chrome.text } }}>{d.type}</Badge>
                     {d.origin === 'PLATFORM' && <Text span size="xs" ml={6} style={{ color: chrome.dimmed }}>{t('telas.datasets.plataforma')}</Text>}</Table.Td>
                   <Table.Td>{scopeText(d)}</Table.Td>
                   <Table.Td>{cacheText(d)}</Table.Td>

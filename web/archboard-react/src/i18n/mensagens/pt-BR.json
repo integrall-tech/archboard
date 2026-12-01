@@ -579,5 +579,6 @@
   "parametros.chave.export.image.enabled": "Exportar painel como imagem",
   "parametros.chave.mobile.offline-cache": "Guarda a última publicação e os últimos dados no aparelho",
   "exportar.botao": "Exportar PNG",
-  "exportar.falhou": "Não foi possível gerar a imagem."
+  "exportar.falhou": "Não foi possível gerar a imagem.",
+  "telas.paineis.publicado-n": "Publicado · v{n}"
 }

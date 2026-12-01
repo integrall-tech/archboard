@@ -128,15 +128,18 @@ class ApoioAoEditorTest {
     @Test
     void listaTrazModoDeLayoutEDestinosDaPublicacaoAtiva() throws IOException {
         DashboardDraft publicado = servico.create(publicador, painel());
+        servico.publish(publicador, publicado.id(), List.of(new ReleaseTarget("home.antigo", "supervisor", null)));
         servico.publish(publicador, publicado.id(), List.of(new ReleaseTarget("home.supervisor", "supervisor", null)));
         DashboardDraft rascunho = servico.create(publicador, painel().replace("Vendas do mês", "Rascunho"));
 
         var itens = servico.listing(publicador);
 
-        assertThat(itens).extracting(i -> i.draft().id(), DashboardListing::layoutMode, DashboardListing::targets)
+        // Número e destinos da publicação ativa (a segunda); rascunho sem número nem destino.
+        assertThat(itens).extracting(i -> i.draft().id(), DashboardListing::layoutMode, DashboardListing::activeReleaseNumber,
+                        DashboardListing::targets)
                 .containsExactlyInAnyOrder(
-                        org.assertj.core.groups.Tuple.tuple(publicado.id(), "grid", List.of(new ReleaseTarget("home.supervisor", "supervisor", null))),
-                        org.assertj.core.groups.Tuple.tuple(rascunho.id(), "grid", List.of()));
+                        org.assertj.core.groups.Tuple.tuple(publicado.id(), "grid", 2, List.of(new ReleaseTarget("home.supervisor", "supervisor", null))),
+                        org.assertj.core.groups.Tuple.tuple(rascunho.id(), "grid", null, List.of()));
     }
 
     // Parâmetros efetivos ---------------------------------------------------------------------------
