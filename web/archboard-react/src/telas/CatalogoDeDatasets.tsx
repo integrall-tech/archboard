@@ -12,6 +12,7 @@ import { Conexoes } from './Conexoes';
 import { Erro } from './Erro';
 import { FormDataset } from './FormDataset';
 import { useChrome } from './useChrome';
+import { useAlturaVisivel } from './useAlturaVisivel';
 
 type Load = { status: 'loading' } | { status: 'error'; error: unknown } | { status: 'ready'; list: DatasetInfo[]; connections: ConnectionInfo[] | null };
 
@@ -27,6 +28,7 @@ export function DatasetCatalog() {
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const detalhe = useAlturaVisivel();
 
   const reload = useCallback(async () => {
     try {
@@ -106,7 +108,10 @@ export function DatasetCatalog() {
         </div>
       </Stack>
 
-      <div data-testid="dataset-detail" style={{ border: `1px solid ${chrome.border}`, borderRadius: 8, padding: 12 }}>
+      {/* O detalhe e o formulário rolam por dentro, grudados no alto da janela; a página não se alonga. */}
+      <div data-testid="dataset-detail" ref={detalhe.ref}
+        style={{ border: `1px solid ${chrome.border}`, borderRadius: 8, padding: 12, position: 'sticky', top: 16,
+          maxHeight: detalhe.altura, overflowY: 'auto', overscrollBehavior: 'contain' }}>
         {mode === 'new' && <FormDataset connections={load.connections ?? []} onSave={saved} onCancel={() => setMode('view')} />}
         {mode === 'edit' && current?.document && (
           <FormDataset key={current.key} initial={current.document} connections={load.connections ?? []} onSave={saved} onCancel={() => setMode('view')} />
