@@ -35,6 +35,20 @@ import { ArchBoardProvider, DashboardViewer, builtinWidgets } from '@archbase/ar
 
 O navegador nunca envia SQL, URL ou credencial: só a chave do dataset e os parâmetros. O escopo do usuário sai do token, no servidor.
 
+### Telão pelo link de exibição
+
+Para uma TV sem usuário logado, quem publica o painel cria um link de exibição com escopo fixo e validade. O hospedeiro serve uma rota pública com o `DashboardDisplay`, sem `getToken`:
+
+```tsx
+<MantineProvider forceColorScheme="dark">
+  <ArchBoardProvider baseUrl="/api/archboard/v1" widgets={builtinWidgets}>
+    <DashboardDisplay onAccessEnded={(code) => console.info(code)} />
+  </ArchBoardProvider>
+</MantineProvider>
+```
+
+O token vem do fragmento do endereço (`https://exemplo.com/telao#t=<token>`), que o navegador não envia ao servidor, e vai à API só no cabeçalho `Authorization: Display`. A exibição ocupa a janela, sem barra de filtros; o cursor some depois de 3 segundos parado, e o botão de tela cheia aparece quando o mouse se move. Se o link for revogado ou vencer, a tela troca pelo aviso de acesso encerrado.
+
 Idiomas incluídos: pt-BR, en-US e es.
 
 ## Licença

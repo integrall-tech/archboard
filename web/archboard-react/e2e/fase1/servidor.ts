@@ -45,6 +45,22 @@ const json = (status: number, body: unknown, type = 'application/json') =>
 /** fetch do ArchBoardProvider: publicação da fase 1 e dados dos datasets. */
 export const fetchFalso: typeof fetch = async (input, init) => {
   const url = String(input);
+  // Exibição por link (ADR-024): o token só no cabeçalho. "demo" mostra o telão; "revogado", acesso encerrado.
+  if (url.includes('/display/')) {
+    const auth = new Headers(init?.headers).get('Authorization') ?? '';
+    if (auth === 'Display revogado') {
+      return json(401, { code: 'display.link.revoked', status: 401, title: 'Acesso encerrado', detail: 'Este link de exibição foi revogado.' },
+        'application/problem+json');
+    }
+    if (auth !== 'Display demo') {
+      return json(401, { code: 'display.link.invalid', status: 401, title: 'Link de exibição inválido',
+        detail: 'O link de exibição não existe ou está incompleto.' }, 'application/problem+json');
+    }
+    if (url.endsWith('/display/release')) {
+      return json(200, { id: telao.id, dashboardId: telao.id, number: 1, datasets: [], targets: [], publishedAt: '2026-11-30T09:00:00Z',
+        publishedBy: 'exemplo', document: telao });
+    }
+  }
   // Duas publicações: o painel da fase 1 e o mesmo conteúdo em abas, contêiner e carrossel.
   const doc = url.endsWith('/releases/fase-1') ? painel : url.endsWith('/releases/estruturas') ? estruturas
     : url.endsWith('/releases/telao') ? telao : null;
@@ -55,7 +71,7 @@ export const fetchFalso: typeof fetch = async (input, init) => {
   if (url.endsWith('/settings/viewer')) {
     return json(200, { 'export.image.enabled': new URLSearchParams(location.search).get('exportar') === '1', 'mobile.offline-cache': true });
   }
-  if (url.endsWith('/data')) {
+  if (url.endsWith('/data')) { // também /display/data
     const corpo = JSON.parse(String(init?.body ?? '{}')) as { dataset: string; params?: Record<string, unknown> };
     const { fields, rows } = linhas(corpo.dataset, corpo.params ?? {});
     return json(200, { fields, rows, meta: { cached: false, truncated: false, generatedAt: new Date().toISOString() } });

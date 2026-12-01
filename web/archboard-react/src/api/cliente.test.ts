@@ -146,3 +146,32 @@ describe('versões, publicações e destinos', () => {
     ]);
   });
 });
+
+describe('cliente da exibição por link (ADR-024)', () => {
+  it('publicação e dados com Authorization: Display; o resto é recusado sem ir ao servidor', async () => {
+    const pedidos: { url: string; auth: string | null }[] = [];
+    const fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      pedidos.push({ url: String(url), auth: new Headers(init?.headers).get('Authorization') });
+      return new Response('{"id":"r1"}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof globalThis.fetch;
+    const api = createApiClient({ baseUrl: '/api/', token: 'usuario', fetch }).forDisplay('tk');
+    await api.getRelease('outra');
+    await api.queryData({ widgetId: 'w1', dataset: 'x' } as never);
+    expect(pedidos).toEqual([{ url: '/api/display/release', auth: 'Display tk' }, { url: '/api/display/data', auth: 'Display tk' }]);
+    await expect(api.listDashboards()).rejects.toMatchObject({ code: 'client.display-unsupported' });
+    expect(pedidos).toHaveLength(2);
+  });
+
+  it('gestão dos links nas rotas da publicação', async () => {
+    const pedidos: string[] = [];
+    const fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      pedidos.push(`${init?.method} ${String(url)}`);
+      return init?.method === 'DELETE' ? new Response(null, { status: 204 })
+        : new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof globalThis.fetch;
+    const api = createApiClient({ baseUrl: '/api', fetch });
+    await api.listDisplayLinks('d 1', 'r1');
+    await api.revokeDisplayLink('d 1', 'r1', 'l1');
+    expect(pedidos).toEqual(['GET /api/dashboards/d%201/releases/r1/display-links', 'DELETE /api/dashboards/d%201/releases/r1/display-links/l1']);
+  });
+});

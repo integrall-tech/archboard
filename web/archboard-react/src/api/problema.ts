@@ -10,6 +10,8 @@ export const CLIENT_ERROR = {
   HTTP: 'client.http',
   /** Resposta de sucesso com corpo que não é JSON. */
   INVALID_RESPONSE: 'client.invalid-response',
+  /** Chamada que o cliente da exibição por link não faz (ADR-024). */
+  DISPLAY_UNSUPPORTED: 'client.display-unsupported',
 } as const;
 
 const STANDARD = new Set(['type', 'title', 'status', 'detail', 'instance', 'code']);
