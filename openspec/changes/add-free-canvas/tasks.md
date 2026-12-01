@@ -43,6 +43,6 @@
 
 ## 6. Testes
 
-- [ ] 6.1 Testes unitários do motor: encaixe, alinhamento, rotação, grupos
-- [ ] 6.2 E2E das telas `designer-canvas` e `display` do contrato, com a comparação com o protótipo
-- [ ] 6.3 Teste de desempenho com 150 widgets no canvas
+- [x] 6.1 Testes unitários do motor: encaixe, alinhamento, rotação, grupos
+- [x] 6.2 E2E das telas `designer-canvas` e `display` do contrato, com a comparação com o protótipo
+- [x] 6.3 Teste de desempenho com 150 widgets no canvas

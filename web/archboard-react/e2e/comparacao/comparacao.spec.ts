@@ -49,8 +49,9 @@ const valoresDosWidgets = async (raiz: Locator, prototipo: boolean) => {
   const out: Record<string, string[]> = {};
   for (const id of WIDGETS) {
     const r = raiz.getByTestId(id).first();
-    // Nem toda tela do protótipo tem os nove widgets: compara-se o que ele mostra, e a implementação tem todos.
-    if (prototipo && !(await r.isVisible())) continue;
+    // Nem toda tela tem os nove widgets (o telão tem seis): compara-se o que o protótipo mostra. Um widget do
+    // protótipo que falte na implementação aparece como valores ausentes na comparação.
+    if (prototipo ? !(await r.isVisible()) : (await r.count()) === 0) continue;
     await expect(r, id).toBeVisible();
     out[id] = (await linhasDe(r)).flatMap((s) => s.split(/ (?=\d+%$)/));
   }
@@ -77,6 +78,32 @@ const TELAS: Record<string, Tela> = {
         ? await raiz.locator('[data-testid="layers"] li > span').allInnerTexts()
         : await raiz.locator('[data-testid="layers"] [data-layer] button[aria-pressed] > :first-child').allInnerTexts(),
     }),
+  },
+  // add-free-canvas: o telão do protótipo (mesmas posições em pixels) no editor e na exibição pelo link.
+  'designer-canvas': {
+    url: '/editor/index.html?painel=telao',
+    pronto: async (p) => { await expect(p.getByTestId('kpi-faturamento')).toContainText('R$'); await p.waitForTimeout(500); },
+    revelar: {
+      'canvas-layers': async (p, prototipo) => { if (!prototipo) await p.getByRole('tab', { name: 'Camadas' }).first().click(); },
+      // O protótipo abre com o medidor selecionado; na implementação, clica-se nele.
+      'prop-x': async (p, prototipo) => { if (!prototipo) await p.locator('[data-canvas-item="gauge-meta"]').click(); },
+      'prop-y': async (p, prototipo) => { if (!prototipo) await p.locator('[data-canvas-item="gauge-meta"]').click(); },
+    },
+    valores: async (raiz, prototipo) => {
+      const widgets = await valoresDosWidgets(raiz, prototipo);
+      // Posição do widget selecionado (o medidor), em pixels da tela. Na implementação, o Esc da conferência
+      // das regiões tirou a seleção: seleciona-se de novo.
+      if (prototipo) {
+        return { ...widgets, posicao: [await raiz.getByTestId('prop-x').innerText(), await raiz.getByTestId('prop-y').innerText()].map((s) => s.trim()) };
+      }
+      await raiz.locator('[data-canvas-item="gauge-meta"]').click();
+      return { ...widgets, posicao: [await raiz.getByTestId('prop-x').inputValue(), await raiz.getByTestId('prop-y').inputValue()] };
+    },
+  },
+  display: {
+    url: '/exibicao/index.html#t=demo',
+    pronto: async (p) => { await expect(p.getByTestId('kpi-faturamento')).toContainText('R$'); await p.waitForTimeout(500); },
+    valores: valoresDosWidgets,
   },
   'dashboards-list': {
     url: '/telas/index.html?tela=paineis',
@@ -129,7 +156,7 @@ async function visivel(page: Page, r: string, revelar?: (p: Page) => Promise<voi
 }
 
 const ROTA_PARA_SECAO: Record<string, string> = {
-  '#paineis': '#s-paineis', '#designer': '#s-designer', '#dados': '#s-dados', '#visualizador': '#s-visualizador', '#parametros': '#s-parametros',
+  '#paineis': '#s-paineis', '#designer': '#s-designer', '#canvas': '#s-canvas', '#telao': '#s-telao', '#dados': '#s-dados', '#visualizador': '#s-visualizador', '#parametros': '#s-parametros',
 };
 
 for (const { tela, rota, pacote, regioes } of contrato()) {
@@ -164,7 +191,7 @@ for (const { tela, rota, pacote, regioes } of contrato()) {
     for (const r of regioes) {
       if (r.includes('{')) { naImplementacao[r] = (await page.locator(`[data-testid^="${r.split('{')[0]}"]`).count()) > 0; continue; }
       naImplementacao[r] = await visivel(page, r, t.revelar?.[r] && ((p) => t.revelar![r]!(p, false)));
-      if (r !== 'layers') await page.keyboard.press('Escape');
+      if (r !== 'layers' && r !== 'canvas-layers') await page.keyboard.press('Escape');
     }
     const valoresImplementacao = await t.valores(page.locator('body'), false);
 
