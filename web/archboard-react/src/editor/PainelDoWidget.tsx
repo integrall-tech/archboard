@@ -20,9 +20,14 @@ interface Props {
   dados: ReactNode;
   /** Ações e posição, que ficam no fim da aba Estilo. */
   acoes: ReactNode;
+  /** Aba aberta (Dados, Estilo ou Interação): fica no editor, para não voltar ao padrão ao trocar de widget. */
+  aba: AbaDoWidget;
+  onAba: (aba: AbaDoWidget) => void;
 }
 
-export function PainelDoWidget({ store, doc, widget, chrome, dados, acoes }: Props) {
+export type AbaDoWidget = 'data' | 'style' | 'inter';
+
+export function PainelDoWidget({ store, doc, widget, chrome, dados, acoes, aba, onAba }: Props) {
   const { i18n, widgets: registry } = useArchBoard();
   const t = i18n.t;
   const def = registry.get(widget.type);
@@ -35,7 +40,7 @@ export function PainelDoWidget({ store, doc, widget, chrome, dados, acoes }: Pro
   const linked = widget.interactions?.find((i) => i.event === 'select')?.variable ?? null;
 
   return (
-    <Tabs defaultValue="style" keepMounted={false}>
+    <Tabs value={aba} onChange={(v) => v && onAba(v as AbaDoWidget)} keepMounted={false}>
       <Tabs.List grow>
         <Tabs.Tab value="data">{t('editor.direito.dados')}</Tabs.Tab>
         <Tabs.Tab value="style">{t('editor.direito.estilo')}</Tabs.Tab>
