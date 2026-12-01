@@ -227,3 +227,19 @@ test('exportar do editor gera o PNG da prancha', async ({ page }) => {
   const png = Buffer.concat(await (await arquivo.createReadStream()).toArray());
   expect(png.subarray(1, 4).toString()).toBe('PNG');
 });
+
+// A grade do visualizador é o bloco que contém os itens absolutos: dentro de um contêiner com rolagem (a
+// prévia do editor, um painel do hospedeiro), os widgets ficam recortados e rolam, sem cobrir o rodapé.
+test('pré-visualizar num painel alto: a grade rola dentro da prancha e não cobre o rodapé', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 910 });
+  await page.goto('/editor/index.html');
+  await expect(page.getByTestId('kpi-faturamento')).toContainText('R$');
+  await page.getByRole('button', { name: 'Pré-visualizar' }).click();
+  await expect(page.getByTestId('editor-preview').getByTestId('kpi-faturamento')).toContainText('R$');
+  const rodape = await page.getByTestId('designer-footer').boundingBox();
+  const noRodape = await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest('[data-testid]')?.getAttribute('data-testid'),
+    [900, rodape!.y + rodape!.height / 2]);
+  expect(noRodape).toBe('designer-footer');
+  const pai = await page.getByTestId('viewer-grid').locator('.react-grid-item').first().evaluate((n) => (n as HTMLElement).offsetParent?.getAttribute('data-testid'));
+  expect(pai).toBe('viewer-grid');
+});

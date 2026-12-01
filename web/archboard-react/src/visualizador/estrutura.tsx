@@ -44,7 +44,9 @@ function GradeMedida({ layout, items, renderItem, testId, width, mounted, contai
   const grid = buildGrid(layout, items);
   const breakpoint = breakpointFor(width, grid);
   return (
-    <div ref={containerRef} data-testid={testId} data-breakpoint={mounted ? breakpoint : ''}>
+    // position relative: os itens da grade são absolutos; sem isto, o bloco que os contém é o <body> e um
+    // contêiner com rolagem do hospedeiro (ou a prévia do editor) não os recorta.
+    <div ref={containerRef} data-testid={testId} data-breakpoint={mounted ? breakpoint : ''} style={{ position: 'relative' }}>
       {mounted && width > 0 && (
         <Responsive width={width} breakpoint={breakpoint} breakpoints={grid.breakpoints} cols={grid.cols} layouts={grid.layouts}
           rowHeight={grid.rowHeight} margin={[grid.gap, grid.gap]} dragConfig={{ enabled: false }} resizeConfig={{ enabled: false }}>

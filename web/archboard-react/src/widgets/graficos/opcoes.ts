@@ -187,8 +187,11 @@ function pie(type: ChartType, props: ChartProps, data: WidgetData, ctx: ChartCon
         ? { type: 'funnel', data: [...items].sort((a, b) => b.value - a.value), top: 8, bottom: legend ? 32 : 8, left: '4%', width: '52%', gap: 2,
             label: { show: props.labels !== false, position: 'right', formatter: (p: { name: string; value: number }) => `${p.name}: ${f.value(p.value)}` } }
         : { type: 'pie', data: items, radius: type === 'donut' ? (narrow ? ['32%', '50%'] : ['50%', '75%']) : [0, narrow ? '50%' : '75%'], center: ['50%', legend ? '45%' : '50%'],
-            // Em largura pequena, raio menor e quebra de linha: os rótulos externos não são cortados.
-            label: { show: props.labels !== false, formatter: (p: { name: string; value: number }) => `${p.name} ${pct(p.value)}`, ...(narrow ? { overflow: 'break', width: 72 } : {}) },
+            // Em largura pequena, raio menor e rótulos presos à borda do cartão (alignTo 'edge'): o ECharts limita a
+            // largura do texto ao espaço até a borda e quebra a linha, e nada sai do cartão.
+            label: { show: props.labels !== false, formatter: (p: { name: string; value: number }) => `${p.name} ${pct(p.value)}`,
+              ...(narrow ? { alignTo: 'edge', edgeDistance: 6, overflow: 'break', lineHeight: 14 } : {}) },
+            ...(narrow ? { labelLine: { length: 6, length2: 0 } } : {}),
             avoidLabelOverlap: true }],
     },
     selectField: cat,
