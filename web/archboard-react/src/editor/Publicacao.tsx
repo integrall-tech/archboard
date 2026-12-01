@@ -3,7 +3,8 @@
 // tenant no núcleo) e só então pede os destinos: papel, usuário e slot, sugeridos pelo `TargetDirectory`
 // do hospedeiro ou digitados quando não há diretório. Um problema na lista leva ao widget.
 import { useEffect, useRef, useState } from 'react';
-import { ActionIcon, Autocomplete, Button, Group, Loader, Modal, Stack, Text, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Autocomplete, Button, Group, Loader, Stack, Text, UnstyledButton } from '@mantine/core';
+import { Dialogo } from '../telas/Dialogo';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { problemMessage } from '../api/cliente';
 import { UnsavedDraftError } from './salvamento';
@@ -105,8 +106,7 @@ export function Publicacao({ opened, onClose, doc, dashboardId, datasets, chrome
   };
 
   return (
-    <Modal opened={opened} onClose={onClose} title={t('editor.publicar.titulo')} size="lg"
-      styles={{ content: { ['--mantine-color-dimmed' as string]: chrome.dimmed } }}>
+    <Dialogo opened={opened} onClose={onClose} title={t('editor.publicar.titulo')} size="lg">
       <Stack gap="sm" data-testid="publish-dialog">
         {error !== null && <Text size="sm" role="alert">{(error instanceof UnsavedDraftError ? t('editor.nao-gravado') : problemMessage(error, t))}</Text>}
         {phase.name === 'checking' && <Group gap="xs"><Loader size="xs" /><Text size="sm">{t('editor.publicar.validando')}</Text></Group>}
@@ -155,6 +155,6 @@ export function Publicacao({ opened, onClose, doc, dashboardId, datasets, chrome
           </Stack>
         )}
       </Stack>
-    </Modal>
+    </Dialogo>
   );
 }

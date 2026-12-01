@@ -189,10 +189,27 @@ test('publicar: valida, aceita destino digitado sem diretório e passa no axe-co
   await expect(destinos).toBeVisible();
   await destinos.getByLabel('Papel').fill('supervisor');
   await destinos.getByLabel('Slot').fill('home.supervisor');
+  await expect(page.locator('.mantine-Modal-content')).toHaveCSS('opacity', '1');
   const r = await new AxeBuilder({ page }).include('[data-testid="publish-dialog"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   await page.getByTestId('confirm-publish').click();
   await expect(page.getByTestId('publish-dialog')).toContainText('Publicado como publicação 1.');
   expect(await page.evaluate(() => (window as unknown as { publicacoes: unknown[] }).publicacoes))
     .toEqual([{ targets: [{ slot: 'home.supervisor', role: 'supervisor', userId: null }] }]);
+});
+
+test('diálogos do editor sem violações WCAG 2.2 AA (axe-core)', async ({ page }) => {
+  const { default: AxeBuilder } = await import('@axe-core/playwright');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/editor/index.html');
+  await expect(page.locator('[data-screen="designer-grid"]')).toHaveAttribute('data-state', 'ready');
+  for (const [botao, regiao] of [['open-filters', 'filters-manager'], ['open-history', 'versions'], ['open-publish', 'publish-targets']] as const) {
+    await page.getByTestId(botao).click();
+    await expect(page.getByTestId(regiao)).toBeVisible();
+    await expect(page.locator('.mantine-Modal-content')).toHaveCSS('opacity', '1');
+    const r = await new AxeBuilder({ page }).include('.mantine-Modal-content').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(r.violations.map((v) => `${botao} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    await page.getByRole('button', { name: 'Fechar' }).first().click();
+    await expect(page.locator('.mantine-Modal-content')).toHaveCount(0);
+  }
 });

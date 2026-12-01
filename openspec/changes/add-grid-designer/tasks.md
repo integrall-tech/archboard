@@ -52,7 +52,7 @@
 
 ## 7. Telas de apoio
 
-- [ ] 7.1 Lista de painéis com busca, estado e ações
+- [x] 7.1 Lista de painéis com busca, estado e ações
 - [ ] 7.2 Catálogo de datasets e formulário de dataset `sql`, `provider` e `static`
 - [ ] 7.3 Cadastro de conexões SQL com teste de somente leitura
 - [ ] 7.4 Tela de parâmetros do tenant gerada do catálogo (tela `tenant-settings` do protótipo)

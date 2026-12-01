@@ -2,7 +2,7 @@
 // ArchBoardProblem, com o `code` estável do servidor ou um código do cliente (CLIENT_ERROR).
 import { ArchBoardProblem, CLIENT_ERROR } from './problema';
 import type {
-  DashboardDraft, DashboardVersionInfo, DataRequest, DataResponse, DatasetInfo, EditorSettings, Release, ReleaseSummary,
+  DashboardDraft, DashboardSummary, DashboardVersionInfo, DataRequest, DataResponse, DatasetInfo, EditorSettings, Release, ReleaseSummary,
   ReleaseTarget, TargetKind, TargetOption,
 } from './tipos';
 
@@ -46,6 +46,11 @@ export interface ApiClient {
   publish(dashboardId: string, targets: ReleaseTarget[], options?: RequestOptions): Promise<Release>;
   /** Volta o rascunho ao documento de uma publicação anterior. */
   revertRelease(dashboardId: string, releaseId: string, options?: RequestOptions): Promise<DashboardDraft>;
+  /** Painéis do tenant visíveis ao usuário, com modo e destinos. */
+  listDashboards(options?: RequestOptions): Promise<DashboardSummary[]>;
+  createDashboard(document: unknown, options?: RequestOptions): Promise<DashboardDraft>;
+  duplicateDashboard(dashboardId: string, name: string, options?: RequestOptions): Promise<DashboardDraft>;
+  deleteDashboard(dashboardId: string, options?: RequestOptions): Promise<void>;
   /** Papéis, usuários ou slots do `TargetDirectory`; sem diretório, lista vazia. */
   searchTargets(kind: TargetKind, query: string, options?: RequestOptions): Promise<TargetOption[]>;
 }
@@ -56,7 +61,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const baseUrl = options.baseUrl.replace(/\/+$/, '');
   const doFetch = options.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));
 
-  async function call<T>(method: 'GET' | 'POST' | 'PUT', path: string, body: unknown, ro: RequestOptions = {},
+  async function call<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body: unknown, ro: RequestOptions = {},
                          extra: Record<string, string> = {}): Promise<T> {
     const headers: Record<string, string> = { Accept: `application/json, ${PROBLEM_JSON}`, ...extra };
     if (options.locale) headers['Accept-Language'] = options.locale;
@@ -96,6 +101,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         ? ArchBoardProblem.fromBody(response.status, parsed)
         : new ArchBoardProblem({ status: response.status, code: CLIENT_ERROR.HTTP, extensions: { status: response.status } });
     }
+    // Excluir responde sem corpo (204).
+    if (method === 'DELETE' && parsed === undefined) return undefined as T;
     if (parsed === undefined || parsed === null || typeof parsed !== 'object') {
       throw new ArchBoardProblem({ status: response.status, code: CLIENT_ERROR.INVALID_RESPONSE });
     }
@@ -119,6 +126,10 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     publish: (id, targets, ro) => call<Release>('POST', `/dashboards/${encodeURIComponent(id)}/releases`, { targets }, ro),
     revertRelease: (id, releaseId, ro) =>
       call<DashboardDraft>('POST', `/dashboards/${encodeURIComponent(id)}/releases/${encodeURIComponent(releaseId)}/revert`, undefined, ro),
+    listDashboards: (ro) => call<DashboardSummary[]>('GET', '/dashboards', undefined, ro),
+    createDashboard: (doc, ro) => call<DashboardDraft>('POST', '/dashboards', doc, ro),
+    duplicateDashboard: (id, name, ro) => call<DashboardDraft>('POST', `/dashboards/${encodeURIComponent(id)}/duplicate`, { name }, ro),
+    deleteDashboard: async (id, ro) => { await call<unknown>('DELETE', `/dashboards/${encodeURIComponent(id)}`, undefined, ro); },
     searchTargets: (kind, q, ro) =>
       call<TargetOption[]>('GET', `/release-targets?${new URLSearchParams({ kind, q }).toString()}`, undefined, ro),
   };

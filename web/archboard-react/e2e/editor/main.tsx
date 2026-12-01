@@ -33,6 +33,7 @@ const fetchEditor: typeof fetch = async (input, init) => {
   }
   // Publicação, sem TargetDirectory no hospedeiro: destinos vazios, o autor digita.
   if (url.includes('/release-targets?')) return json(200, []);
+  if (metodo === 'GET' && (url.endsWith('/dashboards/fase-1/versions') || url.endsWith('/dashboards/fase-1/releases'))) return json(200, []);
   if (url.endsWith('/dashboards/fase-1/releases') && metodo === 'POST') {
     (window as unknown as { publicacoes: unknown[] }).publicacoes.push(JSON.parse(String(init?.body)));
     return json(201, { id: 'r1', dashboardId: 'fase-1', number: 1, datasets: [], targets: [], publishedAt: '2026-11-30T10:00:00Z', publishedBy: 'e2e', document: documento });

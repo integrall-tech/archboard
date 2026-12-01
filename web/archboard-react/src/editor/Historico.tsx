@@ -2,7 +2,8 @@
 // restauração, e publicações, com reversão para uma anterior. Restaurar troca o rascunho; reverter só
 // reativa a publicação, sem mexer no rascunho. As duas ações pedem confirmação na própria linha.
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Group, Loader, Modal, Stack, Tabs, Text, TextInput } from '@mantine/core';
+import { Badge, Button, Group, Loader, Stack, Tabs, Text, TextInput } from '@mantine/core';
+import { Dialogo } from '../telas/Dialogo';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { problemMessage } from '../api/cliente';
 import { UnsavedDraftError } from './salvamento';
@@ -59,8 +60,7 @@ export function Historico({ opened, onClose, dashboardId, activeReleaseId, chrom
   };
 
   return (
-    <Modal opened={opened} onClose={onClose} title={t('editor.historico.titulo')} size="lg"
-      styles={{ content: { ['--mantine-color-dimmed' as string]: chrome.dimmed } }}>
+    <Dialogo opened={opened} onClose={onClose} title={t('editor.historico.titulo')} size="lg">
       <Stack gap="sm" data-testid="history">
         {error !== null && <Text size="sm" role="alert">{(error instanceof UnsavedDraftError ? t('editor.nao-gravado') : problemMessage(error, t))}</Text>}
         {lists.status === 'loading' && <Loader size="sm" aria-label={t('editor.historico.carregando')} />}
@@ -132,6 +132,6 @@ export function Historico({ opened, onClose, dashboardId, activeReleaseId, chrom
           </Tabs>
         )}
       </Stack>
-    </Modal>
+    </Dialogo>
   );
 }
