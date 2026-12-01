@@ -2,7 +2,7 @@
 // tela cheia"). A tela tem tamanho fixo em pixels e é escalada para caber na área com o ajuste do painel; os
 // widgets ficam em posição absoluta, com rotação e camada. Filhos de estrutura ficam em pixels relativos ao
 // pai (ADR-022, item 7).
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { DashboardLayout, DashboardWidget } from '../modelo';
 import { useMeasure } from '../widget/medida';
 
@@ -60,11 +60,17 @@ interface TelaProps {
 
 /** Tela fixa escalada: a área é medida, e a tela, com o tamanho do painel, é ampliada ou reduzida dentro dela. */
 export function TelaFixa({ layout, items, renderItem, background, preencherAltura = false, testId }: TelaProps) {
-  const { ref, width, height } = useMeasure<HTMLDivElement>();
+  const { ref: medir, width, height } = useMeasure<HTMLDivElement>();
+  const [no, setNo] = useState<HTMLDivElement | null>(null);
+  const ref = useCallback((n: HTMLDivElement | null) => { medir(n); setNo(n); }, [medir]);
+  const visivel = useAlturaDaJanela(no);
   const tela = { width: layout.width ?? TELA_PADRAO.width, height: layout.height ?? TELA_PADRAO.height };
   const ajuste = (['contain', 'cover', 'stretch'].includes(String(layout.fit)) ? layout.fit : 'contain') as Ajuste;
-  const { sx, sy } = escala(ajuste, tela, { width, height: preencherAltura ? height : 0 });
-  const alturaVisivel = preencherAltura ? '100%' : tela.height * sy;
+  // Em tela cheia, a altura do contêiner; fora dela, o que cabe na janela abaixo do topo da tela, para o
+  // telão aparecer inteiro sem rolar a página (contain).
+  const areaAltura = preencherAltura ? height : visivel;
+  const { sx, sy } = escala(ajuste, tela, { width, height: areaAltura });
+  const alturaVisivel = preencherAltura ? '100%' : Math.min(tela.height * sy, areaAltura > 0 ? areaAltura : Infinity);
   return (
     <div ref={ref} data-testid={testId} data-mode="canvas" data-fit={ajuste}
       style={{ position: 'relative', width: '100%', height: alturaVisivel, overflow: 'hidden' }}>
@@ -72,7 +78,7 @@ export function TelaFixa({ layout, items, renderItem, background, preencherAltur
         <div data-canvas-stage style={{
           position: 'absolute', width: tela.width, height: tela.height, background,
           // contain centraliza; cover corta pelo centro; stretch ocupa tudo.
-          left: (width - tela.width * sx) / 2, top: preencherAltura ? (height - tela.height * sy) / 2 : 0,
+          left: (width - tela.width * sx) / 2, top: preencherAltura ? (height - tela.height * sy) / 2 : Math.min(0, (areaAltura - tela.height * sy) / 2),
           transform: `scale(${sx}, ${sy})`, transformOrigin: 'top left',
         }}>
           {items.map((w) => <div key={w.id} data-canvas-item={w.id} style={canvasItemStyle(w)}>{renderItem(w)}</div>)}
@@ -80,6 +86,25 @@ export function TelaFixa({ layout, items, renderItem, background, preencherAltur
       )}
     </div>
   );
+}
+
+/** Altura mínima da área do telão fora da tela cheia, para janelas muito baixas. */
+export const ALTURA_MINIMA_TELA = 240;
+
+/** Altura da janela abaixo do topo do elemento; refeita ao redimensionar. */
+function useAlturaDaJanela(no: HTMLElement | null): number {
+  const [altura, setAltura] = useState(0);
+  useEffect(() => {
+    if (!no) return undefined;
+    const medir = () => {
+      const topo = no.getBoundingClientRect().top + window.scrollY;
+      setAltura(Math.max(ALTURA_MINIMA_TELA, Math.floor(window.innerHeight - topo - 8)));
+    };
+    medir();
+    window.addEventListener('resize', medir);
+    return () => window.removeEventListener('resize', medir);
+  }, [no]);
+  return altura;
 }
 
 /** Filhos de uma estrutura no canvas: posição relativa ao canto do pai, sem escala própria. */

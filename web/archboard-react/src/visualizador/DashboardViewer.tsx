@@ -283,9 +283,11 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
   return (
     <VariablesContext.Provider value={variablesCtx}>
       {/* Esquema do painel em todo o conteúdo: um painel escuro fica escuro mesmo em hospedeiro claro. */}
-      <div ref={exportRef} data-scheme={theme.scheme} style={{ background: fundo ?? theme.tokens.body, color: theme.tokens.text, fontFamily: theme.tokens.fontFamily,
-        cursor: cursorOculto ? 'none' : undefined }}>
-      <Group data-testid="viewer-filters" gap="xs" p="xs" align="flex-end">
+      <div ref={exportRef} data-scheme={theme.scheme} data-fullscreen={telaCheia.ativa || undefined}
+        style={{ background: fundo ?? theme.tokens.body, color: theme.tokens.text, fontFamily: theme.tokens.fontFamily,
+          cursor: cursorOculto ? 'none' : undefined, ...(telaCheia.ativa ? { width: '100vw', height: '100vh' } : {}) }}>
+      {/* Em tela cheia (TV, modo quiosque), só o painel: a barra some, e os filtros continuam com os valores escolhidos. */}
+      <Group data-testid="viewer-filters" gap="xs" p="xs" align="flex-end" style={telaCheia.ativa ? { display: 'none' } : undefined}>
         <BarraDeFiltros doc={doc} values={values} raw={raw} setVariable={setVariable} today={dateOf(today)} />
         {releaseNumber !== undefined && (
           <Badge variant="light" styles={{ root: { background: theme.tokens.hover, color: theme.tokens.positive } }}>{i18n.t('visualizador.publicado', { number: releaseNumber })}</Badge>
