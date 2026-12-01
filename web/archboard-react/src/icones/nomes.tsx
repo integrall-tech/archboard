@@ -7,12 +7,19 @@ import { Icone } from './Icone';
 import { assistente, atualizar, exportarImagem, ferramentas, filtrar, hierarquia, historico, publicar, visualizar } from './imagens';
 
 export type ArchBoardIconName =
-  | 'resetBreakpoint' | 'filters' | 'shortcuts' | 'assistant' | 'blueprint' | 'preview' | 'exportImage' | 'history' | 'publish';
+  | 'resetBreakpoint' | 'filters' | 'shortcuts' | 'assistant' | 'blueprint' | 'preview' | 'exportImage' | 'history' | 'publish'
+  | 'componentsTab' | 'layersTab' | 'datasetsTab' | 'variablesTab';
 
-/** Troca de ícones pelo hospedeiro: URL de imagem ou elemento React, por nome. */
-export type ArchBoardIcons = Partial<Record<ArchBoardIconName, string | ReactNode>>;
+/** Nomes com padrão neste módulo; as abas têm o padrão no módulo do editor (icones/editor.tsx). */
+export type NomeDaBarra = Exclude<ArchBoardIconName, 'componentsTab' | 'layersTab' | 'datasetsTab' | 'variablesTab'>;
 
-export const DEFAULT_ICONS: Readonly<Record<ArchBoardIconName, string>> = {
+/**
+ * Troca de ícones pelo hospedeiro: URL de imagem ou elemento React, por nome. O ícone de um tipo de widget
+ * na biblioteca usa a chave `widget:<tipo>` (ex.: `widget:line`).
+ */
+export type ArchBoardIcons = Partial<Record<ArchBoardIconName | `widget:${string}`, string | ReactNode>>;
+
+export const DEFAULT_ICONS: Readonly<Record<NomeDaBarra, string>> = {
   resetBreakpoint: atualizar,
   filters: filtrar,
   shortcuts: ferramentas,
@@ -25,10 +32,17 @@ export const DEFAULT_ICONS: Readonly<Record<ArchBoardIconName, string>> = {
 };
 
 /** O ícone a desenhar: o do hospedeiro, se houver, ou o padrão; sempre na caixa do tamanho pedido. */
-export function useIcone(nome: ArchBoardIconName, tamanho: number): ReactNode {
+/**
+ * O ícone de um nome: o do hospedeiro, se houver, ou o padrão que quem chama informa. O padrão vem de fora
+ * (e não de DEFAULT_ICONS aqui dentro) para que o visualizador, que só usa o de exportar, não leve os outros.
+ */
+export function useIcone(nome: ArchBoardIconName, tamanho: number, padrao: string): ReactNode {
   const { icons } = useArchBoard();
-  const doHospedeiro = icons[nome];
-  if (doHospedeiro === undefined || doHospedeiro === null) return <Icone src={DEFAULT_ICONS[nome]} tamanho={tamanho} />;
+  return desenhar(icons[nome], padrao, tamanho);
+}
+
+export function desenhar(doHospedeiro: string | ReactNode | undefined, padrao: string, tamanho: number): ReactNode {
+  if (doHospedeiro === undefined || doHospedeiro === null) return <Icone src={padrao} tamanho={tamanho} />;
   if (typeof doHospedeiro === 'string') return <Icone src={doHospedeiro} tamanho={tamanho} />;
   return (
     <span aria-hidden style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: tamanho, height: tamanho }}>

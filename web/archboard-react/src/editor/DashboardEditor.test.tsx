@@ -8,6 +8,7 @@ import type { Dashboard } from '../modelo';
 import type { FieldEditor } from '../contrato/widget';
 import type { ArchBoardIcons } from '../icones/nomes';
 import { DEFAULT_ICONS } from '../icones/nomes';
+import { WIDGET_ICONS } from '../icones/widgets';
 import { definicao } from '../../test/apoio';
 
 const documento = (): Dashboard => ({
@@ -793,6 +794,24 @@ describe('DashboardEditor', () => {
       expect(within(publicar).getByTestId('meu-icone')).toBeTruthy();
       expect(screen.getByTestId('open-history').querySelector('img')!.getAttribute('src')).toBe('/icones/historico.svg');
       expect(screen.getByTestId('open-filters').querySelector('img')!.getAttribute('src')).toBe(DEFAULT_ICONS.filters);
+    });
+  });
+
+  describe('biblioteca com ícones (add-library-icons)', () => {
+    // Cenário: Ladrilho da biblioteca.
+    it('cada tipo em ladrilho com o ícone do pacote e o nome embaixo; o hospedeiro troca por widget:<tipo>', async () => {
+      const proprio = definicao('meu-widget', () => <span>x</span>, { icon: 'https://cdn.exemplo/meu.svg' });
+      const semIcone = definicao('outro', () => <span>y</span>);
+      montar(servidor().fetch, { widgets: [...builtinWidgets, proprio, semIcone], icons: { 'widget:line': <svg data-testid="linha-do-hospedeiro" /> } });
+      await esperar();
+      const biblioteca = screen.getByTestId('widget-library');
+      const area = within(biblioteca).getByTestId('library-area');
+      expect(area.querySelector('img')!.getAttribute('src')).toBe(WIDGET_ICONS.area);
+      expect(area.textContent).toBe('Área');
+      expect(within(biblioteca).getByRole('button', { name: 'Área' })).toBe(area);
+      expect(within(within(biblioteca).getByTestId('library-line')).getByTestId('linha-do-hospedeiro')).toBeTruthy();
+      expect(within(biblioteca).getByTestId('library-meu-widget').querySelector('img')!.getAttribute('src')).toBe('https://cdn.exemplo/meu.svg');
+      expect(within(biblioteca).getByTestId('library-outro').textContent).toContain('OU');
     });
   });
 });

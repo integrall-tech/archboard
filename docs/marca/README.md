@@ -30,3 +30,7 @@ Conjunto de 20 ícones coloridos (PNG 128 × 128, fundo transparente), no azul d
 | `bloquear`, `camadas`, `dispositivos`, `duplicar`, `editar`, `excluir`, `grafico`, `novo`, `pasta`, `selecionar`, `varinha-magica` | Ainda sem uso |
 
 Os botões da barra mostram só o ícone (36 px, ícone de 24 px), com dica no ponteiro e no foco do teclado; o nome da ação é o rótulo acessível (`aria-label`), e o ícone é decorativo (`alt=""`). O hospedeiro troca qualquer ícone da barra pela propriedade `icons` do `ArchBoardProvider` (RFC-003, seção 5.1).
+
+## Ícones dos widgets (`icones-widgets/`)
+
+Um ícone por tipo de widget do catálogo (32), mais `datasets` e `variables` para as abas do painel esquerdo; PNG de 256 × 256 entregues pelo decisor em 01/12/2026. O pacote usa versões de 96 px (nítidas a 44 px) em `web/archboard-react/src/icones/widgets.ts`, geradas pelo mesmo `scripts/gerar-icones.sh`. Ficam num módulo só do editor: o hospedeiro que usa só o visualizador não os leva.

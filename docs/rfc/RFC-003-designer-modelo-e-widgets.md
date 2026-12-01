@@ -216,6 +216,8 @@ Os botões de ação do cabeçalho do editor mostram só o ícone, com dica (too
 
 O hospedeiro troca qualquer ícone pela propriedade `icons` do `ArchBoardProvider`, por nome: uma URL de imagem (texto) ou um elemento React (por exemplo, um ícone da biblioteca do hospedeiro). O que não for informado fica com o padrão. Nomes: `resetBreakpoint`, `filters`, `shortcuts`, `assistant`, `blueprint`, `preview`, `exportImage`, `history`, `publish`. O nome da ação continua vindo dos pacotes de idioma, e não do ícone.
 
+Na biblioteca (pacote `add-library-icons`), cada tipo de widget aparece em ladrilho com o ícone em cima e o nome embaixo, e as abas do painel esquerdo têm ícone em cima do rótulo (`componentsTab`, `layersTab`, `datasetsTab`, `variablesTab`). O ícone de um tipo vem, nesta ordem: da propriedade `icons` com a chave `widget:<tipo>`; do campo `icon` da definição do widget, quando é imagem (URL ou data URI); do pacote; e, sem nenhum, das iniciais do tipo.
+
 ## 6. Tema
 
 - Esquema claro ou escuro por painel, ou `inherit` para seguir o hospedeiro.

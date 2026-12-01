@@ -7,6 +7,7 @@ import { useArchBoard } from '../provider/ArchBoardProvider';
 import { resolveText } from '../contrato/texto';
 import type { WidgetCategory, ThemeTokens } from '../contrato/widget';
 import type { AnyWidgetDefinition } from '../registro/registro';
+import { useIconeDoWidget } from '../icones/editor';
 
 /** Ordem das categorias na biblioteca (RFC-003, seção 4). */
 export const CATEGORY_ORDER: readonly WidgetCategory[] = ['indicator', 'chart', 'table', 'content', 'control', 'structure', 'map', 'screen'];
@@ -37,22 +38,38 @@ export function Biblioteca({ allowed, drag, onAdd, chrome }: Props) {
         value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
       {groups.length === 0 && <Text size="sm" style={{ color: chrome.dimmed }}>{i18n.t('editor.biblioteca.nada')}</Text>}
       {groups.map(({ cat, items }) => (
-        <Stack key={cat} gap={2} role="group" aria-label={i18n.t(`editor.categoria.${cat}`)}>
+        <Stack key={cat} gap={4} role="group" aria-label={i18n.t(`editor.categoria.${cat}`)}>
           <Text size="xs" fw={600} style={{ color: chrome.dimmed }}>{i18n.t(`editor.categoria.${cat}`)}</Text>
-          {items.map(({ def, name }) => (
-            <UnstyledButton key={def.type} data-testid={`library-${def.type}`} data-rgl-draggable draggable
-              onDragStart={(e) => { drag.type = def.type; e.dataTransfer.setData('text/plain', def.type); e.dataTransfer.effectAllowed = 'copy'; }}
-              onDragEnd={() => { drag.type = null; }}
-              onClick={() => onAdd(def)}
-              title={i18n.t('editor.biblioteca.adicionar', { name })}
-              style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '4px 8px', borderRadius: 4,
-                border: `1px solid ${chrome.border}`, cursor: 'grab', fontSize: 13 }}>
-              <span>{name}</span>
-              <span aria-hidden style={{ color: chrome.dimmed, fontSize: 11, fontFamily: 'monospace' }}>{def.type}</span>
-            </UnstyledButton>
-          ))}
+          {/* Ladrilhos: ícone em cima e o nome embaixo. */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(68px, 1fr))', gap: 6 }}>
+            {items.map(({ def, name }) => (
+              <Ladrilho key={def.type} def={def} name={name} chrome={chrome} drag={drag} onAdd={onAdd}
+                titulo={i18n.t('editor.biblioteca.adicionar', { name })} />
+            ))}
+          </div>
         </Stack>
       ))}
     </Stack>
+  );
+}
+
+/** Tamanho do ícone no ladrilho da biblioteca. */
+export const ICONE_LADRILHO = 44;
+
+function Ladrilho({ def, name, chrome, drag, onAdd, titulo }: {
+  def: AnyWidgetDefinition; name: string; chrome: ThemeTokens; drag: Props['drag']; onAdd: Props['onAdd']; titulo: string;
+}) {
+  const icone = useIconeDoWidget(def.type, def.icon, ICONE_LADRILHO);
+  return (
+    <UnstyledButton data-testid={`library-${def.type}`} data-rgl-draggable draggable
+      onDragStart={(e) => { drag.type = def.type; e.dataTransfer.setData('text/plain', def.type); e.dataTransfer.effectAllowed = 'copy'; }}
+      onDragEnd={() => { drag.type = null; }}
+      onClick={() => onAdd(def)}
+      title={titulo}
+      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 2px', borderRadius: 6,
+        border: `1px solid ${chrome.border}`, cursor: 'grab', minHeight: 86 }}>
+      {icone}
+      <span style={{ fontSize: 11, lineHeight: 1.2, textAlign: 'center', overflowWrap: 'anywhere' }}>{name}</span>
+    </UnstyledButton>
   );
 }

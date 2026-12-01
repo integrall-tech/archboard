@@ -5,6 +5,7 @@ import { Text } from '@mantine/core';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { EXPORT_IGNORE, exportPng } from './exportar';
 import { BotaoIcone } from '../icones/BotaoIcone';
+import { exportarImagem } from '../icones/imagens';
 
 interface Props {
   target: RefObject<HTMLElement | null>;
@@ -20,7 +21,7 @@ export function BotaoExportar({ target, name, background, before }: Props) {
   const [failed, setFailed] = useState(false);
   return (
     <span {...{ [EXPORT_IGNORE]: '' }} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-      <BotaoIcone icone="exportImage" rotulo={i18n.t('exportar.botao')} data-testid="export-image" loading={busy}
+      <BotaoIcone icone="exportImage" padrao={exportarImagem} rotulo={i18n.t('exportar.botao')} data-testid="export-image" loading={busy}
         onClick={async () => {
           if (!target.current) return;
           setBusy(true);
