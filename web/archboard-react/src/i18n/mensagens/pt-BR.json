@@ -580,5 +580,6 @@
   "parametros.chave.mobile.offline-cache": "Guarda a última publicação e os últimos dados no aparelho",
   "exportar.botao": "Exportar PNG",
   "exportar.falhou": "Não foi possível gerar a imagem.",
-  "telas.paineis.publicado-n": "Publicado · v{n}"
+  "telas.paineis.publicado-n": "Publicado · v{n}",
+  "editor.datasets.erro": "Não foi possível carregar o catálogo de datasets."
 }

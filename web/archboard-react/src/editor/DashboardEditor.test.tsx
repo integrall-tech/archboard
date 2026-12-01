@@ -28,9 +28,12 @@ interface Opcoes {
   diretorio?: Record<string, { value: string; label: string }[]>;
   /** Violações que o núcleo devolve ao publicar. */
   violacoes?: unknown[];
+  /** Quantas vezes o catálogo de datasets falha antes de responder. */
+  falhasDatasets?: number;
 }
 
-function servidor({ conflito = false, tipos, extras = [], ajuste = (d) => d, diretorio = {}, violacoes, parametros = {} }: Opcoes = {}) {
+function servidor({ conflito = false, tipos, extras = [], ajuste = (d) => d, diretorio = {}, violacoes, parametros = {}, falhasDatasets = 0 }: Opcoes = {}) {
+  let falhas = falhasDatasets;
   const atrasoPut = () => {};
   const chamadas: { metodo: string; url: string; headers: Record<string, string>; corpo?: unknown }[] = [];
   let revisao = 1;
@@ -88,6 +91,7 @@ function servidor({ conflito = false, tipos, extras = [], ajuste = (d) => d, dir
       revisao++;
       return json(200, { id: 'd1', name: atual.name, revision: `r${revisao}`, document: atual });
     }
+    if (u.endsWith('/datasets') && falhas > 0) { falhas--; return json(404, { code: 'resource.not-found', status: 404 }, 'application/problem+json'); }
     if (u.endsWith('/datasets')) {
       return json(200, [
         { key: 'vendas.total', name: 'Totais de venda', type: 'sql', params: [{ name: 'periodo', type: 'dateRange', required: true }],
@@ -747,5 +751,21 @@ describe('DashboardEditor', () => {
     montar(servidor({ parametros: { 'export.image.enabled': false } }).fetch);
     await esperar();
     expect(within(screen.getByTestId('designer-header')).queryByTestId('export-image')).toBeNull();
+  });
+
+  // Catálogo que não carrega: a aba diz o que falhou e permite tentar de novo (antes: "erro inesperado").
+  it('aba Dados: falha no catálogo mostra o que falhou e tenta de novo', async () => {
+    montar(servidor({ falhasDatasets: 1 }).fetch);
+    await esperar();
+    fireEvent.click(screen.getByTestId('widget-w1'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Dados' }));
+    const erro = within(screen.getByTestId('right-panel')).getByTestId('datasets-error');
+    expect(erro.textContent).toContain('Não foi possível carregar o catálogo de datasets.');
+    expect(erro.textContent).toContain('O servidor respondeu com o status 404.');
+    fireEvent.click(within(erro).getByRole('button', { name: 'Tentar de novo' }));
+    await esperar();
+    // Uma nova tentativa vale para o editor todo: a aba Datasets também se recupera.
+    expect(screen.queryAllByTestId('datasets-error')).toHaveLength(0);
+    expect(screen.getByTestId('widget-data').textContent).toContain('compatíveis com este widget');
   });
 });

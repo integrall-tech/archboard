@@ -170,7 +170,8 @@ export function problemMessage(e: unknown, t: (key: string, params?: Record<stri
       case CLIENT_ERROR.NETWORK: return t('erro.rede');
       case CLIENT_ERROR.HTTP: return t('erro.http', { status: e.status });
       case CLIENT_ERROR.INVALID_RESPONSE: return t('erro.resposta-invalida');
-      default: return e.title ?? t('erro.desconhecido');
+      // Sem detalhe nem título, o status ainda diz mais que "erro inesperado".
+      default: return e.title ?? (e.status > 0 ? t('erro.http', { status: e.status }) : t('erro.desconhecido'));
     }
   }
   return t('erro.desconhecido');

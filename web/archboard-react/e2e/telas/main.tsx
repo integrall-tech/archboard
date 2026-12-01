@@ -6,6 +6,7 @@ import { MantineProvider } from '@mantine/core';
 import '@mantine/core/styles.css';
 import { ArchBoardProvider, DashboardList, DatasetCatalog, TenantSettings } from '../../src';
 import fixtures from '../../../../prototype/fixtures.json';
+import { datasetsDoPrototipo } from '../datasets-prototipo';
 
 const json = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -22,19 +23,7 @@ let paineis = fixtures.paineis.map((p, i) => {
     targets: slot ? [{ slot, role: papel!, userId: null }] : [],
   };
 });
-// Datasets do protótipo no formato da API (só os tipos que o núcleo executa).
-const papel: Record<string, string> = { medida: 'measure', 'dimensão': 'dimension', tempo: 'time' };
-const datasets = fixtures.datasets.map((d) => {
-  const params = d.params.map((p) => {
-    const [, name, type, req] = /^(\S+) \((\w+)(, obrigatório)?\)$/.exec(p)!;
-    return { name: name!, type: type!, required: !!req };
-  });
-  const output = d.saida.map((s) => { const [field, role, unit] = s.split(' · '); return { field: field!, role: papel[role!] ?? null, unit: unit ?? null }; });
-  const document = { key: d.chave, name: d.nome, type: d.tipo, connection: d.tipo === 'sql' ? 'erp-leitura' : undefined,
-    scope: { tenant: 'required', user: 'by-attribute', attribute: 'vendedorId' }, params, output,
-    definition: d.tipo === 'sql' ? { sql: 'select 1' } : d.tipo === 'provider' ? { provider: d.chave } : {}, cache: { ttlSeconds: d.cache === '15 min' ? 900 : 300 }, limits: { maxRows: 500, timeoutSeconds: 10 } };
-  return { key: d.chave, name: d.nome, type: d.tipo, origin: 'TENANT', tenantRule: 'required', byAttribute: true, attribute: 'vendedorId', params, output, document };
-});
+const datasets = datasetsDoPrototipo;
 const conexoes = [{ key: 'erp-leitura', type: 'sql', jdbcUrl: 'jdbc:postgresql://erp/aurora', username: 'leitor', hasSecret: true, dialect: 'POSTGRESQL', updatedAt: '2026-11-20T10:00:00-03:00', updatedBy: 'Marina Reis' }];
 // Parâmetros do protótipo no formato de GET /settings (valores de lista e booleano em texto JSON).
 const grupos: Record<string, string> = { Dados: 'dados', 'Editor e layout': 'editor', 'Interações e IA': 'interacoes', 'Publicação': 'publicacao' };

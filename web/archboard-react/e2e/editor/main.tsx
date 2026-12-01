@@ -6,6 +6,7 @@ import { MantineProvider } from '@mantine/core';
 import '@mantine/core/styles.css';
 import { ArchBoardProvider, DashboardEditor, builtinWidgets } from '../../src';
 import { fetchFalso as dadosFalsos } from '../fase1/servidor';
+import { datasetsDoPrototipo } from '../datasets-prototipo';
 import painel from '../fase1/painel.json';
 import estruturas from '../fase1/estruturas.json';
 
@@ -31,6 +32,8 @@ const fetchEditor: typeof fetch = async (input, init) => {
     }
     return json(200, { id: 'fase-1', name: (documento as { name: string }).name, revision: `r${revisao}`, document: documento, activeReleaseId: null });
   }
+  // Catálogo de datasets do protótipo (aba Dados e aba Datasets).
+  if (url.endsWith('/datasets') && metodo === 'GET') return json(200, datasetsDoPrototipo);
   // Publicação, sem TargetDirectory no hospedeiro: destinos vazios, o autor digita.
   if (url.includes('/release-targets?')) return json(200, []);
   if (metodo === 'GET' && (url.endsWith('/dashboards/fase-1/versions') || url.endsWith('/dashboards/fase-1/releases'))) return json(200, []);
