@@ -32,6 +32,8 @@ export interface ApiClient {
   getDashboard(dashboardId: string, options?: RequestOptions): Promise<DashboardDraft>;
   /** Grava o rascunho só se a revisão ainda for a atual; senão, problema `dashboard.conflict` (409). */
   saveDashboard(dashboardId: string, document: unknown, revision: string | undefined, options?: RequestOptions): Promise<DashboardDraft>;
+  /** Parâmetros efetivos que o visualizador usa, para quem vê painéis (ADR-023, adendo). */
+  getViewerSettings(options?: RequestOptions): Promise<EditorSettings>;
   /** Parâmetros efetivos do tenant que o editor usa. */
   getEditorSettings(options?: RequestOptions): Promise<EditorSettings>;
   /** Catálogo de datasets visível para o usuário, com o contrato de saída. */
@@ -130,6 +132,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     getDashboard: (id, ro) => call<DashboardDraft>('GET', `/dashboards/${encodeURIComponent(id)}`, undefined, ro),
     saveDashboard: (id, document, revision, ro) => call<DashboardDraft>('PUT', `/dashboards/${encodeURIComponent(id)}`, document, ro,
       revision ? { 'If-Match': `"${revision}"` } : {}),
+    getViewerSettings: (ro) => call<EditorSettings>('GET', '/settings/viewer', undefined, ro),
     getEditorSettings: (ro) => call<EditorSettings>('GET', '/settings/effective', undefined, ro),
     listDatasets: (ro) => call<DatasetInfo[]>('GET', '/datasets', undefined, ro),
     listVersions: (id, ro) => call<DashboardVersionInfo[]>('GET', `/dashboards/${encodeURIComponent(id)}/versions`, undefined, ro),

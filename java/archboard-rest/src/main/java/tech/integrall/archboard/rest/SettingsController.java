@@ -14,7 +14,8 @@ import tech.integrall.archboard.core.escopo.Scope;
 import tools.jackson.databind.JsonNode;
 
 /**
- * {@code GET /settings} e {@code PUT /settings/{chave}} (RFC-005, seção 6; tarefa 5.4). Só traduz HTTP:
+ * {@code GET /settings}, {@code PUT /settings/{chave}}, {@code /settings/effective} e {@code /settings/viewer}
+ * (RFC-005, seção 6; ADR-023). Só traduz HTTP:
  * a regra está em {@link TenantSettings}.
  */
 @ArchBoardApi
@@ -37,6 +38,12 @@ public class SettingsController {
     @GetMapping("/effective")
     public java.util.Map<String, JsonNode> effective(Scope scope) {
         return settings.effectiveForEditor(scope);
+    }
+
+    /** Valores efetivos que o visualizador usa, para quem vê painéis (ADR-023, adendo). */
+    @GetMapping("/viewer")
+    public java.util.Map<String, JsonNode> viewer(Scope scope) {
+        return settings.effectiveForViewer(scope);
     }
 
     /** Corpo {@code {"value": ...}}, com o valor no formato JSON do tipo da chave. */

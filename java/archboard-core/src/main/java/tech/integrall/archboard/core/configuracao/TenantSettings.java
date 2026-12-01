@@ -139,10 +139,29 @@ public final class TenantSettings {
         if (!permissions.can(scope, Action.EDIT, ResourceRef.collection(ResourceType.DASHBOARD))) {
             throw new PermissionDeniedException(Action.EDIT.name(), ResourceType.SETTINGS.name());
         }
+        return effective(scope, key -> SettingsCatalog.GROUP_EDITOR.equals(key.group()) || EDITOR_EXTRA.contains(key));
+    }
+
+    /** Chaves que o visualizador usa (ADR-023, adendo): exportar como imagem e cache no aparelho. */
+    private static final List<SettingKey<?>> VIEWER = List.of(SettingsCatalog.EXPORT_IMAGE_ENABLED,
+            SettingsCatalog.MOBILE_OFFLINE_CACHE);
+
+    /**
+     * Valores efetivos que o visualizador usa (ADR-023, adendo; {@code GET /settings/viewer}), com as mesmas
+     * regras de {@link #effectiveForEditor}. Para quem pode ver painéis.
+     */
+    public Map<String, JsonNode> effectiveForViewer(Scope scope) {
+        // "Quem pode ver painéis" é quem vê publicações: o leitor não vê rascunhos.
+        if (!permissions.can(scope, Action.VIEW, ResourceRef.collection(ResourceType.RELEASE))) {
+            throw new PermissionDeniedException(Action.VIEW.name(), ResourceType.SETTINGS.name());
+        }
+        return effective(scope, VIEWER::contains);
+    }
+
+    private Map<String, JsonNode> effective(Scope scope, java.util.function.Predicate<SettingKey<?>> wanted) {
         Map<String, JsonNode> values = new LinkedHashMap<>();
         for (SettingKey<?> key : SettingsCatalog.all()) {
-            boolean wanted = SettingsCatalog.GROUP_EDITOR.equals(key.group()) || EDITOR_EXTRA.contains(key);
-            if (wanted && key.level() == SettingLevel.TENANT && !key.secret()) {
+            if (wanted.test(key) && key.level() == SettingLevel.TENANT && !key.secret()) {
                 Object value = get(scope.tenantId(), key);
                 // Valor no tipo JSON da chave: número, booleano, lista, mapa ou texto (duração como "5s").
                 values.put(key.key(), value == null ? null : SettingValues.toJson(key, value));

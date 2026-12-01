@@ -123,6 +123,7 @@ A implementação padrão lê `tenant_setting`, mantém cache curto e publica ev
 - `GET /settings` devolve o catálogo com chave, tipo, padrão, faixa, valor atual e origem (padrão, tenant ou instalação).
 - `PUT /settings/{chave}` altera um parâmetro de tenant; exige `DASH_ADMIN`.
 - `GET /settings/effective` devolve só os valores efetivos que o editor usa (grupo "Editor e layout", `data.min-refresh`, `export.image.enabled`, `publish.self-publish`, `blueprint.enabled`, `assistant.enabled`), para quem pode editar painéis, sem chaves secretas (ADR-023).
+- `GET /settings/viewer` devolve os valores efetivos que o visualizador usa (`export.image.enabled`, `mobile.offline-cache`), para quem pode ver painéis, sem chaves secretas (ADR-023, adendo).
 - A tela de parâmetros é gerada do catálogo, agrupada como nas tabelas acima. Ver a tela `tenant-settings` do protótipo.
 
 ## 7. Regras

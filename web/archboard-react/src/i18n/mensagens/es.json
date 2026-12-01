@@ -577,5 +577,7 @@
   "parametros.chave.publish.self-publish": "El autor publica sin el rol de publicador",
   "parametros.chave.publish.slots": "Lugares de visualización que ofrece el anfitrión",
   "parametros.chave.export.image.enabled": "Exportar panel como imagen",
-  "parametros.chave.mobile.offline-cache": "Guarda la última publicación y los últimos datos en el dispositivo"
+  "parametros.chave.mobile.offline-cache": "Guarda la última publicación y los últimos datos en el dispositivo",
+  "exportar.botao": "Exportar PNG",
+  "exportar.falhou": "No fue posible generar la imagen."
 }

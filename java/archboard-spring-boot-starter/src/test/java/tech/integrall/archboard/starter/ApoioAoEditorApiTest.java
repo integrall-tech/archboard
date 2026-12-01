@@ -142,6 +142,19 @@ class ApoioAoEditorApiTest {
         });
     }
 
+    // Cenário: Usuário só com visualização (ADR-023, adendo).
+    @Test
+    void leitorLeParametrosDoVisualizador() {
+        comApi(mvc -> {
+            mvc.perform(como(get(BASE + "/settings/viewer"), "t1", "vera", "DASH_VIEWER"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$['export.image.enabled']").value(true))
+                    .andExpect(jsonPath("$['mobile.offline-cache']").value(true))
+                    .andExpect(jsonPath("$['editor.undo-steps']").doesNotExist());
+            mvc.perform(como(get(BASE + "/settings/effective"), "t1", "vera", "DASH_VIEWER")).andExpect(status().isForbidden());
+        });
+    }
+
     // Cenário: Busca de papel; e Sem diretório.
     @Test
     void destinosPeloDiretorioDoHospedeiro() {

@@ -213,3 +213,17 @@ test('diálogos do editor sem violações WCAG 2.2 AA (axe-core)', async ({ page
     await expect(page.locator('.mantine-Modal-content')).toHaveCount(0);
   }
 });
+
+test('exportar do editor gera o PNG da prancha', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/editor/index.html');
+  await expect(page.locator('[data-screen="designer-grid"]')).toHaveAttribute('data-state', 'ready');
+  await expect(page.getByTestId('kpi-faturamento')).toContainText('R$');
+  await page.getByTestId('widget-kpi-faturamento').click();
+  const download = page.waitForEvent('download');
+  await page.getByTestId('export-image').click();
+  const arquivo = await download;
+  expect(arquivo.suggestedFilename()).toMatch(/^vendas-do-mes-\d{4}-\d{2}-\d{2}\.png$/);
+  const png = Buffer.concat(await (await arquivo.createReadStream()).toArray());
+  expect(png.subarray(1, 4).toString()).toBe('PNG');
+});

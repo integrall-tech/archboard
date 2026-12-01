@@ -42,6 +42,7 @@ async function api(page: Page) {
     json: { id: r.request().url().split('/').pop(), dashboardId: 'd1', number: 3, datasets: [], targets: [], publishedAt: 'x', publishedBy: 'u',
       document: r.request().url().endsWith('/filtros') ? comFiltros : painel },
   }));
+  await page.route('**/api/archboard/v1/settings/viewer', (r) => r.fulfill({ json: { 'export.image.enabled': false, 'mobile.offline-cache': true } }));
   await page.route('**/api/archboard/v1/data', async (r) => {
     const corpo = r.request().postDataJSON();
     dados.push(corpo);

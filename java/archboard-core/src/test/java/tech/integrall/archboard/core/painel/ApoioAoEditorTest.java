@@ -163,6 +163,20 @@ class ApoioAoEditorTest {
         assertThatThrownBy(() -> configuracao.effectiveForEditor(leitor)).isInstanceOf(PermissionDeniedException.class);
     }
 
+    // Cenário: Usuário só com visualização (ADR-023, adendo).
+    @Test
+    void leitorLeOsParametrosDoVisualizador() {
+        parametros.save("tenant-a", "export.image.enabled", "false", "admin", Instant.parse("2026-11-30T10:00:00Z"));
+
+        var efetivos = configuracao.effectiveForViewer(leitor);
+
+        assertThat(efetivos).containsOnlyKeys("export.image.enabled", "mobile.offline-cache");
+        assertThat(efetivos.get("export.image.enabled").isBoolean()).isTrue();
+        assertThat(efetivos.get("export.image.enabled").asBoolean()).isFalse();
+        assertThat(efetivos.get("mobile.offline-cache").asBoolean()).isTrue();
+        assertThatThrownBy(() -> configuracao.effectiveForEditor(leitor)).isInstanceOf(PermissionDeniedException.class);
+    }
+
     // Destinos -------------------------------------------------------------------------------------
 
     // Cenário: Busca de papel.

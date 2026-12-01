@@ -56,7 +56,8 @@
 - [x] 7.2 Catálogo de datasets e formulário de dataset `sql`, `provider` e `static`
 - [x] 7.3 Cadastro de conexões SQL com teste de somente leitura
 - [x] 7.4 Tela de parâmetros do tenant gerada do catálogo (tela `tenant-settings` do protótipo)
-- [ ] 7.5 Exportar painel como imagem (`html-to-image`, ADR-010), conforme `export.image.enabled`
+- [x] 7.5 Exportar painel como imagem (`html-to-image`, ADR-010), conforme `export.image.enabled`
+- [x] 7.6 Núcleo: `GET /settings/viewer` com os parâmetros efetivos do visualizador (ADR-023, adendo)
 
 ## 8. Testes
 
