@@ -89,3 +89,14 @@ export interface TargetOption {
 
 /** Publicação na lista do painel: sem o documento. */
 export type ReleaseSummary = Omit<Release, 'document'> & { document?: Release['document'] | null };
+
+/** Linha da lista de painéis (`GET /dashboards`, ADR-023): modo de layout e destinos da publicação ativa. */
+export interface DashboardSummary {
+  id: string;
+  name: string;
+  updatedAt: string;
+  updatedBy: string;
+  activeReleaseId: string | null;
+  layoutMode: string | null;
+  targets: ReleaseTarget[];
+}

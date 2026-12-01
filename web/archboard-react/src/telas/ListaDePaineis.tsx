@@ -1,0 +1,202 @@
+// Lista de painéis (tarefa 7.1; contrato de telas, `dashboards-list`): busca, modo, estado, destino,
+// alteração e autor, com abrir, duplicar e excluir. "Novo painel" cria o rascunho com a grade do tenant
+// (`layout.grid.*`) e só nos modos liberados (`layout.modes-enabled`) que este editor sabe editar.
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActionIcon, Badge, Button, Center, Group, Loader, Menu, Radio, Stack, Table, Text, TextInput, Title, VisuallyHidden } from '@mantine/core';
+import { Dialogo } from './Dialogo';
+import { useArchBoard } from '../provider/ArchBoardProvider';
+import { problemMessage } from '../api/cliente';
+import type { DashboardSummary, EditorSettings } from '../api/tipos';
+import type { Dashboard } from '../modelo';
+import { targetText } from '../editor/Historico';
+import { useStrongColor } from '../editor/cores';
+import { useChrome } from './useChrome';
+
+export interface DashboardListProps {
+  /** Abrir um painel (no editor do hospedeiro). Também chamado depois de criar ou duplicar. */
+  onOpen: (dashboardId: string) => void;
+}
+
+/** Modos que o editor deste pacote edita; o canvas livre chega no pacote `add-free-canvas`. */
+export const EDITABLE_MODES = ['grid'] as const;
+
+type Load = { status: 'loading' } | { status: 'error'; error: unknown } | { status: 'ready'; list: DashboardSummary[]; settings: EditorSettings };
+
+const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+
+/** Documento de um painel novo em grade, com os padrões do tenant (RFC-005, "Editor e layout"). */
+export function newGridDashboard(name: string, settings: EditorSettings): Dashboard {
+  const layout: Dashboard['layout'] = {
+    mode: 'grid',
+    columns: num(settings['layout.grid.columns'], 24),
+    rowHeight: num(settings['layout.grid.row-height'], 16),
+    gap: num(settings['layout.grid.gap'], 8),
+  };
+  const bp = settings['layout.grid.breakpoints'];
+  if (bp && typeof bp === 'object' && !Array.isArray(bp)) layout.breakpoints = bp as NonNullable<Dashboard['layout']['breakpoints']>;
+  return { schemaVersion: 1, name, layout, widgets: [] } as Dashboard;
+}
+
+export function DashboardList({ onOpen }: DashboardListProps) {
+  const { api, i18n } = useArchBoard();
+  const t = i18n.t;
+  const chrome = useChrome();
+  const strong = useStrongColor();
+  const [load, setLoad] = useState<Load>({ status: 'loading' });
+  const [query, setQuery] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+
+  const reload = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const [list, settings] = await Promise.all([api.listDashboards({ signal }), api.getEditorSettings({ signal })]);
+      if (!signal?.aborted) setLoad({ status: 'ready', list, settings });
+    } catch (e) {
+      if (!signal?.aborted) setLoad({ status: 'error', error: e });
+    }
+  }, [api]);
+  useEffect(() => {
+    const c = new AbortController();
+    void reload(c.signal);
+    return () => c.abort();
+  }, [reload]);
+
+  const rows = useMemo(() => {
+    if (load.status !== 'ready') return [];
+    const q = query.trim().toLocaleLowerCase(i18n.locale);
+    return [...load.list]
+      .filter((d) => !q || d.name.toLocaleLowerCase(i18n.locale).includes(q) || d.updatedBy.toLocaleLowerCase(i18n.locale).includes(q))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }, [load, query, i18n.locale]);
+
+  const act = async (action: () => Promise<void>) => {
+    setError(null);
+    try { await action(); } catch (e) { setError(e); }
+  };
+  const date = (iso: string) => new Date(iso).toLocaleString(i18n.locale, { dateStyle: 'short', timeStyle: 'short' });
+  const mode = (m: string | null) => (m && i18n.has(`telas.paineis.modo.${m}`) ? t(`telas.paineis.modo.${m}`) : (m ?? '—'));
+
+  let body;
+  if (load.status === 'loading') body = <Center p="xl"><Loader aria-label={t('telas.carregando')} /></Center>;
+  else if (load.status === 'error') {
+    body = <Stack align="center" p="xl" role="alert"><Text size="sm">{problemMessage(load.error, t)}</Text>
+      <Button size="xs" variant="light" onClick={() => { setLoad({ status: 'loading' }); void reload(); }}>{t('widget.tentar-de-novo')}</Button></Stack>;
+  } else {
+    body = (
+      <Table data-testid="dashboards-table" highlightOnHover verticalSpacing="xs">
+        <Table.Thead>
+          <Table.Tr>
+            {['nome', 'modo', 'estado', 'destino', 'alterado', 'autor'].map((c) => <Table.Th key={c}>{t(`telas.paineis.coluna.${c}`)}</Table.Th>)}
+            <Table.Th><VisuallyHidden>{t('telas.acoes')}</VisuallyHidden></Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {rows.length === 0 && <Table.Tr><Table.Td colSpan={7}><Text size="sm" style={{ color: chrome.dimmed }}>
+            {query ? t('telas.paineis.nada-encontrado') : t('telas.paineis.vazio')}</Text></Table.Td></Table.Tr>}
+          {rows.map((d) => (
+            <Table.Tr key={d.id} data-dashboard={d.id}>
+              <Table.Td><Button variant="subtle" size="compact-sm" fw={600} onClick={() => onOpen(d.id)}>{d.name}</Button></Table.Td>
+              <Table.Td>{mode(d.layoutMode)}</Table.Td>
+              <Table.Td>
+                <Badge variant="light" styles={{ root: { background: chrome.hover, color: d.activeReleaseId ? chrome.positive : chrome.text } }}>
+                  {d.activeReleaseId ? t('telas.paineis.publicado') : t('telas.paineis.rascunho')}
+                </Badge>
+              </Table.Td>
+              <Table.Td>{d.targets.length === 0 ? '—' : d.targets.map((x) => targetText(x, t('editor.publicar.qualquer'))).join('; ')}</Table.Td>
+              <Table.Td style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{date(d.updatedAt)}</Table.Td>
+              <Table.Td>{d.updatedBy}</Table.Td>
+              <Table.Td>
+                {confirm === d.id
+                  ? <Group gap={4} wrap="nowrap">
+                      <Button size="compact-xs" color="red.8" onClick={() => void act(async () => { await api.deleteDashboard(d.id); setConfirm(null); await reload(); })}>
+                        {t('telas.paineis.confirmar-exclusao')}
+                      </Button>
+                      <Button size="compact-xs" variant="default" onClick={() => setConfirm(null)}>{t('editor.cancelar')}</Button>
+                    </Group>
+                  : <Menu position="bottom-end" withinPortal>
+                      <Menu.Target>
+                        <ActionIcon variant="subtle" aria-label={t('telas.paineis.acoes-de', { name: d.name })}><span aria-hidden>⋯</span></ActionIcon>
+                      </Menu.Target>
+                      <Menu.Dropdown>
+                        <Menu.Item onClick={() => onOpen(d.id)}>{t('telas.paineis.abrir')}</Menu.Item>
+                        <Menu.Item onClick={() => void act(async () => {
+                          const copy = await api.duplicateDashboard(d.id, t('telas.paineis.nome-copia', { name: d.name }));
+                          onOpen(copy.id);
+                        })}>{t('telas.paineis.duplicar')}</Menu.Item>
+                        <Menu.Item color="red.8" onClick={() => setConfirm(d.id)}>{t('telas.paineis.excluir')}</Menu.Item>
+                      </Menu.Dropdown>
+                    </Menu>}
+              </Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </Table>
+    );
+  }
+
+  return (
+    <Stack data-screen="dashboards-list" data-state={load.status} gap="sm" p="md"
+      style={{ ['--mantine-color-dimmed' as string]: chrome.dimmed }}>
+      <Title order={2}>{t('telas.paineis.titulo')}</Title>
+      <Text size="sm" style={{ color: chrome.dimmed }}>{t('telas.paineis.lead')}</Text>
+      <Group justify="space-between">
+        <TextInput size="xs" w={280} type="search" aria-label={t('telas.paineis.buscar')} placeholder={t('telas.paineis.buscar')}
+          value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+        <Button size="xs" color={strong} autoContrast data-testid="new-dashboard" disabled={load.status !== 'ready'} onClick={() => setCreating(true)}>
+          {t('telas.paineis.novo')}
+        </Button>
+      </Group>
+      {error !== null && <Text size="sm" role="alert">{problemMessage(error, t)}</Text>}
+      <div style={{ overflowX: 'auto', border: `1px solid ${chrome.border}`, borderRadius: 8 }}>{body}</div>
+      {load.status === 'ready' && (
+        <NovoPainel opened={creating} onClose={() => setCreating(false)} settings={load.settings}
+          onCreate={async (name) => { const d = await api.createDashboard(newGridDashboard(name, load.settings)); onOpen(d.id); }} />
+      )}
+    </Stack>
+  );
+}
+
+function NovoPainel({ opened, onClose, settings, onCreate }: {
+  opened: boolean; onClose: () => void; settings: EditorSettings; onCreate: (name: string) => Promise<void>;
+}) {
+  const { i18n } = useArchBoard();
+  const t = i18n.t;
+  const strong = useStrongColor();
+  const chrome = useChrome();
+  const enabled = Array.isArray(settings['layout.modes-enabled']) ? (settings['layout.modes-enabled'] as unknown[]).map(String) : ['grid'];
+  const modes = enabled.filter((m) => (EDITABLE_MODES as readonly string[]).includes(m));
+  const [name, setName] = useState('');
+  const [mode, setMode] = useState<string>(modes[0] ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  // Ao abrir: nome padrão e o primeiro modo editável.
+  const first = modes[0] ?? '';
+  const untitled = t('telas.paineis.sem-titulo');
+  useEffect(() => { if (opened) { setName(untitled); setError(null); setMode(first); } }, [opened, untitled, first]);
+
+  return (
+    <Dialogo opened={opened} onClose={onClose} title={t('telas.paineis.novo')}>
+      <Stack gap="sm" data-testid="new-dialog">
+        <TextInput label={t('telas.paineis.nome')} value={name} onChange={(e) => setName(e.currentTarget.value)} data-autofocus />
+        <Radio.Group label={t('telas.paineis.modo')} value={mode} onChange={setMode}>
+          <Stack gap={6} mt={4}>
+            {enabled.map((m) => (
+              <Radio key={m} value={m} disabled={!modes.includes(m)} label={t(`telas.paineis.modo-descricao.${m}`)}
+                description={modes.includes(m) ? undefined : t('telas.paineis.modo-indisponivel')} />
+            ))}
+          </Stack>
+        </Radio.Group>
+        {modes.length === 0 && <Text size="sm" role="alert">{t('telas.paineis.sem-modo')}</Text>}
+        {error !== null && <Text size="sm" role="alert">{problemMessage(error, t)}</Text>}
+        <Group justify="flex-end">
+          <Button size="xs" variant="default" onClick={onClose}>{t('editor.cancelar')}</Button>
+          <Button size="xs" color={strong} autoContrast loading={busy} disabled={!name.trim() || !mode}
+            onClick={async () => { setBusy(true); setError(null); try { await onCreate(name.trim()); onClose(); } catch (e) { setError(e); } finally { setBusy(false); } }}>
+            {t('telas.paineis.criar')}
+          </Button>
+        </Group>
+      </Stack>
+    </Dialogo>
+  );
+}

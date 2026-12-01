@@ -723,7 +723,7 @@ describe('DashboardEditor', () => {
       fireEvent.change(within(destinos).getByLabelText('Slot'), { target: { value: 'home' } });
       fireEvent.click(screen.getByTestId('confirm-publish'));
       await esperar();
-      fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+      fireEvent.click(within(screen.getByTestId('publish-dialog')).getByRole('button', { name: 'Fechar' }));
       fireEvent.click(screen.getByTestId('open-history'));
       await screen.findByTestId('versions');
       fireEvent.click(screen.getByRole('tab', { name: 'Publicações' }));

@@ -2,7 +2,8 @@
 // protótipo (data-screen "designer-grid"): cabeçalho, painel esquerdo, grade, painel direito e rodapé.
 // Todo estado é desta instância: o store nasce ao montar e some ao desmontar.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
-import { Badge, Button, Center, Group, Kbd, Loader, Menu, Modal, SegmentedControl, Select, Stack, Table, Tabs, Text, TextInput, useMantineTheme } from '@mantine/core';
+import { Badge, Button, Center, Group, Kbd, Loader, Menu, SegmentedControl, Select, Stack, Table, Tabs, Text, TextInput, useMantineTheme } from '@mantine/core';
+import { Dialogo } from '../telas/Dialogo';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { problemMessage } from '../api/cliente';
 import type { DashboardDraft, EditorSettings } from '../api/tipos';
@@ -359,8 +360,7 @@ function Editor({ draft, settings, onExit }: EditorProps) {
       <Rodape chrome={chrome} columns={columns} breakpoint={breakpoint} count={(doc.widgets ?? []).length} status={status}
         onRetry={() => { void saveNow(); }} onReload={() => { void reload(); }} />
 
-      <Modal opened={help} onClose={() => setHelp(false)} title={t('editor.atalho.titulo')}
-        styles={{ content: { ['--mantine-color-dimmed' as string]: chrome.dimmed } }}>
+      <Dialogo opened={help} onClose={() => setHelp(false)} title={t('editor.atalho.titulo')}>
         <Table data-testid="shortcuts-help">
           <Table.Tbody>
             {(Object.entries(SHORTCUTS) as [ShortcutName, (typeof SHORTCUTS)[ShortcutName]][]).map(([name, s]) => (
@@ -368,7 +368,7 @@ function Editor({ draft, settings, onExit }: EditorProps) {
             ))}
           </Table.Tbody>
         </Table>
-      </Modal>
+      </Dialogo>
     </div>
   );
 }

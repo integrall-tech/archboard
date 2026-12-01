@@ -34,3 +34,7 @@ export { chartTheme, tableTheme } from './tema/grafico';
 export { DashboardEditor } from './editor/DashboardEditor';
 export type { DashboardEditorProps } from './editor/DashboardEditor';
 export type { DashboardDraft, EditorSettings } from './api/tipos';
+
+export { DashboardList, newGridDashboard } from './telas/ListaDePaineis';
+export type { DashboardListProps } from './telas/ListaDePaineis';
+export type { DashboardSummary } from './api/tipos';
