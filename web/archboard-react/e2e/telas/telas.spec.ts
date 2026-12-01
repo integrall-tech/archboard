@@ -58,3 +58,24 @@ test('datasets: tabela, detalhe, formulário e conexões, com acessibilidade', a
   expect(await axe(page)).toEqual([]);
   expect(avisos).toEqual([]);
 });
+
+test('parâmetros do tenant: grupos do catálogo, gravar e acessibilidade', async ({ page }) => {
+  const avisos: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') avisos.push(m.text()); });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/telas/index.html?tela=parametros');
+  await expect(page.locator('[data-screen="tenant-settings"]')).toHaveAttribute('data-state', 'ready');
+  const grupos = page.getByTestId('settings-groups');
+  await expect(grupos.locator('[data-group]')).toHaveCount(4);
+  await expect(page.getByTestId('setting-data.timeout')).toContainText('Alterado pelo tenant');
+  await expect(page.getByTestId('setting-data.max-rows')).toContainText('teto da instalação: 50000');
+  expect(await axe(page)).toEqual([]);
+
+  const exportar = page.getByTestId('setting-export.image.enabled');
+  await exportar.getByRole('switch').click({ force: true });
+  await exportar.getByRole('button', { name: /^Salvar/ }).click();
+  await expect(exportar).toContainText('Gravado.');
+  expect(await page.evaluate(() => (window as unknown as { gravados: unknown[] }).gravados)).toEqual([{ key: 'export.image.enabled', value: false }]);
+  expect(await axe(page)).toEqual([]);
+  expect(avisos).toEqual([]);
+});
