@@ -91,3 +91,21 @@ O conteúdo de cada widget do catálogo SHALL ficar num elemento com `data-testi
 
 - **WHEN** o painel da fase 1 é exibido com os dados falsos do protótipo
 - **THEN** o elemento `kpi-faturamento` mostra "R$ 1.284.300" e "▲ 8,4%", e o `ranking-vendedores` mostra 6 linhas de Ana Prado a Fábio Lins
+
+### Requirement: Controles
+
+Os controles `select`, `date-range`, `search`, `button` e `switch` SHALL ler o valor de `value` e emitir `change` com o novo valor, sem ler nem gravar variáveis direto; o `search` MUST esperar 300 ms depois da última tecla, e o `button` sem `variable` MUST só emitir `click`.
+
+#### Scenario: Busca
+
+- **WHEN** o usuário digita "Ana" no `search` ligado à variável `vendedor`
+- **THEN** um único `change` com "Ana" é emitido 300 ms depois da última tecla
+
+### Requirement: Carrossel acessível
+
+O `carousel` SHALL alternar as páginas no intervalo das props, pausar ao passar o mouse ou focar, oferecer botão de pausa e, com `prefers-reduced-motion`, só trocar de página por ação do usuário.
+
+#### Scenario: Movimento reduzido
+
+- **WHEN** o navegador pede movimento reduzido
+- **THEN** o carrossel fica na primeira página até o usuário trocar

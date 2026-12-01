@@ -55,4 +55,4 @@ archboard/
 
 ## Pacote em andamento
 
-`add-grid-designer` (ordem 3 em `openspec/project.md`), sobre o `DashboardViewer` e os widgets de `web/archboard-react`. Concluídos e arquivados em `openspec/changes/archive/`, com as specs em `openspec/specs/`: `add-core-foundation`, publicado no Maven Central como `java-v0.1.0`; `add-viewer-and-widgets`, ainda sem publicação no npm. O `add-grid-designer` também recebe os widgets de estrutura (`tabs`, `container`, `group`, `carousel`), com o ADR do widget pai no esquema. Não começar o canvas livre, o blueprint, a IA, o Flutter nem os outros pacotes antes dele.
+Nenhum. O próximo é o `add-free-canvas` (ordem 4 em `openspec/project.md`), que só começa com a decisão do decisor. Concluídos e arquivados em `openspec/changes/archive/`, com as specs em `openspec/specs/`: `add-core-foundation`, publicado no Maven Central como `java-v0.1.0`; `add-viewer-and-widgets`, publicado no npm como `@archbase/archboard-react@0.1.0`; `add-grid-designer` (editor em grade, telas de apoio, widgets de estrutura, ADR-022 e ADR-023), ainda sem publicação. Não começar o blueprint, a IA, o Flutter nem os outros pacotes fora da ordem.
