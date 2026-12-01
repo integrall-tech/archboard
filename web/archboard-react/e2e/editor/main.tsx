@@ -9,9 +9,12 @@ import { fetchFalso as dadosFalsos } from '../fase1/servidor';
 import { datasetsDoPrototipo } from '../datasets-prototipo';
 import painel from '../fase1/painel.json';
 import estruturas from '../fase1/estruturas.json';
+import telao from '../fase1/telao.json';
 
 // `?painel=estruturas`: o rascunho com abas, contêiner e carrossel.
-let documento: unknown = new URLSearchParams(location.search).get('painel') === 'estruturas' ? estruturas : painel;
+// `?painel=telao`: o rascunho em canvas livre (add-free-canvas).
+const pedido = new URLSearchParams(location.search).get('painel');
+let documento: unknown = pedido === 'estruturas' ? estruturas : pedido === 'telao' ? telao : painel;
 let revisao = 1;
 const json = (status: number, body: unknown, type = 'application/json') =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': type } });

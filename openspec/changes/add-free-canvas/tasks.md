@@ -13,15 +13,15 @@
 
 ## 2. Motor de canvas
 
-- [ ] 2.1 Seleção simples, múltipla e por área
-- [ ] 2.2 Arrasto e redimensionamento com teclas modificadoras
-- [ ] 2.3 Rotação
-- [ ] 2.4 Guias e encaixe em bordas, centros e espaçamentos iguais
-- [ ] 2.5 Alinhar e distribuir
-- [ ] 2.6 Agrupar, desagrupar e editar dentro do grupo
-- [ ] 2.7 Ordem de empilhamento
-- [ ] 2.8 Réguas, zoom e panorâmica
-- [ ] 2.9 Movimento por teclado em passos de 1 e 10 pixels
+- [x] 2.1 Seleção simples, múltipla e por área
+- [x] 2.2 Arrasto e redimensionamento com teclas modificadoras
+- [x] 2.3 Rotação
+- [x] 2.4 Guias e encaixe em bordas, centros e espaçamentos iguais
+- [x] 2.5 Alinhar e distribuir
+- [x] 2.6 Agrupar, desagrupar e editar dentro do grupo
+- [x] 2.7 Ordem de empilhamento
+- [x] 2.8 Réguas, zoom e panorâmica
+- [x] 2.9 Movimento por teclado em passos de 1 e 10 pixels
 
 ## 3. Editor
 
