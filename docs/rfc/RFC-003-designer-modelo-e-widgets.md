@@ -160,6 +160,14 @@ O `iframe` só aceita origens da lista permitida do tenant.
 | `date-time` | `display`: `date`, `time` ou `datetime` (padrão); `seconds` (padrão `false`). Fuso e idioma do navegador e do provider |
 | `marquee` | `text`; `speed` em px/s (padrão 60). Parado, com o texto inteiro visível por quebra de linha, com `prefers-reduced-motion` |
 
+**Telão** (detalhado em 01/12/2026, pacote `add-free-canvas`). Sem dados; disponíveis nos dois modos, numa categoria própria da biblioteca (ADR-004).
+
+| Tipo | Props |
+| --- | --- |
+| `panel-title` | `title`, `subtitle` opcional, `align` (`left`, padrão, `center`, `right`), `clock` (padrão `false`: relógio no canto, como o `date-time` com `display: "time"`) |
+| `frame` | Moldura decorativa sem filhos: `title` opcional, `borderColor`, `borderWidth` (padrão 2), `radius` (padrão 12). Fundo transparente: o que estiver atrás aparece |
+| `backdrop` | Fundo: `fill`, uma cor ou um gradiente linear `{ "type": "linear", "angle": 135, "stops": ["#0b1d2a", "#081318"] }`; `opacity` de 0 a 1 (padrão 1). Fundo com imagem fica para o pacote do repositório de arquivos |
+
 `image` e `iframe` passam ao pacote `add-templates-packages-server`, que cria o repositório de arquivos (`/assets`) e a lista de origens conferida no núcleo. `tabs`, `container`, `group` e `carousel` passam ao pacote `add-grid-designer`, com o ADR do campo de widget pai no esquema.
 
 **Controles** (detalhado em 30/11/2026, pacote `add-grid-designer`). O controle não lê nem grava variável direto: declara `variable`, recebe o valor atual em `value` (o visualizador preenche) e emite `change` com o novo valor; o visualizador grava a variável como escolha do usuário. As opções vêm das `options` da variável.
@@ -210,6 +218,15 @@ Só na grade: compactação vertical, edição por breakpoint, redefinir um brea
 
 Só no canvas livre: réguas, guias, encaixe em bordas e centros, alinhar e distribuir, agrupar e desagrupar, ordem de empilhamento, rotação, zoom e panorâmica.
 
+### 5.2 Canvas livre (detalhado em 01/12/2026, pacote `add-free-canvas`)
+
+- **Mesmo editor.** O `DashboardEditor` escolhe o motor pelo `layout.mode`: no canvas, a tela é `designer-canvas` (contrato de telas), com cabeçalho, painel direito, dados, filtros, versões e publicação compartilhados com a grade.
+- **Tela.** Largura e altura da tela vêm de `layout.canvas.presets` (RFC-005) ou são digitadas; zoom de 10% a 400%, com "ajustar à janela"; panorâmica com espaço + arrastar ou o botão do meio; réguas em pixels da tela.
+- **Teclas.** Alt (Option) desliga o encaixe enquanto pressionada; Shift mantém a proporção ao redimensionar e gira em passos de 15°; setas movem 1 px e Shift + setas, 10 px; Delete exclui; Ctrl/Cmd + G agrupa e Ctrl/Cmd + Shift + G desagrupa; `]` e `[` sobem e descem uma camada, Ctrl/Cmd + `]` e `[` levam ao topo e ao fundo.
+- **Encaixe.** Distância de `layout.canvas.snap` (padrão 8 px), em bordas e centros dos outros widgets e da tela e em espaçamentos iguais. Widget girado encaixa pelo retângulo que o envolve.
+- **Grupos** pelo widget `group`, com posição dos filhos relativa ao grupo (ADR-022, item 7). Duplo clique entra no grupo para editar um filho; Esc sai.
+- **Conversão** entre modos, por ação explícita e em um passo de desfazer: grade → canvas a partir do `lg` (colunas, altura de linha e espaçamento escalados para a largura da tela); canvas → grade com `x` e `w` em colunas de 24 e `y` e `h` em linhas, só no `lg`; os outros breakpoints saem compactados do `lg`.
+
 ### 5.1 Ícones da barra (detalhado em 01/12/2026, pacote `add-custom-icons`)
 
 Os botões de ação do cabeçalho do editor mostram só o ícone, com dica (tooltip) e rótulo acessível com o nome da ação; a dica aparece também no foco do teclado. Os ícones padrão são os da marca (`docs/marca/icones`).
@@ -232,6 +249,8 @@ Na biblioteca (pacote `add-library-icons`), cada tipo de widget aparece em ladri
 - **Esquema.** `light` e `dark` fixam o esquema; `inherit` (ou ausente) segue o hospedeiro. Trocar o esquema troca o tema dos widgets sem nova chamada de dados.
 - O tema do ECharts e os tokens das tabelas são derivados dos tokens Mantine do hospedeiro (ADR-020).
 - Estilo por widget só sobrescreve o que o painel define.
+- **Fundo do painel** (detalhado em 01/12/2026, pacote `add-free-canvas`). `theme.background` é uma cor ou o mesmo gradiente linear do `backdrop`. Na grade, vale como fundo da página do painel; no canvas, como fundo da tela fixa.
+- **Paleta de telão.** Paleta embutida `display`, de alto contraste sobre fundo escuro (pelo menos 3:1 com o fundo `#081318`). Painel novo em canvas começa com esquema escuro e a paleta `display`.
 
 ## 7. Estado do editor
 

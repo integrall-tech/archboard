@@ -56,4 +56,4 @@ archboard/
 
 ## Pacote em andamento
 
-Nenhum. O próximo é o `add-free-canvas` (ordem 4 em `openspec/project.md`), que só começa com a decisão do decisor. Concluídos e arquivados em `openspec/changes/archive/`, com as specs em `openspec/specs/`: `add-core-foundation`, publicado no Maven Central como `java-v0.1.0`; `add-viewer-and-widgets`, publicado no npm como `@archbase/archboard-react@0.1.0`; `add-grid-designer` (editor em grade, telas de apoio, widgets de estrutura, ADR-022 e ADR-023), ainda sem publicação. Não começar o blueprint, a IA, o Flutter nem os outros pacotes fora da ordem.
+`add-free-canvas` (ordem 4 em `openspec/project.md`): canvas livre no visualizador e no editor, widgets de telão e link de exibição (ADR-024, adendo ao ADR-022). Concluídos e arquivados em `openspec/changes/archive/`, com as specs em `openspec/specs/`: `add-core-foundation` (Java `0.2.0` no Maven Central); `add-viewer-and-widgets` e `add-grid-designer`, mais os ajustes de ícones e de lista (`@archbase/archboard-react@0.2.2` no npm). Não começar o blueprint, a IA, o Flutter nem os outros pacotes fora da ordem.
