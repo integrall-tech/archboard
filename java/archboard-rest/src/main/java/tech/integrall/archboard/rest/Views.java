@@ -23,7 +23,7 @@ final class Views {
 
     /** Item da lista de painéis; {@code layoutMode} e {@code targets} da publicação ativa (ADR-023). */
     record DashboardSummary(String id, String name, Instant updatedAt, String updatedBy, String activeReleaseId,
-                            String layoutMode, List<ReleaseTarget> targets) {
+                            Integer activeReleaseNumber, String layoutMode, List<ReleaseTarget> targets) {
     }
 
     /** Rascunho; {@code revision} é a mesma do cabeçalho {@code ETag} (ADR-023). */
@@ -47,8 +47,8 @@ final class Views {
 
     static DashboardSummary summary(tech.integrall.archboard.core.painel.DashboardListing l) {
         DashboardDraft d = l.draft();
-        return new DashboardSummary(d.id(), d.name(), d.updatedAt(), d.updatedBy(), d.activeReleaseId(), l.layoutMode(),
-                l.targets());
+        return new DashboardSummary(d.id(), d.name(), d.updatedAt(), d.updatedBy(), d.activeReleaseId(),
+                l.activeReleaseNumber(), l.layoutMode(), l.targets());
     }
 
     static DashboardView dashboard(DashboardDraft d) {

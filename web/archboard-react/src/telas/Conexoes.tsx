@@ -46,7 +46,7 @@ export function Conexoes({ connections, onChanged }: Props) {
             <Table.Tr key={c.key} data-connection={c.key}>
               <Table.Td style={{ fontFamily: 'monospace' }}>{c.key}</Table.Td>
               <Table.Td style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>{c.jdbcUrl}</Table.Td>
-              <Table.Td>{c.username ?? '—'}{c.hasSecret && <Badge ml={6} size="xs" variant="default" styles={{ root: { background: chrome.hover, color: chrome.text } }}>{t('telas.conexoes.com-senha')}</Badge>}</Table.Td>
+              <Table.Td>{c.username ?? '—'}{c.hasSecret && <Badge tt="none" ml={6} size="xs" variant="default" styles={{ root: { background: chrome.hover, color: chrome.text } }}>{t('telas.conexoes.com-senha')}</Badge>}</Table.Td>
               <Table.Td>{c.dialect ?? '—'}</Table.Td>
               <Table.Td style={{ whiteSpace: 'nowrap' }}>{date(c.updatedAt)} · {c.updatedBy}</Table.Td>
               <Table.Td>

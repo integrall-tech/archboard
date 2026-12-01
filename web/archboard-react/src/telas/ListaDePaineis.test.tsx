@@ -10,7 +10,7 @@ const esperar = (ms = 30) => act(async () => { await new Promise((r) => setTimeo
 function servidor(settings: Record<string, unknown> = {}) {
   const chamadas: { metodo: string; url: string; corpo?: unknown }[] = [];
   let lista = [
-    { id: 'd1', name: 'Vendas do mês', updatedAt: '2026-11-28T17:42:00Z', updatedBy: 'marina', activeReleaseId: 'r3', layoutMode: 'grid',
+    { id: 'd1', name: 'Vendas do mês', updatedAt: '2026-11-28T17:42:00Z', updatedBy: 'marina', activeReleaseId: 'r3', activeReleaseNumber: 3, layoutMode: 'grid',
       targets: [{ slot: 'home.gestor', role: 'GESTOR', userId: null }] },
     { id: 'd2', name: 'Carteira do vendedor', updatedAt: '2026-11-26T15:20:00Z', updatedBy: 'otavio', activeReleaseId: null, layoutMode: 'grid', targets: [] },
   ];
@@ -47,7 +47,8 @@ describe('lista de painéis', () => {
     const linhas = tabela.querySelectorAll('[data-dashboard]');
     expect([...linhas].map((l) => l.getAttribute('data-dashboard'))).toEqual(['d1', 'd2']);
     expect(linhas[0]!.textContent).toContain('Grade');
-    expect(linhas[0]!.textContent).toContain('Publicado');
+    // Cenário: Painel publicado.
+    expect(linhas[0]!.textContent).toContain('Publicado · v3');
     expect(linhas[0]!.textContent).toContain('home.gestor · GESTOR · qualquer');
     expect(linhas[1]!.textContent).toContain('Rascunho');
     fireEvent.change(screen.getByLabelText('Buscar por nome ou autor'), { target: { value: 'otavio' } });

@@ -104,6 +104,8 @@ export interface DashboardSummary {
   updatedAt: string;
   updatedBy: string;
   activeReleaseId: string | null;
+  /** Número da publicação ativa; nulo se nunca publicado (servidor antigo: ausente). */
+  activeReleaseNumber?: number | null;
   layoutMode: string | null;
   targets: ReleaseTarget[];
 }

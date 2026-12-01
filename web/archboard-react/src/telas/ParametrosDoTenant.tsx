@@ -157,7 +157,7 @@ function Parametro({ setting: s, onSaved }: { setting: SettingInfo; onSaved: (s:
       {control}
       {local && <Text size="xs" c="red.9" role="alert">{local}</Text>}
       <Group gap={6} wrap="wrap">
-        <Badge size="xs" variant="default" styles={{ root: { background: chrome.hover, color: s.origin === 'TENANT' ? chrome.text : chrome.dimmed } }}>{origin}</Badge>
+        <Badge tt="none" size="xs" variant="default" styles={{ root: { background: chrome.hover, color: s.origin === 'TENANT' ? chrome.text : chrome.dimmed } }}>{origin}</Badge>
         {s.origin !== 'CATALOG' && <Text size="xs" style={{ color: chrome.dimmed }}>{t('parametros.padrao', { value: show(fallback) })}</Text>}
         {limit && <Text size="xs" style={{ color: chrome.dimmed }}>· {limit}</Text>}
         {saved && !dirty && <Text size="xs" role="status" style={{ color: chrome.positive }}>{t('parametros.gravado')}</Text>}

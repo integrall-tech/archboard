@@ -121,6 +121,7 @@ class ApoioAoEditorApiTest {
 
             mvc.perform(como(get(BASE + "/dashboards"), "t1", "ana", PUB))
                     .andExpect(jsonPath("$[0].layoutMode").value("grid"))
+                    .andExpect(jsonPath("$[0].activeReleaseNumber").value(1))
                     .andExpect(jsonPath("$[0].targets[0].role").value("supervisor"))
                     .andExpect(jsonPath("$[0].targets[0].slot").value("home.supervisor"));
         });

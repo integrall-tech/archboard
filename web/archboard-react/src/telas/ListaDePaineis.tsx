@@ -101,8 +101,9 @@ export function DashboardList({ onOpen }: DashboardListProps) {
               </Table.Td>
               <Table.Td>{mode(d.layoutMode)}</Table.Td>
               <Table.Td>
-                <Badge variant="default" styles={{ root: { background: chrome.hover, color: d.activeReleaseId ? chrome.positive : chrome.text } }}>
-                  {d.activeReleaseId ? t('telas.paineis.publicado') : t('telas.paineis.rascunho')}
+                <Badge tt="none" variant="default" styles={{ root: { background: chrome.hover, color: d.activeReleaseId ? chrome.positive : chrome.text } }}>
+                  {!d.activeReleaseId ? t('telas.paineis.rascunho')
+                    : typeof d.activeReleaseNumber === 'number' ? t('telas.paineis.publicado-n', { n: d.activeReleaseNumber }) : t('telas.paineis.publicado')}
                 </Badge>
               </Table.Td>
               <Table.Td>{d.targets.length === 0 ? '—' : d.targets.map((x) => targetText(x, t('editor.publicar.qualquer'))).join('; ')}</Table.Td>
