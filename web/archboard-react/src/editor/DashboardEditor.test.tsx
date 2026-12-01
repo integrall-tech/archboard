@@ -6,6 +6,9 @@ import { builtinWidgets } from '../registro/catalogo';
 import { DashboardEditor } from './DashboardEditor';
 import type { Dashboard } from '../modelo';
 import type { FieldEditor } from '../contrato/widget';
+import type { ArchBoardIcons } from '../icones/nomes';
+import { DEFAULT_ICONS } from '../icones/nomes';
+import { WIDGET_ICONS } from '../icones/widgets';
 import { definicao } from '../../test/apoio';
 
 const documento = (): Dashboard => ({
@@ -28,9 +31,12 @@ interface Opcoes {
   diretorio?: Record<string, { value: string; label: string }[]>;
   /** Violações que o núcleo devolve ao publicar. */
   violacoes?: unknown[];
+  /** Quantas vezes o catálogo de datasets falha antes de responder. */
+  falhasDatasets?: number;
 }
 
-function servidor({ conflito = false, tipos, extras = [], ajuste = (d) => d, diretorio = {}, violacoes, parametros = {} }: Opcoes = {}) {
+function servidor({ conflito = false, tipos, extras = [], ajuste = (d) => d, diretorio = {}, violacoes, parametros = {}, falhasDatasets = 0 }: Opcoes = {}) {
+  let falhas = falhasDatasets;
   const atrasoPut = () => {};
   const chamadas: { metodo: string; url: string; headers: Record<string, string>; corpo?: unknown }[] = [];
   let revisao = 1;
@@ -88,6 +94,7 @@ function servidor({ conflito = false, tipos, extras = [], ajuste = (d) => d, dir
       revisao++;
       return json(200, { id: 'd1', name: atual.name, revision: `r${revisao}`, document: atual });
     }
+    if (u.endsWith('/datasets') && falhas > 0) { falhas--; return json(404, { code: 'resource.not-found', status: 404 }, 'application/problem+json'); }
     if (u.endsWith('/datasets')) {
       return json(200, [
         { key: 'vendas.total', name: 'Totais de venda', type: 'sql', params: [{ name: 'periodo', type: 'dateRange', required: true }],
@@ -107,9 +114,9 @@ function servidor({ conflito = false, tipos, extras = [], ajuste = (d) => d, dir
   return { fetch: fetch as unknown as typeof globalThis.fetch, chamadas, mudarNoServidor: (nome: string) => { atual = { ...atual, name: nome }; revisao++; } };
 }
 
-const montar = (fetch: typeof globalThis.fetch, extra: { widgets?: typeof builtinWidgets; fieldEditors?: Record<string, FieldEditor> } = {}) => render(
+const montar = (fetch: typeof globalThis.fetch, extra: { widgets?: typeof builtinWidgets; fieldEditors?: Record<string, FieldEditor>; icons?: ArchBoardIcons } = {}) => render(
   <MantineProvider>
-    <ArchBoardProvider baseUrl="/api" widgets={extra.widgets ?? builtinWidgets} fieldEditors={extra.fieldEditors} fetch={fetch}><DashboardEditor dashboardId="d1" /></ArchBoardProvider>
+    <ArchBoardProvider baseUrl="/api" widgets={extra.widgets ?? builtinWidgets} fieldEditors={extra.fieldEditors} icons={extra.icons} fetch={fetch}><DashboardEditor dashboardId="d1" /></ArchBoardProvider>
   </MantineProvider>,
 );
 const esperar = (ms = 60) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
@@ -747,5 +754,80 @@ describe('DashboardEditor', () => {
     montar(servidor({ parametros: { 'export.image.enabled': false } }).fetch);
     await esperar();
     expect(within(screen.getByTestId('designer-header')).queryByTestId('export-image')).toBeNull();
+  });
+
+  // Catálogo que não carrega: a aba diz o que falhou e permite tentar de novo (antes: "erro inesperado").
+  it('aba Dados: falha no catálogo mostra o que falhou e tenta de novo', async () => {
+    montar(servidor({ falhasDatasets: 1 }).fetch);
+    await esperar();
+    fireEvent.click(screen.getByTestId('widget-w1'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Dados' }));
+    const erro = within(screen.getByTestId('right-panel')).getByTestId('datasets-error');
+    expect(erro.textContent).toContain('Não foi possível carregar o catálogo de datasets.');
+    expect(erro.textContent).toContain('O servidor respondeu com o status 404.');
+    fireEvent.click(within(erro).getByRole('button', { name: 'Tentar de novo' }));
+    await esperar();
+    // Uma nova tentativa vale para o editor todo: a aba Datasets também se recupera.
+    expect(screen.queryAllByTestId('datasets-error')).toHaveLength(0);
+    expect(screen.getByTestId('widget-data').textContent).toContain('compatíveis com este widget');
+  });
+
+  // A aba do painel direito não volta ao padrão quando o autor seleciona outro widget.
+  it('a aba aberta (Dados, Estilo, Interação) continua ao selecionar outro widget', async () => {
+    montar(servidor().fetch);
+    await esperar();
+    fireEvent.click(screen.getByTestId('widget-w1'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Dados' }));
+    expect(screen.getByRole('tab', { name: 'Dados' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByTestId('widget-w2'));
+    await act(async () => {});
+    expect(screen.getByRole('tab', { name: 'Dados' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Interação' }));
+    fireEvent.click(screen.getByTestId('widget-w1'));
+    await act(async () => {});
+    expect(screen.getByRole('tab', { name: 'Interação' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  describe('barra com ícones (add-custom-icons)', () => {
+    // Cenário: Dica no botão de publicar.
+    it('botões só com ícone: nome acessível e imagem decorativa', async () => {
+      montar(servidor().fetch);
+      await esperar();
+      const publicar = screen.getByRole('button', { name: 'Publicar' });
+      expect(publicar.textContent).toBe('');
+      expect(publicar.querySelector('img')!.getAttribute('src')).toBe(DEFAULT_ICONS.publish);
+      expect(publicar.querySelector('img')!.getAttribute('alt')).toBe('');
+      // A dica no foco do teclado é conferida no Chromium (e2e/editor): o happy-dom não posiciona a dica.
+      // Filtros: contagem no selo e no nome.
+      expect(screen.getByTestId('open-filters').getAttribute('aria-label')).toBe('Filtros (1)');
+    });
+
+    // Cenário: Ícone do hospedeiro.
+    it('o hospedeiro troca ícones por nome, com URL ou elemento React; os outros ficam com o padrão', async () => {
+      montar(servidor().fetch, { icons: { publish: <svg data-testid="meu-icone" />, history: '/icones/historico.svg' } });
+      await esperar();
+      const publicar = screen.getByRole('button', { name: 'Publicar' });
+      expect(within(publicar).getByTestId('meu-icone')).toBeTruthy();
+      expect(screen.getByTestId('open-history').querySelector('img')!.getAttribute('src')).toBe('/icones/historico.svg');
+      expect(screen.getByTestId('open-filters').querySelector('img')!.getAttribute('src')).toBe(DEFAULT_ICONS.filters);
+    });
+  });
+
+  describe('biblioteca com ícones (add-library-icons)', () => {
+    // Cenário: Ladrilho da biblioteca.
+    it('cada tipo em ladrilho com o ícone do pacote e o nome embaixo; o hospedeiro troca por widget:<tipo>', async () => {
+      const proprio = definicao('meu-widget', () => <span>x</span>, { icon: 'https://cdn.exemplo/meu.svg' });
+      const semIcone = definicao('outro', () => <span>y</span>);
+      montar(servidor().fetch, { widgets: [...builtinWidgets, proprio, semIcone], icons: { 'widget:line': <svg data-testid="linha-do-hospedeiro" /> } });
+      await esperar();
+      const biblioteca = screen.getByTestId('widget-library');
+      const area = within(biblioteca).getByTestId('library-area');
+      expect(area.querySelector('img')!.getAttribute('src')).toBe(WIDGET_ICONS.area);
+      expect(area.textContent).toBe('Área');
+      expect(within(biblioteca).getByRole('button', { name: 'Área' })).toBe(area);
+      expect(within(within(biblioteca).getByTestId('library-line')).getByTestId('linha-do-hospedeiro')).toBeTruthy();
+      expect(within(biblioteca).getByTestId('library-meu-widget').querySelector('img')!.getAttribute('src')).toBe('https://cdn.exemplo/meu.svg');
+      expect(within(biblioteca).getByTestId('library-outro').textContent).toContain('OU');
+    });
   });
 });

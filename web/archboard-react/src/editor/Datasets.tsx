@@ -3,14 +3,14 @@
 import { Accordion, Badge, Group, Loader, Stack, Text } from '@mantine/core';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { problemMessage } from '../api/cliente';
-import type { DatasetsState } from './useDatasets';
+import { ErroDoCatalogo, type DatasetsState } from './useDatasets';
 import type { ThemeTokens } from '../contrato/widget';
 
 export function Datasets({ chrome, state }: { chrome: ThemeTokens; state: DatasetsState }) {
   const { i18n } = useArchBoard();
   const t = i18n.t;
   if (state.status === 'loading') return <Loader size="sm" aria-label={t('editor.datasets.carregando')} />;
-  if (state.status === 'error') return <Text size="sm" role="alert">{problemMessage(state.error, t)}</Text>;
+  if (state.status === 'error') return <ErroDoCatalogo state={state} />;
   if (state.list.length === 0) return <Text size="sm" style={{ color: chrome.dimmed }}>{t('editor.datasets.nenhum')}</Text>;
   return (
     <Accordion variant="contained" chevronPosition="left" data-testid="datasets-list">

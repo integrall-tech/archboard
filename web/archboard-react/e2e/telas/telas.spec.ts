@@ -79,3 +79,24 @@ test('parâmetros do tenant: grupos do catálogo, gravar e acessibilidade', asyn
   expect(await axe(page)).toEqual([]);
   expect(avisos).toEqual([]);
 });
+
+// O formulário de dataset é longo: rola o painel da direita, e não a página.
+test('datasets: o detalhe rola por dentro e a página não se alonga', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/telas/index.html?tela=datasets');
+  await expect(page.locator('[data-screen="datasets"]')).toHaveAttribute('data-state', 'ready');
+  await page.getByTestId('datasets-table').getByRole('button', { name: 'vendas.por-familia' }).click();
+  await page.getByTestId('edit-dataset').click();
+  await expect(page.getByTestId('dataset-form')).toBeVisible();
+  const medidas = await page.evaluate(() => {
+    const d = document.querySelector('[data-testid="dataset-detail"]') as HTMLElement;
+    const r = d.getBoundingClientRect();
+    return { pagina: document.documentElement.scrollHeight, janela: innerHeight, conteudo: d.scrollHeight, visivel: d.clientHeight, fundo: r.bottom };
+  });
+  expect(medidas.conteudo, 'o formulário é maior que o painel').toBeGreaterThan(medidas.visivel);
+  expect(medidas.fundo).toBeLessThanOrEqual(medidas.janela);
+  expect(medidas.pagina, 'a página não rola').toBeLessThanOrEqual(medidas.janela);
+  // O botão de gravar, no fim do formulário, chega rolando o painel.
+  await page.getByTestId('save-dataset').scrollIntoViewIfNeeded();
+  await expect(page.getByTestId('save-dataset')).toBeInViewport();
+});
