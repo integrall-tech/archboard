@@ -44,6 +44,7 @@ import type { AnyWidgetDefinition } from '../registro/registro';
 import { ensureSaved, parseDuration, useAutosave, type SaveStatus } from './salvamento';
 import { PalcoDoEditor } from './canvas/PalcoDoEditor';
 import { Organizar } from './canvas/Organizar';
+import { PosicaoNoCanvas } from './canvas/PosicaoNoCanvas';
 import { newCanvasWidget } from './canvas/comandos';
 import { CanvasInterno, canvasWidgets, fundoCss } from '../visualizador/canvas';
 import { SHORTCUTS, keysLabel, useShortcuts, type ShortcutName } from './atalhos';
@@ -367,7 +368,7 @@ function Editor({ draft, settings, onExit }: EditorProps) {
         </div>
       </div>
 
-      <aside data-testid="right-panel" style={{ borderLeft: '1px solid var(--mantine-color-default-border)', overflow: 'auto', minHeight: 0 }}>
+      <aside data-testid={canvas ? 'canvas-props' : 'right-panel'} style={{ borderLeft: '1px solid var(--mantine-color-default-border)', overflow: 'auto', minHeight: 0 }}>
         {(() => {
           const acoes = (
             <Stack gap={6}>
@@ -379,6 +380,10 @@ function Editor({ draft, settings, onExit }: EditorProps) {
                 <Button size="compact-xs" variant="default" color="red" onClick={removeSelected}>{t('editor.acao.excluir')}</Button>
               </Group>
               {selection.length === 1 && !canvas && <PosicaoDoWidget store={store} doc={doc} id={selection[0]!} />}
+              {selection.length === 1 && canvas && (() => {
+                const w = (doc.widgets ?? []).find((x) => x.id === selection[0]);
+                return w ? <PosicaoNoCanvas store={store} widget={w} /> : null;
+              })()}
               {canvas && <Organizar store={store} doc={doc} selection={selection} novoGrupoId={() => nextWidgetId(store.getState().doc, 'group')} />}
             </Stack>
           );
@@ -447,7 +452,7 @@ function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp,
   const scheme = state.doc.theme?.scheme === 'dark' ? 'dark' : 'light';
 
   return (
-    <Group data-testid="designer-header" gap="xs" px="sm" py={6} wrap="wrap"
+    <Group data-testid={state.doc.layout?.mode === 'canvas' ? 'canvas-header' : 'designer-header'} gap="xs" px="sm" py={6} wrap="wrap"
       style={{ gridColumn: '1 / -1', borderBottom: '1px solid var(--mantine-color-default-border)' }}>
       {editing
         ? <TextInput size="xs" value={name} autoFocus aria-label={t('editor.nome')} onChange={(e) => setName(e.currentTarget.value)}

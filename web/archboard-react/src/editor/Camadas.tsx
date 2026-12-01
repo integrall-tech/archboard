@@ -7,6 +7,7 @@ import { resolveText } from '../contrato/texto';
 import type { ThemeTokens } from '../contrato/widget';
 import type { Dashboard, DashboardWidget } from '../modelo';
 import { reorderWidget, updateWidget } from './comandos';
+import { caixaDe, reordenarCamadas } from './canvas/comandos';
 import type { EditorStore } from './store';
 
 interface Props { store: EditorStore; doc: Dashboard; selection: readonly string[]; chrome: ThemeTokens }
@@ -27,10 +28,16 @@ export function Camadas({ store, doc, selection, chrome }: Props) {
   const list = doc.widgets ?? [];
   const selected = new Set(selection);
 
+  // No canvas, a ordem das camadas é a de empilhamento: o de cima (z maior) primeiro (add-free-canvas, 3.4).
+  const canvas = doc.layout?.mode === 'canvas';
+  const irmaos = (parent: string | undefined) => {
+    const same = list.filter((w) => (w.parent?.id ?? undefined) === parent);
+    return canvas ? [...same].sort((a, b) => caixaDe(b).z! - caixaDe(a).z! || (a.id < b.id ? -1 : 1)) : same;
+  };
   // Árvore: cada estrutura seguida dos filhos, recuados.
   const rows: { w: DashboardWidget; depth: number }[] = [];
   const visit = (parent: string | undefined, depth: number) => {
-    for (const w of list) if ((w.parent?.id ?? undefined) === parent) { rows.push({ w, depth }); visit(w.id, depth + 1); }
+    for (const w of irmaos(parent)) { rows.push({ w, depth }); visit(w.id, depth + 1); }
   };
   visit(undefined, 0);
 
@@ -40,6 +47,18 @@ export function Camadas({ store, doc, selection, chrome }: Props) {
     const at = same.findIndex(({ x }) => x.id === w.id);
     return same[at + dir]?.i;
   };
+  // Subir e descer: no canvas, uma camada para a frente ou para trás; na grade, a posição na lista.
+  const mover = (w: DashboardWidget, dir: -1 | 1) => {
+    if (canvas) { store.execute(reordenarCamadas([w.id], dir === -1 ? 'frente' : 'tras')); return; }
+    const alvo = sibling(w, dir);
+    if (alvo !== undefined) store.execute(reorderWidget(w.id, alvo));
+  };
+  const podeMover = (w: DashboardWidget, dir: -1 | 1) => {
+    if (!canvas) return sibling(w, dir) !== undefined;
+    const lista = irmaos(w.parent?.id);
+    const i = lista.findIndex((x) => x.id === w.id);
+    return dir === -1 ? i > 0 : i < lista.length - 1;
+  };
   const commit = (w: DashboardWidget) => {
     const v = draft.trim();
     setEditing(null);
@@ -47,11 +66,10 @@ export function Camadas({ store, doc, selection, chrome }: Props) {
   };
 
   return (
-    <Stack gap={2} data-testid="layers" role="list" aria-label={t('editor.esquerdo.camadas')}>
+    <Stack gap={2} data-testid={canvas ? 'canvas-layers' : 'layers'} role="list" aria-label={t('editor.esquerdo.camadas')}>
       {rows.map(({ w, depth }) => {
         const name = nameOf(w);
-        const up = sibling(w, -1);
-        const down = sibling(w, 1);
+
         return (
           <Group key={w.id} role="listitem" gap={2} wrap="nowrap" data-layer={w.id}
             style={{ paddingLeft: depth * 12, borderRadius: 4, background: selected.has(w.id) ? chrome.hover : undefined, opacity: w.hidden ? 0.6 : 1 }}>
@@ -76,10 +94,10 @@ export function Camadas({ store, doc, selection, chrome }: Props) {
               onClick={() => store.execute(updateWidget(w.id, { locked: w.locked ? undefined : true }, 'editor.comando.bloquear'))}>
               <span aria-hidden>{w.locked ? '▣' : '□'}</span>
             </ActionIcon>
-            <ActionIcon variant="subtle" size="sm" disabled={up === undefined} aria-label={t('editor.camada.subir', { name })}
-              onClick={() => up !== undefined && store.execute(reorderWidget(w.id, up))}><span aria-hidden>↑</span></ActionIcon>
-            <ActionIcon variant="subtle" size="sm" disabled={down === undefined} aria-label={t('editor.camada.descer', { name })}
-              onClick={() => down !== undefined && store.execute(reorderWidget(w.id, down))}><span aria-hidden>↓</span></ActionIcon>
+            <ActionIcon variant="subtle" size="sm" disabled={!podeMover(w, -1)} aria-label={t('editor.camada.subir', { name })}
+              onClick={() => mover(w, -1)}><span aria-hidden>↑</span></ActionIcon>
+            <ActionIcon variant="subtle" size="sm" disabled={!podeMover(w, 1)} aria-label={t('editor.camada.descer', { name })}
+              onClick={() => mover(w, 1)}><span aria-hidden>↓</span></ActionIcon>
           </Group>
         );
       })}

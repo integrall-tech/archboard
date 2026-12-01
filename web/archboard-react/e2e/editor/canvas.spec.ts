@@ -142,7 +142,7 @@ test('camada bloqueada não é selecionada pelo clique no canvas', async ({ page
   const a = await ponto(page, 40 + 220, 160 + 110);
   await page.mouse.click(a.x, a.y);
   await expect(page.locator('[data-canvas-selecao]')).toHaveCount(0);
-  await page.getByTestId('layers').getByText('Faturamento', { exact: true }).click();
+  await page.getByTestId('canvas-layers').getByText('Faturamento', { exact: true }).click();
   await expect(page.locator('[data-canvas-selecao]')).toHaveCount(1);
 });
 
@@ -188,4 +188,38 @@ test('tela designer-canvas sem violações WCAG 2.2 AA (axe-core)', async ({ pag
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
 .analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+});
+
+// Contrato de telas, designer-canvas: canvas-header, canvas-layers, canvas-stage, canvas-props, prop-x, prop-y, widget-{id}.
+test('tela designer-canvas tem as regiões do contrato; X e Y no painel direito movem o widget', async ({ page }) => {
+  await abrir(page);
+  for (const id of ['canvas-header', 'canvas-stage', 'canvas-props', 'widget-kpi-faturamento']) await expect(page.getByTestId(id), id).toBeVisible();
+  await page.getByRole('tab', { name: 'Camadas' }).click();
+  await expect(page.getByTestId('canvas-layers')).toBeVisible();
+  // Camadas em ordem de empilhamento: o de z maior primeiro.
+  const ordem = await page.getByTestId('canvas-layers').locator('[data-layer]').evaluateAll((ns) => ns.map((n) => n.getAttribute('data-layer')));
+  // No telao.json, o gauge-meta tem o maior z (6) e o kpi-faturamento, o menor (1).
+  expect([ordem[0], ordem.at(-1)]).toEqual(['gauge-meta', 'kpi-faturamento']);
+  const a = await ponto(page, 504 + 220, 160 + 110);
+  await page.mouse.click(a.x, a.y);
+  const x = page.getByTestId('prop-x');
+  await expect(x).toHaveValue('504');
+  await expect(page.getByTestId('prop-y')).toHaveValue('160');
+  await x.fill('600');
+  await x.press('Enter');
+  expect(caixa(await gravado(page), 'kpi-pedidos').x).toBe(600);
+});
+
+// Cenário: Grade para canvas (conversão explícita, um passo de desfazer).
+test('converter um painel em grade para canvas e desfazer', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/editor/index.html');
+  await expect(page.locator('[data-screen="designer-grid"]')).toHaveAttribute('data-state', 'ready');
+  await page.getByTestId('convert-to-canvas').click();
+  await expect(page.locator('[data-screen="designer-canvas"]')).toBeVisible();
+  const doc = await gravado(page) as unknown as { layout: { mode: string; width: number }; widgets: { id: string; placement: Caixa }[] };
+  expect(doc.layout).toMatchObject({ mode: 'canvas', width: 1920 });
+  expect(doc.widgets.find((w) => w.id === 'kpi-faturamento')!.placement).toMatchObject({ x: 13, y: 13 });
+  await page.getByTestId('undo').click();
+  await expect(page.locator('[data-screen="designer-grid"]')).toBeVisible();
 });
