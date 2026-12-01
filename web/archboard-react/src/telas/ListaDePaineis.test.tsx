@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { ArchBoardProvider } from '../provider/ArchBoardProvider';
 import type { Dashboard } from '../modelo';
@@ -63,7 +63,7 @@ describe('lista de painéis', () => {
     await esperar();
     fireEvent.click(screen.getByTestId('new-dashboard'));
     const dialogo = await screen.findByTestId('new-dialog');
-    expect((within(dialogo).getByLabelText(/Canvas livre/) as HTMLInputElement).disabled).toBe(true);
+    expect((within(dialogo).getByLabelText(/Canvas livre/) as HTMLInputElement).disabled).toBe(false);
     expect((within(dialogo).getByLabelText(/Grade responsiva/) as HTMLInputElement).checked).toBe(true);
     fireEvent.change(within(dialogo).getByLabelText('Nome'), { target: { value: 'Metas da equipe' } });
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Criar' }));
@@ -93,5 +93,25 @@ describe('lista de painéis', () => {
 
   it('documento novo usa as quebras do tenant quando vêm como mapa', () => {
     expect(newGridDashboard('x', { 'layout.grid.breakpoints': { lg: 1280, md: 996, sm: 768, xs: 480 } }).layout.breakpoints).toEqual({ lg: 1280, md: 996, sm: 768, xs: 480 });
+  });
+
+  // Cenário: Telão 4K.
+  it('novo painel em canvas com a predefinição de tela: esquema escuro e paleta display', async () => {
+    const s = servidor({ 'layout.canvas.presets': ['1920x1080', '3840x2160'] });
+    const onOpen = montar(s.fetch);
+    await esperar();
+    fireEvent.click(screen.getByTestId('new-dashboard'));
+    const dialogo = await screen.findByTestId('new-dialog');
+    fireEvent.click(within(dialogo).getByLabelText(/Canvas livre/));
+    const tamanho = within(dialogo).getByLabelText('Tamanho da tela', { selector: 'input' }) as HTMLInputElement;
+    fireEvent.click(tamanho);
+    const lista = await waitFor(() => document.getElementById(tamanho.getAttribute('aria-controls') ?? '')!);
+    fireEvent.click(within(lista).getByRole('option', { name: '3840 × 2160', hidden: true }));
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Criar' }));
+    await esperar();
+    expect(s.chamadas.find((c) => c.metodo === 'POST')!.corpo).toMatchObject({
+      layout: { mode: 'canvas', width: 3840, height: 2160, fit: 'contain' }, theme: { scheme: 'dark', palette: 'display' }, widgets: [],
+    });
+    expect(onOpen).toHaveBeenCalledWith('novo');
   });
 });

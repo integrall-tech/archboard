@@ -25,10 +25,10 @@
 
 ## 3. Editor
 
-- [ ] 3.1 Tela `designer-canvas` no `DashboardEditor`, com cabeçalho e painéis compartilhados
-- [ ] 3.2 Criação de painel em canvas na lista, com as predefinições, e ação de converter entre modos
-- [ ] 3.3 Campos de posição, tamanho e rotação no painel direito
-- [ ] 3.4 Lista de camadas refletindo grupos, ordem, bloqueio e ocultação
+- [x] 3.1 Tela `designer-canvas` no `DashboardEditor`, com cabeçalho e painéis compartilhados
+- [x] 3.2 Criação de painel em canvas na lista, com as predefinições, e ação de converter entre modos
+- [x] 3.3 Campos de posição, tamanho e rotação no painel direito
+- [x] 3.4 Lista de camadas refletindo grupos, ordem, bloqueio e ocultação
 
 ## 4. Widgets de telão
 

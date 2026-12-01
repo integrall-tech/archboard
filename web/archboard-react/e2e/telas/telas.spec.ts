@@ -23,7 +23,7 @@ test('lista de painéis: tabela, novo painel em grade e acessibilidade', async (
   await page.getByTestId('new-dashboard').click();
   const dialogo = page.getByTestId('new-dialog');
   await expect(dialogo).toBeVisible();
-  await expect(dialogo.getByLabel(/Canvas livre/)).toBeDisabled();
+  await expect(dialogo.getByLabel(/Canvas livre/)).toBeEnabled();
   // Depois da animação de abertura: no meio dela, a opacidade derruba o contraste.
   await expect(page.locator('.mantine-Modal-content')).toHaveCSS('opacity', '1');
   expect(await axe(page)).toEqual([]);
