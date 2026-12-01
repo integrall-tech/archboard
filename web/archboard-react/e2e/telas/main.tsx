@@ -10,15 +10,19 @@ import fixtures from '../../../../prototype/fixtures.json';
 const json = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-let paineis = [
-  { id: 'vendas', name: 'Vendas do mês', updatedAt: '2026-11-28T17:42:00-03:00', updatedBy: 'Marina Reis', activeReleaseId: 'r3', layoutMode: 'grid',
-    targets: [{ slot: 'home.gestor', role: 'Gestor comercial', userId: null }] },
-  { id: 'telao', name: 'Telão da sala de vendas', updatedAt: '2026-11-27T10:05:00-03:00', updatedBy: 'Marina Reis', activeReleaseId: 'r1', layoutMode: 'canvas', targets: [] },
-  { id: 'carteira', name: 'Carteira do vendedor', updatedAt: '2026-11-26T15:20:00-03:00', updatedBy: 'Otávio Pires', activeReleaseId: null, layoutMode: 'grid', targets: [] },
-];
+// Painéis do protótipo no formato de GET /dashboards (alterado: dd/mm/aaaa hh:mm em Brasília).
+const quando = (s: string) => { const [d, m, a, h, min] = s.split(/[/ :]/); return `${a}-${m}-${d}T${h}:${min}:00-03:00`; };
+let paineis = fixtures.paineis.map((p, i) => {
+  const [papel, slot] = p.destino.split(' · ');
+  return {
+    id: `p${i + 1}`, name: p.nome, updatedAt: quando(p.alterado), updatedBy: p.autor,
+    activeReleaseId: p.estado.startsWith('Publicado') ? `r${i + 1}` : null, layoutMode: p.modo === 'Grade' ? 'grid' : 'canvas',
+    targets: slot ? [{ slot, role: papel!, userId: null }] : [],
+  };
+});
 // Datasets do protótipo no formato da API (só os tipos que o núcleo executa).
 const papel: Record<string, string> = { medida: 'measure', 'dimensão': 'dimension', tempo: 'time' };
-const datasets = fixtures.datasets.filter((d) => ['sql', 'provider', 'static'].includes(d.tipo)).map((d) => {
+const datasets = fixtures.datasets.map((d) => {
   const params = d.params.map((p) => {
     const [, name, type, req] = /^(\S+) \((\w+)(, obrigatório)?\)$/.exec(p)!;
     return { name: name!, type: type!, required: !!req };
@@ -26,7 +30,7 @@ const datasets = fixtures.datasets.filter((d) => ['sql', 'provider', 'static'].i
   const output = d.saida.map((s) => { const [field, role, unit] = s.split(' · '); return { field: field!, role: papel[role!] ?? null, unit: unit ?? null }; });
   const document = { key: d.chave, name: d.nome, type: d.tipo, connection: d.tipo === 'sql' ? 'erp-leitura' : undefined,
     scope: { tenant: 'required', user: 'by-attribute', attribute: 'vendedorId' }, params, output,
-    definition: d.tipo === 'sql' ? { sql: 'select 1' } : { provider: d.chave }, cache: { ttlSeconds: d.cache === '15 min' ? 900 : 300 }, limits: { maxRows: 500, timeoutSeconds: 10 } };
+    definition: d.tipo === 'sql' ? { sql: 'select 1' } : d.tipo === 'provider' ? { provider: d.chave } : {}, cache: { ttlSeconds: d.cache === '15 min' ? 900 : 300 }, limits: { maxRows: 500, timeoutSeconds: 10 } };
   return { key: d.chave, name: d.nome, type: d.tipo, origin: 'TENANT', tenantRule: 'required', byAttribute: true, attribute: 'vendedorId', params, output, document };
 });
 const conexoes = [{ key: 'erp-leitura', type: 'sql', jdbcUrl: 'jdbc:postgresql://erp/aurora', username: 'leitor', hasSecret: true, dialect: 'POSTGRESQL', updatedAt: '2026-11-20T10:00:00-03:00', updatedBy: 'Marina Reis' }];
