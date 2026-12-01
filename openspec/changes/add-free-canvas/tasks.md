@@ -39,7 +39,7 @@
 - [x] 5.1 Núcleo: `DisplayLinkStore`, migração `V4`, criação, lista e revogação, escopo fixo e validade (ADR-024)
 - [x] 5.2 Núcleo: `GET /display/release` e `POST /display/data` com `Authorization: Display`
 - [x] 5.3 React: `DashboardDisplay` (token pelo fragmento, tela cheia, cursor, aviso de acesso encerrado)
-- [ ] 5.4 Tela de gestão de links de exibição
+- [x] 5.4 Tela de gestão de links de exibição
 
 ## 6. Testes
 

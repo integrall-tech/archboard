@@ -29,6 +29,24 @@ export function tokenFromHash(hash: string): string | undefined {
   return t && t.length > 0 ? t : undefined;
 }
 
+/** Onde o token fica entre recargas da mesma aba, fora da barra de endereço. */
+export const DISPLAY_TOKEN_STORAGE_KEY = 'archboard.display-token';
+
+/**
+ * Token da página: o do fragmento, que é retirado da barra de endereço (ADR-024, item 2) e guardado na
+ * sessão da aba, para a TV que recarrega a página continuar exibindo; sem fragmento, o da sessão.
+ */
+function tokenDaPagina(): string | undefined {
+  if (typeof location === 'undefined') return undefined;
+  const doFragmento = tokenFromHash(location.hash);
+  if (doFragmento) {
+    try { sessionStorage.setItem(DISPLAY_TOKEN_STORAGE_KEY, doFragmento); } catch { /* sem armazenamento: só esta carga */ }
+    history.replaceState(history.state, '', location.pathname + location.search);
+    return doFragmento;
+  }
+  try { return sessionStorage.getItem(DISPLAY_TOKEN_STORAGE_KEY) ?? undefined; } catch { return undefined; }
+}
+
 type Estado =
   | { status: 'loading' }
   | { status: 'error'; error: unknown }
@@ -42,8 +60,8 @@ function encerra(error: unknown): boolean {
 
 export function DashboardDisplay({ token, onAccessEnded }: DashboardDisplayProps) {
   const { api, i18n } = useArchBoard();
-  const [hash] = useState(() => (typeof location === 'undefined' ? '' : location.hash));
-  const efetivo = token ?? tokenFromHash(hash);
+  const [daPagina] = useState(() => (token === undefined ? tokenDaPagina() : undefined));
+  const efetivo = token ?? daPagina;
   const [estado, setEstado] = useState<Estado>(() => (efetivo ? { status: 'loading' }
     : { status: 'ended', error: new ArchBoardProblem({ status: 0, code: 'display.link.invalid' }) }));
   const [tentativa, setTentativa] = useState(0);

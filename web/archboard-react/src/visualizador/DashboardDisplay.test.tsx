@@ -40,7 +40,7 @@ const montar = (ui: React.ReactNode, fetch: typeof globalThis.fetch) => render(
 );
 const esperar = (ms = 40) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 
-afterEach(() => { history.replaceState(null, '', '/'); vi.useRealTimers(); });
+afterEach(() => { history.replaceState(null, '', '/'); sessionStorage.clear(); vi.useRealTimers(); });
 
 describe('DashboardDisplay', () => {
   it('lê o token do fragmento #t=', () => {
@@ -60,6 +60,10 @@ describe('DashboardDisplay', () => {
     expect(screen.getByTestId('valor').textContent).toBe('42');
     expect(s.chamadas.map((c) => c.url)).toEqual(['/api/display/release', '/api/display/data']);
     expect(s.chamadas.every((c) => c.auth === 'Display segredo123' && !c.url.includes('segredo123'))).toBe(true);
+    // ADR-024, item 2: o token sai da barra de endereço e fica só na sessão da aba, para a recarga.
+    expect(location.hash).toBe('');
+    expect(location.pathname).toBe('/telao');
+    expect(sessionStorage.getItem('archboard.display-token')).toBe('segredo123');
     // Sem barra de filtros (quiosque).
     expect(screen.queryByTestId('viewer-filters')).toBeNull();
     expect(document.querySelector('[data-screen="display"]')!.getAttribute('data-state')).toBe('ready');
@@ -120,5 +124,13 @@ describe('DashboardDisplay', () => {
     expect(painel().style.cursor).toBe('none');
     act(() => { window.dispatchEvent(new Event('pointermove')); });
     expect(painel().style.cursor).toBe('');
+  });
+
+  it('recarga sem fragmento usa o token guardado na sessão da aba', async () => {
+    sessionStorage.setItem('archboard.display-token', 'guardado');
+    const s = servidor();
+    montar(<DashboardDisplay />, s.fetch);
+    await esperar();
+    expect(s.chamadas[0]!.auth).toBe('Display guardado');
   });
 });
