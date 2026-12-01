@@ -7,6 +7,7 @@ import { createTranslator, DEFAULT_LOCALE, type Messages, type Translator } from
 import { createWidgetRegistry, type AnyWidgetDefinition, type WidgetRegistry } from '../registro/registro';
 import { builtinWidgets } from '../registro/catalogo';
 import type { PaletteSet } from '../tema/paletas';
+import type { ArchBoardIcons } from '../icones/nomes';
 import type { FieldEditor } from '../contrato/widget';
 
 export interface ArchBoardProviderProps {
@@ -45,6 +46,11 @@ export interface ArchBoardProviderProps {
    * Passe um objeto estável. Os do pacote (`structure-slots`, `table-columns`) valem sem registro.
    */
   fieldEditors?: Readonly<Record<string, FieldEditor>>;
+  /**
+   * Ícones da barra do editor trocados pelo hospedeiro, por nome (RFC-003, seção 5.1): URL de imagem ou
+   * elemento React. O que não vier fica com o padrão. Passe um objeto estável.
+   */
+  icons?: ArchBoardIcons;
   /** Mensagens do hospedeiro por idioma, sobre as do pacote. */
   messages?: Readonly<Record<string, Messages>>;
   /** fetch alternativo (testes, interceptação pelo hospedeiro). */
@@ -66,14 +72,17 @@ export interface ArchBoardContextValue {
   geojson: Readonly<Record<string, object>>;
   /** Editores de campo customizado do hospedeiro. */
   fieldEditors: Readonly<Record<string, FieldEditor>>;
+  /** Ícones trocados pelo hospedeiro. */
+  icons: ArchBoardIcons;
 }
 
 const ArchBoardContext = createContext<ArchBoardContextValue | null>(null);
 const NO_GEOJSON: Readonly<Record<string, object>> = Object.freeze({});
+const NO_ICONS: ArchBoardIcons = Object.freeze({});
 const NO_EDITORS: Readonly<Record<string, FieldEditor>> = Object.freeze({});
 
 export function ArchBoardProvider(props: ArchBoardProviderProps) {
-  const { baseUrl, getToken, locale = DEFAULT_LOCALE, colorScheme, widgets = builtinWidgets, palettes, geojson, fieldEditors, messages, fetch, children } = props;
+  const { baseUrl, getToken, locale = DEFAULT_LOCALE, colorScheme, widgets = builtinWidgets, palettes, geojson, fieldEditors, icons, messages, fetch, children } = props;
   const computed = useComputedColorScheme('light');
   const hostScheme = colorScheme ?? computed;
 
@@ -102,8 +111,8 @@ export function ArchBoardProvider(props: ArchBoardProviderProps) {
 
   const value = useMemo<ArchBoardContextValue>(
     () => ({ api, i18n, locale, hostScheme, widgets: registry, palettes: stablePalettes, geojson: geojson ?? NO_GEOJSON,
-      fieldEditors: fieldEditors ?? NO_EDITORS }),
-    [api, i18n, locale, hostScheme, registry, stablePalettes, geojson, fieldEditors],
+      fieldEditors: fieldEditors ?? NO_EDITORS, icons: icons ?? NO_ICONS }),
+    [api, i18n, locale, hostScheme, registry, stablePalettes, geojson, fieldEditors, icons],
   );
   return <ArchBoardContext.Provider value={value}>{children}</ArchBoardContext.Provider>;
 }

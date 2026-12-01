@@ -2,7 +2,7 @@
 // protótipo (data-screen "designer-grid"): cabeçalho, painel esquerdo, grade, painel direito e rodapé.
 // Todo estado é desta instância: o store nasce ao montar e some ao desmontar.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
-import { Badge, Button, Center, Group, Kbd, Loader, Menu, SegmentedControl, Select, Stack, Table, Tabs, Text, TextInput, useMantineTheme } from '@mantine/core';
+import { Badge, Button, Center, Group, Kbd, Loader, Menu, SegmentedControl, Select, Stack, Table, Tabs, Text, TextInput, Tooltip, useMantineTheme } from '@mantine/core';
 import { Dialogo } from '../telas/Dialogo';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { problemMessage } from '../api/cliente';
@@ -29,8 +29,7 @@ import { Variaveis } from './Variaveis';
 import { PainelDoWidget } from './PainelDoWidget';
 import { PainelDoPainel } from './PainelDoPainel';
 import { Filtros } from './Filtros';
-import { Icone } from '../icones/Icone';
-import * as icones from '../icones/imagens';
+import { AcaoIcone, BotaoIcone } from '../icones/BotaoIcone';
 import { BotaoExportar } from '../exportar/BotaoExportar';
 import { useStrongColor } from './cores';
 import { Historico } from './Historico';
@@ -429,7 +428,9 @@ function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp,
         onChange={(v) => store.setBreakpoint(v as EditorBreakpoint)}
         data={[{ value: 'lg', label: t('editor.bp.lg') }, { value: 'md', label: t('editor.bp.md') }, { value: 'xs', label: t('editor.bp.xs') }]} />
       <Menu position="bottom-start" withinPortal>
-        <Menu.Target><Button size="xs" variant="default" data-testid="reset-breakpoint" leftSection={<Icone src={icones.atualizar} />}>{t('editor.redefinir')}</Button></Menu.Target>
+        <Tooltip label={t('editor.redefinir')} withArrow openDelay={300} events={{ hover: true, focus: true, touch: false }}>
+          <Menu.Target><AcaoIcone icone="resetBreakpoint" rotulo={t('editor.redefinir')} data-testid="reset-breakpoint" /></Menu.Target>
+        </Tooltip>
         <Menu.Dropdown>
           {(['lg', 'md', 'xs'] as const).filter((bp) => bp !== state.breakpoint).map((bp) => (
             <Menu.Item key={bp} onClick={() => store.execute(resetBreakpoint(state.breakpoint, bp))}>
@@ -441,15 +442,19 @@ function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp,
       <SegmentedControl size="xs" aria-label={t('editor.tema-do-painel')} value={scheme}
         onChange={(v) => store.execute(setTheme({ scheme: v as 'light' | 'dark' }))}
         data={[{ value: 'light', label: t('editor.tema.claro') }, { value: 'dark', label: t('editor.tema.escuro') }]} />
-      <Button size="xs" variant="default" data-testid="open-filters" leftSection={<Icone src={icones.filtrar} />} onClick={onFilters}>{t('editor.filtros.botao', { n: filterCount })}</Button>
+      <BotaoIcone icone="filters" rotulo={t('editor.filtros.botao', { n: filterCount })} contagem={filterCount} data-testid="open-filters" onClick={onFilters} />
       <div style={{ flex: 1 }} />
-      <Button size="xs" variant="subtle" leftSection={<Icone src={icones.ferramentas} />} onClick={onHelp}>{t('editor.atalho.titulo')}</Button>
-      {settings['assistant.enabled'] !== false && <Button size="xs" variant="default" data-testid="open-assistant" disabled leftSection={<Icone src={icones.assistente} />}>{t('editor.assistente')}</Button>}
-      {settings['blueprint.enabled'] !== false && <Button size="xs" variant="default" disabled leftSection={<Icone src={icones.hierarquia} />}>{t('editor.blueprint')}</Button>}
-      <Button size="xs" variant={preview ? 'filled' : 'default'} color={preview ? strong : undefined} autoContrast aria-pressed={preview} leftSection={<Icone src={icones.visualizar} sobreCor={preview} />} onClick={onPreview}>{t('editor.pre-visualizar')}</Button>
+      <BotaoIcone icone="shortcuts" rotulo={t('editor.atalho.titulo')} variant="subtle" onClick={onHelp} />
+      {settings['assistant.enabled'] !== false && <BotaoIcone icone="assistant" rotulo={t('editor.assistente')} data-testid="open-assistant" disabled />}
+      {settings['blueprint.enabled'] !== false && <BotaoIcone icone="blueprint" rotulo={t('editor.blueprint')} disabled />}
+      {/* Ativa, a pré-visualização fica destacada pela borda e pelo fundo na cor primária clara. */}
+      <BotaoIcone icone="preview" rotulo={t('editor.pre-visualizar')} aria-pressed={preview} variant={preview ? 'light' : 'default'}
+        color={preview ? strong : undefined} style={preview ? { borderColor: `var(--mantine-color-${strong.replace('.', '-')})` } : undefined} onClick={onPreview} />
       {exportButton}
-      <Button size="xs" variant="default" data-testid="open-history" leftSection={<Icone src={icones.historico} />} onClick={onHistory}>{t('editor.historico.botao')}</Button>
-      <Button size="xs" color={strong} autoContrast data-testid="open-publish" leftSection={<Icone src={icones.publicar} sobreCor />} onClick={onPublish}>{t('editor.publicar')}</Button>
+      <BotaoIcone icone="history" rotulo={t('editor.historico.botao')} data-testid="open-history" onClick={onHistory} />
+      {/* Ação principal: borda na cor primária. */}
+      <BotaoIcone icone="publish" rotulo={t('editor.publicar')} data-testid="open-publish" onClick={onPublish}
+        style={{ borderColor: `var(--mantine-color-${strong.replace('.', '-')})`, borderWidth: 2 }} />
       {onExit && <Button size="xs" variant="subtle" onClick={onExit}>{t('editor.sair')}</Button>}
     </Group>
   );

@@ -42,3 +42,5 @@ export { DatasetCatalog } from './telas/CatalogoDeDatasets';
 export type { DatasetInfo, DatasetDocument, ConnectionInfo } from './api/tipos';
 export { TenantSettings } from './telas/ParametrosDoTenant';
 export type { SettingInfo, SettingType } from './api/tipos';
+export { DEFAULT_ICONS } from './icones/nomes';
+export type { ArchBoardIconName, ArchBoardIcons } from './icones/nomes';
