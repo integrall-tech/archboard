@@ -10,6 +10,7 @@ import { UnsavedDraftError } from './salvamento';
 import type { DashboardDraft, DashboardVersionInfo, ReleaseSummary, ReleaseTarget } from '../api/tipos';
 import type { ThemeTokens } from '../contrato/widget';
 import { DANGER, useStrongColor } from './cores';
+import { LinksDeExibicao, type DisplayUrlBuilder } from './LinksDeExibicao';
 
 interface Props {
   opened: boolean;
@@ -23,6 +24,8 @@ interface Props {
   onRestored: (draft: DashboardDraft) => void;
   /** Publicação reativada. */
   onReverted: (draft: DashboardDraft) => void;
+  /** Endereço do telão com o token (prop `displayUrl` do editor). */
+  displayUrl?: DisplayUrlBuilder;
 }
 
 type Lists = { status: 'loading' } | { status: 'error'; error: unknown } | { status: 'ready'; versions: DashboardVersionInfo[]; releases: ReleaseSummary[] };
@@ -31,7 +34,7 @@ export function targetText(t: ReleaseTarget, any: string): string {
   return [t.slot, t.role, t.userId].map((x) => x || any).join(' · ');
 }
 
-export function Historico({ opened, onClose, dashboardId, activeReleaseId, chrome, saveNow, onRestored, onReverted }: Props) {
+export function Historico({ opened, onClose, dashboardId, activeReleaseId, chrome, saveNow, onRestored, onReverted, displayUrl }: Props) {
   const { api, i18n } = useArchBoard();
   const t = i18n.t;
   const strong = useStrongColor();
@@ -40,6 +43,8 @@ export function Historico({ opened, onClose, dashboardId, activeReleaseId, chrom
   const [confirm, setConfirm] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  // Publicação cujos links de exibição estão abertos (ADR-024, item 6).
+  const [links, setLinks] = useState<{ id: string; number: number } | null>(null);
   const date = (iso: string) => new Date(iso).toLocaleString(i18n.locale);
 
   const load = useCallback(async () => {
@@ -115,6 +120,10 @@ export function Historico({ opened, onClose, dashboardId, activeReleaseId, chrom
                       <Text size="xs" c="dimmed">{date(r.publishedAt)} · {r.publishedBy}</Text>
                       {r.targets.map((x, i) => <Text key={i} size="xs" c="dimmed">{targetText(x, t('editor.publicar.qualquer'))}</Text>)}
                     </div>
+                    <Group gap={4} wrap="nowrap">
+                    <Button size="compact-xs" variant="default" data-testid={`display-links-${r.number}`}
+                      onClick={() => setLinks({ id: r.id, number: r.number })}
+                      aria-label={t('editor.historico.links-n', { n: r.number })}>{t('editor.historico.links')}</Button>
                     {r.id !== activeReleaseId && (confirm === r.id
                       ? <Group gap={4}>
                           <Button size="compact-xs" color={DANGER} loading={busy}
@@ -125,6 +134,7 @@ export function Historico({ opened, onClose, dashboardId, activeReleaseId, chrom
                         </Group>
                       : <Button size="compact-xs" variant="light" onClick={() => setConfirm(r.id)}
                           aria-label={t('editor.historico.reverter-n', { n: r.number })}>{t('editor.historico.reverter')}</Button>)}
+                    </Group>
                   </Group>
                 ))}
               </Stack>
@@ -132,6 +142,7 @@ export function Historico({ opened, onClose, dashboardId, activeReleaseId, chrom
           </Tabs>
         )}
       </Stack>
+      {links && <LinksDeExibicao opened onClose={() => setLinks(null)} dashboardId={dashboardId} release={links} displayUrl={displayUrl} />}
     </Dialogo>
   );
 }

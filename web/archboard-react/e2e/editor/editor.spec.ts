@@ -257,3 +257,29 @@ test('barra só com ícones: dica no ponteiro e no foco do teclado', async ({ pa
   await page.getByRole('button', { name: 'Histórico' }).focus();
   await expect(page.getByRole('tooltip')).toHaveText('Histórico');
 });
+
+// Tarefa 5.4 (ADR-024, item 6): link de exibição criado pela publicação, com o endereço mostrado uma vez, e
+// o mesmo endereço abre o telão.
+test('link de exibição: criar pelo histórico e abrir o telão', async ({ page }) => {
+  await page.goto('/editor/index.html?painel=telao');
+  await page.getByTestId('open-publish').click();
+  await page.getByTestId('publish-targets').getByLabel('Slot').fill('home');
+  await page.getByTestId('confirm-publish').click();
+  await page.getByTestId('publish-dialog').getByRole('button', { name: 'Fechar' }).click();
+  await page.getByTestId('open-history').click();
+  await page.getByRole('tab', { name: 'Publicações' }).click();
+  await page.getByRole('button', { name: 'Links de exibição da publicação 1' }).click();
+  const dialogo = page.getByTestId('display-links');
+  await dialogo.getByLabel('Nome', { exact: true }).fill('TV da sala');
+  await dialogo.getByRole('button', { name: 'Adicionar atributo' }).click();
+  await dialogo.getByLabel('Atributo', { exact: true }).fill('vendedorId');
+  await dialogo.getByLabel('Valor', { exact: true }).fill('42');
+  await page.getByTestId('create-display-link').click();
+  const endereco = await page.getByTestId('display-link-url').inputValue();
+  expect(endereco).toMatch(/\/exibicao\/index\.html#t=demo$/);
+  await expect(dialogo.locator('[data-display-link="l1"]')).toContainText('vendedorId = 42');
+  await page.goto(endereco);
+  await expect(page.locator('[data-screen="display"]')).toHaveAttribute('data-state', 'ready');
+  await expect(page.getByTestId('kpi-faturamento')).toContainText('R$');
+  expect(new URL(page.url()).hash).toBe('');
+});

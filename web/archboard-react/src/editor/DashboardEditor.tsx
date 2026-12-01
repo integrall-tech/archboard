@@ -53,6 +53,12 @@ export interface DashboardEditorProps {
   dashboardId: string;
   /** Sair do editor; o rascunho é salvo antes. Sem a propriedade, não há botão de sair. */
   onExit?: () => void;
+  /**
+   * Endereço do telão para um link de exibição recém-criado (ADR-024): a rota pública do hospedeiro com o
+   * `DashboardDisplay`, com o token no fragmento, por exemplo `` (t) => `${origin}/telao#t=${t}` ``. Sem a
+   * propriedade, o editor mostra só o fragmento `#t=<token>`.
+   */
+  displayUrl?: (token: string) => string;
 }
 
 /** Espera do salvamento automático quando o parâmetro do tenant não chega (RFC-005: `editor.autosave`). */
@@ -63,7 +69,7 @@ const BOARD_PADDING = 4;
 
 type Load = { status: 'loading' } | { status: 'error'; error: unknown } | { status: 'ready'; draft: DashboardDraft; settings: EditorSettings };
 
-export function DashboardEditor({ dashboardId, onExit }: DashboardEditorProps) {
+export function DashboardEditor({ dashboardId, onExit, displayUrl }: DashboardEditorProps) {
   const { api, i18n } = useArchBoard();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -94,7 +100,7 @@ export function DashboardEditor({ dashboardId, onExit }: DashboardEditorProps) {
       </div>
     );
   }
-  return <Editor key={load.draft.id} draft={load.draft} settings={load.settings} onExit={onExit} />;
+  return <Editor key={load.draft.id} draft={load.draft} settings={load.settings} onExit={onExit} displayUrl={displayUrl} />;
 }
 
 function useEditorState<T>(store: EditorStore, pick: (s: EditorState) => T): T {
@@ -113,9 +119,9 @@ function toWidgetData(entry: CallEntry | undefined, t: (k: string, p?: Record<st
     : { status: 'ready', fields: r.fields, rows: r.rows, updatedAt: entry.updatedAt, truncated: r.meta?.truncated };
 }
 
-interface EditorProps { draft: DashboardDraft; settings: EditorSettings; onExit?: () => void }
+interface EditorProps { draft: DashboardDraft; settings: EditorSettings; onExit?: () => void; displayUrl?: (token: string) => string }
 
-function Editor({ draft, settings, onExit }: EditorProps) {
+function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
   const { api, i18n, hostScheme, palettes, widgets: registry } = useArchBoard();
   const mantine = useMantineTheme();
   const undoSteps = typeof settings['editor.undo-steps'] === 'number' ? settings['editor.undo-steps'] : undefined;
@@ -319,7 +325,7 @@ function Editor({ draft, settings, onExit }: EditorProps) {
             }} />
           : null} />
       <Historico opened={historico} onClose={() => setHistorico(false)} dashboardId={draft.id} activeReleaseId={activeReleaseId}
-        chrome={chrome} saveNow={saved} onRestored={restored} onReverted={(d) => setActiveReleaseId(d.activeReleaseId)} />
+        chrome={chrome} saveNow={saved} onRestored={restored} onReverted={(d) => setActiveReleaseId(d.activeReleaseId)} displayUrl={displayUrl} />
       <Publicacao opened={publicar} onClose={() => setPublicar(false)} doc={doc} dashboardId={draft.id} chrome={chrome} saveNow={saved}
         datasets={datasetList} onGoTo={(id) => { setPreview(false); store.select([id]); }}
         onPublished={(r) => setActiveReleaseId(r.id)} />
