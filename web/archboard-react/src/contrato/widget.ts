@@ -31,11 +31,26 @@ export interface ConfigField {
   /** Caminho em `props` (ex.: "title", "axis.min"). */
   path: string;
   label: I18nText;
-  kind: 'text' | 'number' | 'boolean' | 'select' | 'color' | 'format' | 'field' | 'custom';
+  /** `variable`: uma das variáveis globais do painel (controles, RFC-003 seção 4.1). */
+  kind: 'text' | 'number' | 'boolean' | 'select' | 'color' | 'format' | 'field' | 'variable' | 'custom';
   options?: readonly { value: string; label: I18nText }[];
   /** Só com `kind: "custom"`: o editor procura este nome nos campos registrados pelo hospedeiro. */
   editor?: string;
 }
+
+/**
+ * Editor de campo customizado (`kind: "custom"`), registrado pelo hospedeiro no provider pelo nome em
+ * `editor` (RFC-003, seção 3). Recebe o valor atual e grava pelo `onChange`, que vira um comando do editor.
+ */
+export interface FieldEditorProps<V = unknown> {
+  value: V;
+  onChange: (value: V) => void;
+  field: ConfigField;
+  /** Tipo e props do widget, para editores que dependem de outros campos. */
+  widget: { type: string; props: Readonly<Record<string, unknown>> };
+}
+
+export type FieldEditor = ComponentType<FieldEditorProps>;
 
 export interface ConfigSchema {
   tabs: readonly { key: string; label: I18nText; fields: readonly ConfigField[] }[];

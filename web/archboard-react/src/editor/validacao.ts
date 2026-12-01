@@ -1,0 +1,72 @@
+// Validação antes de publicar (tarefa 6.2; spec designer, "Publicação validada e com destino"). O núcleo
+// valida o documento e as regras do tenant; o que depende do contrato dos widgets (dataset e campos
+// obrigatórios, variáveis dos controles) só o registro do cliente conhece, e é conferido aqui.
+import type { DatasetInfo } from '../api/tipos';
+import type { WidgetDefinition } from '../contrato/widget';
+import type { Dashboard } from '../modelo';
+
+/** Problema que impede a publicação. `widgetId` leva ao widget; `key` é a mensagem nos pacotes de idioma. */
+export interface Problem {
+  key: string;
+  params?: Record<string, string | number>;
+  widgetId?: string;
+}
+
+interface Registry { get(type: string): WidgetDefinition | undefined }
+
+export function validateForPublish(doc: Dashboard, registry: Registry, datasets: readonly DatasetInfo[] | undefined): Problem[] {
+  const out: Problem[] = [];
+  const variables = new Set((doc.variables ?? []).map((v) => v.key));
+  for (const w of doc.widgets ?? []) {
+    const def = registry.get(w.type);
+    if (!def) { out.push({ key: 'validacao.tipo-desconhecido', params: { type: w.type }, widgetId: w.id }); continue; }
+    const required = (def.dataContract?.roles ?? []).filter((r) => r.required);
+    const key = w.data?.dataset;
+    if (!key) {
+      if (required.length > 0) out.push({ key: 'validacao.sem-dataset', widgetId: w.id });
+    } else {
+      const dataset = datasets?.find((d) => d.key === key);
+      if (datasets && !dataset) out.push({ key: 'validacao.dataset-desconhecido', params: { dataset: key }, widgetId: w.id });
+      for (const r of required) {
+        if (!w.data?.mapping?.[r.key]) out.push({ key: 'validacao.sem-campo', params: { role: r.key }, widgetId: w.id });
+      }
+      for (const p of dataset?.params ?? []) {
+        const v = (w.data?.params as Record<string, unknown> | undefined)?.[p.name];
+        if (p.required && (v === undefined || v === '')) out.push({ key: 'validacao.sem-parametro', params: { param: p.name }, widgetId: w.id });
+      }
+      for (const v of Object.values(w.data?.params ?? {})) {
+        const ref = typeof v === 'string' ? /^\{\{(.+)\}\}$/.exec(v)?.[1] : undefined;
+        if (ref && !variables.has(ref)) out.push({ key: 'validacao.variavel-desconhecida', params: { variable: ref }, widgetId: w.id });
+      }
+    }
+    if (def.category === 'control') {
+      const variable = (w.props as Record<string, unknown> | undefined)?.variable;
+      if (typeof variable !== 'string' || !variable) out.push({ key: 'validacao.controle-sem-variavel', widgetId: w.id });
+      else if (!variables.has(variable)) out.push({ key: 'validacao.variavel-desconhecida', params: { variable }, widgetId: w.id });
+    }
+    for (const i of w.interactions ?? []) {
+      if (!variables.has(i.variable)) out.push({ key: 'validacao.variavel-desconhecida', params: { variable: i.variable }, widgetId: w.id });
+    }
+  }
+  for (const f of doc.filters ?? []) {
+    if (!variables.has(f.variable)) out.push({ key: 'validacao.filtro-sem-variavel', params: { variable: f.variable } });
+  }
+  return out;
+}
+
+/**
+ * Violações do núcleo (`problem+json` com `violations`, 422) como problemas da lista. O caminho
+ * `$.widgets[n]...` aponta o widget; o código vira a mensagem `validacao.servidor` quando não há uma própria.
+ */
+export function problemsFromViolations(doc: Dashboard, violations: unknown): Problem[] {
+  if (!Array.isArray(violations)) return [];
+  return violations.map((v) => {
+    const o = (v ?? {}) as Record<string, unknown>;
+    const path = typeof o.path === 'string' ? o.path : '';
+    const index = /^\$\.widgets\[(\d+)\]/.exec(path)?.[1];
+    const widgetId = index === undefined ? undefined : doc.widgets?.[Number(index)]?.id;
+    const params: Record<string, string | number> = { code: String(o.code ?? ''), path };
+    for (const [k, x] of Object.entries(o)) if (k !== 'code' && k !== 'path' && (typeof x === 'string' || typeof x === 'number')) params[k] = x;
+    return { key: 'validacao.servidor', params, widgetId };
+  });
+}

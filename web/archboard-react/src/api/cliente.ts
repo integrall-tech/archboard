@@ -1,7 +1,10 @@
 // Cliente da API do ArchBoard (tarefa 1.4). Um por provider; nada global. Toda resposta de erro vira
 // ArchBoardProblem, com o `code` estável do servidor ou um código do cliente (CLIENT_ERROR).
 import { ArchBoardProblem, CLIENT_ERROR } from './problema';
-import type { DataRequest, DataResponse, Release } from './tipos';
+import type {
+  ConnectionInfo, DashboardDraft, DashboardSummary, DatasetDocument, DashboardVersionInfo, DataRequest, DataResponse, DatasetInfo, EditorSettings, Release, ReleaseSummary,
+  ReleaseTarget, SettingInfo, TargetKind, TargetOption,
+} from './tipos';
 
 /** Token do hospedeiro: fixo ou obtido a cada chamada (renovação fica com o hospedeiro). */
 export type TokenSource = string | null | undefined | (() => string | null | undefined | Promise<string | null | undefined>);
@@ -25,6 +28,46 @@ export interface ApiClient {
   getRelease(releaseId: string, options?: RequestOptions): Promise<Release>;
   getReleaseInSlot(slot: string, options?: RequestOptions): Promise<Release>;
   queryData(request: DataRequest, options?: RequestOptions): Promise<DataResponse>;
+  /** Rascunho com a revisão, para a gravação otimista (ADR-023). */
+  getDashboard(dashboardId: string, options?: RequestOptions): Promise<DashboardDraft>;
+  /** Grava o rascunho só se a revisão ainda for a atual; senão, problema `dashboard.conflict` (409). */
+  saveDashboard(dashboardId: string, document: unknown, revision: string | undefined, options?: RequestOptions): Promise<DashboardDraft>;
+  /** Parâmetros efetivos que o visualizador usa, para quem vê painéis (ADR-023, adendo). */
+  getViewerSettings(options?: RequestOptions): Promise<EditorSettings>;
+  /** Parâmetros efetivos do tenant que o editor usa. */
+  getEditorSettings(options?: RequestOptions): Promise<EditorSettings>;
+  /** Catálogo de datasets visível para o usuário, com o contrato de saída. */
+  listDatasets(options?: RequestOptions): Promise<DatasetInfo[]>;
+  /** Versões nomeadas do rascunho, da mais recente à mais antiga. */
+  listVersions(dashboardId: string, options?: RequestOptions): Promise<DashboardVersionInfo[]>;
+  createVersion(dashboardId: string, label: string | undefined, options?: RequestOptions): Promise<DashboardVersionInfo>;
+  /** Volta o rascunho ao documento da versão; devolve o rascunho com a nova revisão. */
+  restoreVersion(dashboardId: string, number: number, options?: RequestOptions): Promise<DashboardDraft>;
+  listReleases(dashboardId: string, options?: RequestOptions): Promise<ReleaseSummary[]>;
+  /** Publica o rascunho gravado; painel inválido vem como problema com `violations` (422). */
+  publish(dashboardId: string, targets: ReleaseTarget[], options?: RequestOptions): Promise<Release>;
+  /** Volta o rascunho ao documento de uma publicação anterior. */
+  revertRelease(dashboardId: string, releaseId: string, options?: RequestOptions): Promise<DashboardDraft>;
+  getDataset(key: string, options?: RequestOptions): Promise<DatasetInfo>;
+  /** Grava a definição; inválida vem como problema com `violations` (422). */
+  saveDataset(key: string, document: DatasetDocument, options?: RequestOptions): Promise<DatasetInfo>;
+  deleteDataset(key: string, options?: RequestOptions): Promise<void>;
+  invalidateDatasetCache(key: string, options?: RequestOptions): Promise<void>;
+  listConnections(options?: RequestOptions): Promise<ConnectionInfo[]>;
+  /** Grava e confere a conexão: o núcleo conecta e recusa usuário com privilégio de escrita. */
+  saveConnection(key: string, body: { jdbcUrl: string; username: string; password?: string }, options?: RequestOptions): Promise<ConnectionInfo>;
+  deleteConnection(key: string, options?: RequestOptions): Promise<void>;
+  /** Parâmetros do tenant com padrão, limite e origem (quem administra o tenant). */
+  listSettings(options?: RequestOptions): Promise<SettingInfo[]>;
+  /** Grava o valor do tenant, no formato JSON do tipo; fora da faixa vem como problema. */
+  saveSetting(key: string, value: unknown, options?: RequestOptions): Promise<SettingInfo>;
+  /** Painéis do tenant visíveis ao usuário, com modo e destinos. */
+  listDashboards(options?: RequestOptions): Promise<DashboardSummary[]>;
+  createDashboard(document: unknown, options?: RequestOptions): Promise<DashboardDraft>;
+  duplicateDashboard(dashboardId: string, name: string, options?: RequestOptions): Promise<DashboardDraft>;
+  deleteDashboard(dashboardId: string, options?: RequestOptions): Promise<void>;
+  /** Papéis, usuários ou slots do `TargetDirectory`; sem diretório, lista vazia. */
+  searchTargets(kind: TargetKind, query: string, options?: RequestOptions): Promise<TargetOption[]>;
 }
 
 const PROBLEM_JSON = 'application/problem+json';
@@ -33,8 +76,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const baseUrl = options.baseUrl.replace(/\/+$/, '');
   const doFetch = options.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));
 
-  async function call<T>(method: 'GET' | 'POST', path: string, body: unknown, ro: RequestOptions = {}): Promise<T> {
-    const headers: Record<string, string> = { Accept: `application/json, ${PROBLEM_JSON}` };
+  async function call<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body: unknown, ro: RequestOptions = {},
+                         extra: Record<string, string> = {}, empty = method === 'DELETE'): Promise<T> {
+    const headers: Record<string, string> = { Accept: `application/json, ${PROBLEM_JSON}`, ...extra };
     if (options.locale) headers['Accept-Language'] = options.locale;
     const token = typeof options.token === 'function' ? await options.token() : options.token;
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -72,6 +116,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         ? ArchBoardProblem.fromBody(response.status, parsed)
         : new ArchBoardProblem({ status: response.status, code: CLIENT_ERROR.HTTP, extensions: { status: response.status } });
     }
+    // Excluir e invalidar respondem sem corpo (204).
+    if (empty && parsed === undefined) return undefined as T;
     if (parsed === undefined || parsed === null || typeof parsed !== 'object') {
       throw new ArchBoardProblem({ status: response.status, code: CLIENT_ERROR.INVALID_RESPONSE });
     }
@@ -83,6 +129,36 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     getRelease: (id, ro) => call<Release>('GET', `/releases/${encodeURIComponent(id)}`, undefined, ro),
     getReleaseInSlot: (slot, ro) => call<Release>('GET', `/releases?slot=${encodeURIComponent(slot)}`, undefined, ro),
     queryData: (request, ro) => call<DataResponse>('POST', '/data', request, ro),
+    getDashboard: (id, ro) => call<DashboardDraft>('GET', `/dashboards/${encodeURIComponent(id)}`, undefined, ro),
+    saveDashboard: (id, document, revision, ro) => call<DashboardDraft>('PUT', `/dashboards/${encodeURIComponent(id)}`, document, ro,
+      revision ? { 'If-Match': `"${revision}"` } : {}),
+    getViewerSettings: (ro) => call<EditorSettings>('GET', '/settings/viewer', undefined, ro),
+    getEditorSettings: (ro) => call<EditorSettings>('GET', '/settings/effective', undefined, ro),
+    listDatasets: (ro) => call<DatasetInfo[]>('GET', '/datasets', undefined, ro),
+    listVersions: (id, ro) => call<DashboardVersionInfo[]>('GET', `/dashboards/${encodeURIComponent(id)}/versions`, undefined, ro),
+    createVersion: (id, label, ro) => call<DashboardVersionInfo>('POST', `/dashboards/${encodeURIComponent(id)}/versions`, label ? { label } : {}, ro),
+    restoreVersion: (id, n, ro) => call<DashboardDraft>('POST', `/dashboards/${encodeURIComponent(id)}/versions/${n}/restore`, undefined, ro),
+    listReleases: (id, ro) => call<ReleaseSummary[]>('GET', `/dashboards/${encodeURIComponent(id)}/releases`, undefined, ro),
+    publish: (id, targets, ro) => call<Release>('POST', `/dashboards/${encodeURIComponent(id)}/releases`, { targets }, ro),
+    revertRelease: (id, releaseId, ro) =>
+      call<DashboardDraft>('POST', `/dashboards/${encodeURIComponent(id)}/releases/${encodeURIComponent(releaseId)}/revert`, undefined, ro),
+    getDataset: (key, ro) => call<DatasetInfo>('GET', `/datasets/${encodeURIComponent(key)}`, undefined, ro),
+    saveDataset: (key, doc, ro) => call<DatasetInfo>('PUT', `/datasets/${encodeURIComponent(key)}`, doc, ro),
+    deleteDataset: async (key, ro) => { await call<unknown>('DELETE', `/datasets/${encodeURIComponent(key)}`, undefined, ro); },
+    invalidateDatasetCache: async (key, ro) => {
+      await call<unknown>('POST', `/datasets/${encodeURIComponent(key)}/cache/invalidate`, undefined, ro, {}, true);
+    },
+    listConnections: (ro) => call<ConnectionInfo[]>('GET', '/connections', undefined, ro),
+    saveConnection: (key, body, ro) => call<ConnectionInfo>('PUT', `/connections/${encodeURIComponent(key)}`, { key, type: 'sql', ...body }, ro),
+    deleteConnection: async (key, ro) => { await call<unknown>('DELETE', `/connections/${encodeURIComponent(key)}`, undefined, ro); },
+    listSettings: (ro) => call<SettingInfo[]>('GET', '/settings', undefined, ro),
+    saveSetting: (key, value, ro) => call<SettingInfo>('PUT', `/settings/${encodeURIComponent(key)}`, { value }, ro),
+    listDashboards: (ro) => call<DashboardSummary[]>('GET', '/dashboards', undefined, ro),
+    createDashboard: (doc, ro) => call<DashboardDraft>('POST', '/dashboards', doc, ro),
+    duplicateDashboard: (id, name, ro) => call<DashboardDraft>('POST', `/dashboards/${encodeURIComponent(id)}/duplicate`, { name }, ro),
+    deleteDashboard: async (id, ro) => { await call<unknown>('DELETE', `/dashboards/${encodeURIComponent(id)}`, undefined, ro); },
+    searchTargets: (kind, q, ro) =>
+      call<TargetOption[]>('GET', `/release-targets?${new URLSearchParams({ kind, q }).toString()}`, undefined, ro),
   };
 }
 

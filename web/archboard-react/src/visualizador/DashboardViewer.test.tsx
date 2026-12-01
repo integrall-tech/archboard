@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { ArchBoardProvider } from '../provider/ArchBoardProvider';
-import { DashboardViewer, useDashboardVariables } from './DashboardViewer';
+import { DashboardViewer, useDashboardVariables, type DashboardViewerProps } from './DashboardViewer';
 import { definicao } from '../../test/apoio';
+import { builtinWidgets } from '../registro/catalogo';
 import type { Dashboard } from '../modelo';
 
 // Widget de teste: mostra linhas e um botão que muda a variável "filial" do visualizador.
@@ -216,5 +217,210 @@ describe('DashboardViewer: tema e paletas', () => {
     await esperar();
     expect(screen.getByTestId('sonda').dataset.cor).toBe('#1d6fb8');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('DashboardViewer: filtro cruzado e estilo', () => {
+  // Widget que emite select com o valor do botão clicado.
+  const seletor = definicao('seletor', ({ data, emit, props }) => (
+    <div>
+      <span data-testid={`s-${String(props.rotulo)}`}>{data.rows?.map((r) => String(r.v)).join(',')}</span>
+      <button onClick={() => emit('select', { field: 'filial', value: 'ldb' })}>escolher {String(props.rotulo)}</button>
+      {props.title ? <h4>{String(props.title)}</h4> : null}
+    </div>
+  ));
+  const comFiltroCruzado = () => painel({
+    widgets: [
+      { id: 'w1', type: 'seletor', typeVersion: 1, placement: { lg: { x: 0, y: 0, w: 6, h: 6 } }, props: { rotulo: 'a', title: 'Filiais' },
+        interactions: [{ event: 'select', variable: 'filial' }], style: { background: '#fff3bf', showTitle: false },
+        data: { dataset: 'vendas.total', params: { filial: 'todas' } } },
+      { id: 'w2', type: 'seletor', typeVersion: 1, placement: { lg: { x: 6, y: 0, w: 6, h: 6 } }, props: { rotulo: 'b', title: 'Vendas' },
+        data: { dataset: 'vendas.total', params: { filial: '{{filial}}' } } },
+    ],
+  });
+  const montarSeletor = (fetch: typeof globalThis.fetch, onEvent?: DashboardViewerProps['onEvent']) => render(
+    <MantineProvider>
+      <ArchBoardProvider baseUrl="/api" widgets={[seletor]} fetch={fetch}><DashboardViewer releaseId="r1" onEvent={onEvent} /></ArchBoardProvider>
+    </MantineProvider>,
+  );
+
+  // Cenários: Clique numa fatia; Segundo clique.
+  it('select grava a variável, refaz só quem usa {{filial}}, e o segundo clique limpa a escolha', async () => {
+    const s = servidor({ releases: { r1: comFiltroCruzado() } });
+    const eventos: unknown[] = [];
+    montarSeletor(s.fetch, (...e) => eventos.push(e));
+    await esperar();
+    const dados = () => s.chamadas.filter((c) => c.url.endsWith('/data')).map((c) => (c.corpo as { params: { filial: string } }).params.filial);
+    expect(dados().sort()).toEqual(['mga', 'todas']);
+
+    fireEvent.click(screen.getByText('escolher a'));
+    await esperar();
+    expect(dados().slice(2)).toEqual(['ldb']);
+    expect(screen.getByTestId('s-b').textContent).toBe('ldb');
+    expect(eventos).toEqual([['w1', 'select', { field: 'filial', value: 'ldb' }]]);
+
+    fireEvent.click(screen.getByText('escolher a'));
+    await esperar();
+    expect(screen.getByTestId('s-b').textContent).toBe('mga');
+  });
+
+  // Cenário: Fundo próprio; e showTitle.
+  it('estilo do widget no cartão e título escondido com showTitle false', async () => {
+    const s = servidor({ releases: { r1: comFiltroCruzado() } });
+    montarSeletor(s.fetch);
+    await esperar();
+    const cartao = screen.getByTestId('widget-w1').parentElement!;
+    expect(cartao.style.background).toBe('#fff3bf');
+    expect(screen.queryByText('Filiais')).toBeNull();
+    expect(screen.getByText('Vendas')).toBeTruthy();
+  });
+});
+
+describe('DashboardViewer: controles ligados a variáveis', () => {
+  // Cenário: Seleção de filial.
+  it('controle recebe valor e opções da variável, e change grava a variável para o painel todo', async () => {
+    const doc = painel({
+      variables: [{ key: 'filial', type: 'string', default: 'mga', label: 'Filial',
+        options: [{ value: 'mga', label: 'Maringá' }, { value: 'ldb', label: 'Londrina' }] }],
+      filters: [{ id: 'f1', variable: 'filial', targets: [] }],
+      widgets: [
+        { id: 'sel', type: 'select', typeVersion: 1, placement: { lg: { x: 0, y: 0, w: 6, h: 4 } }, props: { variable: 'filial' } },
+        { id: 'btn', type: 'button', typeVersion: 1, placement: { lg: { x: 6, y: 0, w: 6, h: 4 } }, props: { variable: 'filial', value: 'mga', label: 'Voltar a Maringá' } },
+        { id: 'w2', type: 'valor', typeVersion: 1, placement: { lg: { x: 0, y: 4, w: 6, h: 6 } }, props: { rotulo: 'b' },
+          data: { dataset: 'vendas.total', params: { filial: '{{filial}}' } } },
+      ],
+    });
+    const s = servidor({ releases: { r1: doc } });
+    render(
+      <MantineProvider>
+        <ArchBoardProvider baseUrl="/api" widgets={[...builtinWidgets, valor]} fetch={s.fetch}><DashboardViewer releaseId="r1" /></ArchBoardProvider>
+      </MantineProvider>,
+    );
+    await esperar();
+    const noControle = () => within(screen.getByTestId('sel')).getByLabelText('Filial', { selector: 'input' }) as HTMLInputElement;
+    const naBarra = () => within(screen.getByTestId('viewer-filters')).getByLabelText('Filial', { selector: 'input' }) as HTMLInputElement;
+    expect(noControle().value).toBe('Maringá');
+
+    fireEvent.click(noControle());
+    // A lista do controle (a barra de filtros tem outra, com as mesmas opções).
+    const lista = await waitFor(() => document.getElementById(noControle().getAttribute('aria-controls') ?? '')!);
+    fireEvent.click(within(lista).getByRole('option', { name: 'Londrina', hidden: true }));
+    await esperar();
+    expect(screen.getByTestId('v-b').textContent).toBe('ldb|ldb');
+    expect(noControle().value).toBe('Londrina');
+    expect(naBarra().value).toBe('Londrina');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar a Maringá' }));
+    await esperar();
+    expect(screen.getByTestId('v-b').textContent).toBe('mga|mga');
+  });
+});
+
+describe('DashboardViewer: widgets de estrutura', () => {
+  const filho = (id: string, parent: { id: string; slot?: string }, rotulo: string, x = 0) => ({
+    id, type: 'valor', typeVersion: 1, parent, placement: { lg: { x, y: 0, w: 12, h: 6 } }, props: { rotulo },
+    data: { dataset: 'vendas.total', params: { filial: '{{filial}}', quem: rotulo } },
+  });
+  const comEstruturas = () => painel({
+    widgets: [
+      { id: 'abas', type: 'tabs', typeVersion: 1, placement: { lg: { x: 0, y: 0, w: 24, h: 20 } },
+        props: { tabs: [{ key: 'vendas', label: 'Vendas' }, { key: 'metas', label: 'Metas' }] } },
+      filho('a1', { id: 'abas', slot: 'vendas' }, 'a1'), filho('a2', { id: 'abas', slot: 'vendas' }, 'a2', 12),
+      filho('m1', { id: 'abas', slot: 'metas' }, 'm1'),
+      { id: 'caixa', type: 'container', typeVersion: 1, placement: { lg: { x: 0, y: 20, w: 12, h: 14 } }, props: { title: 'Detalhe' } },
+      filho('c1', { id: 'caixa' }, 'c1'),
+      { id: 'grupo', type: 'group', typeVersion: 1, placement: { lg: { x: 12, y: 20, w: 12, h: 14 } } },
+      filho('g1', { id: 'grupo' }, 'g1'),
+    ],
+  });
+  const montarComCatalogo = (fetch: typeof globalThis.fetch) => render(
+    <MantineProvider>
+      <ArchBoardProvider baseUrl="/api" widgets={[...builtinWidgets, valor]} fetch={fetch}><DashboardViewer releaseId="r1" /></ArchBoardProvider>
+    </MantineProvider>,
+  );
+
+  // Cenário: Abas.
+  it('só os filhos da aba ativa aparecem, e trocar de aba não refaz chamadas já feitas', async () => {
+    const s = servidor({ releases: { r1: comEstruturas() } });
+    montarComCatalogo(s.fetch);
+    await esperar();
+    const chamadas = () => s.chamadas.filter((c) => c.url.endsWith('/data')).length;
+    // Uma chamada por widget com parâmetros distintos, inclusive o da aba inativa.
+    expect(chamadas()).toBe(5);
+    expect(screen.getByTestId('v-a1')).toBeTruthy();
+    expect(screen.getByTestId('v-a2')).toBeTruthy();
+    expect(screen.queryByTestId('v-m1')).toBeNull();
+    // Filhos não aparecem na grade do painel, só dentro do pai.
+    expect(within(screen.getByTestId('children-abas-vendas')).getByTestId('widget-a1')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Metas' }));
+    await esperar();
+    expect(screen.getByTestId('v-m1').textContent).toBe('mga|mga');
+    expect(screen.queryByTestId('v-a1')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Vendas' }));
+    await esperar();
+    expect(screen.getByTestId('v-a1')).toBeTruthy();
+    expect(chamadas()).toBe(5);
+  });
+
+  it('container mostra título e filhos; group não tem moldura', async () => {
+    const s = servidor({ releases: { r1: comEstruturas() } });
+    montarComCatalogo(s.fetch);
+    await esperar();
+    const caixa = screen.getByTestId('caixa');
+    expect(caixa.textContent).toContain('Detalhe');
+    expect(within(caixa).getByTestId('v-c1')).toBeTruthy();
+    expect(within(screen.getByTestId('grupo')).getByTestId('v-g1')).toBeTruthy();
+    const moldura = (id: string) => (document.querySelector(`[data-cell="${id}"]`) as HTMLElement).style;
+    expect(moldura('grupo').background).toBe('transparent');
+    expect(moldura('grupo').border).toMatch(/^0px/);
+    expect(moldura('caixa').border).toMatch(/^1px/);
+  });
+
+  describe('carousel', () => {
+    afterEach(() => vi.useRealTimers());
+    const comCarrossel = () => painel({
+      widgets: [
+        { id: 'car', type: 'carousel', typeVersion: 1, placement: { lg: { x: 0, y: 0, w: 24, h: 20 } },
+          props: { pages: [{ key: 'p1' }, { key: 'p2' }], intervalSeconds: 5 } },
+        filho('x1', { id: 'car', slot: 'p1' }, 'x1'), filho('x2', { id: 'car', slot: 'p2' }, 'x2'),
+      ],
+    });
+
+    it('alterna as páginas no intervalo, pausa com o botão e troca pelas setas', async () => {
+      // Só o intervalo é falso: o resto da carga segue com os temporizadores reais.
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      const s = servidor({ releases: { r1: comCarrossel() } });
+      montarComCatalogo(s.fetch);
+      await esperar();
+      expect(screen.getByTestId('v-x1')).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(5000); });
+      expect(screen.queryByTestId('v-x1')).toBeNull();
+      expect(screen.getByText('Página 2 de 2')).toBeTruthy();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Pausar o carrossel' }));
+      act(() => { vi.advanceTimersByTime(20000); });
+      expect(screen.getByText('Página 2 de 2')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Continuar o carrossel' }).getAttribute('aria-pressed')).toBe('true');
+    });
+
+    // Cenário: Movimento reduzido.
+    it('com prefers-reduced-motion, fica na primeira página até o usuário trocar', async () => {
+      vi.spyOn(window, 'matchMedia').mockImplementation((q: string) => ({
+        matches: q.includes('reduce'), media: q, onchange: null, addListener: () => {}, removeListener: () => {},
+        addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+      }) as MediaQueryList);
+      const s = servidor({ releases: { r1: comCarrossel() } });
+      montarComCatalogo(s.fetch);
+      await esperar();
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      act(() => { vi.advanceTimersByTime(30000); });
+      expect(screen.getByTestId('v-x1')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Pausar o carrossel' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Próxima página' }));
+      await esperar();
+      expect(screen.getByTestId('v-x2')).toBeTruthy();
+      vi.restoreAllMocks();
+    });
   });
 });

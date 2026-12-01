@@ -13,4 +13,7 @@ export type {
   GridCell,
   WidgetData as WidgetDataBinding,
   Blueprint as DashboardBlueprint,
+  WidgetParent,
+  Interaction as WidgetInteraction,
+  WidgetStyle as DashboardWidgetStyle,
 } from './gerado/dashboard.v1';

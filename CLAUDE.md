@@ -7,7 +7,7 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
 ## Fontes, nesta ordem
 
 1. `CONSTITUTION.md`: princípios e invariantes. Nada pode violá-los.
-2. `docs/adr/`: ADR-001 a ADR-021, aceitos.
+2. `docs/adr/`: ADR-001 a ADR-023, aceitos.
 3. `docs/rfc/`: RFC-001 (arquitetura), RFC-002 (dados e segurança), RFC-005 (catálogo de configuração). RFC-003 e RFC-004 nas fases de frontend, interações e IA.
 4. `openspec/project.md`: convenções e ordem dos nove change packages.
 5. `docs/prototipo/contrato-de-telas.md` e `prototype/index.html`: o protótipo é contrato de tela.
@@ -24,6 +24,7 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
   - Archbase só em `archboard-archbase` (Java 25, exigência do Archbase 3.x). Nesse módulo, seguir as skills de `.claude` do `archbase-java-boilerplate`.
   - Spring Boot 4.1.1 e Jackson 3, a linha do Archbase 3.4.4 usado pelo VendaX. Os demais módulos compilam com `--release 17`.
 - **Regra de negócio fica no núcleo.** Starter e servidor só configuram.
+- **Nome dos pacotes publicados:** todo artefato publicado (Maven Central, npm, pub.dev) tem nome começando por `archboard` (`archboard-core`, `@archbase/archboard-react`, `archboard_flutter`).
 - **Licença do projeto:** Apache-2.0 (`LICENSE`, `NOTICE`). Código novo segue a mesma licença.
 - **Licenças de dependências:** só MIT, Apache-2.0 e BSD. Conferir o arquivo LICENSE de cada dependência antes de adicionar e registrar em `THIRD_PARTY.md`. GPL, AGPL, SSPL e source-available são proibidas, inclusive transitivas. Exceções só as do ADR-017 (APIs Jakarta, escopo de teste, `examples/`) e, para ferramentas que rodam só no build, as do ADR-018. O Archbase é registrado como dependência interna.
 - **DataVisool:** nenhum código, estilo, ícone ou texto. Foi só referência conceitual.
@@ -55,4 +56,4 @@ archboard/
 
 ## Pacote em andamento
 
-`add-grid-designer` (ordem 3 em `openspec/project.md`), sobre o `DashboardViewer` e os widgets de `web/archboard-react`. Concluídos e arquivados em `openspec/changes/archive/`, com as specs em `openspec/specs/`: `add-core-foundation`, publicado no Maven Central como `java-v0.1.0`; `add-viewer-and-widgets`, ainda sem publicação no npm. O `add-grid-designer` também recebe os widgets de estrutura (`tabs`, `container`, `group`, `carousel`), com o ADR do widget pai no esquema. Não começar o canvas livre, o blueprint, a IA, o Flutter nem os outros pacotes antes dele.
+Nenhum. O próximo é o `add-free-canvas` (ordem 4 em `openspec/project.md`), que só começa com a decisão do decisor. Concluídos e arquivados em `openspec/changes/archive/`, com as specs em `openspec/specs/`: `add-core-foundation`, publicado no Maven Central como `java-v0.1.0`; `add-viewer-and-widgets`, publicado no npm como `@archbase/archboard-react@0.1.0`; `add-grid-designer` (editor em grade, telas de apoio, widgets de estrutura, ADR-022 e ADR-023), ainda sem publicação. Não começar o blueprint, a IA, o Flutter nem os outros pacotes fora da ordem.

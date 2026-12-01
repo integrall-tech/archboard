@@ -30,3 +30,15 @@ export { BUILTIN_PALETTES, DEFAULT_PALETTE, resolvePalette } from './tema/paleta
 export type { Palette, PaletteSet } from './tema/paletas';
 export { themeTokens } from './tema/tokens';
 export { chartTheme, tableTheme } from './tema/grafico';
+
+export { DashboardEditor } from './editor/DashboardEditor';
+export type { DashboardEditorProps } from './editor/DashboardEditor';
+export type { DashboardDraft, EditorSettings } from './api/tipos';
+
+export { DashboardList, newGridDashboard } from './telas/ListaDePaineis';
+export type { DashboardListProps } from './telas/ListaDePaineis';
+export type { DashboardSummary } from './api/tipos';
+export { DatasetCatalog } from './telas/CatalogoDeDatasets';
+export type { DatasetInfo, DatasetDocument, ConnectionInfo } from './api/tipos';
+export { TenantSettings } from './telas/ParametrosDoTenant';
+export type { SettingInfo, SettingType } from './api/tipos';

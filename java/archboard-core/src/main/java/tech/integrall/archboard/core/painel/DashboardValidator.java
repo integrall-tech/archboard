@@ -6,6 +6,7 @@ import static tech.integrall.archboard.core.painel.JsonPath.index;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +24,8 @@ import tech.integrall.archboard.core.painel.modelo.Theme;
 import tech.integrall.archboard.core.painel.modelo.Variable;
 import tech.integrall.archboard.core.painel.modelo.Widget;
 import tech.integrall.archboard.core.painel.modelo.WidgetData;
+import tech.integrall.archboard.core.painel.modelo.WidgetParent;
+import tech.integrall.archboard.core.painel.modelo.WidgetStyle;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DatabindException;
 import tools.jackson.databind.DeserializationFeature;
@@ -251,6 +254,33 @@ public final class DashboardValidator {
         if (w.getData() != null) {
             data(w.getData(), field(path, "data"), out);
         }
+        if (w.getStyle() != null) {
+            style(w.getStyle(), field(path, "style"), out);
+        }
+        if (w.getParent() != null) {
+            String parentPath = field(path, "parent");
+            if (required(w.getParent().getId(), field(parentPath, "id"), out)) {
+                minLength(w.getParent().getId(), field(parentPath, "id"), out);
+            }
+            minLength(w.getParent().getSlot(), field(parentPath, "slot"), out);
+        }
+        items(w.getInteractions(), field(path, "interactions"), out, (it, p, o) -> {
+            if (required(it.getEvent(), field(p, "event"), o)) {
+                minLength(it.getEvent(), field(p, "event"), o);
+            }
+            if (required(it.getVariable(), field(p, "variable"), o)) {
+                minLength(it.getVariable(), field(p, "variable"), o);
+            }
+        });
+    }
+
+    private void style(WidgetStyle s, String path, List<Violation> out) {
+        minLength(s.getBackground(), field(path, "background"), out);
+        minLength(s.getBorderColor(), field(path, "borderColor"), out);
+        minLength(s.getTextColor(), field(path, "textColor"), out);
+        minimum(s.getBorderWidth(), 0, field(path, "borderWidth"), out);
+        minimum(s.getRadius(), 0, field(path, "radius"), out);
+        minimum(s.getPadding(), 0, field(path, "padding"), out);
     }
 
     private void placement(Placement p, String path, Layout.Mode mode, List<Violation> out) {
@@ -307,6 +337,88 @@ public final class DashboardValidator {
         unique(d.getWidgets(), Widget::getId, field(JsonPath.ROOT, "widgets"), "id", out);
         unique(d.getFilters(), Filter::getId, field(JsonPath.ROOT, "filters"), "id", out);
         unique(d.getVariables(), Variable::getKey, field(JsonPath.ROOT, "variables"), "key", out);
+        parents(d.getWidgets(), out);
+    }
+
+    /** Tipos de widget que contêm outros (ADR-022). */
+    static final Set<String> STRUCTURE_TYPES = Set.of("tabs", "container", "group", "carousel");
+    /** Níveis de estrutura acima de um widget: regra do formato, não parâmetro (ADR-022, item 5). */
+    static final int MAX_STRUCTURE_DEPTH = 3;
+
+    /** Regras do widget pai (ADR-022): pai existente, de estrutura, sem ciclo, profundidade e slot. */
+    private void parents(List<Widget> widgets, List<Violation> out) {
+        if (widgets == null) {
+            return;
+        }
+        Map<String, Widget> byId = new HashMap<>();
+        for (Widget w : widgets) {
+            byId.putIfAbsent(w.getId(), w);
+        }
+        String list = field(JsonPath.ROOT, "widgets");
+        for (int i = 0; i < widgets.size(); i++) {
+            Widget w = widgets.get(i);
+            WidgetParent parent = w.getParent();
+            if (parent == null) {
+                continue;
+            }
+            String path = field(index(list, i), "parent");
+            Widget p = byId.get(parent.getId());
+            if (p == null) {
+                out.add(Violation.of(field(path, "id"), ViolationCodes.PARENT_NOT_FOUND, "value", parent.getId()));
+                continue;
+            }
+            if (!STRUCTURE_TYPES.contains(p.getType())) {
+                out.add(Violation.of(field(path, "id"), ViolationCodes.PARENT_NOT_STRUCTURE, "type", p.getType()));
+                continue;
+            }
+            int depth = 0;
+            Set<String> seen = new HashSet<>();
+            seen.add(w.getId());
+            Widget current = p;
+            boolean cycle = false;
+            while (current != null) {
+                if (!seen.add(current.getId())) {
+                    cycle = true;
+                    break;
+                }
+                depth++;
+                current = current.getParent() == null ? null : byId.get(current.getParent().getId());
+            }
+            if (cycle) {
+                out.add(Violation.of(field(path, "id"), ViolationCodes.PARENT_CYCLE));
+                continue;
+            }
+            if (depth > MAX_STRUCTURE_DEPTH) {
+                out.add(Violation.of(field(path, "id"), ViolationCodes.PARENT_TOO_DEEP, "limit", MAX_STRUCTURE_DEPTH));
+            }
+            List<String> slots = slots(p);
+            if (slots != null && (parent.getSlot() == null || !slots.contains(parent.getSlot()))) {
+                out.add(new Violation(field(path, "slot"), ViolationCodes.PARENT_SLOT,
+                        Map.of("value", String.valueOf(parent.getSlot()), "allowed", List.copyOf(slots))));
+            }
+        }
+    }
+
+    /** Chaves de slot declaradas: {@code tabs} em {@code props.tabs}, {@code carousel} em {@code props.pages}; nulo nos demais. */
+    private static List<String> slots(Widget p) {
+        String prop = switch (p.getType()) {
+            case "tabs" -> "tabs";
+            case "carousel" -> "pages";
+            default -> null;
+        };
+        if (prop == null) {
+            return null;
+        }
+        List<String> keys = new ArrayList<>();
+        Object declared = p.getProps() == null ? null : p.getProps().get(prop);
+        if (declared instanceof List<?> l) {
+            for (Object item : l) {
+                if (item instanceof Map<?, ?> m && m.get("key") instanceof String k) {
+                    keys.add(k);
+                }
+            }
+        }
+        return keys;
     }
 
     private static <T> void unique(List<T> list, java.util.function.Function<T, String> key, String path,

@@ -87,6 +87,42 @@ public abstract class DashboardStoreContract {
     }
 
     @Test
+    void gravacaoCondicionalComARevisaoAtual() {
+        DashboardDraft d = store.insert(TENANT_A, rascunho("Vendas"));
+        Instant depois = T0.plus(1, ChronoUnit.HOURS);
+
+        var gravado = store.updateIfUnchanged(TENANT_A, d.withContent("Vendas 2", d.documentJson(), depois, "u2"), T0);
+
+        assertThat(gravado).hasValueSatisfying(g -> assertThat(g.updatedAt()).isEqualTo(depois));
+        assertThat(store.find(TENANT_A, d.id())).hasValueSatisfying(lido -> assertThat(lido.name()).isEqualTo("Vendas 2"));
+    }
+
+    @Test
+    void gravacaoCondicionalRecusaRevisaoAntiga() {
+        DashboardDraft d = store.insert(TENANT_A, rascunho("Vendas"));
+        Instant t1 = T0.plus(1, ChronoUnit.HOURS);
+        store.update(TENANT_A, d.withContent("Outra aba", d.documentJson(), t1, "u2"));
+
+        var gravado = store.updateIfUnchanged(TENANT_A, d.withContent("Esta aba", d.documentJson(), t1.plusSeconds(1), "u3"), T0);
+
+        assertThat(gravado).isEmpty();
+        assertThat(store.find(TENANT_A, d.id())).hasValueSatisfying(lido -> {
+            assertThat(lido.name()).isEqualTo("Outra aba");
+            assertThat(lido.updatedAt()).isEqualTo(t1);
+        });
+    }
+
+    @Test
+    void gravacaoCondicionalNaoAlcancaOutroTenant() {
+        DashboardDraft d = store.insert(TENANT_A, rascunho("Vendas"));
+
+        var gravado = store.updateIfUnchanged(TENANT_B, d.withContent("Invasor", d.documentJson(), T0.plusSeconds(5), "x"), T0);
+
+        assertThat(gravado).isEmpty();
+        assertThat(store.find(TENANT_A, d.id())).hasValueSatisfying(lido -> assertThat(lido.name()).isEqualTo("Vendas"));
+    }
+
+    @Test
     void listaPorNomeSoOsDoTenant() {
         store.insert(TENANT_A, rascunho("Metas"));
         store.insert(TENANT_A, rascunho("Comercial"));

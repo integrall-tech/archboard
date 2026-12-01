@@ -2,7 +2,6 @@
 // slot, sem estado global: cliente, variáveis, dados e atualização são desta instância.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Badge, Button, Center, Group, Loader, Stack, Text, useMantineTheme } from '@mantine/core';
-import { Responsive, useContainerWidth } from 'react-grid-layout';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { problemMessage } from '../api/cliente';
 import type { DataResponse, Release } from '../api/tipos';
@@ -12,10 +11,15 @@ import { WidgetFrame } from '../widget/WidgetFrame';
 import { resolveTheme } from '../tema/resolver';
 import { DataScheduler, planCalls, type CallEntry, type DataCall } from './agendador';
 import { useAutoRefresh } from './atualizacao';
-import { breakpointFor, buildGrid, gridWidgets } from './grade';
+import { gridWidgets } from './grade';
+import { Grade, GradeInterna, StructureProvider, WidgetIdProvider } from './estrutura';
 import { resolveParams, urlValues, winningValues, type VariableValues } from './variaveis';
 import { isoDate } from './periodo';
-import { BarraDeFiltros } from './filtros';
+import { BarraDeFiltros, optionsOf } from './filtros';
+import { applyInteraction } from './interacoes';
+import { BotaoExportar } from '../exportar/BotaoExportar';
+import { exportEnabled, useViewerSettings } from '../exportar/useViewerSettings';
+import { cardStyle, widgetTheme } from './estilo';
 
 const dateOf = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y!, m! - 1, d!); };
 
@@ -107,6 +111,7 @@ interface PainelProps {
 }
 
 function Painel({ release, hostVariables, onEvent }: PainelProps) {
+  const viewerSettings = useViewerSettings();
   const doc = release.document;
   const { i18n } = useArchBoard();
   // Tarefa 3.5: versão do formato mais nova que a conhecida é recusada com mensagem.
@@ -116,7 +121,8 @@ function Painel({ release, hostVariables, onEvent }: PainelProps) {
   if (doc.layout?.mode !== 'grid') {
     return <Aviso texto={i18n.t('visualizador.modo-canvas')} />;
   }
-  return <PainelEmGrade release={release} doc={doc} hostVariables={hostVariables} onEvent={onEvent} />;
+  return <PainelEmGrade source={{ releaseId: release.id }} releaseNumber={release.number} doc={doc} hostVariables={hostVariables} onEvent={onEvent}
+    exportable={exportEnabled(viewerSettings)} />;
 }
 
 function refreshLabel(seconds: number, t: (k: string, p?: Record<string, string | number>) => string): string {
@@ -136,8 +142,23 @@ function toWidgetData(entry: CallEntry | undefined, t: (k: string, p?: Record<st
 
 const NO_DATA: WidgetData = { status: 'none' };
 
-function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & { doc: Dashboard }) {
-  const { api, i18n, hostScheme, palettes } = useArchBoard();
+/** De onde vêm os dados: a publicação exibida ou o rascunho em edição (pré-visualização do editor). */
+export type DataSource = { releaseId: string; dashboardId?: undefined } | { dashboardId: string; releaseId?: undefined };
+
+interface PainelEmGradeProps {
+  doc: Dashboard;
+  source: DataSource;
+  /** Número da publicação, para o selo; sem ele (pré-visualização), sem selo. */
+  releaseNumber?: number;
+  hostVariables: VariableValues | undefined;
+  onEvent: DashboardViewerProps['onEvent'];
+  /** Mostra "Exportar PNG" na barra (visualizador, com `export.image.enabled` ligado). */
+  exportable?: boolean;
+}
+
+export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEvent, exportable = false }: PainelEmGradeProps) {
+  const exportRef = useRef<HTMLDivElement>(null);
+  const { api, i18n, hostScheme, palettes, widgets: registry } = useArchBoard();
   const mantine = useMantineTheme();
   const host = useStable(hostVariables);
 
@@ -157,12 +178,44 @@ function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & {
   const values = useMemo(() => Object.fromEntries(Object.entries(winning).map(([k, w]) => [k, w.value])), [winning]);
   const raw = useMemo(() => Object.fromEntries(Object.entries(winning).map(([k, w]) => [k, w.raw])), [winning]);
   const setVariable = useCallback((key: string, value: unknown) => setControl((v) => ({ ...v, [key]: value })), []);
+  // Filtro cruzado: o evento do widget passa pelas `interactions` dele antes de ir ao hospedeiro.
+  const widgetById = useMemo(() => new Map((doc.widgets ?? []).map((w) => [w.id, w])), [doc.widgets]);
+  const variableByKey = useMemo(() => new Map((doc.variables ?? []).map((v) => [v.key, v])), [doc.variables]);
+  const handleEvent = useCallback((widgetId: string, event: string, payload?: unknown) => {
+    const w = widgetById.get(widgetId);
+    // Controle ligado a variável (RFC-003, seção 4.1): `change` grava a variável como escolha do usuário;
+    // valor ausente limpa a escolha.
+    const bound = typeof w?.props?.variable === 'string' ? w.props.variable : undefined;
+    if (event === 'change' && bound && registry.get(w!.type)?.category === 'control') {
+      const v = variableByKey.get(bound);
+      const value = v?.type === 'number' && typeof payload === 'string' ? Number(payload) : payload;
+      setControl((c) => {
+        const next = { ...c };
+        if (value === undefined || value === null) delete next[bound]; else next[bound] = value;
+        return next;
+      });
+    } else {
+      setControl((c) => applyInteraction(w, event, payload, c));
+    }
+    onEvent?.(widgetId, event, payload);
+  }, [widgetById, variableByKey, registry, onEvent]);
   const variablesCtx = useMemo(() => ({ values, setVariable }), [values, setVariable]);
 
-  const widgets = useMemo(() => gridWidgets(doc.widgets ?? []), [doc.widgets]);
-  const grid = useMemo(() => buildGrid(doc.layout, doc.widgets ?? []), [doc.layout, doc.widgets]);
+  // Controles recebem o valor atual e as opções da variável ligada (o `button` mantém o próprio `value`).
+  const baseWidgets = useMemo(() => gridWidgets(doc.widgets ?? []), [doc.widgets]);
+  const widgets = useMemo(() => baseWidgets.map((w) => {
+    const key = typeof w.props?.variable === 'string' ? w.props.variable : undefined;
+    const v = key ? variableByKey.get(key) : undefined;
+    if (!key || !v || registry.get(w.type)?.category !== 'control') return w;
+    const extra: Record<string, unknown> = { options: optionsOf(v) ?? [] };
+    if (w.props?.label === undefined && typeof v.label === 'string') extra.label = v.label;
+    if (w.type !== 'button') extra.value = w.type === 'date-range' ? raw[key] : values[key];
+    return { ...w, props: { ...w.props, ...extra } };
+  }), [baseWidgets, variableByKey, registry, values, raw]);
   // Tarefas 4.1 e 4.2: trocar o esquema do hospedeiro refaz só o tema; os dados ficam no agendador.
   const theme = useMemo(() => resolveTheme(doc.theme, hostScheme, mantine, palettes), [doc.theme, hostScheme, mantine, palettes]);
+  // Tema por widget só muda com o tema do painel ou o estilo: o gráfico não é recriado a cada render.
+  const themeById = useMemo(() => new Map(baseWidgets.map((w) => [w.id, widgetTheme(theme, w.style)])), [baseWidgets, theme]);
 
   // Tarefa 3.3: uma chamada por (dataset, parâmetros), com o resultado entregue a todos os widgets.
   const calls = useMemo(() => planCalls(widgets.filter((w) => w.data?.dataset).map((w) => ({
@@ -174,10 +227,10 @@ function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & {
     return m;
   }, [calls]);
 
-  const releaseRef = useRef(release.id);
-  releaseRef.current = release.id;
+  const sourceRef = useRef(source);
+  sourceRef.current = source;
   const [scheduler] = useState(() => new DataScheduler((call: DataCall, signal) =>
-    api.queryData({ releaseId: releaseRef.current, widgetId: call.widgetIds[0]!, dataset: call.dataset, params: call.params }, { signal })));
+    api.queryData({ ...sourceRef.current, widgetId: call.widgetIds[0]!, dataset: call.dataset, params: call.params }, { signal })));
   useSyncExternalStore(scheduler.subscribe, scheduler.getVersion);
   useEffect(() => scheduler.sync(calls), [scheduler, calls]);
   useEffect(() => () => scheduler.reset(), [scheduler]);
@@ -191,56 +244,46 @@ function PainelEmGrade({ release, doc, hostVariables, onEvent }: PainelProps & {
     scheduler.refresh();
   });
 
-  // Mede antes de montar: sem isso a grade nasce com a largura presumida (1280 px), no breakpoint
-  // errado, e os widgets montam duas vezes.
-  const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true });
-  const breakpoint = breakpointFor(width, grid);
-
   const dataFor = (w: DashboardWidget): WidgetData => {
     const key = keyByWidget.get(w.id);
     return key ? toWidgetData(scheduler.get(key), i18n.t) : NO_DATA;
   };
 
+  // Widgets de estrutura (ADR-022): os de cima ficam na grade do painel; os filhos, na grade do pai.
+  const topLevel = widgets.filter((w) => !w.parent);
+  const cell = (w: DashboardWidget) => {
+    const key = keyByWidget.get(w.id);
+    return (
+      <div style={cardStyle(theme, w.style, w.type === 'group')} data-cell={w.id}>
+        <WidgetIdProvider value={w.id}>
+          <WidgetFrame widget={w} data={dataFor(w)} theme={themeById.get(w.id) ?? theme} mode="view"
+            onRetry={key ? () => scheduler.retry(key) : undefined} onEvent={handleEvent} />
+        </WidgetIdProvider>
+      </div>
+    );
+  };
+  const structure = {
+    renderChildren: (parentId: string, slot?: string) => {
+      const children = widgets.filter((w) => w.parent?.id === parentId && (slot === undefined ? !w.parent.slot : w.parent.slot === slot));
+      return children.length > 0 ? <GradeInterna layout={doc.layout} items={children} renderItem={cell} testId={`children-${parentId}${slot ? `-${slot}` : ''}`} /> : null;
+    },
+  };
+
   return (
     <VariablesContext.Provider value={variablesCtx}>
       {/* Esquema do painel em todo o conteúdo: um painel escuro fica escuro mesmo em hospedeiro claro. */}
-      <div data-scheme={theme.scheme} style={{ background: theme.tokens.body, color: theme.tokens.text, fontFamily: theme.tokens.fontFamily }}>
+      <div ref={exportRef} data-scheme={theme.scheme} style={{ background: theme.tokens.body, color: theme.tokens.text, fontFamily: theme.tokens.fontFamily }}>
       <Group data-testid="viewer-filters" gap="xs" p="xs" align="flex-end">
         <BarraDeFiltros doc={doc} values={values} raw={raw} setVariable={setVariable} today={dateOf(today)} />
-        <Badge variant="light" styles={{ root: { background: theme.tokens.hover, color: theme.tokens.positive } }}>{i18n.t('visualizador.publicado', { number: release.number })}</Badge>
-        {interval ? <Badge variant="default">{refreshLabel(interval, i18n.t)}</Badge> : null}
-      </Group>
-      <div ref={containerRef} data-testid="viewer-grid" data-breakpoint={mounted ? breakpoint : ''}>
-        {mounted && width > 0 && (
-          <Responsive
-            width={width}
-            breakpoint={breakpoint}
-            breakpoints={grid.breakpoints}
-            cols={grid.cols}
-            layouts={grid.layouts}
-            rowHeight={grid.rowHeight}
-            margin={[grid.gap, grid.gap]}
-            dragConfig={{ enabled: false }}
-            resizeConfig={{ enabled: false }}
-          >
-            {widgets.map((w) => {
-              const key = keyByWidget.get(w.id);
-              return (
-                <div key={w.id} style={{ background: theme.tokens.surface, border: `1px solid ${theme.tokens.border}`, borderRadius: 8, overflow: 'hidden' }}>
-                  <WidgetFrame
-                    widget={w}
-                    data={dataFor(w)}
-                    theme={theme}
-                    mode="view"
-                    onRetry={key ? () => scheduler.retry(key) : undefined}
-                    onEvent={onEvent}
-                  />
-                </div>
-              );
-            })}
-          </Responsive>
+        {releaseNumber !== undefined && (
+          <Badge variant="light" styles={{ root: { background: theme.tokens.hover, color: theme.tokens.positive } }}>{i18n.t('visualizador.publicado', { number: releaseNumber })}</Badge>
         )}
-      </div>
+        {interval ? <Badge variant="default">{refreshLabel(interval, i18n.t)}</Badge> : null}
+        {exportable && <BotaoExportar target={exportRef} name={doc.name} background={theme.tokens.body} />}
+      </Group>
+      <StructureProvider value={structure}>
+        <Grade layout={doc.layout} items={topLevel} renderItem={cell} testId="viewer-grid" />
+      </StructureProvider>
       </div>
     </VariablesContext.Provider>
   );

@@ -1,0 +1,184 @@
+# designer Specification
+
+## Purpose
+Editor de painéis em grade (`DashboardEditor` do `@archbase/archboard-react`): montagem por arrastar e soltar, edição por breakpoint, datasets compatíveis com o widget, filtros globais e filtro cruzado sem blueprint, comandos desfazíveis, salvamento automático sem sobrescrever outro autor, publicação validada e com destino, exportação como imagem e as telas de apoio (lista de painéis, catálogo de datasets e parâmetros do tenant), fiéis ao contrato de telas do protótipo (ADR-022, ADR-023, RFC-003, RFC-005). Criada pelo pacote `add-grid-designer`.
+
+## Requirements
+
+### Requirement: Editor como componente React isolado
+
+O pacote SHALL exportar `DashboardEditor`, que edita um painel a partir do identificador e mantém todo o estado por instância.
+
+#### Scenario: Sair do editor
+
+- **WHEN** o hospedeiro desmonta o `DashboardEditor`
+- **THEN** nenhum estado do editor permanece em memória global
+
+### Requirement: Montagem por arrastar e soltar
+
+O editor SHALL permitir adicionar um widget arrastando-o da biblioteca para a grade e ajustá-lo por arrasto e redimensionamento.
+
+#### Scenario: Novo widget
+
+- **WHEN** o autor solta um `kpi-card` sobre a grade
+- **THEN** o widget é criado com o tamanho padrão da definição, fica selecionado e o painel direito mostra a configuração dele
+
+#### Scenario: Tamanho mínimo
+
+- **WHEN** o autor tenta reduzir um widget abaixo do tamanho mínimo da definição
+- **THEN** o widget para no tamanho mínimo
+
+### Requirement: Toda alteração é desfazível
+
+O editor SHALL registrar cada alteração como comando reversível e manter no mínimo 100 passos de desfazer.
+
+#### Scenario: Desfazer exclusão
+
+- **WHEN** o autor exclui três widgets selecionados e aciona desfazer
+- **THEN** os três widgets voltam com posição, dados e estilo originais
+
+### Requirement: Datasets compatíveis com o widget
+
+A aba de dados SHALL listar apenas datasets cujo contrato de saída atende aos papéis obrigatórios do widget selecionado.
+
+#### Scenario: Gráfico de linha
+
+- **WHEN** o autor abre a aba de dados de um `line`
+- **THEN** só aparecem datasets com ao menos um campo de tempo ou dimensão e um campo de medida
+
+#### Scenario: Prévia
+
+- **WHEN** o autor escolhe um dataset e informa os parâmetros
+- **THEN** a aba mostra as primeiras linhas e o widget passa a exibir os dados
+
+### Requirement: Filtros globais sem blueprint
+
+O editor SHALL permitir ligar um controle a uma variável global e escolher os widgets afetados, sem abrir o blueprint.
+
+#### Scenario: Filtro de período
+
+- **WHEN** o autor liga um `date-range` à variável `periodo` e marca dois widgets
+- **THEN** mudar o período no painel recarrega só esses dois widgets
+
+### Requirement: Edição por breakpoint
+
+O editor SHALL permitir ajustar o layout de cada breakpoint de forma independente e redefinir um breakpoint a partir de outro.
+
+#### Scenario: Ajuste só no celular
+
+- **WHEN** o autor move um widget com o breakpoint `xs` ativo
+- **THEN** a posição nos demais breakpoints não muda
+
+### Requirement: Publicação validada e com destino
+
+O editor SHALL validar o painel antes de publicar e exigir ao menos um destino.
+
+#### Scenario: Painel com problema
+
+- **WHEN** o autor tenta publicar um painel com um widget sem dataset obrigatório
+- **THEN** a publicação não acontece e a lista de problemas leva ao widget ao clicar
+
+#### Scenario: Publicação com destino
+
+- **WHEN** um publicador escolhe o papel `supervisor` e o slot `home.supervisor` e confirma
+- **THEN** usuários com esse papel passam a ver a publicação nesse slot
+
+### Requirement: Salvamento automático
+
+O editor SHALL salvar o rascunho automaticamente após alterações e mostrar o estado de salvamento.
+
+#### Scenario: Falha de rede
+
+- **WHEN** o salvamento falha
+- **THEN** o editor mostra o estado de erro, mantém as alterações em memória e tenta de novo
+
+### Requirement: Fidelidade ao contrato de tela
+
+As telas do editor SHALL usar os identificadores `data-screen` e `data-testid` definidos em `docs/prototipo/contrato-de-telas.md`.
+
+#### Scenario: Teste E2E
+
+- **WHEN** a suíte E2E abre a tela `designer-grid` com os dados falsos do protótipo
+- **THEN** todas as regiões listadas no contrato existem e mostram os mesmos valores
+
+### Requirement: Gravação sem sobrescrever outro autor
+
+O editor SHALL salvar o rascunho com a revisão que leu e, quando o servidor recusar por conflito, avisar o autor, manter as alterações em memória e oferecer recarregar o rascunho atual.
+
+#### Scenario: Duas abas
+
+- **WHEN** o mesmo painel está aberto em duas abas e a primeira salva
+- **THEN** o salvamento da segunda recebe conflito, nada é sobrescrito e a segunda aba mostra o aviso com a opção de recarregar
+
+### Requirement: Widgets de estrutura no editor
+
+O editor SHALL permitir soltar widgets dentro de `tabs`, `container`, `group` e `carousel`, movê-los para fora e editar a grade interna, gravando o widget pai no campo `parent` (ADR-022).
+
+#### Scenario: Widget numa aba
+
+- **WHEN** o autor solta um `kpi-card` na aba "Vendas" de um `tabs`
+- **THEN** o widget recebe `parent` com o id do `tabs` e o slot da aba, e só aparece quando essa aba está ativa
+
+#### Scenario: Excluir a estrutura
+
+- **WHEN** o autor exclui um `container` com dois filhos e aciona desfazer
+- **THEN** a exclusão remove o container e os filhos, e desfazer devolve os três
+
+### Requirement: Filtro cruzado sem blueprint
+
+A aba de interação SHALL permitir ligar o evento `select` de um gráfico ou tabela a uma variável global, gravando em `interactions`.
+
+#### Scenario: Clique filtra o painel
+
+- **WHEN** o autor liga o `select` da rosca de famílias à variável `familia`
+- **THEN** o widget passa a ter `interactions` com `select` e `familia`, e a pré-visualização filtra os widgets que usam `{{familia}}` ao clicar numa fatia
+
+### Requirement: Destinos da publicação
+
+O diálogo de publicação SHALL oferecer papéis, usuários e slots fornecidos pelo `TargetDirectory` do hospedeiro e, sem ele, aceitar valores digitados.
+
+#### Scenario: Sem diretório
+
+- **WHEN** o hospedeiro não implementa o `TargetDirectory`
+- **THEN** o diálogo aceita o papel e o slot digitados e publica com esse destino
+
+### Requirement: Parâmetros do tenant no editor
+
+O editor SHALL usar os valores efetivos dos parâmetros do tenant (passos de desfazer, intervalo do salvamento automático, grade de painéis novos, tipos de widget liberados, exportação em imagem, intervalo mínimo de atualização).
+
+#### Scenario: Tipos liberados
+
+- **WHEN** o tenant libera só `kpi-card` e `line` em `widgets.enabled-types`
+- **THEN** a biblioteca de componentes mostra só esses dois tipos
+
+### Requirement: Exportar como imagem
+
+O editor e o visualizador SHALL exportar o painel como imagem PNG quando `export.image.enabled` estiver ligado, e esconder a ação quando estiver desligado.
+
+#### Scenario: Exportação desligada
+
+- **WHEN** o tenant desliga `export.image.enabled`
+- **THEN** a ação de exportar não aparece
+
+#### Scenario: Exportar do visualizador
+
+- **WHEN** `export.image.enabled` está ligado e um usuário que só vê painéis exporta o painel publicado
+- **THEN** recebe um arquivo PNG com o painel como está na tela, com os filtros aplicados
+
+### Requirement: Comparação com o protótipo
+
+A suíte E2E SHALL abrir cada tela do contrato no protótipo e na implementação e conferir as mesmas regiões `data-testid` e os mesmos valores visíveis, sem comparar cores e fontes.
+
+#### Scenario: Tela de designer
+
+- **WHEN** a comparação roda para `designer-grid`
+- **THEN** as regiões do contrato existem nas duas telas e os valores dos widgets são os mesmos
+
+### Requirement: Estado na lista de painéis
+
+A lista de painéis SHALL mostrar o estado de cada painel como no protótipo: rascunho, ou publicado com o número da publicação ativa.
+
+#### Scenario: Painel publicado
+
+- **WHEN** a publicação ativa de um painel é a de número 3
+- **THEN** a lista mostra "Publicado · v3"

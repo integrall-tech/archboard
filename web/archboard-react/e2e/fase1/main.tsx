@@ -9,6 +9,8 @@ import { fetchFalso } from './servidor';
 
 const tema = new URLSearchParams(location.search).get('tema');
 const esquema = tema === 'dark' || tema === 'light' ? tema : undefined;
+// `?painel=estruturas` mostra o mesmo conteúdo em abas, contêiner e carrossel.
+const publicacao = new URLSearchParams(location.search).get('painel') === 'estruturas' ? 'estruturas' : 'fase-1';
 
 function Exemplo() {
   // Último evento dos widgets, para os testes conferirem (sem texto na tela).
@@ -16,7 +18,7 @@ function Exemplo() {
   return (
     <MantineProvider forceColorScheme={esquema}>
       <ArchBoardProvider baseUrl="/api/archboard/v1" widgets={builtinWidgets} fetch={fetchFalso}>
-        <DashboardViewer releaseId="fase-1" onEvent={(id, nome, dados) => setEvento(JSON.stringify({ id, nome, dados }))} />
+        <DashboardViewer releaseId={publicacao} onEvent={(id, nome, dados) => setEvento(JSON.stringify({ id, nome, dados }))} />
       </ArchBoardProvider>
       <output data-testid="ultimo-evento" hidden>{evento}</output>
     </MantineProvider>

@@ -29,7 +29,7 @@ import tech.integrall.archboard.core.painel.Violation;
 @RestControllerAdvice(annotations = ArchBoardApi.class)
 public class ArchBoardExceptionHandler {
 
-    private static final String REQUEST_INVALID = "request.invalid";
+    static final String REQUEST_INVALID = "request.invalid";
     private static final String INTERNAL = "internal.error";
     private static final System.Logger LOG = System.getLogger(ArchBoardExceptionHandler.class.getName());
 
@@ -92,6 +92,7 @@ public class ArchBoardExceptionHandler {
             Map.entry("data.connection.not-found", HttpStatus.BAD_GATEWAY),
             Map.entry("data.query.failed", HttpStatus.BAD_GATEWAY),
             Map.entry("data.query.timeout", HttpStatus.GATEWAY_TIMEOUT),
+            Map.entry("dashboard.conflict", HttpStatus.CONFLICT),
             Map.entry("dataset.key.taken", HttpStatus.CONFLICT),
             Map.entry("dataset.type.not-allowed", HttpStatus.FORBIDDEN),
             Map.entry("secret.key-unknown", HttpStatus.INTERNAL_SERVER_ERROR),

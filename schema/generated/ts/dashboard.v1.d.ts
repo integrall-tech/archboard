@@ -91,11 +91,11 @@ export interface Widget {
   props?: {
     [k: string]: unknown;
   };
-  style?: {
-    [k: string]: unknown;
-  };
+  style?: WidgetStyle;
   locked?: boolean;
   hidden?: boolean;
+  parent?: WidgetParent;
+  interactions?: Interaction[];
   [k: string]: unknown;
 }
 /**
@@ -132,6 +132,38 @@ export interface WidgetData {
   mapping?: {
     [k: string]: string;
   };
+  [k: string]: unknown;
+}
+/**
+ * Estilo por widget: cada chave só sobrescreve o que o painel define (RFC-003, seção 4.1).
+ */
+export interface WidgetStyle {
+  background?: string;
+  borderColor?: string;
+  borderWidth?: number;
+  radius?: number;
+  padding?: number;
+  textColor?: string;
+  showTitle?: boolean;
+  [k: string]: unknown;
+}
+/**
+ * Widget pai de estrutura (tabs, container, group, carousel). O filho fica na grade interna do pai (ADR-022). Pai existente, de estrutura, sem ciclo, até 3 níveis e slot declarado são regras do núcleo.
+ */
+export interface WidgetParent {
+  id: string;
+  /**
+   * Chave da aba (tabs) ou da página (carousel).
+   */
+  slot?: string;
+  [k: string]: unknown;
+}
+/**
+ * Filtro cruzado sem blueprint: o evento do widget grava o valor na variável (RFC-004, seção 1.2).
+ */
+export interface Interaction {
+  event: string;
+  variable: string;
   [k: string]: unknown;
 }
 /**

@@ -1,0 +1,81 @@
+// Telas de apoio no Chromium (grupo 7): regiões do contrato de telas e WCAG 2.2 AA pelo axe-core.
+import { expect, test, type Page } from '@playwright/test';
+
+const axe = async (page: Page) => {
+  const { default: AxeBuilder } = await import('@axe-core/playwright');
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+};
+
+test('lista de painéis: tabela, novo painel em grade e acessibilidade', async ({ page }) => {
+  const avisos: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') avisos.push(m.text()); });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/telas/index.html?tela=paineis');
+  const tela = page.locator('[data-screen="dashboards-list"]');
+  await expect(tela).toHaveAttribute('data-state', 'ready');
+  const tabela = page.getByTestId('dashboards-table');
+  await expect(tabela.locator('[data-dashboard]')).toHaveCount(4);
+  await expect(tabela.locator('[data-dashboard="p2"]')).toContainText('Canvas livre');
+  await expect(tabela.locator('[data-dashboard="p1"]')).toContainText('home.gestor · Gestor comercial · qualquer');
+  expect(await axe(page)).toEqual([]);
+
+  await page.getByTestId('new-dashboard').click();
+  const dialogo = page.getByTestId('new-dialog');
+  await expect(dialogo).toBeVisible();
+  await expect(dialogo.getByLabel(/Canvas livre/)).toBeDisabled();
+  // Depois da animação de abertura: no meio dela, a opacidade derruba o contraste.
+  await expect(page.locator('.mantine-Modal-content')).toHaveCSS('opacity', '1');
+  expect(await axe(page)).toEqual([]);
+  await dialogo.getByLabel('Nome').fill('Metas da equipe');
+  await dialogo.getByRole('button', { name: 'Criar' }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { abertos: string[] }).abertos)).toEqual(['novo']);
+  expect(avisos).toEqual([]);
+});
+
+test('datasets: tabela, detalhe, formulário e conexões, com acessibilidade', async ({ page }) => {
+  const avisos: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') avisos.push(m.text()); });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/telas/index.html?tela=datasets');
+  await expect(page.locator('[data-screen="datasets"]')).toHaveAttribute('data-state', 'ready');
+  await expect(page.getByTestId('datasets-table').locator('[data-dataset]')).toHaveCount(6);
+  await page.getByTestId('datasets-table').getByRole('button', { name: 'vendas.por-familia' }).click();
+  await expect(page.getByTestId('dataset-detail')).toContainText('familia · dimension');
+  expect(await axe(page)).toEqual([]);
+
+  await page.getByTestId('edit-dataset').click();
+  await expect(page.getByTestId('dataset-form')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await page.getByTestId('save-dataset').click();
+  await expect(page.getByTestId('dataset-form')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { gravados: { key: string }[] }).gravados.map((g) => g.key))).toEqual(['vendas.por-familia']);
+
+  await page.getByRole('tab', { name: 'Conexões' }).click();
+  await expect(page.getByTestId('connections-table')).toContainText('jdbc:postgresql://erp/aurora');
+  await page.getByTestId('new-connection').click();
+  await expect(page.getByTestId('connection-form')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(avisos).toEqual([]);
+});
+
+test('parâmetros do tenant: grupos do catálogo, gravar e acessibilidade', async ({ page }) => {
+  const avisos: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') avisos.push(m.text()); });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/telas/index.html?tela=parametros');
+  await expect(page.locator('[data-screen="tenant-settings"]')).toHaveAttribute('data-state', 'ready');
+  const grupos = page.getByTestId('settings-groups');
+  await expect(grupos.locator('[data-group]')).toHaveCount(4);
+  await expect(page.getByTestId('setting-data.timeout')).toContainText('Alterado pelo tenant');
+  await expect(page.getByTestId('setting-data.max-rows')).toContainText('teto da instalação: 50000');
+  expect(await axe(page)).toEqual([]);
+
+  const exportar = page.getByTestId('setting-export.image.enabled');
+  await exportar.getByRole('switch').click({ force: true });
+  await exportar.getByRole('button', { name: /^Salvar/ }).click();
+  await expect(exportar).toContainText('Gravado.');
+  expect(await page.evaluate(() => (window as unknown as { gravados: unknown[] }).gravados)).toEqual([{ key: 'export.image.enabled', value: false }]);
+  expect(await axe(page)).toEqual([]);
+  expect(avisos).toEqual([]);
+});

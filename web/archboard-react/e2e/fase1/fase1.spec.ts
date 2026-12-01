@@ -85,3 +85,24 @@ test('trocar a filial recalcula os valores pela filial (fator do protótipo)', a
   // 1.284.300 × 0,58 = 744.894.
   await expect.poll(() => texto(page, 'kpi-faturamento')).toContain('R$ 744.894');
 });
+
+test('exportar o painel publicado como PNG, com export.image.enabled ligado', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/fase1/index.html?exportar=1');
+  await expect(page.getByTestId('kpi-faturamento')).toContainText('R$ 1.284.300');
+  const download = page.waitForEvent('download');
+  await page.getByTestId('export-image').click();
+  const arquivo = await download;
+  expect(arquivo.suggestedFilename()).toMatch(/\.png$/);
+  const bytes = await (await arquivo.createReadStream()).toArray();
+  const png = Buffer.concat(bytes);
+  // Assinatura PNG e um tamanho de imagem de verdade (o painel inteiro, em 2x).
+  expect(png.subarray(1, 4).toString()).toBe('PNG');
+  expect(png.length).toBeGreaterThan(50_000);
+});
+
+test('sem export.image.enabled, o visualizador não oferece exportar', async ({ page }) => {
+  await page.goto('/fase1/index.html');
+  await expect(page.getByTestId('kpi-faturamento')).toContainText('R$');
+  await expect(page.getByTestId('export-image')).toHaveCount(0);
+});
