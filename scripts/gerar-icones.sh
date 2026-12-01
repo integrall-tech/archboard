@@ -21,17 +21,17 @@ trap 'rm -rf "$tmp"' EXIT
 } > "$destino"
 echo "gerado: $destino ($(wc -c < "$destino") bytes)"
 
-# Ícones da biblioteca de componentes (docs/marca/icones-widgets, 256 px): 96 px (2x a 44 px), num mapa por
+# Ícones da biblioteca de componentes (docs/marca/icones-widgets, 256 px): 112 px (2x a 56 px), num mapa por
 # tipo de widget, porque a biblioteca mostra todos; mais os das abas Datasets e Variáveis.
 orig2="$raiz/docs/marca/icones-widgets"
 destino2="$raiz/web/archboard-react/src/icones/widgets.ts"
 {
   echo "// Gerado por scripts/gerar-icones.sh a partir de docs/marca/icones-widgets. Não editar à mão."
-  echo "/** Ícone de cada tipo de widget do catálogo, e das abas datasets e variables, em data URI de 96 px. */"
+  echo "/** Ícone de cada tipo de widget do catálogo, e das abas datasets e variables, em data URI de 112 px. */"
   echo "export const WIDGET_ICONS: Readonly<Record<string, string>> = {"
   for f in "$orig2"/*.png; do
     nome="$(basename "$f" .png)"
-    sips -Z 96 "$f" --out "$tmp/w-$nome.png" >/dev/null
+    sips -Z 112 "$f" --out "$tmp/w-$nome.png" >/dev/null
     echo "  '$nome': 'data:image/png;base64,$(base64 < "$tmp/w-$nome.png" | tr -d '\n')',"
   done
   echo "};"

@@ -41,7 +41,7 @@ export function Biblioteca({ allowed, drag, onAdd, chrome }: Props) {
         <Stack key={cat} gap={4} role="group" aria-label={i18n.t(`editor.categoria.${cat}`)}>
           <Text size="xs" fw={600} style={{ color: chrome.dimmed }}>{i18n.t(`editor.categoria.${cat}`)}</Text>
           {/* Ladrilhos: ícone em cima e o nome embaixo. */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(68px, 1fr))', gap: 6 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))', gap: 6 }}>
             {items.map(({ def, name }) => (
               <Ladrilho key={def.type} def={def} name={name} chrome={chrome} drag={drag} onAdd={onAdd}
                 titulo={i18n.t('editor.biblioteca.adicionar', { name })} />
@@ -54,7 +54,7 @@ export function Biblioteca({ allowed, drag, onAdd, chrome }: Props) {
 }
 
 /** Tamanho do ícone no ladrilho da biblioteca. */
-export const ICONE_LADRILHO = 44;
+export const ICONE_LADRILHO = 56;
 
 function Ladrilho({ def, name, chrome, drag, onAdd, titulo }: {
   def: AnyWidgetDefinition; name: string; chrome: ThemeTokens; drag: Props['drag']; onAdd: Props['onAdd']; titulo: string;
@@ -67,7 +67,7 @@ function Ladrilho({ def, name, chrome, drag, onAdd, titulo }: {
       onClick={() => onAdd(def)}
       title={titulo}
       style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 2px', borderRadius: 6,
-        border: `1px solid ${chrome.border}`, cursor: 'grab', minHeight: 86 }}>
+        border: `1px solid ${chrome.border}`, cursor: 'grab', minHeight: 100 }}>
       {icone}
       <span style={{ fontSize: 11, lineHeight: 1.2, textAlign: 'center', overflowWrap: 'anywhere' }}>{name}</span>
     </UnstyledButton>
