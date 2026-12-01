@@ -15,9 +15,9 @@ test('lista de painéis: tabela, novo painel em grade e acessibilidade', async (
   const tela = page.locator('[data-screen="dashboards-list"]');
   await expect(tela).toHaveAttribute('data-state', 'ready');
   const tabela = page.getByTestId('dashboards-table');
-  await expect(tabela.locator('[data-dashboard]')).toHaveCount(3);
-  await expect(tabela.locator('[data-dashboard="telao"]')).toContainText('Canvas livre');
-  await expect(tabela.locator('[data-dashboard="vendas"]')).toContainText('home.gestor · Gestor comercial · qualquer');
+  await expect(tabela.locator('[data-dashboard]')).toHaveCount(4);
+  await expect(tabela.locator('[data-dashboard="p2"]')).toContainText('Canvas livre');
+  await expect(tabela.locator('[data-dashboard="p1"]')).toContainText('home.gestor · Gestor comercial · qualquer');
   expect(await axe(page)).toEqual([]);
 
   await page.getByTestId('new-dashboard').click();
@@ -39,7 +39,7 @@ test('datasets: tabela, detalhe, formulário e conexões, com acessibilidade', a
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/telas/index.html?tela=datasets');
   await expect(page.locator('[data-screen="datasets"]')).toHaveAttribute('data-state', 'ready');
-  await expect(page.getByTestId('datasets-table').locator('[data-dataset]')).toHaveCount(5);
+  await expect(page.getByTestId('datasets-table').locator('[data-dataset]')).toHaveCount(6);
   await page.getByTestId('datasets-table').getByRole('button', { name: 'vendas.por-familia' }).click();
   await expect(page.getByTestId('dataset-detail')).toContainText('familia · dimension');
   expect(await axe(page)).toEqual([]);

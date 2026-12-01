@@ -61,6 +61,6 @@
 
 ## 8. Testes
 
-- [ ] 8.1 E2E por tela do contrato, com os mesmos `data-testid` e dados falsos do protótipo
-- [ ] 8.2 Comparação automática protótipo × construído para cada tela: regiões `data-testid` e valores visíveis, sem cores e fontes
-- [ ] 8.3 Teste de desfazer e refazer para cada comando
+- [x] 8.1 E2E por tela do contrato, com os mesmos `data-testid` e dados falsos do protótipo
+- [x] 8.2 Comparação automática protótipo × construído para cada tela: regiões `data-testid` e valores visíveis, sem cores e fontes
+- [x] 8.3 Teste de desfazer e refazer para cada comando
