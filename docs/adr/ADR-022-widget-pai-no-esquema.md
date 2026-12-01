@@ -23,6 +23,8 @@ O catálogo da v1 tem widgets de estrutura (`tabs`, `container`, `group`, `carou
    A profundidade é regra do formato, não parâmetro: ela limita o que o visualizador web e o Flutter precisam desenhar.
 6. **Compatibilidade.** O campo é aditivo e opcional: painéis existentes continuam válidos, e o `schemaVersion` fica em 1 (ADR-012, item 5). Um visualizador antigo que ignore `parent` mostra os filhos na grade do painel.
 
+7. **No canvas livre** (adendo de 01/12/2026, pacote `add-free-canvas`). Num painel com `layout.mode = canvas`, o `placement` do filho é o de canvas (`x`, `y`, `w`, `h`, `rotation`, `z`), em pixels **relativos ao canto do pai**, e não uma grade interna. O `group` é o retângulo que envolve os filhos: mover, girar ou redimensionar o grupo leva os filhos junto (a rotação do grupo se aplica sobre a dos filhos). "Agrupar" cria um `group` no retângulo dos selecionados e converte a posição deles para relativa; "desagrupar" faz o inverso e exclui o grupo; cada um é um único passo de desfazer. As outras estruturas (`tabs`, `container`, `carousel`) seguem a mesma regra de posição relativa no canvas. A profundidade máxima continua 3.
+
 ## Consequências
 
 - O visualizador desenha cada estrutura com a própria grade (react-grid-layout) e repassa os mesmos dados, tema e variáveis.
