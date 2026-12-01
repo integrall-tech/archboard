@@ -32,7 +32,7 @@
 
 ## 4. Widgets de telão
 
-- [ ] 4.1 `panel-title`, `frame`, `backdrop`
+- [x] 4.1 `panel-title`, `frame`, `backdrop`
 
 ## 5. Exibição
 

@@ -176,7 +176,8 @@ function pie(type: ChartType, props: ChartProps, data: WidgetData, ctx: ChartCon
   // Uma série só: na legenda automática ela não aparece, e os rótulos já nomeiam cada item.
   const legend = showLegend(props.legend, 1);
   const funnel = type === 'funnel';
-  const narrow = (ctx.width ?? Infinity) < 420;
+  // Abaixo de 560 px, rótulos presos à borda: entre 420 e 560 os nomes longos ainda saíam do cartão (telão).
+  const narrow = (ctx.width ?? Infinity) < 560;
   const items = t.categories.map((name, i) => ({ name, value: values[i] ?? 0 }));
   return {
     option: {

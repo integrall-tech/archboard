@@ -6,6 +6,10 @@ import type { DashboardWidgetStyle } from '../modelo';
 import { chartTheme, tableTheme } from '../tema/grafico';
 
 /** Cartão do widget na grade. */
+/** Widgets sem moldura de cartão: o `group` (ADR-022) e os de telão, que são o próprio fundo ou a moldura. */
+const SEM_MOLDURA = new Set(['group', 'backdrop', 'frame', 'panel-title']);
+export const semMoldura = (type: string) => SEM_MOLDURA.has(type);
+
 export function cardStyle(theme: ResolvedTheme, style: DashboardWidgetStyle | undefined, frameless = false): CSSProperties {
   const s = style ?? {};
   // `group` não tem moldura (ADR-022): sem fundo nem borda, salvo se o estilo pedir.

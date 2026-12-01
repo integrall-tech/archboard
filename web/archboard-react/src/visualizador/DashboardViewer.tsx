@@ -20,7 +20,7 @@ import { applyInteraction } from './interacoes';
 import { BotaoExportar } from '../exportar/BotaoExportar';
 import { exportEnabled, useViewerSettings } from '../exportar/useViewerSettings';
 import { CanvasInterno, canvasWidgets, fundoCss, TelaFixa, useCursorOculto, useTelaCheia } from './canvas';
-import { cardStyle, widgetTheme } from './estilo';
+import { cardStyle, semMoldura, widgetTheme } from './estilo';
 
 const dateOf = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y!, m! - 1, d!); };
 
@@ -261,7 +261,7 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
   const cell = (w: DashboardWidget) => {
     const key = keyByWidget.get(w.id);
     return (
-      <div style={cardStyle(theme, w.style, w.type === 'group')} data-cell={w.id}>
+      <div style={cardStyle(theme, w.style, semMoldura(w.type))} data-cell={w.id}>
         <WidgetIdProvider value={w.id}>
           <WidgetFrame widget={w} data={dataFor(w)} theme={themeById.get(w.id) ?? theme} mode="view"
             onRetry={key ? () => scheduler.retry(key) : undefined} onEvent={handleEvent} />

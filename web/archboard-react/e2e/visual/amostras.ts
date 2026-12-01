@@ -43,6 +43,10 @@ export const AMOSTRAS: Record<string, Amostra> = {
   'rich-text': { props: { title: 'Avisos', content: '### Metas de novembro\nVendas **acima** da _meta_ em duas equipes.\n\n- Norte: 86%\n- Sul: 95%\n\nVeja [o manual](https://exemplo.com.br/manual).' } },
   'date-time': { props: { display: 'datetime' } },
   marquee: { props: { text: 'Promoção de bebidas até sexta · Frios com 10% de desconto' } },
+  // Telão (add-free-canvas): sem dados.
+  'panel-title': { props: { title: 'Distribuidora Aurora · vendas ao vivo', subtitle: 'Novembro de 2026', clock: true } },
+  frame: { props: { title: 'Equipe Norte', borderColor: '#1c7ed6', borderWidth: 2, radius: 12 } },
+  backdrop: { props: { fill: { type: 'linear', angle: 135, stops: ['#0b1d2a', '#081318'] }, opacity: 1 } },
   select: { props: { label: 'Filial', variable: 'filial', value: 'mga', options: fixtures.filiais.map((f) => ({ value: f.id, label: f.nome })) } },
   'date-range': { props: { label: 'Período', variable: 'periodo', value: 'thisMonth' } },
   search: { props: { label: 'Vendedor', variable: 'vendedor', value: 'Ana', placeholder: 'Nome do vendedor' } },

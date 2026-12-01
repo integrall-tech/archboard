@@ -16,7 +16,7 @@ import { WidgetFrame } from '../widget/WidgetFrame';
 import { DataScheduler, planCalls, type CallEntry, type DataCall } from '../visualizador/agendador';
 import { gridWidgets } from '../visualizador/grade';
 import { resolveParams, winningValues } from '../visualizador/variaveis';
-import { cardStyle, widgetTheme } from '../visualizador/estilo';
+import { cardStyle, semMoldura, widgetTheme } from '../visualizador/estilo';
 import { StructureProvider, WidgetIdProvider } from '../visualizador/estrutura';
 import { PainelEmGrade } from '../visualizador/DashboardViewer';
 import { createEditorStore, type EditorBreakpoint, type EditorState, type EditorStore } from './store';
@@ -248,7 +248,7 @@ function Editor({ draft, settings, onExit }: EditorProps) {
     const data = key ? toWidgetData(scheduler.get(key), i18n.t) : NO_DATA;
     const isSel = !preview && selected.has(w.id);
     // No canvas, a seleção é desenhada pelo palco (com alças); na grade, pelo contorno da célula.
-    const style: CSSProperties = { ...cardStyle(theme, w.style, w.type === 'group'), outline: isSel && !canvas ? `2px solid ${theme.tokens.primary}` : undefined, outlineOffset: -2 };
+    const style: CSSProperties = { ...cardStyle(theme, w.style, semMoldura(w.type)), outline: isSel && !canvas ? `2px solid ${theme.tokens.primary}` : undefined, outlineOffset: -2 };
     return (
       <div style={style} data-cell={w.id} data-selected={isSel || undefined}
         // Seleciona sem interromper o clique: abas e controles dentro do widget continuam funcionando. Em
