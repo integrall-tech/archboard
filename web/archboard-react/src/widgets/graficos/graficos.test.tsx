@@ -63,6 +63,13 @@ describe('valores do contrato de telas', () => {
     expect(s.data.map((d) => s.label.formatter(d))).toEqual(['Bebidas 34%', 'Frios 23%', 'Mercearia 21%', 'Limpeza 12%', 'Congelados 10%']);
   });
 
+  it('rosca em cartão estreito: rótulos presos à borda, sem sair do cartão', () => {
+    const mapa = { ...porFamilia, mapping: { category: ['familia'], value: ['valor'] } };
+    const rotulo = (largura: number) => ((buildChart('donut', {}, mapa, { ...ctx, width: largura }).option.series as { label: Record<string, unknown> }[])[0]!.label);
+    expect(rotulo(290)).toMatchObject({ alignTo: 'edge', overflow: 'break' });
+    expect(rotulo(800).alignTo).toBeUndefined();
+  });
+
   it('barras com meta: rótulo com o percentual da meta e marca de meta', () => {
     const b = buildChart('bar', {}, { ...metas, mapping: { category: ['supervisor'], value: ['realizado'], target: ['meta'] } }, ctx);
     const [real, meta] = b.option.series as { type: string; data: number[]; label?: { formatter: (p: unknown) => string } }[];
