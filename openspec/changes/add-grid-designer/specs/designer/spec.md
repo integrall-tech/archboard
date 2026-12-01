@@ -155,6 +155,11 @@ O editor e o visualizador SHALL exportar o painel como imagem PNG quando `export
 - **WHEN** o tenant desliga `export.image.enabled`
 - **THEN** a ação de exportar não aparece
 
+#### Scenario: Exportar do visualizador
+
+- **WHEN** `export.image.enabled` está ligado e um usuário que só vê painéis exporta o painel publicado
+- **THEN** recebe um arquivo PNG com o painel como está na tela, com os filtros aplicados
+
 ### Requirement: Comparação com o protótipo
 
 A suíte E2E SHALL abrir cada tela do contrato no protótipo e na implementação e conferir as mesmas regiões `data-testid` e os mesmos valores visíveis, sem comparar cores e fontes.

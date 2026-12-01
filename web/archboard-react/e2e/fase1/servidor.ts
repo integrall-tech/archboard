@@ -49,6 +49,10 @@ export const fetchFalso: typeof fetch = async (input, init) => {
   if (doc) {
     return json(200, { id: doc.id, dashboardId: doc.id, number: 1, datasets: [], targets: [], publishedAt: '2026-11-30T09:00:00Z', publishedBy: 'exemplo', document: doc });
   }
+  // Parâmetros do visualizador: exportar só com `?exportar=1`, para não mudar as telas comparadas no teste visual.
+  if (url.endsWith('/settings/viewer')) {
+    return json(200, { 'export.image.enabled': new URLSearchParams(location.search).get('exportar') === '1', 'mobile.offline-cache': true });
+  }
   if (url.endsWith('/data')) {
     const corpo = JSON.parse(String(init?.body ?? '{}')) as { dataset: string; params?: Record<string, unknown> };
     const { fields, rows } = linhas(corpo.dataset, corpo.params ?? {});

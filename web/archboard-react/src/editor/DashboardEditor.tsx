@@ -1,7 +1,7 @@
 // Editor de painel em grade (pacote add-grid-designer; tarefas 1.2 a 1.4). Casca com as cinco áreas do
 // protótipo (data-screen "designer-grid"): cabeçalho, painel esquerdo, grade, painel direito e rodapé.
 // Todo estado é desta instância: o store nasce ao montar e some ao desmontar.
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { Badge, Button, Center, Group, Kbd, Loader, Menu, SegmentedControl, Select, Stack, Table, Tabs, Text, TextInput, useMantineTheme } from '@mantine/core';
 import { Dialogo } from '../telas/Dialogo';
 import { useArchBoard } from '../provider/ArchBoardProvider';
@@ -29,6 +29,7 @@ import { Variaveis } from './Variaveis';
 import { PainelDoWidget } from './PainelDoWidget';
 import { PainelDoPainel } from './PainelDoPainel';
 import { Filtros } from './Filtros';
+import { BotaoExportar } from '../exportar/BotaoExportar';
 import { useStrongColor } from './cores';
 import { Historico } from './Historico';
 import { Publicacao } from './Publicacao';
@@ -132,6 +133,7 @@ function Editor({ draft, settings, onExit }: EditorProps) {
   const [help, setHelp] = useState(false);
   const [filtros, setFiltros] = useState(false);
   const [historico, setHistorico] = useState(false);
+  const exportRef = useRef<HTMLDivElement>(null);
   const [publicar, setPublicar] = useState(false);
   const [activeReleaseId, setActiveReleaseId] = useState(draft.activeReleaseId);
   const saved = useCallback(() => ensureSaved(store, saveNow), [store, saveNow]);
@@ -287,7 +289,14 @@ function Editor({ draft, settings, onExit }: EditorProps) {
         }}
         settings={settings} onExit={onExit && (async () => { await saveNow(); onExit(); })} onHelp={() => setHelp(true)}
         onFilters={() => setFiltros(true)} filterCount={(doc.filters ?? []).length}
-        onHistory={() => setHistorico(true)} onPublish={() => setPublicar(true)} />
+        onHistory={() => setHistorico(true)} onPublish={() => setPublicar(true)}
+        exportButton={settings['export.image.enabled'] !== false
+          ? <BotaoExportar target={exportRef} name={doc.name} background={theme.tokens.body} before={async () => {
+              // Sem a moldura de seleção na imagem; espera o React redesenhar.
+              store.select([]);
+              await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+            }} />
+          : null} />
       <Historico opened={historico} onClose={() => setHistorico(false)} dashboardId={draft.id} activeReleaseId={activeReleaseId}
         chrome={chrome} saveNow={saved} onRestored={restored} onReverted={(d) => setActiveReleaseId(d.activeReleaseId)} />
       <Publicacao opened={publicar} onClose={() => setPublicar(false)} doc={doc} dashboardId={draft.id} chrome={chrome} saveNow={saved}
@@ -313,7 +322,7 @@ function Editor({ draft, settings, onExit }: EditorProps) {
       <div data-testid="canvas-grid" onClick={(e) => { if (!preview && !(e.target as HTMLElement).closest('[data-cell]')) store.select([]); }}
         style={{ overflow: 'auto', minHeight: 0, padding: 16, background: 'var(--mantine-color-default-hover)' }}>
         {/* A grade de dentro fica com a largura exata do breakpoint: soma-se o espaçamento e a borda da prancha. */}
-        <div style={{ margin: '0 auto', width: boardWidth ? boardWidth + 2 * BOARD_PADDING + 2 : '100%', boxSizing: 'border-box',
+        <div ref={exportRef} style={{ margin: '0 auto', width: boardWidth ? boardWidth + 2 * BOARD_PADDING + 2 : '100%', boxSizing: 'border-box',
           background: theme.tokens.body, color: theme.tokens.text, borderRadius: 8,
           border: '1px solid var(--mantine-color-default-border)', padding: BOARD_PADDING, minHeight: 200 }}>
           {/* Pré-visualizar: o próprio visualizador sobre o rascunho gravado, com barra de filtros, controles e
@@ -385,9 +394,11 @@ interface CabecalhoProps {
   filterCount: number;
   onHistory: () => void;
   onPublish: () => void;
+  /** "Exportar PNG", quando `export.image.enabled` está ligado. */
+  exportButton: ReactNode;
 }
 
-function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp, onFilters, filterCount, onHistory, onPublish }: CabecalhoProps) {
+function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp, onFilters, filterCount, onHistory, onPublish, exportButton }: CabecalhoProps) {
   const strong = useStrongColor();
   const { i18n } = useArchBoard();
   const t = i18n.t;
@@ -434,6 +445,7 @@ function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp,
       {settings['assistant.enabled'] !== false && <Button size="xs" variant="default" data-testid="open-assistant" disabled>{t('editor.assistente')}</Button>}
       {settings['blueprint.enabled'] !== false && <Button size="xs" variant="default" disabled>{t('editor.blueprint')}</Button>}
       <Button size="xs" variant={preview ? 'filled' : 'default'} color={preview ? strong : undefined} autoContrast aria-pressed={preview} onClick={onPreview}>{t('editor.pre-visualizar')}</Button>
+      {exportButton}
       <Button size="xs" variant="default" data-testid="open-history" onClick={onHistory}>{t('editor.historico.botao')}</Button>
       <Button size="xs" color={strong} autoContrast data-testid="open-publish" onClick={onPublish}>{t('editor.publicar')}</Button>
       {onExit && <Button size="xs" variant="subtle" onClick={onExit}>{t('editor.sair')}</Button>}

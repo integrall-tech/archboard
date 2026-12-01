@@ -17,6 +17,8 @@ import { resolveParams, urlValues, winningValues, type VariableValues } from './
 import { isoDate } from './periodo';
 import { BarraDeFiltros, optionsOf } from './filtros';
 import { applyInteraction } from './interacoes';
+import { BotaoExportar } from '../exportar/BotaoExportar';
+import { exportEnabled, useViewerSettings } from '../exportar/useViewerSettings';
 import { cardStyle, widgetTheme } from './estilo';
 
 const dateOf = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y!, m! - 1, d!); };
@@ -109,6 +111,7 @@ interface PainelProps {
 }
 
 function Painel({ release, hostVariables, onEvent }: PainelProps) {
+  const viewerSettings = useViewerSettings();
   const doc = release.document;
   const { i18n } = useArchBoard();
   // Tarefa 3.5: versão do formato mais nova que a conhecida é recusada com mensagem.
@@ -118,7 +121,8 @@ function Painel({ release, hostVariables, onEvent }: PainelProps) {
   if (doc.layout?.mode !== 'grid') {
     return <Aviso texto={i18n.t('visualizador.modo-canvas')} />;
   }
-  return <PainelEmGrade source={{ releaseId: release.id }} releaseNumber={release.number} doc={doc} hostVariables={hostVariables} onEvent={onEvent} />;
+  return <PainelEmGrade source={{ releaseId: release.id }} releaseNumber={release.number} doc={doc} hostVariables={hostVariables} onEvent={onEvent}
+    exportable={exportEnabled(viewerSettings)} />;
 }
 
 function refreshLabel(seconds: number, t: (k: string, p?: Record<string, string | number>) => string): string {
@@ -148,9 +152,12 @@ interface PainelEmGradeProps {
   releaseNumber?: number;
   hostVariables: VariableValues | undefined;
   onEvent: DashboardViewerProps['onEvent'];
+  /** Mostra "Exportar PNG" na barra (visualizador, com `export.image.enabled` ligado). */
+  exportable?: boolean;
 }
 
-export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEvent }: PainelEmGradeProps) {
+export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEvent, exportable = false }: PainelEmGradeProps) {
+  const exportRef = useRef<HTMLDivElement>(null);
   const { api, i18n, hostScheme, palettes, widgets: registry } = useArchBoard();
   const mantine = useMantineTheme();
   const host = useStable(hostVariables);
@@ -265,13 +272,14 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
   return (
     <VariablesContext.Provider value={variablesCtx}>
       {/* Esquema do painel em todo o conteúdo: um painel escuro fica escuro mesmo em hospedeiro claro. */}
-      <div data-scheme={theme.scheme} style={{ background: theme.tokens.body, color: theme.tokens.text, fontFamily: theme.tokens.fontFamily }}>
+      <div ref={exportRef} data-scheme={theme.scheme} style={{ background: theme.tokens.body, color: theme.tokens.text, fontFamily: theme.tokens.fontFamily }}>
       <Group data-testid="viewer-filters" gap="xs" p="xs" align="flex-end">
         <BarraDeFiltros doc={doc} values={values} raw={raw} setVariable={setVariable} today={dateOf(today)} />
         {releaseNumber !== undefined && (
           <Badge variant="light" styles={{ root: { background: theme.tokens.hover, color: theme.tokens.positive } }}>{i18n.t('visualizador.publicado', { number: releaseNumber })}</Badge>
         )}
         {interval ? <Badge variant="default">{refreshLabel(interval, i18n.t)}</Badge> : null}
+        {exportable && <BotaoExportar target={exportRef} name={doc.name} background={theme.tokens.body} />}
       </Group>
       <StructureProvider value={structure}>
         <Grade layout={doc.layout} items={topLevel} renderItem={cell} testId="viewer-grid" />

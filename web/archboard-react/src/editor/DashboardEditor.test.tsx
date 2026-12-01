@@ -20,6 +20,8 @@ const documento = (): Dashboard => ({
 });
 
 interface Opcoes {
+  /** Parâmetros efetivos a mais, por cima dos do teste. */
+  parametros?: Record<string, unknown>;
   conflito?: boolean; tipos?: string[]; extras?: Dashboard['widgets'];
   ajuste?: (d: Dashboard) => Dashboard;
   /** Resposta do `TargetDirectory`; sem ela, o servidor responde vazio (hospedeiro sem diretório). */
@@ -28,7 +30,7 @@ interface Opcoes {
   violacoes?: unknown[];
 }
 
-function servidor({ conflito = false, tipos, extras = [], ajuste = (d) => d, diretorio = {}, violacoes }: Opcoes = {}) {
+function servidor({ conflito = false, tipos, extras = [], ajuste = (d) => d, diretorio = {}, violacoes, parametros = {} }: Opcoes = {}) {
   const atrasoPut = () => {};
   const chamadas: { metodo: string; url: string; headers: Record<string, string>; corpo?: unknown }[] = [];
   let revisao = 1;
@@ -48,7 +50,7 @@ function servidor({ conflito = false, tipos, extras = [], ajuste = (d) => d, dir
     const corpo = init?.body ? JSON.parse(String(init.body)) : undefined;
     chamadas.push({ metodo, url: u, headers: (init?.headers ?? {}) as Record<string, string>, corpo });
     if (u.endsWith('/settings/effective')) {
-      return json(200, { 'editor.autosave': '30ms', 'editor.undo-steps': 100, 'assistant.enabled': true, 'widgets.enabled-types': tipos ?? ['*'] });
+      return json(200, { 'editor.autosave': '30ms', 'editor.undo-steps': 100, 'assistant.enabled': true, 'widgets.enabled-types': tipos ?? ['*'], ...parametros });
     }
     if (u.endsWith('/dashboards/d1') && metodo === 'GET') {
       return json(200, rascunho());
@@ -734,5 +736,16 @@ describe('DashboardEditor', () => {
       expect(posts(s, '/releases/r1/revert')).toHaveLength(1);
       expect(screen.getByTestId('releases').querySelector('[data-release="1"]')!.textContent).toContain('Ativa');
     }, 15_000);
+  });
+
+  // Cenário: Exportação desligada (no editor).
+  it('exportar como imagem aparece no cabeçalho e some com export.image.enabled desligado', async () => {
+    const ligado = montar(servidor().fetch);
+    await esperar();
+    expect(within(screen.getByTestId('designer-header')).getByTestId('export-image')).toBeTruthy();
+    ligado.unmount();
+    montar(servidor({ parametros: { 'export.image.enabled': false } }).fetch);
+    await esperar();
+    expect(within(screen.getByTestId('designer-header')).queryByTestId('export-image')).toBeNull();
   });
 });

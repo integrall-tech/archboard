@@ -27,6 +27,8 @@ Ao ler o pacote `add-grid-designer` contra a API do núcleo (pacote `add-core-fo
 3. **Resumo do painel.** O item de `GET /dashboards` passa a trazer `layoutMode` e `targets` da publicação ativa, além do que já traz.
 4. **Gravação otimista.** `GET /dashboards/{id}` devolve a revisão do rascunho no cabeçalho `ETag`. `PUT /dashboards/{id}` com `If-Match` só grava se a revisão for a mesma; senão responde 409 com `code` `dashboard.conflict`. Sem `If-Match`, grava como hoje, para não quebrar clientes. O editor sempre envia `If-Match`.
 
+5. **Parâmetros efetivos para o visualizador** (adendo de 01/12/2026). `GET /settings/viewer` devolve `{ chave: valor }` com os valores efetivos de `export.image.enabled` e `mobile.offline-cache`, a quem pode ver painéis. Mesmas regras do item 1: só leitura, sem faixa nem origem, nunca chaves secretas. Motivo: a spec `designer` pede a ação de exportar também no visualizador, escondida quando o tenant desliga `export.image.enabled`, e quem só vê painéis não pode ler `/settings/effective`. [confirmado: `TenantSettings.effectiveForEditor` exige `EDIT`]
+
 ## Consequências
 
 - O editor funciona com papéis de autor, sem depender de administrador.
@@ -40,4 +42,6 @@ Ao ler o pacote `add-grid-designer` contra a API do núcleo (pacote `add-core-fo
 | --- | --- |
 | Abrir `GET /settings` a autores | Expõe faixas, origens e chaves que não são do editor |
 | Listas de destinos pela propriedade do provider React | Não serve ao modo serviço nem a outros clientes da API |
+| Valor do parâmetro na resposta da publicação (adendo) | Mistura configuração do tenant num documento imutável; cada chave nova muda a resposta |
+| Propriedade do `DashboardViewer` para ligar a exportação (adendo) | Tira a decisão do parâmetro do tenant e a passa ao código do hospedeiro |
 | Revisão numérica nova na tabela | O instante de alteração já identifica a versão do rascunho; evita migração |

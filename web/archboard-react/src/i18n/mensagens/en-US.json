@@ -577,5 +577,7 @@
   "parametros.chave.publish.self-publish": "Authors publish without the publisher role",
   "parametros.chave.publish.slots": "Display slots the host offers",
   "parametros.chave.export.image.enabled": "Export dashboard as image",
-  "parametros.chave.mobile.offline-cache": "Keeps the last release and data on the device"
+  "parametros.chave.mobile.offline-cache": "Keeps the last release and data on the device",
+  "exportar.botao": "Export PNG",
+  "exportar.falhou": "Could not generate the image."
 }
