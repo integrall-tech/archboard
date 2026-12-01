@@ -29,6 +29,8 @@ import { Variaveis } from './Variaveis';
 import { PainelDoWidget } from './PainelDoWidget';
 import { PainelDoPainel } from './PainelDoPainel';
 import { Filtros } from './Filtros';
+import { Icone } from '../icones/Icone';
+import * as icones from '../icones/imagens';
 import { BotaoExportar } from '../exportar/BotaoExportar';
 import { useStrongColor } from './cores';
 import { Historico } from './Historico';
@@ -427,7 +429,7 @@ function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp,
         onChange={(v) => store.setBreakpoint(v as EditorBreakpoint)}
         data={[{ value: 'lg', label: t('editor.bp.lg') }, { value: 'md', label: t('editor.bp.md') }, { value: 'xs', label: t('editor.bp.xs') }]} />
       <Menu position="bottom-start" withinPortal>
-        <Menu.Target><Button size="xs" variant="default" data-testid="reset-breakpoint">{t('editor.redefinir')}</Button></Menu.Target>
+        <Menu.Target><Button size="xs" variant="default" data-testid="reset-breakpoint" leftSection={<Icone src={icones.atualizar} />}>{t('editor.redefinir')}</Button></Menu.Target>
         <Menu.Dropdown>
           {(['lg', 'md', 'xs'] as const).filter((bp) => bp !== state.breakpoint).map((bp) => (
             <Menu.Item key={bp} onClick={() => store.execute(resetBreakpoint(state.breakpoint, bp))}>
@@ -439,15 +441,15 @@ function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp,
       <SegmentedControl size="xs" aria-label={t('editor.tema-do-painel')} value={scheme}
         onChange={(v) => store.execute(setTheme({ scheme: v as 'light' | 'dark' }))}
         data={[{ value: 'light', label: t('editor.tema.claro') }, { value: 'dark', label: t('editor.tema.escuro') }]} />
-      <Button size="xs" variant="default" data-testid="open-filters" onClick={onFilters}>{t('editor.filtros.botao', { n: filterCount })}</Button>
+      <Button size="xs" variant="default" data-testid="open-filters" leftSection={<Icone src={icones.filtrar} />} onClick={onFilters}>{t('editor.filtros.botao', { n: filterCount })}</Button>
       <div style={{ flex: 1 }} />
-      <Button size="xs" variant="subtle" onClick={onHelp}>{t('editor.atalho.titulo')}</Button>
-      {settings['assistant.enabled'] !== false && <Button size="xs" variant="default" data-testid="open-assistant" disabled>{t('editor.assistente')}</Button>}
-      {settings['blueprint.enabled'] !== false && <Button size="xs" variant="default" disabled>{t('editor.blueprint')}</Button>}
-      <Button size="xs" variant={preview ? 'filled' : 'default'} color={preview ? strong : undefined} autoContrast aria-pressed={preview} onClick={onPreview}>{t('editor.pre-visualizar')}</Button>
+      <Button size="xs" variant="subtle" leftSection={<Icone src={icones.ferramentas} />} onClick={onHelp}>{t('editor.atalho.titulo')}</Button>
+      {settings['assistant.enabled'] !== false && <Button size="xs" variant="default" data-testid="open-assistant" disabled leftSection={<Icone src={icones.assistente} />}>{t('editor.assistente')}</Button>}
+      {settings['blueprint.enabled'] !== false && <Button size="xs" variant="default" disabled leftSection={<Icone src={icones.hierarquia} />}>{t('editor.blueprint')}</Button>}
+      <Button size="xs" variant={preview ? 'filled' : 'default'} color={preview ? strong : undefined} autoContrast aria-pressed={preview} leftSection={<Icone src={icones.visualizar} sobreCor={preview} />} onClick={onPreview}>{t('editor.pre-visualizar')}</Button>
       {exportButton}
-      <Button size="xs" variant="default" data-testid="open-history" onClick={onHistory}>{t('editor.historico.botao')}</Button>
-      <Button size="xs" color={strong} autoContrast data-testid="open-publish" onClick={onPublish}>{t('editor.publicar')}</Button>
+      <Button size="xs" variant="default" data-testid="open-history" leftSection={<Icone src={icones.historico} />} onClick={onHistory}>{t('editor.historico.botao')}</Button>
+      <Button size="xs" color={strong} autoContrast data-testid="open-publish" leftSection={<Icone src={icones.publicar} sobreCor />} onClick={onPublish}>{t('editor.publicar')}</Button>
       {onExit && <Button size="xs" variant="subtle" onClick={onExit}>{t('editor.sair')}</Button>}
     </Group>
   );

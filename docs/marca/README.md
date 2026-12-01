@@ -11,3 +11,22 @@
 O logotipo tem texto azul-escuro: em fundo escuro, usar o ícone ou um fundo claro atrás do logotipo.
 
 O pacote React não mostra a marca nos componentes: `DashboardViewer` e o editor ficam dentro do produto hospedeiro, que usa a própria marca.
+
+## Ícones da interface (`icones/`)
+
+Conjunto de 20 ícones coloridos (PNG 128 × 128, fundo transparente), no azul da marca, entregues pelo decisor em 01/12/2026. Originais em `icones/`; o pacote React usa versões de 48 px embutidas como data URI em `web/archboard-react/src/icones/imagens.ts`, geradas por `scripts/gerar-icones.sh` (uma exportação por ícone, para o build do hospedeiro descartar os não usados).
+
+| Ícone | Onde está |
+| --- | --- |
+| `atualizar` | Redefinir breakpoint |
+| `filtrar` | Filtros globais |
+| `ferramentas` | Atalhos |
+| `assistente` | Assistente |
+| `hierarquia` | Blueprint |
+| `visualizar` | Pré-visualizar |
+| `exportar-imagem` | Exportar PNG (editor e visualizador) |
+| `historico` | Histórico |
+| `publicar` | Publicar |
+| `bloquear`, `camadas`, `dispositivos`, `duplicar`, `editar`, `excluir`, `grafico`, `novo`, `pasta`, `selecionar`, `varinha-magica` | Ainda sem uso |
+
+Os ícones são decorativos (`alt=""`): o botão mantém o texto, que dá o nome acessível. Em botão cheio na cor primária, o ícone ganha um fundo claro.

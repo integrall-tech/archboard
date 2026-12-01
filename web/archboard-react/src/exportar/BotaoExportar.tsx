@@ -4,6 +4,8 @@ import { useState, type RefObject } from 'react';
 import { Button, Text } from '@mantine/core';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { EXPORT_IGNORE, exportPng } from './exportar';
+import { Icone } from '../icones/Icone';
+import { exportarImagem } from '../icones/imagens';
 
 interface Props {
   target: RefObject<HTMLElement | null>;
@@ -19,7 +21,7 @@ export function BotaoExportar({ target, name, background, before }: Props) {
   const [failed, setFailed] = useState(false);
   return (
     <span {...{ [EXPORT_IGNORE]: '' }} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-      <Button size="xs" variant="default" data-testid="export-image" loading={busy}
+      <Button size="xs" variant="default" data-testid="export-image" loading={busy} leftSection={<Icone src={exportarImagem} />}
         onClick={async () => {
           if (!target.current) return;
           setBusy(true);
