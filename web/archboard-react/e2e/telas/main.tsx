@@ -4,7 +4,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MantineProvider } from '@mantine/core';
 import '@mantine/core/styles.css';
-import { ArchBoardProvider, DashboardList } from '../../src';
+import { ArchBoardProvider, DashboardList, DatasetCatalog } from '../../src';
+import fixtures from '../../../../prototype/fixtures.json';
 
 const json = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -15,6 +16,22 @@ let paineis = [
   { id: 'telao', name: 'Telão da sala de vendas', updatedAt: '2026-11-27T10:05:00-03:00', updatedBy: 'Marina Reis', activeReleaseId: 'r1', layoutMode: 'canvas', targets: [] },
   { id: 'carteira', name: 'Carteira do vendedor', updatedAt: '2026-11-26T15:20:00-03:00', updatedBy: 'Otávio Pires', activeReleaseId: null, layoutMode: 'grid', targets: [] },
 ];
+// Datasets do protótipo no formato da API (só os tipos que o núcleo executa).
+const papel: Record<string, string> = { medida: 'measure', 'dimensão': 'dimension', tempo: 'time' };
+const datasets = fixtures.datasets.filter((d) => ['sql', 'provider', 'static'].includes(d.tipo)).map((d) => {
+  const params = d.params.map((p) => {
+    const [, name, type, req] = /^(\S+) \((\w+)(, obrigatório)?\)$/.exec(p)!;
+    return { name: name!, type: type!, required: !!req };
+  });
+  const output = d.saida.map((s) => { const [field, role, unit] = s.split(' · '); return { field: field!, role: papel[role!] ?? null, unit: unit ?? null }; });
+  const document = { key: d.chave, name: d.nome, type: d.tipo, connection: d.tipo === 'sql' ? 'erp-leitura' : undefined,
+    scope: { tenant: 'required', user: 'by-attribute', attribute: 'vendedorId' }, params, output,
+    definition: d.tipo === 'sql' ? { sql: 'select 1' } : { provider: d.chave }, cache: { ttlSeconds: d.cache === '15 min' ? 900 : 300 }, limits: { maxRows: 500, timeoutSeconds: 10 } };
+  return { key: d.chave, name: d.nome, type: d.tipo, origin: 'TENANT', tenantRule: 'required', byAttribute: true, attribute: 'vendedorId', params, output, document };
+});
+const conexoes = [{ key: 'erp-leitura', type: 'sql', jdbcUrl: 'jdbc:postgresql://erp/aurora', username: 'leitor', hasSecret: true, dialect: 'POSTGRESQL', updatedAt: '2026-11-20T10:00:00-03:00', updatedBy: 'Marina Reis' }];
+const gravados: unknown[] = [];
+(window as unknown as { gravados: unknown[] }).gravados = gravados;
 const abertos: string[] = [];
 (window as unknown as { abertos: string[] }).abertos = abertos;
 
@@ -28,6 +45,14 @@ const fetchTelas: typeof fetch = async (input, init) => {
     paineis = [...paineis, { id: 'novo', name: doc.name, updatedAt: new Date().toISOString(), updatedBy: 'e2e', activeReleaseId: null, layoutMode: 'grid', targets: [] }];
     return json(201, { id: 'novo', name: doc.name, revision: 'r1', document: doc });
   }
+  if (url.endsWith('/datasets') && metodo === 'GET') return json(200, datasets);
+  if (url.endsWith('/connections') && metodo === 'GET') return json(200, conexoes);
+  if (metodo === 'PUT') {
+    const corpo = JSON.parse(String(init?.body));
+    gravados.push(corpo);
+    if (url.includes('/connections/')) return json(200, { ...conexoes[0], ...corpo, password: undefined });
+    return json(200, { ...datasets[0], key: corpo.key, name: corpo.name, document: corpo });
+  }
   return json(404, { code: 'resource.not-found', status: 404 });
 };
 
@@ -38,6 +63,7 @@ createRoot(document.getElementById('raiz')!).render(
     <MantineProvider>
       <ArchBoardProvider baseUrl="/api/archboard/v1" fetch={fetchTelas}>
         {tela === 'paineis' && <DashboardList onOpen={(id) => abertos.push(id)} />}
+        {tela === 'datasets' && <DatasetCatalog />}
       </ArchBoardProvider>
     </MantineProvider>
   </StrictMode>,

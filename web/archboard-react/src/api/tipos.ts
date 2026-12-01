@@ -64,7 +64,14 @@ export interface DatasetInfo {
   key: string;
   name: string;
   type: string;
+  /** `TENANT` ou `PLATFORM`: dataset da plataforma não se edita no tenant. */
   origin?: string;
+  /** Regra de tenant (`required`, `none`, `global`) e escopo por usuário. */
+  tenantRule?: string;
+  byAttribute?: boolean;
+  attribute?: string | null;
+  /** Definição completa (com o SQL): só para quem gere datasets; para os demais, `null`. */
+  document?: DatasetDocument | null;
   params: { name: string; type: string; required: boolean }[];
   output: { field: string; type?: string | null; role?: string | null; unit?: string | null; format?: string | null }[];
 }
@@ -99,4 +106,31 @@ export interface DashboardSummary {
   activeReleaseId: string | null;
   layoutMode: string | null;
   targets: ReleaseTarget[];
+}
+
+/** Definição de dataset (RFC-002, seção 2). */
+export interface DatasetDocument {
+  key: string;
+  name: string;
+  type: string;
+  connection?: string;
+  scope: { tenant: string; user?: string; attribute?: string; bypassRoles?: string[] };
+  params?: { name: string; type: string; required?: boolean }[];
+  definition: Record<string, unknown>;
+  output?: { field: string; type?: string; role?: string; unit?: string; format?: string }[];
+  cache?: { ttlSeconds?: number };
+  limits?: { maxRows?: number; timeoutSeconds?: number };
+  [k: string]: unknown;
+}
+
+/** Conexão SQL do tenant. A senha entra e nunca sai: `hasSecret` diz se há uma gravada. */
+export interface ConnectionInfo {
+  key: string;
+  type: string;
+  jdbcUrl: string;
+  username: string | null;
+  hasSecret: boolean;
+  dialect: string | null;
+  updatedAt: string;
+  updatedBy: string;
 }

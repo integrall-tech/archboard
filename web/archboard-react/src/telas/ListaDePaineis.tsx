@@ -2,7 +2,7 @@
 // alteração e autor, com abrir, duplicar e excluir. "Novo painel" cria o rascunho com a grade do tenant
 // (`layout.grid.*`) e só nos modos liberados (`layout.modes-enabled`) que este editor sabe editar.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActionIcon, Badge, Button, Center, Group, Loader, Menu, Radio, Stack, Table, Text, TextInput, Title, VisuallyHidden } from '@mantine/core';
+import { ActionIcon, Badge, Button, Center, Group, Loader, Menu, Radio, Stack, Table, Text, TextInput, Title, UnstyledButton, VisuallyHidden } from '@mantine/core';
 import { Dialogo } from './Dialogo';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { problemMessage } from '../api/cliente';
@@ -81,7 +81,7 @@ export function DashboardList({ onOpen }: DashboardListProps) {
   if (load.status === 'loading') body = <Center p="xl"><Loader aria-label={t('telas.carregando')} /></Center>;
   else if (load.status === 'error') {
     body = <Stack align="center" p="xl" role="alert"><Text size="sm">{problemMessage(load.error, t)}</Text>
-      <Button size="xs" variant="light" onClick={() => { setLoad({ status: 'loading' }); void reload(); }}>{t('widget.tentar-de-novo')}</Button></Stack>;
+      <Button size="xs" variant="default" onClick={() => { setLoad({ status: 'loading' }); void reload(); }}>{t('widget.tentar-de-novo')}</Button></Stack>;
   } else {
     body = (
       <Table data-testid="dashboards-table" highlightOnHover verticalSpacing="xs">
@@ -96,10 +96,12 @@ export function DashboardList({ onOpen }: DashboardListProps) {
             {query ? t('telas.paineis.nada-encontrado') : t('telas.paineis.vazio')}</Text></Table.Td></Table.Tr>}
           {rows.map((d) => (
             <Table.Tr key={d.id} data-dashboard={d.id}>
-              <Table.Td><Button variant="subtle" size="compact-sm" fw={600} onClick={() => onOpen(d.id)}>{d.name}</Button></Table.Td>
+              <Table.Td>
+                <UnstyledButton fw={600} style={{ color: chrome.text, textDecoration: 'underline', textUnderlineOffset: 3 }} onClick={() => onOpen(d.id)}>{d.name}</UnstyledButton>
+              </Table.Td>
               <Table.Td>{mode(d.layoutMode)}</Table.Td>
               <Table.Td>
-                <Badge variant="light" styles={{ root: { background: chrome.hover, color: d.activeReleaseId ? chrome.positive : chrome.text } }}>
+                <Badge variant="default" styles={{ root: { background: chrome.hover, color: d.activeReleaseId ? chrome.positive : chrome.text } }}>
                   {d.activeReleaseId ? t('telas.paineis.publicado') : t('telas.paineis.rascunho')}
                 </Badge>
               </Table.Td>
@@ -109,7 +111,7 @@ export function DashboardList({ onOpen }: DashboardListProps) {
               <Table.Td>
                 {confirm === d.id
                   ? <Group gap={4} wrap="nowrap">
-                      <Button size="compact-xs" color="red.8" onClick={() => void act(async () => { await api.deleteDashboard(d.id); setConfirm(null); await reload(); })}>
+                      <Button size="compact-xs" color="red.9" onClick={() => void act(async () => { await api.deleteDashboard(d.id); setConfirm(null); await reload(); })}>
                         {t('telas.paineis.confirmar-exclusao')}
                       </Button>
                       <Button size="compact-xs" variant="default" onClick={() => setConfirm(null)}>{t('editor.cancelar')}</Button>
@@ -124,7 +126,7 @@ export function DashboardList({ onOpen }: DashboardListProps) {
                           const copy = await api.duplicateDashboard(d.id, t('telas.paineis.nome-copia', { name: d.name }));
                           onOpen(copy.id);
                         })}>{t('telas.paineis.duplicar')}</Menu.Item>
-                        <Menu.Item color="red.8" onClick={() => setConfirm(d.id)}>{t('telas.paineis.excluir')}</Menu.Item>
+                        <Menu.Item color="red.9" onClick={() => setConfirm(d.id)}>{t('telas.paineis.excluir')}</Menu.Item>
                       </Menu.Dropdown>
                     </Menu>}
               </Table.Td>
