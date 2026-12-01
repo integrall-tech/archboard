@@ -243,3 +243,17 @@ test('pré-visualizar num painel alto: a grade rola dentro da prancha e não cob
   const pai = await page.getByTestId('viewer-grid').locator('.react-grid-item').first().evaluate((n) => (n as HTMLElement).offsetParent?.getAttribute('data-testid'));
   expect(pai).toBe('viewer-grid');
 });
+
+// Cenário: Dica no botão de publicar — no ponteiro e no foco do teclado.
+test('barra só com ícones: dica no ponteiro e no foco do teclado', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/editor/index.html');
+  await expect(page.locator('[data-screen="designer-grid"]')).toHaveAttribute('data-state', 'ready');
+  const publicar = page.getByRole('button', { name: 'Publicar' });
+  await publicar.hover();
+  await expect(page.getByRole('tooltip')).toHaveText('Publicar');
+  await page.mouse.move(5, 500);
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Histórico' }).focus();
+  await expect(page.getByRole('tooltip')).toHaveText('Histórico');
+});

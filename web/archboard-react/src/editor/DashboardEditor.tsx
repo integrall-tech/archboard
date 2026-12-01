@@ -2,7 +2,7 @@
 // protótipo (data-screen "designer-grid"): cabeçalho, painel esquerdo, grade, painel direito e rodapé.
 // Todo estado é desta instância: o store nasce ao montar e some ao desmontar.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
-import { Badge, Button, Center, Group, Kbd, Loader, Menu, SegmentedControl, Select, Stack, Table, Tabs, Text, TextInput, useMantineTheme } from '@mantine/core';
+import { Badge, Button, Center, Group, Kbd, Loader, Menu, SegmentedControl, Select, Stack, Table, Tabs, Text, TextInput, Tooltip, useMantineTheme } from '@mantine/core';
 import { Dialogo } from '../telas/Dialogo';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { problemMessage } from '../api/cliente';
@@ -29,6 +29,9 @@ import { Variaveis } from './Variaveis';
 import { PainelDoWidget, type AbaDoWidget } from './PainelDoWidget';
 import { PainelDoPainel } from './PainelDoPainel';
 import { Filtros } from './Filtros';
+import { AcaoIcone, BotaoIcone } from '../icones/BotaoIcone';
+import { AbaComIcone } from '../icones/editor';
+import { DEFAULT_ICONS } from '../icones/nomes';
 import { BotaoExportar } from '../exportar/BotaoExportar';
 import { useStrongColor } from './cores';
 import { Historico } from './Historico';
@@ -309,10 +312,10 @@ function Editor({ draft, settings, onExit }: EditorProps) {
       <aside data-testid="left-panel" style={{ borderRight: '1px solid var(--mantine-color-default-border)', overflow: 'auto', minHeight: 0 }}>
         <Tabs defaultValue="lib">
           <Tabs.List grow>
-            <Tabs.Tab value="lib">{t('editor.esquerdo.componentes')}</Tabs.Tab>
-            <Tabs.Tab value="layers">{t('editor.esquerdo.camadas')}</Tabs.Tab>
-            <Tabs.Tab value="datasets">{t('editor.esquerdo.datasets')}</Tabs.Tab>
-            <Tabs.Tab value="vars">{t('editor.esquerdo.variaveis')}</Tabs.Tab>
+            <Tabs.Tab value="lib" px={2}><AbaComIcone icone="componentsTab" rotulo={t('editor.esquerdo.componentes')} /></Tabs.Tab>
+            <Tabs.Tab value="layers" px={2}><AbaComIcone icone="layersTab" rotulo={t('editor.esquerdo.camadas')} /></Tabs.Tab>
+            <Tabs.Tab value="datasets" px={2}><AbaComIcone icone="datasetsTab" rotulo={t('editor.esquerdo.datasets')} /></Tabs.Tab>
+            <Tabs.Tab value="vars" px={2}><AbaComIcone icone="variablesTab" rotulo={t('editor.esquerdo.variaveis')} /></Tabs.Tab>
           </Tabs.List>
           <Tabs.Panel value="lib" p="xs"><Biblioteca allowed={allowed} drag={drag} onAdd={(def) => add(def)} chrome={chrome} /></Tabs.Panel>
           <Tabs.Panel value="layers" p="xs"><Camadas store={store} doc={doc} selection={selection} chrome={chrome} /></Tabs.Panel>
@@ -429,7 +432,9 @@ function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp,
         onChange={(v) => store.setBreakpoint(v as EditorBreakpoint)}
         data={[{ value: 'lg', label: t('editor.bp.lg') }, { value: 'md', label: t('editor.bp.md') }, { value: 'xs', label: t('editor.bp.xs') }]} />
       <Menu position="bottom-start" withinPortal>
-        <Menu.Target><Button size="xs" variant="default" data-testid="reset-breakpoint">{t('editor.redefinir')}</Button></Menu.Target>
+        <Tooltip label={t('editor.redefinir')} withArrow openDelay={300} events={{ hover: true, focus: true, touch: false }}>
+          <Menu.Target><AcaoIcone icone="resetBreakpoint" padrao={DEFAULT_ICONS.resetBreakpoint} rotulo={t('editor.redefinir')} data-testid="reset-breakpoint" /></Menu.Target>
+        </Tooltip>
         <Menu.Dropdown>
           {(['lg', 'md', 'xs'] as const).filter((bp) => bp !== state.breakpoint).map((bp) => (
             <Menu.Item key={bp} onClick={() => store.execute(resetBreakpoint(state.breakpoint, bp))}>
@@ -441,15 +446,19 @@ function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp,
       <SegmentedControl size="xs" aria-label={t('editor.tema-do-painel')} value={scheme}
         onChange={(v) => store.execute(setTheme({ scheme: v as 'light' | 'dark' }))}
         data={[{ value: 'light', label: t('editor.tema.claro') }, { value: 'dark', label: t('editor.tema.escuro') }]} />
-      <Button size="xs" variant="default" data-testid="open-filters" onClick={onFilters}>{t('editor.filtros.botao', { n: filterCount })}</Button>
+      <BotaoIcone icone="filters" padrao={DEFAULT_ICONS.filters} rotulo={t('editor.filtros.botao', { n: filterCount })} contagem={filterCount} data-testid="open-filters" onClick={onFilters} />
       <div style={{ flex: 1 }} />
-      <Button size="xs" variant="subtle" onClick={onHelp}>{t('editor.atalho.titulo')}</Button>
-      {settings['assistant.enabled'] !== false && <Button size="xs" variant="default" data-testid="open-assistant" disabled>{t('editor.assistente')}</Button>}
-      {settings['blueprint.enabled'] !== false && <Button size="xs" variant="default" disabled>{t('editor.blueprint')}</Button>}
-      <Button size="xs" variant={preview ? 'filled' : 'default'} color={preview ? strong : undefined} autoContrast aria-pressed={preview} onClick={onPreview}>{t('editor.pre-visualizar')}</Button>
+      <BotaoIcone icone="shortcuts" padrao={DEFAULT_ICONS.shortcuts} rotulo={t('editor.atalho.titulo')} variant="subtle" onClick={onHelp} />
+      {settings['assistant.enabled'] !== false && <BotaoIcone icone="assistant" padrao={DEFAULT_ICONS.assistant} rotulo={t('editor.assistente')} data-testid="open-assistant" disabled />}
+      {settings['blueprint.enabled'] !== false && <BotaoIcone icone="blueprint" padrao={DEFAULT_ICONS.blueprint} rotulo={t('editor.blueprint')} disabled />}
+      {/* Ativa, a pré-visualização fica destacada pela borda e pelo fundo na cor primária clara. */}
+      <BotaoIcone icone="preview" padrao={DEFAULT_ICONS.preview} rotulo={t('editor.pre-visualizar')} aria-pressed={preview} variant={preview ? 'light' : 'default'}
+        color={preview ? strong : undefined} style={preview ? { borderColor: `var(--mantine-color-${strong.replace('.', '-')})` } : undefined} onClick={onPreview} />
       {exportButton}
-      <Button size="xs" variant="default" data-testid="open-history" onClick={onHistory}>{t('editor.historico.botao')}</Button>
-      <Button size="xs" color={strong} autoContrast data-testid="open-publish" onClick={onPublish}>{t('editor.publicar')}</Button>
+      <BotaoIcone icone="history" padrao={DEFAULT_ICONS.history} rotulo={t('editor.historico.botao')} data-testid="open-history" onClick={onHistory} />
+      {/* Ação principal: borda na cor primária. */}
+      <BotaoIcone icone="publish" padrao={DEFAULT_ICONS.publish} rotulo={t('editor.publicar')} data-testid="open-publish" onClick={onPublish}
+        style={{ borderColor: `var(--mantine-color-${strong.replace('.', '-')})`, borderWidth: 2 }} />
       {onExit && <Button size="xs" variant="subtle" onClick={onExit}>{t('editor.sair')}</Button>}
     </Group>
   );
