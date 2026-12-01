@@ -7,5 +7,5 @@ export function useStrongColor(): string {
   return `${useMantineTheme().primaryColor}.8`;
 }
 
-/** Ação destrutiva (restaurar, reverter). */
-export const DANGER = 'red.8';
+/** Ação destrutiva (restaurar, reverter, excluir): o tom 9, porque o 8 fica em ~4,4:1 sobre branco. */
+export const DANGER = 'red.9';

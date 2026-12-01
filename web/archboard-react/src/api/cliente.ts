@@ -2,7 +2,7 @@
 // ArchBoardProblem, com o `code` estável do servidor ou um código do cliente (CLIENT_ERROR).
 import { ArchBoardProblem, CLIENT_ERROR } from './problema';
 import type {
-  DashboardDraft, DashboardSummary, DashboardVersionInfo, DataRequest, DataResponse, DatasetInfo, EditorSettings, Release, ReleaseSummary,
+  ConnectionInfo, DashboardDraft, DashboardSummary, DatasetDocument, DashboardVersionInfo, DataRequest, DataResponse, DatasetInfo, EditorSettings, Release, ReleaseSummary,
   ReleaseTarget, TargetKind, TargetOption,
 } from './tipos';
 
@@ -46,6 +46,15 @@ export interface ApiClient {
   publish(dashboardId: string, targets: ReleaseTarget[], options?: RequestOptions): Promise<Release>;
   /** Volta o rascunho ao documento de uma publicação anterior. */
   revertRelease(dashboardId: string, releaseId: string, options?: RequestOptions): Promise<DashboardDraft>;
+  getDataset(key: string, options?: RequestOptions): Promise<DatasetInfo>;
+  /** Grava a definição; inválida vem como problema com `violations` (422). */
+  saveDataset(key: string, document: DatasetDocument, options?: RequestOptions): Promise<DatasetInfo>;
+  deleteDataset(key: string, options?: RequestOptions): Promise<void>;
+  invalidateDatasetCache(key: string, options?: RequestOptions): Promise<void>;
+  listConnections(options?: RequestOptions): Promise<ConnectionInfo[]>;
+  /** Grava e confere a conexão: o núcleo conecta e recusa usuário com privilégio de escrita. */
+  saveConnection(key: string, body: { jdbcUrl: string; username: string; password?: string }, options?: RequestOptions): Promise<ConnectionInfo>;
+  deleteConnection(key: string, options?: RequestOptions): Promise<void>;
   /** Painéis do tenant visíveis ao usuário, com modo e destinos. */
   listDashboards(options?: RequestOptions): Promise<DashboardSummary[]>;
   createDashboard(document: unknown, options?: RequestOptions): Promise<DashboardDraft>;
@@ -62,7 +71,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const doFetch = options.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));
 
   async function call<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body: unknown, ro: RequestOptions = {},
-                         extra: Record<string, string> = {}): Promise<T> {
+                         extra: Record<string, string> = {}, empty = method === 'DELETE'): Promise<T> {
     const headers: Record<string, string> = { Accept: `application/json, ${PROBLEM_JSON}`, ...extra };
     if (options.locale) headers['Accept-Language'] = options.locale;
     const token = typeof options.token === 'function' ? await options.token() : options.token;
@@ -101,8 +110,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         ? ArchBoardProblem.fromBody(response.status, parsed)
         : new ArchBoardProblem({ status: response.status, code: CLIENT_ERROR.HTTP, extensions: { status: response.status } });
     }
-    // Excluir responde sem corpo (204).
-    if (method === 'DELETE' && parsed === undefined) return undefined as T;
+    // Excluir e invalidar respondem sem corpo (204).
+    if (empty && parsed === undefined) return undefined as T;
     if (parsed === undefined || parsed === null || typeof parsed !== 'object') {
       throw new ArchBoardProblem({ status: response.status, code: CLIENT_ERROR.INVALID_RESPONSE });
     }
@@ -126,6 +135,15 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     publish: (id, targets, ro) => call<Release>('POST', `/dashboards/${encodeURIComponent(id)}/releases`, { targets }, ro),
     revertRelease: (id, releaseId, ro) =>
       call<DashboardDraft>('POST', `/dashboards/${encodeURIComponent(id)}/releases/${encodeURIComponent(releaseId)}/revert`, undefined, ro),
+    getDataset: (key, ro) => call<DatasetInfo>('GET', `/datasets/${encodeURIComponent(key)}`, undefined, ro),
+    saveDataset: (key, doc, ro) => call<DatasetInfo>('PUT', `/datasets/${encodeURIComponent(key)}`, doc, ro),
+    deleteDataset: async (key, ro) => { await call<unknown>('DELETE', `/datasets/${encodeURIComponent(key)}`, undefined, ro); },
+    invalidateDatasetCache: async (key, ro) => {
+      await call<unknown>('POST', `/datasets/${encodeURIComponent(key)}/cache/invalidate`, undefined, ro, {}, true);
+    },
+    listConnections: (ro) => call<ConnectionInfo[]>('GET', '/connections', undefined, ro),
+    saveConnection: (key, body, ro) => call<ConnectionInfo>('PUT', `/connections/${encodeURIComponent(key)}`, { key, type: 'sql', ...body }, ro),
+    deleteConnection: async (key, ro) => { await call<unknown>('DELETE', `/connections/${encodeURIComponent(key)}`, undefined, ro); },
     listDashboards: (ro) => call<DashboardSummary[]>('GET', '/dashboards', undefined, ro),
     createDashboard: (doc, ro) => call<DashboardDraft>('POST', '/dashboards', doc, ro),
     duplicateDashboard: (id, name, ro) => call<DashboardDraft>('POST', `/dashboards/${encodeURIComponent(id)}/duplicate`, { name }, ro),

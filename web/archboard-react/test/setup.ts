@@ -24,3 +24,11 @@ export const TAMANHO_DE_TESTE = { width: 320, height: 200 };
 };
 
 afterEach(() => cleanup());
+
+// O Textarea com autosize do Mantine escuta document.fonts, que o happy-dom não tem.
+if (!(document as unknown as { fonts?: unknown }).fonts) {
+  Object.defineProperty(document, 'fonts', {
+    configurable: true,
+    value: { addEventListener() {}, removeEventListener() {}, ready: Promise.resolve() },
+  });
+}

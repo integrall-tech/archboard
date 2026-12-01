@@ -38,3 +38,5 @@ export type { DashboardDraft, EditorSettings } from './api/tipos';
 export { DashboardList, newGridDashboard } from './telas/ListaDePaineis';
 export type { DashboardListProps } from './telas/ListaDePaineis';
 export type { DashboardSummary } from './api/tipos';
+export { DatasetCatalog } from './telas/CatalogoDeDatasets';
+export type { DatasetInfo, DatasetDocument, ConnectionInfo } from './api/tipos';

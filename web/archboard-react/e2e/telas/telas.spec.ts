@@ -32,3 +32,29 @@ test('lista de painéis: tabela, novo painel em grade e acessibilidade', async (
   await expect.poll(() => page.evaluate(() => (window as unknown as { abertos: string[] }).abertos)).toEqual(['novo']);
   expect(avisos).toEqual([]);
 });
+
+test('datasets: tabela, detalhe, formulário e conexões, com acessibilidade', async ({ page }) => {
+  const avisos: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') avisos.push(m.text()); });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/telas/index.html?tela=datasets');
+  await expect(page.locator('[data-screen="datasets"]')).toHaveAttribute('data-state', 'ready');
+  await expect(page.getByTestId('datasets-table').locator('[data-dataset]')).toHaveCount(5);
+  await page.getByTestId('datasets-table').getByRole('button', { name: 'vendas.por-familia' }).click();
+  await expect(page.getByTestId('dataset-detail')).toContainText('familia · dimension');
+  expect(await axe(page)).toEqual([]);
+
+  await page.getByTestId('edit-dataset').click();
+  await expect(page.getByTestId('dataset-form')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await page.getByTestId('save-dataset').click();
+  await expect(page.getByTestId('dataset-form')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { gravados: { key: string }[] }).gravados.map((g) => g.key))).toEqual(['vendas.por-familia']);
+
+  await page.getByRole('tab', { name: 'Conexões' }).click();
+  await expect(page.getByTestId('connections-table')).toContainText('jdbc:postgresql://erp/aurora');
+  await page.getByTestId('new-connection').click();
+  await expect(page.getByTestId('connection-form')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(avisos).toEqual([]);
+});
