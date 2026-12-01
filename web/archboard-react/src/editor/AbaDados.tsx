@@ -13,7 +13,7 @@ import { resolveParams, winningValues } from '../visualizador/variaveis';
 import { updateWidget } from './comandos';
 import { autoMapping, autoParams, fieldsFor, isCompatible } from './compatibilidade';
 import type { EditorStore } from './store';
-import type { DatasetsState } from './useDatasets';
+import { ErroDoCatalogo, type DatasetsState } from './useDatasets';
 
 /** Linhas da prévia (as primeiras). */
 export const PREVIEW_ROWS = 5;
@@ -41,7 +41,7 @@ export function AbaDados({ store, doc, widget, datasets, chrome, dashboardId, sa
     return <Text size="sm" style={{ color: chrome.dimmed }}>{t('editor.dados.nao-usa')}</Text>;
   }
   if (datasets.status === 'loading') return <Loader size="sm" aria-label={t('editor.datasets.carregando')} />;
-  if (datasets.status === 'error') return <Text size="sm" role="alert">{problemMessage(datasets.error, t)}</Text>;
+  if (datasets.status === 'error') return <ErroDoCatalogo state={datasets} />;
 
   const compatible = datasets.list.filter((d) => isCompatible(contract, d));
   const current = widget.data?.dataset;
