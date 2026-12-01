@@ -66,6 +66,24 @@
   },
   "widgets": [
     {
+      "id": "titulo-telao",
+      "type": "panel-title",
+      "typeVersion": 1,
+      "placement": {
+        "x": 40,
+        "y": 32,
+        "w": 1840,
+        "h": 96,
+        "rotation": 0,
+        "z": 7
+      },
+      "props": {
+        "title": "Distribuidora Aurora · vendas ao vivo",
+        "subtitle": "Novembro de 2026",
+        "clock": true
+      }
+    },
+    {
       "id": "kpi-faturamento",
       "type": "kpi-card",
       "typeVersion": 1,

@@ -1,6 +1,6 @@
 // Editores de campo customizado do pacote (RFC-003, seção 3): as abas e páginas das estruturas e as
 // colunas da tabela. O hospedeiro registra os dele no provider (`fieldEditors`).
-import { ActionIcon, Button, Group, Select, Stack, TextInput } from '@mantine/core';
+import { ActionIcon, Button, ColorInput, Group, NumberInput, SegmentedControl, Select, Stack, TextInput } from '@mantine/core';
 import { useArchBoard } from '../../provider/ArchBoardProvider';
 import type { FieldEditor, FieldEditorProps } from '../../contrato/widget';
 
@@ -55,7 +55,39 @@ const TableColumns: FieldEditor = ({ value, onChange }: FieldEditorProps) => {
   );
 };
 
+/**
+ * Preenchimento do `backdrop` (e do fundo do painel): cor sólida ou gradiente linear de duas cores com
+ * ângulo (RFC-003, seção 4.1).
+ */
+const Preenchimento: FieldEditor = ({ value, onChange }: FieldEditorProps) => {
+  const { i18n } = useArchBoard();
+  const t = i18n.t;
+  const grad = value && typeof value === 'object' ? (value as { angle?: number; stops?: string[] }) : null;
+  const cor1 = grad ? grad.stops?.[0] ?? '#0b1d2a' : typeof value === 'string' ? value : '#081318';
+  const cor2 = grad?.stops?.[1] ?? '#081318';
+  const angulo = grad?.angle ?? 135;
+  const gravar = (tipo: string, a: string, b: string, ang: number) =>
+    onChange(tipo === 'linear' ? { type: 'linear', angle: ang, stops: [a, b] } : a);
+  return (
+    <Stack gap={4}>
+      <SegmentedControl size="xs" value={grad ? 'linear' : 'solid'} onChange={(v) => gravar(v, cor1, cor2, angulo)}
+        data={[{ value: 'solid', label: t('editor.preenchimento.solido') }, { value: 'linear', label: t('editor.preenchimento.gradiente') }]} />
+      <ColorInput size="xs" format="hex" label={grad ? t('editor.preenchimento.cor-inicial') : t('editor.preenchimento.cor')} value={cor1}
+        eyeDropperButtonProps={{ 'aria-label': t('editor.estilo.conta-gotas') }} onChangeEnd={(v) => gravar(grad ? 'linear' : 'solid', v, cor2, angulo)} />
+      {grad && (
+        <>
+          <ColorInput size="xs" format="hex" label={t('editor.preenchimento.cor-final')} value={cor2}
+            eyeDropperButtonProps={{ 'aria-label': t('editor.estilo.conta-gotas') }} onChangeEnd={(v) => gravar('linear', cor1, v, angulo)} />
+          <NumberInput size="xs" min={0} max={360} label={t('editor.preenchimento.angulo')} value={angulo}
+            onChange={(v) => typeof v === 'number' && gravar('linear', cor1, cor2, v)} />
+        </>
+      )}
+    </Stack>
+  );
+};
+
 export const BUILTIN_FIELD_EDITORS: Readonly<Record<string, FieldEditor>> = {
+  fill: Preenchimento,
   'structure-slots': StructureSlots,
   'table-columns': TableColumns,
 };

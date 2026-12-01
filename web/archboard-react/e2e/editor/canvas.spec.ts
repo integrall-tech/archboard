@@ -198,8 +198,8 @@ test('tela designer-canvas tem as regiões do contrato; X e Y no painel direito 
   await expect(page.getByTestId('canvas-layers')).toBeVisible();
   // Camadas em ordem de empilhamento: o de z maior primeiro.
   const ordem = await page.getByTestId('canvas-layers').locator('[data-layer]').evaluateAll((ns) => ns.map((n) => n.getAttribute('data-layer')));
-  // No telao.json, o gauge-meta tem o maior z (6) e o kpi-faturamento, o menor (1).
-  expect([ordem[0], ordem.at(-1)]).toEqual(['gauge-meta', 'kpi-faturamento']);
+  // No telao.json, o título tem o maior z (7) e o kpi-faturamento, o menor (1).
+  expect([ordem[0], ordem.at(-1)]).toEqual(['titulo-telao', 'kpi-faturamento']);
   const a = await ponto(page, 504 + 220, 160 + 110);
   await page.mouse.click(a.x, a.y);
   const x = page.getByTestId('prop-x');
