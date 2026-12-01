@@ -71,6 +71,8 @@ class DataServiceTest {
     private final InMemoryDatasetStore datasets = new InMemoryDatasetStore();
 
     private final AtomicInteger execucoesDoProvider = new AtomicInteger();
+    /** Escopo que o provider recebeu por último (link de exibição: o fixo do link). */
+    private volatile Scope ultimoEscopo;
     private volatile CountDownLatch segurarProvider;
 
     /** Metas por vendedor, como um adaptador de ERP faria: filtra pelo escopo que recebe. */
@@ -91,6 +93,7 @@ class DataServiceTest {
         @Override
         public DatasetResult execute(DatasetQuery query, Scope scope) {
             execucoesDoProvider.incrementAndGet();
+            ultimoEscopo = scope;
             CountDownLatch l = segurarProvider;
             if (l != null) {
                 try {
@@ -106,7 +109,8 @@ class DataServiceTest {
 
     private final DatasetService catalogo = new DatasetService(datasets, List.of(metas), (t, k) -> Optional.empty(),
             permissoes, configuracao, auditoria, relogio);
-    private final DashboardService paineis = new DashboardService(new InMemoryDashboardStore(), permissoes, auditoria,
+    private final InMemoryDashboardStore loja = new InMemoryDashboardStore();
+    private final DashboardService paineis = new DashboardService(loja, permissoes, auditoria,
             new DashboardFormat(), configuracao, relogio, List.of(catalogo));
     private final DataService dados = new DataService(paineis, new DashboardFormat(), catalogo,
             Map.of(DatasetType.STATIC, new StaticDatasetExecutor(), DatasetType.PROVIDER, new ProviderDatasetExecutor(List.of(metas))),
@@ -348,5 +352,53 @@ class DataServiceTest {
                 new ScopeRule(TenantRule.REQUIRED, true, "vendedorId", Set.of("GESTOR")));
         assertThat(bypass.bypassed()).isTrue();
         assertThat(bypass.attributeValue()).isNull();
+    }
+
+    // Link de exibição (ADR-024; spec data-access, "Dados pelo link de exibição") -------------------
+
+    private tech.integrall.archboard.core.painel.exibicao.DisplayLinkService links() {
+        return new tech.integrall.archboard.core.painel.exibicao.DisplayLinkService(
+                new tech.integrall.archboard.core.painel.exibicao.InMemoryDisplayLinkStore(), loja, permissoes, configuracao, auditoria, relogio);
+    }
+
+    // Cenário: Escopo fixo do link.
+    @Test
+    void linkDeExibicaoUsaOEscopoFixoEAPublicacaoDele() {
+        DashboardDraft d = paineis.create(publicador, painel("metas.vendedor"));
+        var r = paineis.publish(publicador, d.id(), List.of());
+        var servico = links();
+        var criado = servico.create(publicador, d.id(), r.id(), "TV", Map.of("vendedorId", 42), 30);
+        var sessao = servico.authenticate(criado.token());
+
+        DataResponse resposta = dados.queryForDisplay(sessao.scope(), r.id(), servico.release(sessao).documentJson(),
+                new DataRequest(null, null, "w1", "metas.vendedor", null));
+
+        assertThat(resposta.rows()).hasSize(1);
+        assertThat(ultimoEscopo.userId()).isEqualTo("display:" + criado.link().id());
+        assertThat(ultimoEscopo.roles()).isEmpty();
+        assertThat(ultimoEscopo.attributes()).isEqualTo(Map.of("vendedorId", 42));
+        // Auditoria da chamada pelo usuário sintético.
+        assertThat(auditoria.events().stream().filter(e -> "data.query".equals(e.type()) || e.type().startsWith("data"))
+                .map(e -> e.userId())).contains("display:" + criado.link().id());
+    }
+
+    // Cenário: Outra publicação pelo mesmo token.
+    @Test
+    void linkDeExibicaoRecusaOutraPublicacaoERascunho() {
+        DashboardDraft d = paineis.create(publicador, painel("metas.vendedor"));
+        var r = paineis.publish(publicador, d.id(), List.of());
+        var servico = links();
+        var sessao = servico.authenticate(servico.create(publicador, d.id(), r.id(), "TV", Map.of(), 30).token());
+        String doc = servico.release(sessao).documentJson();
+        int antes = execucoesDoProvider.get();
+
+        assertThatThrownBy(() -> dados.queryForDisplay(sessao.scope(), r.id(), doc, new DataRequest("outra", null, "w1", "metas.vendedor", null)))
+                .hasFieldOrPropertyWithValue("code", "display.link.other-release");
+        assertThatThrownBy(() -> dados.queryForDisplay(sessao.scope(), r.id(), doc, new DataRequest(null, d.id(), "w1", "metas.vendedor", null)))
+                .hasFieldOrPropertyWithValue("code", "display.link.other-release");
+        // Widget que não está na publicação: recusado sem executar o dataset.
+        assertThatThrownBy(() -> dados.queryForDisplay(sessao.scope(), r.id(), doc, new DataRequest(null, null, "w9", "metas.vendedor", null)))
+                .hasFieldOrPropertyWithValue("code", DataQueryException.WIDGET_NOT_FOUND);
+        assertThat(execucoesDoProvider.get()).isEqualTo(antes);
     }
 }

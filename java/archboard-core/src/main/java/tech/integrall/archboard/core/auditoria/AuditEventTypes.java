@@ -11,6 +11,11 @@ public final class AuditEventTypes {
     public static final String RELEASE_PUBLISHED = "dashboard.release.published";
     public static final String RELEASE_REVERTED = "dashboard.release.reverted";
     public static final String SETTING_CHANGED = "setting.changed";
+    /** Link de exibição de telão criado (ADR-024); o token não entra no evento. */
+    public static final String DISPLAY_LINK_CREATED = "display.link.created";
+    public static final String DISPLAY_LINK_REVOKED = "display.link.revoked";
+    /** Primeiro uso do dia de um link de exibição. */
+    public static final String DISPLAY_LINK_USED = "display.link.used";
 
     private AuditEventTypes() {
     }
