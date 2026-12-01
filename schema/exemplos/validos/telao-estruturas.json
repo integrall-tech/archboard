@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "name": "Telão da sala de vendas",
+  "layout": { "mode": "canvas", "width": 1920, "height": 1080, "fit": "contain" },
+  "theme": {
+    "scheme": "dark",
+    "palette": "display",
+    "background": { "type": "linear", "angle": 135, "stops": ["#0b1d2a", "#081318"] }
+  },
+  "widgets": [
+    {
+      "id": "fundo", "type": "backdrop", "typeVersion": 1,
+      "placement": { "x": 0, "y": 0, "w": 1920, "h": 1080, "rotation": 0, "z": 0 },
+      "props": { "fill": { "type": "linear", "angle": 135, "stops": ["#0b1d2a", "#081318"] }, "opacity": 1 }
+    },
+    {
+      "id": "titulo", "type": "panel-title", "typeVersion": 1,
+      "placement": { "x": 40, "y": 32, "w": 1840, "h": 96, "rotation": 0, "z": 2 },
+      "props": { "title": "Distribuidora Aurora · vendas ao vivo", "subtitle": "Novembro de 2026", "align": "left", "clock": true }
+    },
+    {
+      "id": "moldura", "type": "frame", "typeVersion": 1,
+      "placement": { "x": 24, "y": 144, "w": 1872, "h": 912, "rotation": 0, "z": 1 },
+      "props": { "borderColor": "#1c7ed6", "borderWidth": 2, "radius": 12 }
+    },
+    {
+      "id": "kpis", "type": "group", "typeVersion": 1,
+      "placement": { "x": 40, "y": 160, "w": 904, "h": 220, "rotation": 0, "z": 3 }
+    },
+    {
+      "id": "kpi-faturamento", "type": "kpi-card", "typeVersion": 1, "parent": { "id": "kpis" },
+      "placement": { "x": 0, "y": 0, "w": 440, "h": 220, "rotation": 0, "z": 1 },
+      "data": { "dataset": "vendas.total", "mapping": { "value": "total" } },
+      "props": { "title": "Faturamento", "format": "currency" }
+    },
+    {
+      "id": "kpi-pedidos", "type": "kpi-card", "typeVersion": 1, "parent": { "id": "kpis" },
+      "placement": { "x": 464, "y": 0, "w": 440, "h": 220, "rotation": 0, "z": 2 },
+      "data": { "dataset": "vendas.total", "mapping": { "value": "pedidos" } },
+      "props": { "title": "Pedidos", "format": "integer" }
+    }
+  ]
+}

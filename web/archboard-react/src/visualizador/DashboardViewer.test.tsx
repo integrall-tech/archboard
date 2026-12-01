@@ -147,13 +147,30 @@ describe('DashboardViewer', () => {
     expect(s.chamadas.filter((c) => c.url.includes('/releases/'))).toHaveLength(2);
   });
 
-  it('busca pelo slot e avisa que o modo canvas ainda não é exibido', async () => {
-    const doc = { ...painel(), layout: { mode: 'canvas' as const, width: 1920, height: 1080 } };
+  // Cenário: Exibição em tela diferente (canvas-layout) — a tela fixa ocupa a largura, sem distorção.
+  it('busca pelo slot e exibe painel em canvas: posição em pixels, rotação, camada e escala pela largura', async () => {
+    const doc: Dashboard = { ...painel(), layout: { mode: 'canvas', width: 1920, height: 1080, fit: 'contain' },
+      widgets: painel().widgets.map((w, i) => ({ ...w, placement: { x: 100 + i * 500, y: 80, w: 480, h: 270, rotation: i === 1 ? 5 : 0, z: i + 1 } })) };
     const s = servidor({ releases: { 'slot:home': doc } });
     montar(<DashboardViewer slot="home" />, s.fetch);
     await esperar();
     expect(s.chamadas[0]!.url).toBe('/api/releases?slot=home');
-    expect(screen.getByRole('alert').textContent).toContain('modo de tela fixa');
+    const tela = screen.getByTestId('viewer-grid');
+    expect(tela.dataset.mode).toBe('canvas');
+    // O ResizeObserver do teste mede 320 px: escala 320/1920.
+    const palco = tela.querySelector('[data-canvas-stage]') as HTMLElement;
+    expect(palco.style.width).toBe('1920px');
+    expect(palco.style.transform).toBe(`scale(${320 / 1920}, ${320 / 1920})`);
+    const w2 = tela.querySelector('[data-canvas-item="w2"]') as HTMLElement;
+    expect([w2.style.left, w2.style.top, w2.style.width, w2.style.zIndex, w2.style.transform]).toEqual(['600px', '80px', '480px', '2', 'rotate(5deg)']);
+    expect(screen.getByTestId('v-a').textContent).toBe('mga|mga');
+  });
+
+  it('modo de layout desconhecido mostra aviso', async () => {
+    const s = servidor({ releases: { r1: { ...painel(), layout: { mode: 'livre' as 'grid' } } } });
+    montar(<DashboardViewer releaseId="r1" />, s.fetch);
+    await esperar();
+    expect(screen.getByRole('alert').textContent).toContain('modo de layout livre');
   });
 });
 

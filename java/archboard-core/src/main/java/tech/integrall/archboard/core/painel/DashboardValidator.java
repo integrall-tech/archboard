@@ -187,7 +187,7 @@ public final class DashboardValidator {
         }
         minimum(l.getWidth(), 1, field(path, "width"), out);
         minimum(l.getHeight(), 1, field(path, "height"), out);
-        minLength(l.getFit(), field(path, "fit"), out);
+        // fit (contain, cover, stretch) é enumeração do esquema: valor desconhecido é recusado na leitura, como o mode.
         if (mode == Layout.Mode.GRID) {
             required(l.getColumns(), field(path, "columns"), out);
             required(l.getRowHeight(), field(path, "rowHeight"), out);

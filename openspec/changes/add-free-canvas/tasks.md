@@ -6,10 +6,10 @@
 
 ## 1. Modelo e visualizador
 
-- [ ] 1.1 Núcleo: filho de estrutura com `placement` de canvas relativo ao pai; widgets de telão no catálogo do núcleo
-- [ ] 1.2 Visualizador: tela de tamanho fixo escalada com `contain`, `cover` ou `stretch`, com rotação e camadas
-- [ ] 1.3 Fundo do painel em cor ou gradiente; paleta `display`
-- [ ] 1.4 Modo de tela cheia e ocultação do cursor em exibição
+- [x] 1.1 Núcleo: filho de estrutura com `placement` de canvas relativo ao pai e `fit` restrito a `contain`, `cover` e `stretch` (o núcleo não tem catálogo de tipos; os widgets de telão ficam no grupo 4)
+- [x] 1.2 Visualizador: tela de tamanho fixo escalada com `contain`, `cover` ou `stretch`, com rotação e camadas
+- [x] 1.3 Fundo do painel em cor ou gradiente; paleta `display`
+- [x] 1.4 Modo de tela cheia e ocultação do cursor em exibição
 
 ## 2. Motor de canvas
 
