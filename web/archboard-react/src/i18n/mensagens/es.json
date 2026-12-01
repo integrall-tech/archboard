@@ -667,5 +667,8 @@
   "editor.preenchimento.cor": "Color",
   "editor.preenchimento.cor-inicial": "Color inicial",
   "editor.preenchimento.cor-final": "Color final",
-  "editor.preenchimento.angulo": "Ángulo (°)"
+  "editor.preenchimento.angulo": "Ángulo (°)",
+  "exibicao.acesso-encerrado": "Acceso terminado",
+  "exibicao.sem-token": "Esta dirección no trae el enlace de exhibición completo. Pida un enlace nuevo a quien publica el panel.",
+  "erro.exibicao-nao-suportada": "Esta acción no está disponible en la exhibición por enlace."
 }

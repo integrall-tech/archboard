@@ -667,5 +667,8 @@
   "editor.preenchimento.cor": "Cor",
   "editor.preenchimento.cor-inicial": "Cor inicial",
   "editor.preenchimento.cor-final": "Cor final",
-  "editor.preenchimento.angulo": "Ângulo (°)"
+  "editor.preenchimento.angulo": "Ângulo (°)",
+  "exibicao.acesso-encerrado": "Acesso encerrado",
+  "exibicao.sem-token": "Este endereço não traz o link de exibição completo. Peça um novo link a quem publica o painel.",
+  "erro.exibicao-nao-suportada": "Esta ação não está disponível na exibição por link."
 }

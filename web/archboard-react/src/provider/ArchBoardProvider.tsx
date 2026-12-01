@@ -117,6 +117,16 @@ export function ArchBoardProvider(props: ArchBoardProviderProps) {
   return <ArchBoardContext.Provider value={value}>{children}</ArchBoardContext.Provider>;
 }
 
+/**
+ * Mesmo contexto com outro cliente da API, para uma parte da árvore (exibição por link, ADR-024). Interno
+ * ao pacote: o hospedeiro configura o cliente só pelo provider.
+ */
+export function ComOutroCliente({ api, children }: { api: ApiClient; children?: ReactNode }) {
+  const ctx = useArchBoard();
+  const value = useMemo(() => ({ ...ctx, api }), [ctx, api]);
+  return <ArchBoardContext.Provider value={value}>{children}</ArchBoardContext.Provider>;
+}
+
 /** Erro de programação, não de tela: o código é estável e não precisa de tradução. */
 export const PROVIDER_MISSING = 'archboard.provider-missing';
 

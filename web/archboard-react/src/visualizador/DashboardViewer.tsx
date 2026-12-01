@@ -156,13 +156,20 @@ interface PainelEmGradeProps {
   onEvent: DashboardViewerProps['onEvent'];
   /** Mostra "Exportar PNG" na barra (visualizador, com `export.image.enabled` ligado). */
   exportable?: boolean;
+  /**
+   * Exibição de telão (ADR-024): ocupa a janela, sem barra de filtros, com o cursor sumindo quando parado e
+   * um botão de tela cheia que aparece com o cursor.
+   */
+  exibicao?: boolean;
 }
 
-export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEvent, exportable = false }: PainelEmGradeProps) {
+export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEvent, exportable = false, exibicao = false }: PainelEmGradeProps) {
   const exportRef = useRef<HTMLDivElement>(null);
   const canvas = doc.layout?.mode === 'canvas';
   const telaCheia = useTelaCheia(exportRef);
-  const cursorOculto = useCursorOculto(telaCheia.ativa);
+  const cursorOculto = useCursorOculto(telaCheia.ativa || exibicao);
+  // Na exibição e em tela cheia, só o painel, ocupando a área toda.
+  const ocupaTudo = telaCheia.ativa || exibicao;
   // Fundo do painel: cor ou gradiente (RFC-003, seção 6).
   const fundo = fundoCss(doc.theme?.background);
   const { api, i18n, hostScheme, palettes, widgets: registry } = useArchBoard();
@@ -285,8 +292,16 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
       {/* Esquema do painel em todo o conteúdo: um painel escuro fica escuro mesmo em hospedeiro claro. */}
       <div ref={exportRef} data-scheme={theme.scheme} data-fullscreen={telaCheia.ativa || undefined}
         style={{ background: fundo ?? theme.tokens.body, color: theme.tokens.text, fontFamily: theme.tokens.fontFamily,
-          cursor: cursorOculto ? 'none' : undefined, ...(telaCheia.ativa ? { width: '100vw', height: '100vh' } : {}) }}>
+          cursor: cursorOculto ? 'none' : undefined, ...(ocupaTudo ? { width: '100vw', height: '100vh' } : {}),
+          ...(exibicao ? { position: 'relative', overflow: canvas ? 'hidden' : 'auto' } : {}) }}>
       {/* Em tela cheia (TV, modo quiosque), só o painel: a barra some, e os filtros continuam com os valores escolhidos. */}
+      {exibicao && !cursorOculto && !telaCheia.ativa && telaCheia.disponivel && (
+        <Button size="xs" variant="default" data-testid="display-fullscreen" onClick={() => { void telaCheia.alternar(); }}
+          style={{ position: 'absolute', top: 8, right: 8, zIndex: 10 }}>
+          {i18n.t('visualizador.tela-cheia')}
+        </Button>
+      )}
+      {!exibicao && (
       <Group data-testid="viewer-filters" gap="xs" p="xs" align="flex-end" style={telaCheia.ativa ? { display: 'none' } : undefined}>
         <BarraDeFiltros doc={doc} values={values} raw={raw} setVariable={setVariable} today={dateOf(today)} />
         {releaseNumber !== undefined && (
@@ -300,10 +315,12 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
           </Button>
         )}
       </Group>
+      )}
       <StructureProvider value={structure}>
         {canvas
-          ? <TelaFixa layout={doc.layout} items={topLevel} renderItem={cell} background={fundo ?? theme.tokens.body} preencherAltura={telaCheia.ativa} testId="viewer-grid" />
-          : <Grade layout={doc.layout} items={topLevel} renderItem={cell} testId="viewer-grid" />}
+          ? <TelaFixa layout={doc.layout} items={topLevel} renderItem={cell} background={fundo ?? theme.tokens.body} preencherAltura={ocupaTudo}
+              testId={exibicao ? 'display-stage' : 'viewer-grid'} />
+          : <Grade layout={doc.layout} items={topLevel} renderItem={cell} testId={exibicao ? 'display-stage' : 'viewer-grid'} />}
       </StructureProvider>
       </div>
     </VariablesContext.Provider>

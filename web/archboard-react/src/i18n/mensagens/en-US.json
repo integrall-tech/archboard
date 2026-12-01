@@ -667,5 +667,8 @@
   "editor.preenchimento.cor": "Color",
   "editor.preenchimento.cor-inicial": "Start color",
   "editor.preenchimento.cor-final": "End color",
-  "editor.preenchimento.angulo": "Angle (°)"
+  "editor.preenchimento.angulo": "Angle (°)",
+  "exibicao.acesso-encerrado": "Access ended",
+  "exibicao.sem-token": "This address does not carry the full display link. Ask the dashboard publisher for a new link.",
+  "erro.exibicao-nao-suportada": "This action is not available in link display."
 }

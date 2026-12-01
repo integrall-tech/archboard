@@ -22,6 +22,8 @@ export type * from './modelo';
 
 export { DashboardViewer, useDashboardVariables, SUPPORTED_SCHEMA_VERSION } from './visualizador/DashboardViewer';
 export type { DashboardViewerProps } from './visualizador/DashboardViewer';
+export { DashboardDisplay, tokenFromHash, DISPLAY_ENDED_CODES } from './visualizador/DashboardDisplay';
+export type { DashboardDisplayProps } from './visualizador/DashboardDisplay';
 export { interpolate, resolveParams } from './visualizador/variaveis';
 export type { VariableValues } from './visualizador/variaveis';
 
@@ -37,7 +39,7 @@ export type { DashboardDraft, EditorSettings } from './api/tipos';
 
 export { DashboardList, newGridDashboard } from './telas/ListaDePaineis';
 export type { DashboardListProps } from './telas/ListaDePaineis';
-export type { DashboardSummary } from './api/tipos';
+export type { DashboardSummary, DisplayLinkInfo, DisplayLinkRequest, CreatedDisplayLink } from './api/tipos';
 export { DatasetCatalog } from './telas/CatalogoDeDatasets';
 export type { DatasetInfo, DatasetDocument, ConnectionInfo } from './api/tipos';
 export { TenantSettings } from './telas/ParametrosDoTenant';
