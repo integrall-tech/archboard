@@ -93,7 +93,48 @@ public final class DataService {
         details.put("dashboardId", request.dashboardId() != null ? request.dashboardId() : request.releaseId());
         details.put("widgetId", request.widgetId());
         try {
-            DataResponse response = run(scope, request, details);
+            DataResponse response = run(scope, request, details, null);
+            details.put("rows", response.rows().size());
+            details.put("cached", response.meta().cached());
+            details.put("truncated", response.meta().truncated());
+            details.put("result", "ok");
+            return response;
+        } catch (ArchBoardException e) {
+            details.put("result", e.code());
+            throw e;
+        } catch (RuntimeException e) {
+            details.put("result", "error");
+            throw e;
+        } finally {
+            details.put("durationMs", Duration.between(start, clock.instant()).toMillis());
+            audit.record(new AuditEvent(AUDIT_TYPE, scope.tenantId(), scope.userId(), clock.instant(),
+                    "dataset", request.dataset(), details));
+        }
+    }
+
+    /**
+     * Chamada de dados de um link de exibição (ADR-024, item 4): a publicação é a do link, o escopo é o fixo
+     * dele, e as regras da chamada de dados valem iguais (o widget existe e usa o dataset, parâmetros
+     * validados, limites, cache, auditoria). A permissão vem do token, limitada à publicação: não há papel
+     * para conferir. Outra publicação, ou um rascunho, é recusado.
+     *
+     * @param releaseId     publicação do link
+     * @param documentJson  documento dessa publicação
+     */
+    public DataResponse queryForDisplay(Scope scope, String releaseId, String documentJson, DataRequest request) {
+        if (request.dashboardId() != null || (request.releaseId() != null && !request.releaseId().equals(releaseId))) {
+            throw new tech.integrall.archboard.core.painel.exibicao.DisplayLinkException(
+                    tech.integrall.archboard.core.painel.exibicao.DisplayLinkException.OTHER_RELEASE, Map.of());
+        }
+        DataRequest daPublicacao = new DataRequest(releaseId, null, request.widgetId(), request.dataset(), request.params());
+        Instant start = clock.instant();
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("dataset", request.dataset());
+        details.put("dashboardId", releaseId);
+        details.put("widgetId", request.widgetId());
+        details.put("display", true);
+        try {
+            DataResponse response = run(scope, daPublicacao, details, documentJson);
             details.put("rows", response.rows().size());
             details.put("cached", response.meta().cached());
             details.put("truncated", response.meta().truncated());
@@ -120,13 +161,18 @@ public final class DataService {
         cache.invalidatePrefix(prefix(scope.tenantId(), dataset));
     }
 
-    private DataResponse run(Scope scope, DataRequest request, Map<String, Object> details) {
+    /**
+     * @param documentoDoLink documento da publicação de um link de exibição; com ele, a permissão de leitura e
+     *                        de consulta vem do token (ADR-024), e não dos papéis
+     */
+    private DataResponse run(Scope scope, DataRequest request, Map<String, Object> details, String documentoDoLink) {
         if (request.dataset() == null || request.widgetId() == null
                 || (request.releaseId() == null) == (request.dashboardId() == null)) {
             throw new DataQueryException(DataQueryException.REQUEST_INVALID, Map.of());
         }
         // Passos 2 e 3: o painel ou a publicação, com a permissão de quem os lê.
-        String documentJson = request.releaseId() != null
+        String documentJson = documentoDoLink != null ? documentoDoLink
+                : request.releaseId() != null
                 ? dashboards.release(scope, request.releaseId()).documentJson()
                 : dashboards.get(scope, request.dashboardId()).documentJson();
         Dashboard dashboard = format.read(documentJson);
@@ -138,7 +184,7 @@ public final class DataService {
             throw new DataQueryException(DataQueryException.DATASET_NOT_REFERENCED,
                     Map.of("dataset", request.dataset(), "widgetId", request.widgetId()));
         }
-        if (!permissions.can(scope, Action.QUERY, ResourceRef.of(ResourceType.DATASET, request.dataset()))) {
+        if (documentoDoLink == null && !permissions.can(scope, Action.QUERY, ResourceRef.of(ResourceType.DATASET, request.dataset()))) {
             throw new PermissionDeniedException(Action.QUERY.name(), ResourceType.DATASET.name());
         }
         CatalogEntry entry = catalog.resolve(scope.tenantId(), request.dataset())

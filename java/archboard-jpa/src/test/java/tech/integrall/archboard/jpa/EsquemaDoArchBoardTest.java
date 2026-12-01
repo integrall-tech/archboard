@@ -33,7 +33,7 @@ class EsquemaDoArchBoardTest {
     void tudoFicaNoSchemaDoArchBoardComHistoricoProprio() throws SQLException {
         assertThat(consulta("select table_name from information_schema.tables where table_schema = 'archboard' order by 1"))
                 .containsExactly("archboard_schema_history", "audit_event", "connection", "dashboard", "dashboard_release",
-                        "dashboard_version", "dataset", "platform_dataset", "release_target", "tenant_setting");
+                        "dashboard_version", "dataset", "display_link", "platform_dataset", "release_target", "tenant_setting");
         assertThat(consulta("select table_name from information_schema.tables where table_schema = 'public'"))
                 .as("nada no schema do hospedeiro").isEmpty();
     }

@@ -15,6 +15,10 @@ O que o hospedeiro fornece, e o que um produto de verdade trocaria:
 
 Na subida, `CargaInicial` cria o schema `erp` de demonstração, grava os datasets da plataforma e publica o painel nos tenants `aurora` e `boreal`, no slot `home`.
 
+### Links de exibição de telão (ADR-024)
+
+`GET {api-path}/display/release` e `POST {api-path}/display/data` não passam pelo `ScopeResolver`: autenticam só pelo cabeçalho `Authorization: Display <token>`, com o escopo fixo gravado no link. Um hospedeiro com filtro de segurança próprio (Spring Security, por exemplo) precisa deixar passar `{api-path}/display/**` sem sessão; o ArchBoard recusa com 401 o que vier sem token válido. A loja padrão é a tabela `display_link` (migração `V4`). Um hospedeiro que fornece as próprias lojas e não fornece `DisplayLinkStore` fica com a funcionalidade desligada (`display.link.unavailable`, 501), sem afetar o resto.
+
 ### Rodar
 
 Precisa de PostgreSQL 15+ e do ArchBoard instalado no repositório Maven local:

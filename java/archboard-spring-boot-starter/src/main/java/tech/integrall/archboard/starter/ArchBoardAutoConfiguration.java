@@ -184,6 +184,18 @@ public class ArchBoardAutoConfiguration {
                 clock.getIfAvailable(Clock::systemUTC));
     }
 
+    /** Links de exibição de telão (ADR-024). */
+    @Bean
+    @ConditionalOnMissingBean
+    tech.integrall.archboard.core.painel.exibicao.DisplayLinkService archBoardDisplayLinkService(
+            ObjectProvider<tech.integrall.archboard.core.painel.exibicao.DisplayLinkStore> store, DashboardStore dashboards,
+            PermissionEvaluator permissions, TenantSettings settings, AuditSink audit, ObjectProvider<Clock> clock) {
+        // Sem loja de links (hospedeiro com as próprias lojas), a funcionalidade fica desligada, sem impedir a subida.
+        return new tech.integrall.archboard.core.painel.exibicao.DisplayLinkService(
+                store.getIfAvailable(() -> tech.integrall.archboard.core.painel.exibicao.DisplayLinkStore.UNAVAILABLE), dashboards,
+                permissions, settings, audit, clock.getIfAvailable(Clock::systemUTC));
+    }
+
     /** Persistência padrão no PostgreSQL do hospedeiro, no schema do ArchBoard. */
     @Configuration(proxyBeanMethods = false)
     @ConditionalOnBean(DataSource.class)
@@ -199,6 +211,12 @@ public class ArchBoardAutoConfiguration {
         @ConditionalOnMissingBean
         DashboardStore archBoardDashboardStore(ArchBoardPersistence persistence) {
             return new JpaDashboardStore(persistence);
+        }
+
+        @Bean
+        @ConditionalOnMissingBean
+        tech.integrall.archboard.core.painel.exibicao.DisplayLinkStore archBoardDisplayLinkStore(ArchBoardPersistence persistence) {
+            return new tech.integrall.archboard.jpa.JpaDisplayLinkStore(persistence);
         }
 
         @Bean
