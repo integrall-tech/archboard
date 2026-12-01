@@ -49,7 +49,7 @@ describe('widgets de telão', () => {
   it('editor de preenchimento: cor sólida e gradiente com ângulo', async () => {
     const Editor = BUILTIN_FIELD_EDITORS.fill!;
     const valores: unknown[] = [];
-    render(comProvider(<Editor value="#081318" onChange={(v) => valores.push(v)} field={{ path: 'fill', label: 'x', kind: 'custom', editor: 'fill' }} />, builtinWidgets, 'pt-BR'));
+    render(comProvider(<Editor value="#081318" onChange={(v) => valores.push(v)} field={{ path: 'fill', label: 'x', kind: 'custom', editor: 'fill' }} widget={{ type: 'backdrop', props: {} }} />, builtinWidgets, 'pt-BR'));
     fireEvent.click(screen.getByText('Gradiente'));
     await act(async () => {});
     expect(valores.at(-1)).toEqual({ type: 'linear', angle: 135, stops: ['#081318', '#081318'] });
