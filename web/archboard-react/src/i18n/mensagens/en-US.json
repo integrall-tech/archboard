@@ -580,5 +580,6 @@
   "parametros.chave.mobile.offline-cache": "Keeps the last release and data on the device",
   "exportar.botao": "Export PNG",
   "exportar.falhou": "Could not generate the image.",
-  "telas.paineis.publicado-n": "Published · v{n}"
+  "telas.paineis.publicado-n": "Published · v{n}",
+  "editor.datasets.erro": "Could not load the dataset catalog."
 }
