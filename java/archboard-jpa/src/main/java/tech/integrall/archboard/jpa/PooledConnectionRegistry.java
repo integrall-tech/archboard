@@ -46,7 +46,9 @@ public final class PooledConnectionRegistry implements ConnectionRegistry, AutoC
         if (existing != null) {
             return Optional.of(existing);
         }
-        Optional<StoredConnection> stored = store.find(tenantId, connectionKey);
+        // Só conexões JDBC viram pool: as de saída (HTTP, WebSocket, MQTT) não servem a dataset sql (ADR-025).
+        Optional<StoredConnection> stored = store.find(tenantId, connectionKey)
+                .filter(c -> c.kind() == tech.integrall.archboard.core.dados.conexao.ConnectionKind.JDBC);
         if (stored.isEmpty()) {
             return Optional.empty();
         }
@@ -64,7 +66,7 @@ public final class PooledConnectionRegistry implements ConnectionRegistry, AutoC
     private ConnectionHandle open(String tenantId, StoredConnection c) {
         HikariConfig config = new HikariConfig();
         config.setPoolName("archboard-" + tenantId + "-" + c.key());
-        config.setJdbcUrl(c.jdbcUrl());
+        config.setJdbcUrl(c.url());
         config.setUsername(c.username());
         if (c.secret() != null) {
             config.setPassword(cipher.decrypt(tenantId, c.secret()));

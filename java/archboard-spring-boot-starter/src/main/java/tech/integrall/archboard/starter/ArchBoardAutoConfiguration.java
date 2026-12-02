@@ -159,15 +159,25 @@ public class ArchBoardAutoConfiguration {
                 clock.getIfAvailable(Clock::systemUTC));
     }
 
+    /** Política das chamadas de saída: hosts permitidos e endereços privados (ADR-025). DNS do JDK por padrão. */
+    @Bean
+    @ConditionalOnMissingBean
+    tech.integrall.archboard.core.dados.saida.OutboundPolicy archBoardOutboundPolicy(TenantSettings settings,
+            ObjectProvider<tech.integrall.archboard.core.dados.saida.HostResolver> resolver) {
+        return new tech.integrall.archboard.core.dados.saida.OutboundPolicy(settings,
+                resolver.getIfAvailable(() -> tech.integrall.archboard.core.dados.saida.HostResolver.SYSTEM));
+    }
+
     @Bean
     @ConditionalOnMissingBean
     ConnectionService archBoardConnectionService(ConnectionStore store, SecretCipher cipher, ConnectionProbe probe,
                                                  ConnectionRegistry registry, PermissionEvaluator permissions,
-                                                 TenantSettings settings, AuditSink audit, ObjectProvider<Clock> clock) {
+                                                 TenantSettings settings, AuditSink audit, ObjectProvider<Clock> clock,
+                                                 tech.integrall.archboard.core.dados.saida.OutboundPolicy outbound) {
         java.util.List<java.util.function.BiConsumer<String, String>> listeners = registry instanceof PooledConnectionRegistry p
                 ? java.util.List.of(p::evict) : java.util.List.of();
         return new ConnectionService(store, cipher, probe, permissions, settings, audit,
-                clock.getIfAvailable(Clock::systemUTC), listeners);
+                clock.getIfAvailable(Clock::systemUTC), listeners, outbound);
     }
 
     @Bean

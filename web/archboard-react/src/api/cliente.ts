@@ -3,7 +3,7 @@
 import { ArchBoardProblem, CLIENT_ERROR } from './problema';
 import type {
   ConnectionInfo, DashboardDraft, DashboardSummary, DatasetDocument, DashboardVersionInfo, DataRequest, DataResponse, DatasetInfo, EditorSettings, Release, ReleaseSummary,
-  ReleaseTarget, SettingInfo, TargetKind, TargetOption, DisplayLinkInfo, DisplayLinkRequest, CreatedDisplayLink,
+  ReleaseTarget, SettingInfo, TargetKind, TargetOption, DisplayLinkInfo, DisplayLinkRequest, CreatedDisplayLink, ConnectionRequest,
 } from './tipos';
 
 /** Token do hospedeiro: fixo ou obtido a cada chamada (renovação fica com o hospedeiro). */
@@ -57,7 +57,7 @@ export interface ApiClient {
   invalidateDatasetCache(key: string, options?: RequestOptions): Promise<void>;
   listConnections(options?: RequestOptions): Promise<ConnectionInfo[]>;
   /** Grava e confere a conexão: o núcleo conecta e recusa usuário com privilégio de escrita. */
-  saveConnection(key: string, body: { jdbcUrl: string; username: string; password?: string }, options?: RequestOptions): Promise<ConnectionInfo>;
+  saveConnection(key: string, body: ConnectionRequest, options?: RequestOptions): Promise<ConnectionInfo>;
   deleteConnection(key: string, options?: RequestOptions): Promise<void>;
   /** Parâmetros do tenant com padrão, limite e origem (quem administra o tenant). */
   listSettings(options?: RequestOptions): Promise<SettingInfo[]>;
@@ -170,7 +170,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       await call<unknown>('POST', `/datasets/${encodeURIComponent(key)}/cache/invalidate`, undefined, ro, {}, true);
     },
     listConnections: (ro) => call<ConnectionInfo[]>('GET', '/connections', undefined, ro),
-    saveConnection: (key, body, ro) => call<ConnectionInfo>('PUT', `/connections/${encodeURIComponent(key)}`, { key, type: 'sql', ...body }, ro),
+    saveConnection: (key, body, ro) => call<ConnectionInfo>('PUT', `/connections/${encodeURIComponent(key)}`, { key, ...body }, ro),
     deleteConnection: async (key, ro) => { await call<unknown>('DELETE', `/connections/${encodeURIComponent(key)}`, undefined, ro); },
     listSettings: (ro) => call<SettingInfo[]>('GET', '/settings', undefined, ro),
     saveSetting: (key, value, ro) => call<SettingInfo>('PUT', `/settings/${encodeURIComponent(key)}`, { value }, ro),

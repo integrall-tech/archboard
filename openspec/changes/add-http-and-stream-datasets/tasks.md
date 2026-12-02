@@ -6,22 +6,22 @@
 
 ## 1. Conexões e segredos
 
-- [ ] 1.1 Conexão com `kind` (`jdbc`, `http`, `websocket`, `mqtt`) e configuração por tipo; migração `V5`; conexões existentes viram `jdbc`
-- [ ] 1.2 Segredo por tipo (cabeçalho secreto ou senha) com a cifra da fundação, em repouso e fora da API: a resposta só indica se está definido
-- [ ] 1.3 Política de saída: `http.allowed-hosts` do tenant e bloqueio de endereços privados e de metadados (IPv4 e IPv6), na gravação e antes de cada conexão (ADR-025)
+- [x] 1.1 Conexão com `kind` (`jdbc`, `http`, `websocket`, `mqtt`) e configuração por tipo; migração `V5`; conexões existentes viram `jdbc`
+- [x] 1.2 Segredo por tipo (cabeçalho secreto ou senha) com a cifra da fundação, em repouso e fora da API: a resposta só indica se está definido
+- [x] 1.3 Política de saída: `http.allowed-hosts` do tenant e bloqueio de endereços privados e de metadados (IPv4 e IPv6), aplicada na gravação da conexão (ADR-025); antes de cada conexão, pelos clientes (2.4, 3.2 e 3.3)
 
 ## 2. Dataset HTTP
 
 - [ ] 2.1 Definição: `GET` ou `POST`, caminho e query com variáveis, cabeçalhos, corpo, `resultPath` e `fields`; host só da conexão
 - [ ] 2.2 Variáveis `{{param}}` e `{{scope.*}}` preenchidas no servidor; `scope.tenant = required` exige `{{scope.tenantId}}`
 - [ ] 2.3 Subconjunto de JSONPath no núcleo (`$`, `.campo`, `['campo']`, `[n]`, `[*]`)
-- [ ] 2.4 Cliente com tempo limite, `http.max-response-size`, só JSON e sem seguir redirecionamento
+- [ ] 2.4 Cliente com a política de saída antes de cada chamada, tempo limite, `http.max-response-size`, só JSON e sem seguir redirecionamento
 
 ## 3. Stream no servidor
 
 - [ ] 3.1 Definição: conexão, tópico ou caminho, `format: json`, `mode` `replace` ou `append` com `window`, `tenantField`, `attributeFields` e `fields`
-- [ ] 3.2 Interface de conector no núcleo; conector WebSocket com `java.net.http`, com reconexão
-- [ ] 3.3 Módulo `archboard-mqtt` com o HiveMQ MQTT Client, com reconexão; licenças conferidas e registradas no `THIRD_PARTY.md`
+- [ ] 3.2 Interface de conector no núcleo; conector WebSocket com `java.net.http`, com reconexão e a política de saída a cada conexão
+- [ ] 3.3 Módulo `archboard-mqtt` com o HiveMQ MQTT Client, com reconexão e a política de saída a cada conexão; licenças conferidas e registradas no `THIRD_PARTY.md`
 - [ ] 3.4 Gerenciador de assinaturas: uma por dataset ativo, compartilhada, encerrada após `stream.grace-period` sem espectadores; estado guardado (última mensagem ou janela)
 - [ ] 3.5 Filtro de escopo por mensagem (tenant e atributo)
 - [ ] 3.6 Canal SSE `GET /streams/{dataset}` com conferência do widget, estado inicial, eventos `data` e `status`, retomada por `Last-Event-ID`; `stream.transport = websocket` recusado na subida
