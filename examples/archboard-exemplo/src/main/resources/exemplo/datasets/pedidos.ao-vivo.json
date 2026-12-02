@@ -1,0 +1,18 @@
+{
+  "key": "pedidos.ao-vivo",
+  "name": "Pedidos entrando agora",
+  "type": "stream",
+  "connection": "fabrica",
+  "scope": { "tenant": "required" },
+  "definition": {
+    "topic": "archboard/exemplo/pedidos",
+    "format": "json",
+    "mode": "replace",
+    "tenantField": "$.tenant",
+    "fields": { "pedidos": "$.total", "hora": "$.ts" }
+  },
+  "output": [
+    { "field": "pedidos", "type": "number", "role": "measure", "format": "integer" },
+    { "field": "hora", "type": "number", "role": "time" }
+  ]
+}

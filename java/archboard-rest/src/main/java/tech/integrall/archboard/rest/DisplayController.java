@@ -30,10 +30,29 @@ public class DisplayController {
 
     private final DisplayLinkService links;
     private final DataService data;
+    private final tech.integrall.archboard.core.dados.stream.StreamService streams;
+    private final java.util.concurrent.ScheduledExecutorService agenda;
 
-    public DisplayController(DisplayLinkService links, DataService data) {
+    public DisplayController(DisplayLinkService links, DataService data,
+                             tech.integrall.archboard.core.dados.stream.StreamService streams,
+                             java.util.concurrent.ScheduledExecutorService agenda) {
         this.links = links;
         this.data = data;
+        this.streams = streams;
+        this.agenda = agenda;
+    }
+
+    /** Tempo real no telão pelo link (ADR-024, adendo): a publicação e o escopo são os do link. */
+    @GetMapping(value = "/display/streams/{dataset}", produces = org.springframework.http.MediaType.TEXT_EVENT_STREAM_VALUE)
+    public org.springframework.web.servlet.mvc.method.annotation.SseEmitter stream(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @org.springframework.web.bind.annotation.PathVariable("dataset") String dataset,
+            @org.springframework.web.bind.annotation.RequestParam(value = "widgetId", required = false) String widgetId,
+            @RequestHeader(value = "Last-Event-ID", required = false) String lastEventId) {
+        DisplaySession sessao = sessao(authorization);
+        DashboardRelease release = links.release(sessao);
+        return CanalSse.abrir(agenda, viewer -> streams.openForDisplay(sessao.scope(), release.id(), release.documentJson(),
+                widgetId, dataset, CanalSse.ultimoEvento(lastEventId), viewer));
     }
 
     @GetMapping("/display/release")

@@ -306,7 +306,55 @@
       "saida": [
         "pedidos · medida",
         "hora · tempo"
-      ]
+      ],
+      "definicao": {
+        "conexao": "fabrica",
+        "topico": "aurora/pedidos/+",
+        "modo": "replace",
+        "campoTenant": "$.tenant"
+      }
+    },
+    {
+      "chave": "erp.metas",
+      "nome": "Metas do ERP por equipe",
+      "tipo": "http",
+      "escopo": "Tenant",
+      "cache": "15 min",
+      "usos": 0,
+      "params": [],
+      "saida": [
+        "equipe · dimensão",
+        "meta · medida · BRL"
+      ],
+      "definicao": {
+        "conexao": "erp.api",
+        "metodo": "GET",
+        "caminho": "/metas?empresa={{tenantId}}",
+        "resultPath": "$.data[*]"
+      }
+    }
+  ],
+  "conexoes": [
+    {
+      "chave": "erp-leitura",
+      "tipo": "jdbc",
+      "endereco": "jdbc:postgresql://erp/aurora",
+      "usuario": "leitor",
+      "segredo": true
+    },
+    {
+      "chave": "erp.api",
+      "tipo": "http",
+      "endereco": "https://api.aurora.com.br/v1",
+      "usuario": "—",
+      "segredo": true
+    },
+    {
+      "chave": "fabrica",
+      "tipo": "mqtt",
+      "endereco": "ssl://broker.aurora.com.br:8883",
+      "usuario": "painel",
+      "segredo": true
     }
   ],
   "templates": [

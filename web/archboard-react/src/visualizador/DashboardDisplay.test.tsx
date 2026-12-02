@@ -133,4 +133,24 @@ describe('DashboardDisplay', () => {
     await esperar();
     expect(s.chamadas[0]!.auth).toBe('Display guardado');
   });
+
+  // ADR-024, adendo: o canal de tempo real do telão usa o link; revogado no canal, a tela também se encerra.
+  it('tempo real pelo link: canal em /display/streams; link revogado no canal encerra a tela', async () => {
+    const urls: string[] = [];
+    const fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      const u = String(url);
+      urls.push(`${u} ${new Headers(init?.headers).get('Authorization')}`);
+      if (u.endsWith('/display/release')) {
+        return json(200, { id: 'r9', dashboardId: 'd', number: 1, datasets: [], targets: [], publishedAt: 'x', publishedBy: 'u', document: telao });
+      }
+      if (u.endsWith('/display/data')) {
+        return json(400, { code: 'dataset.stream.wrong-type', status: 400, detail: 'tempo real' }, 'application/problem+json');
+      }
+      return recusa('display.link.revoked');
+    }) as typeof globalThis.fetch;
+    montar(<DashboardDisplay token="tk" />, fetch);
+    await esperar(80);
+    expect(urls).toContain('/api/display/streams/vendas.total?widgetId=w1 Display tk');
+    expect(screen.getByTestId('display-ended').textContent).toContain('detalhe display.link.revoked');
+  });
 });

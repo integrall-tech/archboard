@@ -165,7 +165,27 @@ public final class DataService {
      * @param documentoDoLink documento da publicação de um link de exibição; com ele, a permissão de leitura e
      *                        de consulta vem do token (ADR-024), e não dos papéis
      */
+    /** Dataset de um widget, já conferido: o widget existe, usa o dataset, e quem pede pode consultá-lo. */
+    private record Resolvido(CatalogEntry entry, DatasetDefinition definition) {
+    }
+
     private DataResponse run(Scope scope, DataRequest request, Map<String, Object> details, String documentoDoLink) {
+        Resolvido r = resolve(scope, request, documentoDoLink);
+        CatalogEntry entry = r.entry();
+        DatasetDefinition def = r.definition();
+        // Dataset de tempo real não responde em /data: o widget abre o canal /streams (ADR-011).
+        if (def.type() == DatasetType.STREAM) {
+            throw new tech.integrall.archboard.core.dados.stream.StreamException(
+                    tech.integrall.archboard.core.dados.stream.StreamException.WRONG_TYPE, Map.of("dataset", def.key()));
+        }
+        return runResolved(scope, request, details, entry, def);
+    }
+
+    /**
+     * Passos 1 a 3 da chamada de dados (RFC-002, seção 4), comuns à chamada e ao canal de tempo real: o painel ou a
+     * publicação, com a permissão de quem os lê; o widget usa o dataset; permissão de consultar.
+     */
+    private Resolvido resolve(Scope scope, DataRequest request, String documentoDoLink) {
         if (request.dataset() == null || request.widgetId() == null
                 || (request.releaseId() == null) == (request.dashboardId() == null)) {
             throw new DataQueryException(DataQueryException.REQUEST_INVALID, Map.of());
@@ -190,8 +210,95 @@ public final class DataService {
         CatalogEntry entry = catalog.resolve(scope.tenantId(), request.dataset())
                 .orElseThrow(() -> new DataQueryException(DataQueryException.DATASET_NOT_FOUND,
                         Map.of("dataset", request.dataset())));
-        DatasetDefinition def = entry.definition();
+        return new Resolvido(entry, entry.definition());
+    }
 
+    /**
+     * Canal de tempo real de um widget (ADR-011, adendo, item 1): as mesmas conferências da chamada de dados e o
+     * escopo do dataset; recusa dataset que não é {@code stream}.
+     *
+     * @param documentoDoLink documento da publicação de um link de exibição, ou {@code null}
+     */
+    public StreamTarget resolveStream(Scope scope, DataRequest request, String documentoDoLink) {
+        DatasetDefinition def = resolve(scope, request, documentoDoLink).definition();
+        if (def.type() != DatasetType.STREAM) {
+            throw new tech.integrall.archboard.core.dados.stream.StreamException(
+                    tech.integrall.archboard.core.dados.stream.StreamException.WRONG_TYPE, Map.of("dataset", def.key()));
+        }
+        return new StreamTarget(def, bindScope(scope, def.scope()));
+    }
+
+    /** Linhas da prévia de dataset (RFC-002, seção 4.1). */
+    public static final int PREVIEW_MAX_ROWS = 20;
+    public static final String PREVIEW_AUDIT_TYPE = "data.preview";
+
+    /**
+     * Prévia de um dataset gravado para quem gere datasets (RFC-002, seção 4.1): com o escopo de quem pede, sem
+     * painel, sem cache e com até {@link #PREVIEW_MAX_ROWS} linhas. Os erros da execução saem com o código deles.
+     */
+    public DataResponse preview(Scope scope, String datasetKey, tools.jackson.databind.JsonNode params) {
+        Instant start = clock.instant();
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("dataset", datasetKey);
+        details.put("preview", true);
+        try {
+            DatasetDefinition def = previewDefinition(scope, datasetKey);
+            if (def.type() == DatasetType.STREAM) {
+                throw new tech.integrall.archboard.core.dados.stream.StreamException(
+                        tech.integrall.archboard.core.dados.stream.StreamException.WRONG_TYPE, Map.of("dataset", def.key()));
+            }
+            Map<String, Object> callParams = CallParams.validate(params, def.params());
+            details.put("params", CallParams.canonical(callParams));
+            ScopeBinding binding = bindScope(scope, def.scope());
+            int maxRows = Math.min(PREVIEW_MAX_ROWS, settings.get(scope.tenantId(), SettingsCatalog.DATA_MAX_ROWS));
+            Duration tenantTimeout = settings.get(scope.tenantId(), SettingsCatalog.DATA_TIMEOUT);
+            Duration timeout = def.timeoutSeconds() == null ? tenantTimeout : min(Duration.ofSeconds(def.timeoutSeconds()), tenantTimeout);
+            DatasetExecutor executor = executors.get(def.type());
+            if (executor == null) {
+                throw new DataQueryException(DataQueryException.DATASET_NOT_FOUND, Map.of("dataset", def.key()));
+            }
+            DatasetResult r = executor.execute(def, new DatasetQuery(def.key(), callParams, maxRows, timeout, null, null), scope, binding)
+                    .limitedTo(maxRows);
+            details.put("rows", r.rows().size());
+            details.put("result", "ok");
+            return new DataResponse(r.fields(), r.rows(), new DataResponse.Meta(false, clock.instant(), r.truncated()));
+        } catch (ArchBoardException e) {
+            details.put("result", e.code());
+            throw e;
+        } catch (RuntimeException e) {
+            details.put("result", "error");
+            throw e;
+        } finally {
+            details.put("durationMs", Duration.between(start, clock.instant()).toMillis());
+            audit.record(new AuditEvent(PREVIEW_AUDIT_TYPE, scope.tenantId(), scope.userId(), clock.instant(), "dataset", datasetKey, details));
+        }
+    }
+
+    /** Prévia de um dataset {@code stream} (RFC-002, seção 4.1): permissão de gerir datasets e o escopo de quem pede. */
+    public StreamTarget resolveStreamPreview(Scope scope, String datasetKey) {
+        DatasetDefinition def = previewDefinition(scope, datasetKey);
+        if (def.type() != DatasetType.STREAM) {
+            throw new tech.integrall.archboard.core.dados.stream.StreamException(
+                    tech.integrall.archboard.core.dados.stream.StreamException.WRONG_TYPE, Map.of("dataset", def.key()));
+        }
+        return new StreamTarget(def, bindScope(scope, def.scope()));
+    }
+
+    private DatasetDefinition previewDefinition(Scope scope, String datasetKey) {
+        if (!permissions.can(scope, Action.MANAGE_DATASETS, ResourceRef.of(ResourceType.DATASET, datasetKey))) {
+            throw new PermissionDeniedException(Action.MANAGE_DATASETS.name(), ResourceType.DATASET.name());
+        }
+        return catalog.resolve(scope.tenantId(), datasetKey)
+                .orElseThrow(() -> new DataQueryException(DataQueryException.DATASET_NOT_FOUND, Map.of("dataset", datasetKey)))
+                .definition();
+    }
+
+    /** Dataset {@code stream} conferido para um espectador, com o escopo que vale para ele. */
+    public record StreamTarget(DatasetDefinition definition, ScopeBinding binding) {
+    }
+
+    private DataResponse runResolved(Scope scope, DataRequest request, Map<String, Object> details, CatalogEntry entry,
+                                     DatasetDefinition def) {
         // Passo 4: parâmetros; reservados recusados.
         Map<String, Object> params = CallParams.validate(request.params(), def.params());
         details.put("params", CallParams.canonical(params));

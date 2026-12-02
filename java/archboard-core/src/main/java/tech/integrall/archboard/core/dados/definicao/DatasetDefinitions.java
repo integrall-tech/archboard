@@ -92,6 +92,15 @@ public final class DatasetDefinitions {
             if (platform && scope != null && scope.tenant() != TenantRule.GLOBAL) {
                 v.add(Violation.of("$.scope.tenant", "dataset.static.platform-must-be-global"));
             }
+        } else if (type == DatasetType.HTTP && definition != null) {
+            connection = text(document, "connection", v, true);
+            http(definition, scope, params, v);
+        } else if (type == DatasetType.STREAM && definition != null) {
+            connection = text(document, "connection", v, true);
+            stream(definition, scope, v);
+            if (!params.isEmpty()) {
+                v.add(Violation.of("$.params", "dataset.stream.params-unsupported"));
+            }
         } else if (type == DatasetType.PROVIDER && definition != null) {
             if (!definition.path("provider").isString() || definition.path("provider").asString().isBlank()) {
                 v.add(Violation.of("$.definition.provider", "required"));
@@ -232,6 +241,158 @@ public final class DatasetDefinitions {
                 v.add(Violation.of("$.definition.sql", "dataset.sql.unknown-parameter", "name", name));
             }
         }
+    }
+
+    /** Cabeçalhos que o cliente HTTP controla: o dataset não pode defini-los. */
+    private static final Set<String> CABECALHOS_RESERVADOS = Set.of("host", "content-length", "connection", "expect",
+            "upgrade", "transfer-encoding", "te", "trailer", "keep-alive", "proxy-authorization", "proxy-connection");
+    private static final Pattern NOME_DE_CABECALHO = Pattern.compile("[A-Za-z0-9-]{1,100}");
+
+    /** Dataset {@code http} (RFC-002, seção 3.1; ADR-025, itens 5 a 7). */
+    private static void http(JsonNode d, ScopeRule scope, List<ParamSpec> params, List<Violation> v) {
+        String method = d.path("method").isString() ? d.path("method").asString() : "GET";
+        if (!method.equals("GET") && !method.equals("POST")) {
+            v.add(Violation.of("$.definition.method", "dataset.http.method", "method", method));
+        }
+        String path = d.path("path").isString() ? d.path("path").asString() : null;
+        if (path == null || !path.startsWith("/") || path.startsWith("//") || path.contains("://") || path.contains("#")
+                || path.chars().anyMatch(c -> c <= ' ')) {
+            v.add(Violation.of("$.definition.path", path == null ? "required" : "dataset.http.path"));
+        }
+        JsonNode headers = d.get("headers");
+        if (headers != null && !headers.isNull()) {
+            if (!headers.isObject()) {
+                v.add(Violation.of("$.definition.headers", "type", "expected", "object"));
+            } else {
+                headers.properties().forEach(e -> {
+                    String nome = e.getKey();
+                    if (!NOME_DE_CABECALHO.matcher(nome).matches()
+                            || CABECALHOS_RESERVADOS.contains(nome.toLowerCase(java.util.Locale.ROOT))) {
+                        v.add(Violation.of("$.definition.headers", "dataset.http.header", "name", nome));
+                    } else if (!e.getValue().isString() || e.getValue().asString().contains("\r")
+                            || e.getValue().asString().contains("\n")) {
+                        v.add(Violation.of("$.definition.headers." + nome, "type", "expected", "string"));
+                    }
+                });
+            }
+        }
+        JsonNode body = d.get("body");
+        boolean temCorpo = body != null && !body.isNull();
+        if (temCorpo && !method.equals("POST")) {
+            v.add(Violation.of("$.definition.body", "dataset.http.body-without-post"));
+        }
+        String resultPath = d.path("resultPath").isString() ? d.path("resultPath").asString() : "$";
+        if (tech.integrall.archboard.core.dados.http.JsonPathLite.parse(resultPath).isEmpty()) {
+            v.add(Violation.of("$.definition.resultPath", "dataset.http.json-path", "path", resultPath));
+        }
+        JsonNode fields = d.get("fields");
+        if (fields != null && !fields.isNull()) {
+            if (!fields.isObject()) {
+                v.add(Violation.of("$.definition.fields", "type", "expected", "object"));
+            } else {
+                fields.properties().forEach(e -> {
+                    if (!e.getValue().isString()
+                            || tech.integrall.archboard.core.dados.http.JsonPathLite.parse(e.getValue().asString()).isEmpty()) {
+                        v.add(Violation.of("$.definition.fields." + e.getKey(), "dataset.http.json-path",
+                                "path", e.getValue().isString() ? e.getValue().asString() : ""));
+                    }
+                });
+            }
+        }
+        // Variáveis: só as conhecidas; a regra de tenant e o atributo de escopo precisam aparecer.
+        Set<String> usadas = new LinkedHashSet<>();
+        usadas.addAll(tech.integrall.archboard.core.dados.http.HttpTemplate.names(path));
+        usadas.addAll(tech.integrall.archboard.core.dados.http.HttpTemplate.names(headers));
+        usadas.addAll(tech.integrall.archboard.core.dados.http.HttpTemplate.names(body));
+        for (String name : usadas) {
+            if (!known(name, scope, params)) {
+                v.add(Violation.of("$.definition", "dataset.http.unknown-variable", "name", name));
+            }
+        }
+        if (scope != null && scope.tenant() == TenantRule.REQUIRED && !usadas.contains("tenantId")) {
+            v.add(Violation.of("$.definition", "dataset.tenant-rule.missing"));
+        }
+        if (scope != null && scope.byAttribute() && scope.attribute() != null && !usadas.contains("scope." + scope.attribute())) {
+            v.add(Violation.of("$.definition", "dataset.scope.attribute-unused", "attribute", scope.attribute()));
+        }
+    }
+
+    /** Janela máxima do modo {@code append} (RFC-002, seção 3.2). */
+    public static final int STREAM_MAX_WINDOW = 1000;
+
+    /** Dataset {@code stream} (RFC-002, seção 3.2; ADR-011, adendo). */
+    private static void stream(JsonNode d, ScopeRule scope, List<Violation> v) {
+        boolean temTopico = d.path("topic").isString() && !d.path("topic").asString().isBlank();
+        boolean temCaminho = d.path("path").isString() && !d.path("path").asString().isBlank();
+        if (temTopico == temCaminho) {
+            v.add(Violation.of("$.definition", "dataset.stream.topic-or-path"));
+        }
+        if (temTopico) {
+            String topic = d.path("topic").asString();
+            // Curingas só como nível inteiro: "+" em qualquer nível, "#" só no último.
+            String[] niveis = topic.split("/", -1);
+            for (int i = 0; i < niveis.length; i++) {
+                String n = niveis[i];
+                boolean invalido = (n.contains("+") && !n.equals("+")) || (n.contains("#") && (!n.equals("#") || i != niveis.length - 1));
+                if (invalido || topic.length() > 1000) {
+                    v.add(Violation.of("$.definition.topic", "dataset.stream.topic", "topic", topic));
+                    break;
+                }
+            }
+        }
+        if (temCaminho) {
+            String path = d.path("path").asString();
+            if (!path.startsWith("/") || path.startsWith("//") || path.contains("://") || path.contains("{{")
+                    || path.chars().anyMatch(c -> c <= ' ')) {
+                v.add(Violation.of("$.definition.path", "dataset.http.path"));
+            }
+        }
+        String format = d.path("format").isString() ? d.path("format").asString() : "json";
+        if (!format.equals("json")) {
+            v.add(Violation.of("$.definition.format", "enum"));
+        }
+        String mode = d.path("mode").isString() ? d.path("mode").asString() : "replace";
+        if (!mode.equals("replace") && !mode.equals("append")) {
+            v.add(Violation.of("$.definition.mode", "enum"));
+        }
+        if (mode.equals("append")) {
+            JsonNode w = d.get("window");
+            if (w == null || !w.isIntegralNumber() || w.asInt() < 1 || w.asInt() > STREAM_MAX_WINDOW) {
+                v.add(Violation.of("$.definition.window", "dataset.stream.window", "max", STREAM_MAX_WINDOW));
+            }
+        }
+        caminhos(d.get("fields"), "$.definition.fields", v);
+        caminhos(d.get("attributeFields"), "$.definition.attributeFields", v);
+        JsonNode tenantField = d.get("tenantField");
+        if (tenantField != null && !tenantField.isNull()
+                && (!tenantField.isString() || tech.integrall.archboard.core.dados.http.JsonPathLite.parse(tenantField.asString()).isEmpty())) {
+            v.add(Violation.of("$.definition.tenantField", "dataset.http.json-path"));
+        }
+        // Escopo por mensagem (ADR-011, adendo, item 3).
+        if (scope != null && scope.tenant() == TenantRule.REQUIRED && (tenantField == null || tenantField.isNull())) {
+            v.add(Violation.of("$.definition.tenantField", "dataset.tenant-rule.missing"));
+        }
+        if (scope != null && scope.byAttribute() && scope.attribute() != null
+                && !d.path("attributeFields").has(scope.attribute())) {
+            v.add(Violation.of("$.definition.attributeFields", "dataset.scope.attribute-unused", "attribute", scope.attribute()));
+        }
+    }
+
+    private static void caminhos(JsonNode node, String onde, List<Violation> v) {
+        if (node == null || node.isNull()) {
+            return;
+        }
+        if (!node.isObject()) {
+            v.add(Violation.of(onde, "type", "expected", "object"));
+            return;
+        }
+        node.properties().forEach(e -> {
+            if (!e.getValue().isString()
+                    || tech.integrall.archboard.core.dados.http.JsonPathLite.parse(e.getValue().asString()).isEmpty()) {
+                v.add(Violation.of(onde + "." + e.getKey(), "dataset.http.json-path",
+                        "path", e.getValue().isString() ? e.getValue().asString() : ""));
+            }
+        });
     }
 
     private static boolean known(String name, ScopeRule scope, List<ParamSpec> params) {

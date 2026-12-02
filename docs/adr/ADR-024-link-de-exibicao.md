@@ -26,6 +26,10 @@ Hoje o escopo de toda requisição vem do `ScopeResolver` do hospedeiro, a parti
 8. **Auditoria.** Criar, revogar e o primeiro uso de cada dia geram evento de auditoria com o id do link, sem o token.
 9. **Armazenamento.** Interface `DisplayLinkStore` no núcleo; implementação JPA no `archboard-jpa`, com a tabela `display_link` (migração `V4`).
 
+## Adendo de 02/12/2026 (pacote `add-http-and-stream-datasets`)
+
+O item 4 passa a incluir o tempo real: `GET /display/streams/{dataset}?widgetId=…`, com `Authorization: Display`, abre o canal de um dataset `stream` usado por um widget da publicação do link, com o escopo fixo dele. As regras do canal são as do ADR-011 (adendo). Sem isso, um telão aberto pelo link não recebe dados de tempo real, que é o uso principal do telão.
+
 ## Consequências
 
 - O telão funciona sem sessão de usuário e sem mudar a autenticação do hospedeiro.

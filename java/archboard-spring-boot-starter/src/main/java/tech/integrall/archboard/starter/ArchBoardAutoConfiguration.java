@@ -159,15 +159,25 @@ public class ArchBoardAutoConfiguration {
                 clock.getIfAvailable(Clock::systemUTC));
     }
 
+    /** Política das chamadas de saída: hosts permitidos e endereços privados (ADR-025). DNS do JDK por padrão. */
+    @Bean
+    @ConditionalOnMissingBean
+    tech.integrall.archboard.core.dados.saida.OutboundPolicy archBoardOutboundPolicy(TenantSettings settings,
+            ObjectProvider<tech.integrall.archboard.core.dados.saida.HostResolver> resolver) {
+        return new tech.integrall.archboard.core.dados.saida.OutboundPolicy(settings,
+                resolver.getIfAvailable(() -> tech.integrall.archboard.core.dados.saida.HostResolver.SYSTEM));
+    }
+
     @Bean
     @ConditionalOnMissingBean
     ConnectionService archBoardConnectionService(ConnectionStore store, SecretCipher cipher, ConnectionProbe probe,
                                                  ConnectionRegistry registry, PermissionEvaluator permissions,
-                                                 TenantSettings settings, AuditSink audit, ObjectProvider<Clock> clock) {
+                                                 TenantSettings settings, AuditSink audit, ObjectProvider<Clock> clock,
+                                                 tech.integrall.archboard.core.dados.saida.OutboundPolicy outbound) {
         java.util.List<java.util.function.BiConsumer<String, String>> listeners = registry instanceof PooledConnectionRegistry p
                 ? java.util.List.of(p::evict) : java.util.List.of();
         return new ConnectionService(store, cipher, probe, permissions, settings, audit,
-                clock.getIfAvailable(Clock::systemUTC), listeners);
+                clock.getIfAvailable(Clock::systemUTC), listeners, outbound);
     }
 
     @Bean
@@ -175,11 +185,14 @@ public class ArchBoardAutoConfiguration {
     DataService archBoardDataService(DashboardService dashboards, DashboardFormat format, DatasetService catalog,
                                      ConnectionRegistry connections, ObjectProvider<DatasetProvider> providers,
                                      PermissionEvaluator permissions, TenantSettings settings, CacheStore cache,
-                                     AuditSink audit, InstallationSettings installation, ObjectProvider<Clock> clock) {
+                                     AuditSink audit, InstallationSettings installation, ObjectProvider<Clock> clock,
+                                     ConnectionStore connectionStore, SecretCipher cipher,
+                                     tech.integrall.archboard.core.dados.saida.OutboundPolicy outbound) {
         var executors = java.util.Map.of(
                 DatasetType.SQL, new SqlDatasetExecutor(connections, installation.get(SettingsCatalog.DATA_MAX_LIST_SIZE)),
                 DatasetType.STATIC, new StaticDatasetExecutor(),
-                DatasetType.PROVIDER, new ProviderDatasetExecutor(providers.orderedStream().toList()));
+                DatasetType.PROVIDER, new ProviderDatasetExecutor(providers.orderedStream().toList()),
+                DatasetType.HTTP, new tech.integrall.archboard.core.dados.http.HttpDatasetExecutor(connectionStore, cipher, outbound, settings));
         return new DataService(dashboards, format, catalog, executors, permissions, settings, cache, audit,
                 clock.getIfAvailable(Clock::systemUTC));
     }
@@ -197,6 +210,71 @@ public class ArchBoardAutoConfiguration {
     }
 
     /** Persistência padrão no PostgreSQL do hospedeiro, no schema do ArchBoard. */
+    // ---------------------------------------------------------------------------------------------
+    // Tempo real (ADR-011 e adendo; ADR-025)
+
+    /** Agendador dos streams: reconexão das origens, carência, amostragem e batimento do SSE. */
+    @Bean(name = "archBoardStreamScheduler", destroyMethod = "shutdownNow")
+    @ConditionalOnMissingBean(name = "archBoardStreamScheduler")
+    java.util.concurrent.ScheduledExecutorService archBoardStreamScheduler() {
+        java.util.concurrent.atomic.AtomicInteger n = new java.util.concurrent.atomic.AtomicInteger();
+        return java.util.concurrent.Executors.newScheduledThreadPool(2, r -> {
+            Thread t = new Thread(r, "archboard-stream-" + n.incrementAndGet());
+            t.setDaemon(true);
+            return t;
+        });
+    }
+
+    /** Conector WebSocket, do núcleo. */
+    @Bean
+    @ConditionalOnMissingBean(tech.integrall.archboard.core.dados.stream.WebSocketConnector.class)
+    tech.integrall.archboard.core.dados.stream.WebSocketConnector archBoardWebSocketConnector(
+            tech.integrall.archboard.core.dados.saida.OutboundPolicy outbound,
+            @org.springframework.beans.factory.annotation.Qualifier("archBoardStreamScheduler")
+            java.util.concurrent.ScheduledExecutorService agenda) {
+        return new tech.integrall.archboard.core.dados.stream.WebSocketConnector(outbound, agenda);
+    }
+
+    /**
+     * Ponte de tempo real. Só o transporte SSE existe nesta versão: com {@code stream.transport = websocket}, a
+     * aplicação não sobe (ADR-011, adendo, item 5).
+     */
+    @Bean(destroyMethod = "close")
+    @ConditionalOnMissingBean
+    tech.integrall.archboard.core.dados.stream.StreamHub archBoardStreamHub(
+            ObjectProvider<tech.integrall.archboard.core.dados.stream.StreamConnector> connectors, ConnectionStore connectionStore,
+            SecretCipher cipher, TenantSettings settings, InstallationSettings installation, ObjectProvider<Clock> clock,
+            @org.springframework.beans.factory.annotation.Qualifier("archBoardStreamScheduler")
+            java.util.concurrent.ScheduledExecutorService agenda) {
+        if (!"sse".equals(installation.get(SettingsCatalog.STREAM_TRANSPORT))) {
+            throw new IllegalStateException("stream.transport.unavailable: só o transporte sse existe nesta versão (ADR-011)");
+        }
+        return new tech.integrall.archboard.core.dados.stream.StreamHub(connectors.orderedStream().toList(), connectionStore,
+                cipher, settings, clock.getIfAvailable(Clock::systemUTC), agenda);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    tech.integrall.archboard.core.dados.stream.StreamService archBoardStreamService(DataService data,
+            tech.integrall.archboard.core.dados.stream.StreamHub hub, AuditSink audit, ObjectProvider<Clock> clock) {
+        return new tech.integrall.archboard.core.dados.stream.StreamService(data, hub, audit, clock.getIfAvailable(Clock::systemUTC));
+    }
+
+    /** Conector MQTT, quando o módulo {@code archboard-mqtt} está no classpath (ADR-025, item 2). */
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass(name = "tech.integrall.archboard.mqtt.MqttConnector")
+    static class Mqtt {
+
+        @Bean
+        @ConditionalOnMissingBean(tech.integrall.archboard.mqtt.MqttConnector.class)
+        tech.integrall.archboard.mqtt.MqttConnector archBoardMqttConnector(
+                tech.integrall.archboard.core.dados.saida.OutboundPolicy outbound,
+                @org.springframework.beans.factory.annotation.Qualifier("archBoardStreamScheduler")
+                java.util.concurrent.ScheduledExecutorService agenda) {
+            return new tech.integrall.archboard.mqtt.MqttConnector(outbound, agenda);
+        }
+    }
+
     @Configuration(proxyBeanMethods = false)
     @ConditionalOnBean(DataSource.class)
     static class JpaDefaults {

@@ -13,7 +13,35 @@ O mesmo núcleo é entregue de duas formas:
 
 O frontend é o pacote React `archboard-react`, com Mantine, ECharts e TanStack Table. Os apps usam o visualizador nativo `archboard_flutter`.
 
-> **Situação:** em desenvolvimento. O primeiro pacote, `add-core-foundation` (núcleo, modelo, datasets, escopo e configuração), está em andamento. Ainda não há versão publicada.
+> **Situação:** em desenvolvimento. Cinco dos nove pacotes estão concluídos: núcleo, visualizador e widgets, editor em grade, canvas livre com telão e link de exibição, e datasets HTTP e de tempo real. A parte Java está no Maven Central (`tech.integrall.archboard`) e o pacote React no npm (`@archbase/archboard-react`).
+
+## Telas
+
+As capturas vêm das páginas de demonstração do pacote React (`npm run exemplo` em `web/archboard-react`), com os dados falsos do protótipo.
+
+**Visualizador:** o painel publicado, com filtros, indicadores, gráficos e ranking.
+
+![Visualizador](docs/telas/visualizador.png)
+
+**Editor em grade:** biblioteca de componentes à esquerda, propriedades do widget selecionado à direita, grade de 24 colunas por breakpoint.
+
+![Editor em grade](docs/telas/editor-grade.png)
+
+**Editor em canvas livre:** tela fixa de 1920 × 1080 para telão, com réguas, encaixe, alças de redimensionar e girar.
+
+![Editor em canvas livre](docs/telas/editor-canvas.png)
+
+**Telão ao vivo:** o contador "Pedidos hoje" atualizado por tempo real, com o indicador no canto do widget.
+
+![Telão ao vivo](docs/telas/telao-ao-vivo.png)
+
+**Painéis, datasets e parâmetros do tenant**
+
+![Lista de painéis](docs/telas/lista-de-paineis.png)
+
+![Datasets](docs/telas/datasets.png)
+
+![Parâmetros do tenant](docs/telas/parametros.png)
 
 ## Princípios
 
@@ -29,13 +57,14 @@ O frontend é o pacote React `archboard-react`, com Mantine, ECharts e TanStack 
 
 | Módulo | Conteúdo | Situação |
 | --- | --- | --- |
-| `archboard-core` | Modelo do painel, datasets, escopo, configuração, interfaces de extensão | Em andamento |
-| `archboard-jpa` | Persistência no schema `archboard` (PostgreSQL 15+) | Em andamento |
-| `archboard-rest` | API `/api/archboard/v1` | Em andamento |
-| `archboard-spring-boot-starter` | Autoconfiguração do modo embarcado | Em andamento |
-| `archboard-archbase` | Adaptadores para o Archbase (Java 25) | Em andamento |
+| `archboard-core` | Modelo do painel, datasets (SQL, HTTP, tempo real), escopo, configuração, interfaces de extensão | Publicado |
+| `archboard-jpa` | Persistência no schema `archboard` (PostgreSQL 15+) | Publicado |
+| `archboard-rest` | API `/api/archboard/v1` | Publicado |
+| `archboard-mqtt` | Conector MQTT dos datasets de tempo real, opcional (ADR-025) | Novo, a publicar |
+| `archboard-spring-boot-starter` | Autoconfiguração do modo embarcado | Publicado |
+| `archboard-archbase` | Adaptadores para o Archbase (Java 25) | Publicado |
 | `archboard-server` | Aplicação do modo serviço | Planejado |
-| `archboard-react` (npm) | Editor, visualizador, widgets, cliente da API | Planejado |
+| `@archbase/archboard-react` (npm) | Editor, visualizador, widgets, cliente da API | Publicado |
 | `archboard_flutter` (Dart) | Visualizador nativo | Planejado |
 
 Coordenadas Maven: `tech.integrall.archboard:<módulo>`.
@@ -95,8 +124,8 @@ O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONST
 | 1 | `add-core-foundation` | Núcleo, modelo, datasets `sql`, `provider` e `static`, escopo, catálogo de parâmetros | Concluído (Java 0.2.0) |
 | 2 | `add-viewer-and-widgets` | Pacote React, visualizador em grade, catálogo de widgets | Concluído |
 | 3 | `add-grid-designer` | Designer em grade, filtros, versões, publicação, tela de parâmetros | Concluído (React 0.2.2) |
-| 4 | `add-free-canvas` | Canvas livre, telão, link de exibição | Concluído, a publicar |
-| 5 | `add-http-and-stream-datasets` | Datasets HTTP, WebSocket e MQTT | Próximo |
+| 4 | `add-free-canvas` | Canvas livre, telão, link de exibição | Concluído (Java e React 0.3.0) |
+| 5 | `add-http-and-stream-datasets` | Datasets HTTP, WebSocket e MQTT | Concluído, a publicar |
 | 6 | `add-blueprint` | Interações por blueprint e linguagem de expressões | — |
 | 7 | `add-design-assistant` | Assistente de IA no designer | — |
 | 8 | `add-templates-packages-server` | Templates, pacotes e modo serviço | — |
@@ -120,6 +149,7 @@ O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONST
 | Licenças do backend | Exceções só para APIs Jakarta, testes e `examples/` | ADR-017 |
 | Publicação | Por tag de cada parte, no Maven Central e no npm | ADR-019 |
 | Licenças de ferramentas de build | Também copyleft fraco e PSF, só no build, fora de artefato | ADR-018 |
+| Chamadas de saída | HTTP e WebSocket no núcleo, MQTT em módulo opcional; hosts permitidos e bloqueio de endereços privados | ADR-025 |
 | Fora da v1 | 3D, vídeo ao vivo, GIS, PDF, SQL livre do usuário final | ADR-006 |
 
 ### Tarefas em aberto que não são decisão

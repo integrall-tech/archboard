@@ -24,7 +24,12 @@ let paineis = fixtures.paineis.map((p, i) => {
   };
 });
 const datasets = datasetsDoPrototipo;
-const conexoes = [{ key: 'erp-leitura', type: 'sql', jdbcUrl: 'jdbc:postgresql://erp/aurora', username: 'leitor', hasSecret: true, dialect: 'POSTGRESQL', updatedAt: '2026-11-20T10:00:00-03:00', updatedBy: 'Marina Reis' }];
+// Conexões do protótipo no formato de GET /connections: o segredo nunca vem, só hasSecret.
+const conexoes = fixtures.conexoes.map((c) => ({
+  key: c.chave, kind: c.tipo, url: c.endereco, username: c.usuario === '—' ? null : c.usuario,
+  secretName: c.tipo === 'http' || c.tipo === 'websocket' ? 'Authorization' : null, hasSecret: c.segredo,
+  dialect: c.tipo === 'jdbc' ? 'POSTGRESQL' : null, updatedAt: '2026-11-20T10:00:00-03:00', updatedBy: 'Marina Reis',
+}));
 // Parâmetros do protótipo no formato de GET /settings (valores de lista e booleano em texto JSON).
 const grupos: Record<string, string> = { Dados: 'dados', 'Editor e layout': 'editor', 'Interações e IA': 'interacoes', 'Publicação': 'publicacao' };
 const parametros = fixtures.parametros.flatMap((g) => g.itens.map((i) => {

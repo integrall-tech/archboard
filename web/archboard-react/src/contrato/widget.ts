@@ -80,14 +80,23 @@ export interface WidgetDataField {
  */
 export type RoleMapping = Readonly<Record<string, readonly string[]>>;
 
+/**
+ * Estado do canal de um dataset de tempo real (ADR-011): `connected` ou `reconnecting` (a origem ou o canal
+ * caiu; os dados mostrados são os últimos recebidos), e se a última entrega foi amostrada.
+ */
+export interface LiveState {
+  state: 'connecting' | 'connected' | 'reconnecting';
+  sampled: boolean;
+}
+
 /** Dados já resolvidos: o widget não busca dados (RFC-003, seção 3). */
 export type WidgetData =
-  | { status: 'loading'; fields?: undefined; rows?: undefined; error?: undefined; updatedAt?: string; mapping?: undefined }
-  | { status: 'empty'; fields: readonly WidgetDataField[]; rows: readonly []; error?: undefined; updatedAt: string; mapping?: RoleMapping }
-  | { status: 'ready'; fields: readonly WidgetDataField[]; rows: readonly Readonly<Record<string, unknown>>[]; error?: undefined; updatedAt: string; truncated?: boolean; mapping?: RoleMapping }
-  | { status: 'error'; fields?: undefined; rows?: undefined; error: { code: string; message: string }; updatedAt?: string; mapping?: undefined }
+  | { status: 'loading'; fields?: undefined; rows?: undefined; error?: undefined; updatedAt?: string; mapping?: undefined; live?: LiveState }
+  | { status: 'empty'; fields: readonly WidgetDataField[]; rows: readonly []; error?: undefined; updatedAt: string; mapping?: RoleMapping; live?: LiveState }
+  | { status: 'ready'; fields: readonly WidgetDataField[]; rows: readonly Readonly<Record<string, unknown>>[]; error?: undefined; updatedAt: string; truncated?: boolean; mapping?: RoleMapping; live?: LiveState }
+  | { status: 'error'; fields?: undefined; rows?: undefined; error: { code: string; message: string }; updatedAt?: string; mapping?: undefined; live?: undefined }
   /** Widget sem dataset (conteúdo, estrutura). */
-  | { status: 'none'; fields?: undefined; rows?: undefined; error?: undefined; updatedAt?: undefined; mapping?: undefined };
+  | { status: 'none'; fields?: undefined; rows?: undefined; error?: undefined; updatedAt?: undefined; mapping?: undefined; live?: undefined };
 
 /**
  * Valores do tema Mantine do hospedeiro no esquema em vigor (RFC-003, seção 6; ADR-020). Cores em

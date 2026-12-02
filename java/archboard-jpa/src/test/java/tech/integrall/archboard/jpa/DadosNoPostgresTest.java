@@ -354,7 +354,10 @@ class DadosNoPostgresTest {
         ConnectionView v = conectar(ROOT_A, "leitor");
 
         assertThat(v.hasSecret()).isTrue();
-        assertThat(MAPPER.writeValueAsString(cadastro.get(ROOT_A, "erp-leitura"))).doesNotContain("senha-leitor", "password", "secret");
+        // Nem a senha, nem campo de senha ou de segredo, nem texto cifrado ("secretName", o nome do cabeçalho
+        // em HTTP e WebSocket, e "hasSecret" podem sair: não são o segredo).
+        assertThat(MAPPER.writeValueAsString(cadastro.get(ROOT_A, "erp-leitura")))
+                .doesNotContain("senha-leitor", "password", "\"secret\"", "ciphertext", "secretKeyId");
         try (Connection c = admin.getConnection(); var rs = c.createStatement().executeQuery(
                 "select secret_key_id, secret_ciphertext from archboard.connection")) {
             rs.next();

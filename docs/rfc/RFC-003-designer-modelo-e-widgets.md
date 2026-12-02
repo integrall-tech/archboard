@@ -73,7 +73,7 @@ export interface WidgetDefinition<P = unknown> {
 export interface WidgetRenderProps<P> {
   props: P;
   style: WidgetStyle;
-  data: WidgetData;                 // { status, fields, rows, error, updatedAt }
+  data: WidgetData;                 // { status, fields, rows, error, updatedAt, live? }
   size: { width: number; height: number };
   theme: ResolvedTheme;
   mode: "edit" | "view";
@@ -88,6 +88,7 @@ export interface DataContract {
 Regras:
 
 - O widget não busca dados. Ele recebe `data` já resolvido e trata os estados `loading`, `empty`, `error` e `ready`.
+- Dataset de tempo real (ADR-011): só widget com `acceptsStream` recebe os dados; os outros mostram erro `widget.stream-unsupported`. `data.live` traz o estado do canal (`connected`, `reconnecting`) e se a última entrega foi amostrada; o invólucro do widget mostra o indicador, e o widget não precisa tratar.
 - O widget não lê variáveis globais direto; elas chegam por `props` ou por ação.
 - `configSchema` é declarativo. O editor monta o formulário. Campo customizado é permitido por um ponto de extensão, mas é exceção.
 - O widget não conhece o modo de layout.

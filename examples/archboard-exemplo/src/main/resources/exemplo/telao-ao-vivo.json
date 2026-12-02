@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "name": "Telão · pedidos ao vivo",
+  "theme": { "scheme": "dark", "palette": "display", "background": { "type": "linear", "angle": 135, "stops": ["#0b1d2a", "#081318"] } },
+  "layout": { "mode": "canvas", "width": 1920, "height": 1080, "fit": "contain" },
+  "widgets": [
+    { "id": "titulo", "type": "panel-title", "typeVersion": 1, "placement": { "x": 40, "y": 32, "w": 1840, "h": 96, "rotation": 0, "z": 2 },
+      "props": { "title": "Distribuidora Aurora · vendas ao vivo", "clock": true } },
+    { "id": "pedidos-hoje", "type": "counter", "typeVersion": 1, "placement": { "x": 40, "y": 160, "w": 440, "h": 220, "rotation": 0, "z": 1 },
+      "data": { "dataset": "pedidos.ao-vivo", "mapping": { "value": "pedidos" } },
+      "props": { "title": "Pedidos hoje", "format": "integer" } }
+  ]
+}

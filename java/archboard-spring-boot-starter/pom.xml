@@ -32,6 +32,12 @@
             <groupId>tech.integrall.archboard</groupId>
             <artifactId>archboard-rest</artifactId>
         </dependency>
+        <!-- Opcional: o hospedeiro que quer MQTT acrescenta archboard-mqtt (ADR-025, item 2). -->
+        <dependency>
+            <groupId>tech.integrall.archboard</groupId>
+            <artifactId>archboard-mqtt</artifactId>
+            <optional>true</optional>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-autoconfigure</artifactId>

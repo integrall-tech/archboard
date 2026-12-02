@@ -107,7 +107,8 @@ class ContratosNoPostgresTest {
             PGSimpleDataSource ds = (PGSimpleDataSource) PostgresDeTeste.dataSource();
             AesGcmSecretCipher cipher = new AesGcmSecretCipher("k1:" + Base64.getEncoder().encodeToString(new byte[32]));
             JpaConnectionStore store = new JpaConnectionStore(PostgresDeTeste.persistence());
-            store.save(TENANT, new StoredConnection(CHAVE, ds.getUrl(), ds.getUser(), cipher.encrypt(TENANT, ds.getPassword()),
+            store.save(TENANT, new StoredConnection(CHAVE, tech.integrall.archboard.core.dados.conexao.ConnectionKind.JDBC, ds.getUrl(), ds.getUser(), null,
+                    cipher.encrypt(TENANT, ds.getPassword()),
                     Instant.now(), "u"));
             return new PooledConnectionRegistry(store, cipher, 2, Duration.ofMinutes(1));
         }

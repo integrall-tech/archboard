@@ -90,6 +90,15 @@ public class ArchBoardExceptionHandler {
             Map.entry("data.dataset.not-referenced", HttpStatus.FORBIDDEN),
             Map.entry("data.scope.attribute-missing", HttpStatus.FORBIDDEN),
             Map.entry("data.connection.not-found", HttpStatus.BAD_GATEWAY),
+            // API chamada por dataset http (ADR-025): falha da origem, não da requisição.
+            Map.entry("dataset.http.redirect", HttpStatus.BAD_GATEWAY),
+            Map.entry("dataset.http.status", HttpStatus.BAD_GATEWAY),
+            Map.entry("dataset.http.not-json", HttpStatus.BAD_GATEWAY),
+            Map.entry("dataset.http.too-large", HttpStatus.BAD_GATEWAY),
+            Map.entry("dataset.http.unreachable", HttpStatus.BAD_GATEWAY),
+            // Tempo real (ADR-011, adendo; ADR-025).
+            Map.entry("stream.limit.subscriptions", HttpStatus.TOO_MANY_REQUESTS),
+            Map.entry("dataset.stream.protocol-unavailable", HttpStatus.NOT_IMPLEMENTED),
             Map.entry("data.query.failed", HttpStatus.BAD_GATEWAY),
             Map.entry("data.query.timeout", HttpStatus.GATEWAY_TIMEOUT),
             Map.entry("dashboard.conflict", HttpStatus.CONFLICT),

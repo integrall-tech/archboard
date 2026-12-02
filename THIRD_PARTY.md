@@ -45,6 +45,24 @@ Colunas: **Exceção** é o número da exceção do ADR-017 (`—` quando a lice
 | `org.springframework:spring-web` | 7.0.9 | Apache-2.0 | — | compile (transitiva) | rest | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
 | `org.springframework:spring-webmvc` | 7.0.9 | Apache-2.0 | — | compile | rest | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
 | `jakarta.servlet:jakarta.servlet-api` | 6.1.0 | EPL-2.0, opção usada; ou GPL-2.0 com CPE | 1 | provided | rest | `META-INF/LICENSE*` do jar, 2026-11-29 [confirmado] |
+| `com.hivemq:hivemq-mqtt-client` | 1.4.2 | Apache-2.0 | — | compile | mqtt | `LICENSE` de github.com/hivemq/hivemq-mqtt-client, 2026-12-02 [confirmado]; cliente MQTT (ADR-025) |
+| `io.reactivex.rxjava2:rxjava` | 2.2.21 | Apache-2.0 | — | compile (transitiva) | mqtt | `LICENSE` de github.com/ReactiveX/RxJava (branch 2.x), 2026-12-02 [confirmado] |
+| `org.reactivestreams:reactive-streams` | 1.0.4 | MIT-0 (família MIT, adendo ao ADR-017) | — | compile (transitiva) | mqtt | `LICENSE` de github.com/reactive-streams/reactive-streams-jvm na tag v1.0.4, 2026-12-02 [confirmado] |
+| `org.jetbrains:annotations` | 26.1.0 | Apache-2.0 | — | compile (transitiva) | mqtt | `LICENSE.txt` de github.com/JetBrains/java-annotations, 2026-12-02 [confirmado] |
+| `org.jctools:jctools-core` | 4.0.7 | Apache-2.0 | — | runtime (transitiva) | mqtt | `LICENSE` de github.com/JCTools/JCTools, 2026-12-02 [confirmado] |
+| `com.google.dagger:dagger` | 2.42 | Apache-2.0 | — | runtime (transitiva) | mqtt | `LICENSE.txt` de github.com/google/dagger, 2026-12-02 [confirmado] |
+| `javax.inject:javax.inject` | 1 | Apache-2.0 | — | runtime (transitiva) | mqtt | cabeçalho de licença dos fontes (`javax.inject-1-sources.jar`) e POM, 2026-12-02 [confirmado] |
+| `io.netty:netty-buffer` | 4.2.17.Final | Apache-2.0 | — | runtime (transitiva) | mqtt | `LICENSE.txt` de github.com/netty/netty (branch 4.2), 2026-12-02 [confirmado]; versão do Spring Boot |
+| `io.netty:netty-codec` | 4.2.17.Final | Apache-2.0 | — | runtime (transitiva) | mqtt | `LICENSE.txt` de github.com/netty/netty (branch 4.2), 2026-12-02 [confirmado]; versão do Spring Boot |
+| `io.netty:netty-codec-base` | 4.2.17.Final | Apache-2.0 | — | runtime (transitiva) | mqtt | `LICENSE.txt` de github.com/netty/netty (branch 4.2), 2026-12-02 [confirmado]; versão do Spring Boot |
+| `io.netty:netty-codec-compression` | 4.2.17.Final | Apache-2.0 | — | runtime (transitiva) | mqtt | `LICENSE.txt` de github.com/netty/netty (branch 4.2), 2026-12-02 [confirmado]; versão do Spring Boot |
+| `io.netty:netty-codec-marshalling` | 4.2.17.Final | Apache-2.0 | — | runtime (transitiva) | mqtt | `LICENSE.txt` de github.com/netty/netty (branch 4.2), 2026-12-02 [confirmado]; versão do Spring Boot |
+| `io.netty:netty-codec-protobuf` | 4.2.17.Final | Apache-2.0 | — | runtime (transitiva) | mqtt | `LICENSE.txt` de github.com/netty/netty (branch 4.2), 2026-12-02 [confirmado]; versão do Spring Boot |
+| `io.netty:netty-common` | 4.2.17.Final | Apache-2.0 | — | runtime (transitiva) | mqtt | `LICENSE.txt` de github.com/netty/netty (branch 4.2), 2026-12-02 [confirmado]; versão do Spring Boot |
+| `io.netty:netty-handler` | 4.2.17.Final | Apache-2.0 | — | runtime (transitiva) | mqtt | `LICENSE.txt` de github.com/netty/netty (branch 4.2), 2026-12-02 [confirmado]; versão do Spring Boot |
+| `io.netty:netty-resolver` | 4.2.17.Final | Apache-2.0 | — | runtime (transitiva) | mqtt | `LICENSE.txt` de github.com/netty/netty (branch 4.2), 2026-12-02 [confirmado]; versão do Spring Boot |
+| `io.netty:netty-transport` | 4.2.17.Final | Apache-2.0 | — | runtime (transitiva) | mqtt | `LICENSE.txt` de github.com/netty/netty (branch 4.2), 2026-12-02 [confirmado]; versão do Spring Boot |
+| `io.netty:netty-transport-native-unix-common` | 4.2.17.Final | Apache-2.0 | — | runtime (transitiva) | mqtt | `LICENSE.txt` de github.com/netty/netty (branch 4.2), 2026-12-02 [confirmado]; versão do Spring Boot |
 
 ### Teste
 

@@ -21,7 +21,9 @@ interface Opcoes { gestor?: boolean; recusar?: { status: number; body: unknown }
 function servidor({ gestor = true, recusar }: Opcoes = {}) {
   const chamadas: { metodo: string; url: string; corpo?: unknown }[] = [];
   const json = (s: number, b?: unknown, t = 'application/json') => new Response(b === undefined ? null : JSON.stringify(b), { status: s, headers: { 'Content-Type': t } });
-  const conexoes = [{ key: 'erp', type: 'sql', jdbcUrl: 'jdbc:postgresql://db/erp', username: 'leitor', hasSecret: true, dialect: 'POSTGRESQL', updatedAt: '2026-11-20T10:00:00Z', updatedBy: 'ana' }];
+  const conexoes = [{ key: 'erp', kind: 'jdbc', url: 'jdbc:postgresql://db/erp', username: 'leitor', secretName: null, hasSecret: true, dialect: 'POSTGRESQL', updatedAt: '2026-11-20T10:00:00Z', updatedBy: 'ana' },
+    { key: 'erp.api', kind: 'http', url: 'https://api.aurora.com.br/v1', username: null, secretName: 'Authorization', hasSecret: true, dialect: null, updatedAt: '2026-11-20T10:00:00Z', updatedBy: 'ana' },
+    { key: 'fabrica', kind: 'mqtt', url: 'ssl://broker.aurora.com.br:8883', username: 'painel', secretName: null, hasSecret: true, dialect: null, updatedAt: '2026-11-20T10:00:00Z', updatedBy: 'ana' }];
   const fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
     const u = String(url);
     const metodo = init?.method ?? 'GET';
@@ -35,7 +37,7 @@ function servidor({ gestor = true, recusar }: Opcoes = {}) {
     }
     if (metodo === 'PUT' && recusar) return json(recusar.status, recusar.body, 'application/problem+json');
     if (u.includes('/datasets/') && metodo === 'PUT') return json(200, { ...porDia, ...(corpo as object), document: corpo });
-    if (u.includes('/connections/') && metodo === 'PUT') return json(200, { ...conexoes[0], ...(corpo as object), password: undefined });
+    if (u.includes('/connections/') && metodo === 'PUT') return json(200, { ...conexoes[0], ...(corpo as object), secret: undefined });
     if (metodo === 'POST' || metodo === 'DELETE') return json(204);
     return json(404, { code: 'resource.not-found' }, 'application/problem+json');
   });
@@ -112,6 +114,70 @@ describe('catálogo de datasets', () => {
     expect(screen.queryByTestId('dataset-form')).toBeNull();
   });
 
+  /** Escolhe uma opção de um Select do Mantine pelo rótulo do campo. */
+  const escolher = async (form: HTMLElement, rotulo: RegExp, opcao: string) => {
+    const campo = within(form).getByLabelText(rotulo, { selector: 'input' }) as HTMLInputElement;
+    fireEvent.click(campo);
+    const lista = await waitFor(() => document.getElementById(campo.getAttribute('aria-controls') ?? '')!);
+    fireEvent.click(within(lista).getByRole('option', { name: opcao, hidden: true }));
+  };
+
+  // RFC-002, seção 3.1: o formulário monta a definição http; a conexão só entre as de API.
+  it('novo dataset HTTP: método, caminho com variáveis, cabeçalhos, resultPath e campos', async () => {
+    const s = servidor();
+    montar(s.fetch);
+    await esperar();
+    fireEvent.click(screen.getByTestId('new-dataset'));
+    const form = screen.getByTestId('dataset-form');
+    fireEvent.change(within(form).getByLabelText(/^Chave/), { target: { value: 'erp.metas' } });
+    fireEvent.change(within(form).getByLabelText(/^Nome/), { target: { value: 'Metas' } });
+    await escolher(form, /^Tipo$/, 'API (HTTP)');
+    const conexao = within(form).getByLabelText(/^Conexão/, { selector: 'input' }) as HTMLInputElement;
+    fireEvent.click(conexao);
+    const lista = await waitFor(() => document.getElementById(conexao.getAttribute('aria-controls') ?? '')!);
+    expect(within(lista).queryByRole('option', { name: /^erp ·/, hidden: true })).toBeNull();
+    fireEvent.click(within(lista).getByRole('option', { name: 'erp.api · https://api.aurora.com.br/v1', hidden: true }));
+    fireEvent.change(within(form).getByLabelText(/^Caminho \*?$|^Caminho$/), { target: { value: '/metas?empresa={{tenantId}}' } });
+    fireEvent.change(within(form).getByLabelText(/^Cabeçalhos/), { target: { value: '{"X-Usuario": "{{userId}}"}' } });
+    fireEvent.change(within(form).getByLabelText(/^Caminho do resultado/), { target: { value: '$.data[*]' } });
+    fireEvent.change(within(form).getByLabelText(/^Campos \(objeto/), { target: { value: '[1]' } });
+    expect((screen.getByTestId('save-dataset') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(within(form).getByLabelText(/^Campos \(objeto/), { target: { value: '{"equipe": "$.equipe", "meta": "$.valor"}' } });
+    fireEvent.click(screen.getByTestId('save-dataset'));
+    await esperar();
+    expect(s.chamadas.find((c) => c.metodo === 'PUT')!.corpo).toEqual({
+      key: 'erp.metas', name: 'Metas', type: 'http', connection: 'erp.api',
+      scope: { tenant: 'required', user: 'none' }, params: [], output: [],
+      definition: { method: 'GET', path: '/metas?empresa={{tenantId}}', headers: { 'X-Usuario': '{{userId}}' }, resultPath: '$.data[*]',
+        fields: { equipe: '$.equipe', meta: '$.valor' } },
+    });
+  });
+
+  // RFC-002, seção 3.2: stream MQTT com tópico, modo, janela e campo do tenant; sem parâmetros.
+  it('novo dataset de tempo real: tópico, append com janela, campo do tenant e sem parâmetros', async () => {
+    const s = servidor();
+    montar(s.fetch);
+    await esperar();
+    fireEvent.click(screen.getByTestId('new-dataset'));
+    const form = screen.getByTestId('dataset-form');
+    fireEvent.change(within(form).getByLabelText(/^Chave/), { target: { value: 'pedidos.ao-vivo' } });
+    fireEvent.change(within(form).getByLabelText(/^Nome/), { target: { value: 'Pedidos' } });
+    await escolher(form, /^Tipo$/, 'Tempo real (WebSocket ou MQTT)');
+    expect(within(form).queryByRole('button', { name: 'Adicionar parâmetro' })).toBeNull();
+    await escolher(form, /^Conexão/, 'fabrica · mqtt');
+    fireEvent.change(within(form).getByLabelText(/^Tópico/), { target: { value: 'aurora/pedidos/+' } });
+    await escolher(form, /^Modo/, 'Acrescentar (série)');
+    fireEvent.change(within(form).getByLabelText(/^Janela/), { target: { value: '30' } });
+    expect((within(form).getByLabelText(/^Campo do tenant/) as HTMLInputElement).value).toBe('$.tenant');
+    fireEvent.click(screen.getByTestId('save-dataset'));
+    await esperar();
+    expect(s.chamadas.find((c) => c.metodo === 'PUT')!.corpo).toEqual({
+      key: 'pedidos.ao-vivo', name: 'Pedidos', type: 'stream', connection: 'fabrica',
+      scope: { tenant: 'required', user: 'none' }, params: [], output: [],
+      definition: { topic: 'aurora/pedidos/+', format: 'json', mode: 'append', window: 30, tenantField: '$.tenant' },
+    });
+  });
+
   it('violações do núcleo aparecem no formulário, que continua aberto', async () => {
     const s = servidor({ recusar: { status: 422, body: { code: 'dataset.invalid', status: 422, detail: 'A definição do dataset tem campos inválidos.',
       violations: [{ path: '$.definition.sql', code: 'dataset.sql.not-a-query' }] } } });
@@ -161,12 +227,12 @@ describe('conexões', () => {
     await abrir(s);
     const linha = screen.getByTestId('connections-table').querySelector('[data-connection="erp"]')!;
     expect(linha.textContent).toContain('jdbc:postgresql://db/erp');
-    expect(linha.textContent).toContain('senha gravada');
+    expect(linha.textContent).toContain('segredo gravado');
     fireEvent.click(screen.getByRole('button', { name: 'Editar a conexão erp' }));
-    expect(screen.getByTestId('connection-form').textContent).toContain('Em branco mantém a senha gravada.');
+    expect(screen.getByTestId('connection-form').textContent).toContain('Em branco mantém o segredo gravado.');
     fireEvent.click(screen.getByTestId('save-connection'));
     await esperar();
-    expect(s.chamadas.find((c) => c.metodo === 'PUT')!.corpo).toEqual({ key: 'erp', type: 'sql', jdbcUrl: 'jdbc:postgresql://db/erp', username: 'leitor' });
+    expect(s.chamadas.find((c) => c.metodo === 'PUT')!.corpo).toEqual({ key: 'erp', kind: 'jdbc', url: 'jdbc:postgresql://db/erp', username: 'leitor' });
   });
 
   // Cenário: Conexão com privilégio de escrita — a recusa do núcleo chega com o privilégio encontrado.
@@ -182,7 +248,7 @@ describe('conexões', () => {
     fireEvent.change(within(form).getByLabelText(/^Senha/), { target: { value: 's3gr3d0' } });
     fireEvent.click(screen.getByTestId('save-connection'));
     await esperar();
-    expect(s.chamadas.find((c) => c.metodo === 'PUT')!.corpo).toEqual({ key: 'dw', type: 'sql', jdbcUrl: 'jdbc:postgresql://dw/vendas', username: 'etl', password: 's3gr3d0' });
+    expect(s.chamadas.find((c) => c.metodo === 'PUT')!.corpo).toEqual({ key: 'dw', kind: 'jdbc', url: 'jdbc:postgresql://dw/vendas', username: 'etl', secret: 's3gr3d0' });
     expect(within(form).getByTestId('save-error').textContent).toContain('INSERT em pedido');
   });
 
@@ -193,7 +259,40 @@ describe('conexões', () => {
     fireEvent.change(within(form).getByLabelText(/^Chave/), { target: { value: 'dw' } });
     fireEvent.change(within(form).getByLabelText(/^URL JDBC/), { target: { value: 'jdbc:postgresql://dw/v?password=x' } });
     fireEvent.change(within(form).getByLabelText(/^Usuário/), { target: { value: 'etl' } });
-    expect(form.textContent).toContain('A senha vai no campo Senha, não na URL.');
+    expect(form.textContent).toContain('O segredo vai no campo próprio, não na URL.');
     expect((screen.getByTestId('save-connection') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  // ADR-025: conexão de API com cabeçalho secreto; o valor só vai no corpo da gravação.
+  it('conexão HTTP com cabeçalho secreto', async () => {
+    const s = servidor();
+    await abrir(s);
+    fireEvent.click(screen.getByTestId('new-connection'));
+    const form = screen.getByTestId('connection-form');
+    fireEvent.click(within(form).getByText('API (HTTP)'));
+    fireEvent.change(within(form).getByLabelText(/^Chave/), { target: { value: 'erp.api' } });
+    fireEvent.change(within(form).getByLabelText(/^URL base da API/), { target: { value: 'https://api.aurora.com.br/v1' } });
+    expect((within(form).getByLabelText(/^Cabeçalho secreto/) as HTMLInputElement).value).toBe('Authorization');
+    fireEvent.change(within(form).getByLabelText(/^Valor do cabeçalho/), { target: { value: 'Bearer abc' } });
+    expect(form.textContent).toContain('hosts permitidos do tenant');
+    fireEvent.click(screen.getByTestId('save-connection'));
+    await esperar();
+    expect(s.chamadas.find((c) => c.metodo === 'PUT')!.corpo).toEqual({ key: 'erp.api', kind: 'http',
+      url: 'https://api.aurora.com.br/v1', secretName: 'Authorization', secret: 'Bearer abc' });
+  });
+
+  it('conexão MQTT: esquema do broker conferido; usuário opcional', async () => {
+    const s = servidor();
+    await abrir(s);
+    fireEvent.click(screen.getByTestId('new-connection'));
+    const form = screen.getByTestId('connection-form');
+    fireEvent.click(within(form).getByText('MQTT'));
+    fireEvent.change(within(form).getByLabelText(/^Chave/), { target: { value: 'fabrica' } });
+    fireEvent.change(within(form).getByLabelText(/^Endereço do broker/), { target: { value: 'https://broker' } });
+    expect((screen.getByTestId('save-connection') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(within(form).getByLabelText(/^Endereço do broker/), { target: { value: 'ssl://broker.aurora.com.br:8883' } });
+    fireEvent.click(screen.getByTestId('save-connection'));
+    await esperar();
+    expect(s.chamadas.find((c) => c.metodo === 'PUT')!.corpo).toEqual({ key: 'fabrica', kind: 'mqtt', url: 'ssl://broker.aurora.com.br:8883' });
   });
 });
