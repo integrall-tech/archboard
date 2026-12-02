@@ -60,7 +60,7 @@ As capturas vêm das páginas de demonstração do pacote React (`npm run exempl
 | `archboard-core` | Modelo do painel, datasets (SQL, HTTP, tempo real), escopo, configuração, interfaces de extensão | Publicado |
 | `archboard-jpa` | Persistência no schema `archboard` (PostgreSQL 15+) | Publicado |
 | `archboard-rest` | API `/api/archboard/v1` | Publicado |
-| `archboard-mqtt` | Conector MQTT dos datasets de tempo real, opcional (ADR-025) | Novo, a publicar |
+| `archboard-mqtt` | Conector MQTT dos datasets de tempo real, opcional (ADR-025) | Publicado |
 | `archboard-spring-boot-starter` | Autoconfiguração do modo embarcado | Publicado |
 | `archboard-archbase` | Adaptadores para o Archbase (Java 25) | Publicado |
 | `archboard-server` | Aplicação do modo serviço | Planejado |
@@ -125,7 +125,7 @@ O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONST
 | 2 | `add-viewer-and-widgets` | Pacote React, visualizador em grade, catálogo de widgets | Concluído |
 | 3 | `add-grid-designer` | Designer em grade, filtros, versões, publicação, tela de parâmetros | Concluído (React 0.2.2) |
 | 4 | `add-free-canvas` | Canvas livre, telão, link de exibição | Concluído (Java e React 0.3.0) |
-| 5 | `add-http-and-stream-datasets` | Datasets HTTP, WebSocket e MQTT | Concluído, a publicar |
+| 5 | `add-http-and-stream-datasets` | Datasets HTTP, WebSocket e MQTT | Concluído (Java e React 0.4.0) |
 | 6 | `add-blueprint` | Interações por blueprint e linguagem de expressões | — |
 | 7 | `add-design-assistant` | Assistente de IA no designer | — |
 | 8 | `add-templates-packages-server` | Templates, pacotes e modo serviço | — |
