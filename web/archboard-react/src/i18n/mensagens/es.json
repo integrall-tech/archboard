@@ -723,7 +723,7 @@
   "telas.dataset.atributo-dica-stream": "Cada mensaje se filtra por el campo del atributo.",
   "telas.dataset.metodo": "Método",
   "telas.dataset.caminho": "Ruta",
-  "telas.dataset.caminho-dica": "Relativa a la URL base de la conexión; acepta {{parametro}} y {{tenantId}}.",
+  "telas.dataset.caminho-dica": "Relativa a la URL base de la conexión; acepta {{param}} y {{tenantId}}.",
   "telas.dataset.cabecalhos": "Encabezados (objeto JSON)",
   "telas.dataset.corpo": "Cuerpo (JSON)",
   "telas.dataset.result-path": "Ruta del resultado",
