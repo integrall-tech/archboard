@@ -14,7 +14,16 @@ import telao from '../fase1/telao.json';
 // `?painel=estruturas`: o rascunho com abas, contêiner e carrossel.
 // `?painel=telao`: o rascunho em canvas livre (add-free-canvas).
 const pedido = new URLSearchParams(location.search).get('painel');
-let documento: unknown = pedido === 'estruturas' ? estruturas : pedido === 'telao' ? telao : painel;
+// `?painel=carga`: o telão com 150 widgets numa grade de 15 x 10 (teste de desempenho, tarefa 6.3).
+function carga(): unknown {
+  const base = telao.widgets.filter((w) => w.type !== 'panel-title');
+  const widgets = Array.from({ length: 150 }, (_, i) => {
+    const w = base[i % base.length]!;
+    return { ...w, id: `${w.id}-${i}`, placement: { x: 8 + (i % 15) * 127, y: 8 + Math.floor(i / 15) * 107, w: 119, h: 99, rotation: 0, z: i + 1 } };
+  });
+  return { ...telao, name: 'Carga · 150 widgets', widgets };
+}
+let documento: unknown = pedido === 'estruturas' ? estruturas : pedido === 'telao' ? telao : pedido === 'carga' ? carga() : painel;
 let revisao = 1;
 const publicadas: { id: string; number: number }[] = [];
 const linksDeExibicao: { id: string; releaseId: string; status: string; revokedAt: string | null }[] = [];

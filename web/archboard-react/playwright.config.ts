@@ -11,7 +11,10 @@ export default defineConfig({
   // "Teste visual" do CI ou em npm run e2e:visual:docker, na mesma imagem do Playwright.
   snapshotPathTemplate: '{testDir}/visual/__screenshots__/{arg}-{platform}{ext}',
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: 'visual/**' },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: ['visual/**', '**/desempenho.spec.ts'] },
+    // Tempo de quadro (spec canvas-layout, "Desempenho com muitos widgets"): roda sozinho, depois dos outros,
+    // para não dividir a CPU com outro processo do Playwright durante a medição.
+    { name: 'desempenho', use: { ...devices['Desktop Chrome'] }, testMatch: '**/desempenho.spec.ts', dependencies: ['chromium'] },
     { name: 'visual', use: { ...devices['Desktop Chrome'] }, testMatch: 'visual/**/*.spec.ts' },
   ],
   webServer: {
