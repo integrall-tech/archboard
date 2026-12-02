@@ -34,8 +34,8 @@ def main() -> int:
 
     faltando = []
     for coord, versao in sorted(usadas):
-        linha = next((l for l in registro.splitlines() if f"`{coord}`" in l), None)
-        if linha is None or f"| {versao} |" not in linha:
+        # A mesma dependência pode ter uma linha por versão (produção e teste, por exemplo).
+        if not any(f"`{coord}`" in l and f"| {versao} |" in l for l in registro.splitlines()):
             faltando.append(f"{coord}:{versao}")
 
     if faltando:

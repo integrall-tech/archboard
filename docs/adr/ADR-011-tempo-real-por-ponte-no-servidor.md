@@ -28,6 +28,16 @@ Painéis de telão precisam de dados que chegam por WebSocket ou MQTT. No DataVi
 6. **Limites.** `stream.max-subscriptions` conta, por tenant, os datasets `stream` com espectadores; acima dele, o canal novo é recusado com 429 (`stream.limit.subscriptions`). `stream.max-messages-per-second` vale por dataset e tenant: no modo `replace`, fica só a mais recente, entregue na próxima vaga; no `append`, o excesso é descartado. Nos dois casos o evento seguinte leva `sampled: true`, e o widget mostra o indicador de amostragem.
 7. **Conectores.** WebSocket no núcleo e MQTT no módulo `archboard-mqtt` (ADR-025).
 
+## Resultado do spike de 200 espectadores (02/12/2026)
+
+Tarefa 3.9 do pacote `add-http-and-stream-datasets`. O teste fica no repositório (`examples/archboard-exemplo`, `TelaoMqttTest.duzentosEspectadores`) e roda no CI: a aplicação de exemplo com Tomcat de verdade, PostgreSQL 15 e HiveMQ CE 2025.5 em contêiner; 200 clientes SSE (o `HttpClient` do JDK, na mesma máquina) no canal do telão; 20 mensagens MQTT, uma a cada 150 ms, dentro do limite padrão de 10 por segundo.
+
+- **Entrega completa:** 4000 de 4000 eventos, com uma única assinatura no broker. [confirmado]
+- **Latência do broker ao cliente:** p50 de 7 ms, p95 de 13 ms e máximo de 19 ms. [confirmado, numa máquina de desenvolvimento Apple Silicon; o CI do GitHub tende a ser mais lento]
+- **Abertura dos 200 canais:** 422 ms. Memória usada pelo processo de teste inteiro (servidor e clientes): 120 MB; 261 threads ativas, contando as dos clientes. [confirmado]
+- **O SSE assíncrono não prende thread do Tomcat por espectador**: o envio sai da thread do conector, e o batimento, de um agendador com duas threads. [inferência, pela implementação com `SseEmitter`]
+- **Espectador lento atrasa os outros da mesma assinatura**, porque o envio a cada espectador é síncrono. Com 200 clientes locais isso não apareceu. Se aparecer com redes ruins, a saída é uma fila por espectador. [inferência]
+
 ## Consequências
 
 - Nenhum broker ou segredo chega ao navegador.

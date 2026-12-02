@@ -1,6 +1,6 @@
 # Release da parte Java (ADR-019), como no reportlenz e no archflow. Disparado por tag java-v<semver>
 # criada na main (ex.: java-v0.1.0). Publica no Maven Central, namespace tech.integrall:
-#   archboard-core, archboard-jpa, archboard-rest, archboard-spring-boot-starter, archboard-archbase
+#   archboard-core, archboard-jpa, archboard-rest, archboard-mqtt, archboard-spring-boot-starter, archboard-archbase
 #
 # A versão vem da tag: os poms são ajustados no runner antes do build. Publicar é IRREVERSÍVEL: o job
 # recusa versão já publicada e roda os testes antes, inclusive a aplicação de exemplo contra os
@@ -66,7 +66,7 @@ jobs:
         run: |
           V="${{ steps.version.outputs.VERSION }}"
           JA=""
-          for a in archboard-core archboard-jpa archboard-rest archboard-spring-boot-starter archboard-archbase; do
+          for a in archboard-core archboard-jpa archboard-rest archboard-mqtt archboard-spring-boot-starter archboard-archbase; do
             URL="https://repo1.maven.org/maven2/tech/integrall/archboard/$a/$V/$a-$V.pom"
             if [ "$(curl -s -o /dev/null -w '%{http_code}' -m 30 "$URL")" = "200" ]; then JA="$JA $a"; fi
           done
@@ -101,7 +101,7 @@ jobs:
           MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
         run: |
           mvn -B deploy -Pmaven-central -DskipTests \
-            -pl archboard-core,archboard-jpa,archboard-rest,archboard-spring-boot-starter,archboard-archbase \
+            -pl archboard-core,archboard-jpa,archboard-rest,archboard-mqtt,archboard-spring-boot-starter,archboard-archbase \
             -s .maven-settings.xml.template
 
       # Verde = bundle VALIDADO; a publicação segue no Central e a propagação para o repo1 leva tempo.
@@ -110,7 +110,7 @@ jobs:
         run: |
           echo "::notice title=Publicação enviada::Bundle validado e publicando."
           echo "Acompanhe em https://central.sonatype.com/publishing/deployments"
-          for a in archboard-core archboard-jpa archboard-rest archboard-spring-boot-starter archboard-archbase; do
+          for a in archboard-core archboard-jpa archboard-rest archboard-mqtt archboard-spring-boot-starter archboard-archbase; do
             echo "  https://repo1.maven.org/maven2/tech/integrall/archboard/$a/${{ steps.version.outputs.VERSION }}/"
           done
 
@@ -147,6 +147,7 @@ jobs:
             echo '```'
             echo
             echo "Com Archbase, acrescente \`archboard-archbase\` (Java 25)."
+            echo "Para datasets de tempo real por MQTT, acrescente \`archboard-mqtt\` (ADR-025)."
           } > notas.md
 
       - uses: softprops/action-gh-release@v2

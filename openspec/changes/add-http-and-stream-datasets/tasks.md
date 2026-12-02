@@ -19,15 +19,15 @@
 
 ## 3. Stream no servidor
 
-- [ ] 3.1 Definição: conexão, tópico ou caminho, `format: json`, `mode` `replace` ou `append` com `window`, `tenantField`, `attributeFields` e `fields`
-- [ ] 3.2 Interface de conector no núcleo; conector WebSocket com `java.net.http`, com reconexão e a política de saída a cada conexão
-- [ ] 3.3 Módulo `archboard-mqtt` com o HiveMQ MQTT Client, com reconexão e a política de saída a cada conexão; licenças conferidas e registradas no `THIRD_PARTY.md`
-- [ ] 3.4 Gerenciador de assinaturas: uma por dataset ativo, compartilhada, encerrada após `stream.grace-period` sem espectadores; estado guardado (última mensagem ou janela)
-- [ ] 3.5 Filtro de escopo por mensagem (tenant e atributo)
-- [ ] 3.6 Canal SSE `GET /streams/{dataset}` com conferência do widget, estado inicial, eventos `data` e `status`, retomada por `Last-Event-ID`; `stream.transport = websocket` recusado na subida
-- [ ] 3.7 Canal pelo link de exibição: `GET /display/streams/{dataset}` com `Authorization: Display`
-- [ ] 3.8 Limites por tenant: `stream.max-subscriptions` (429) e `stream.max-messages-per-second` com amostragem e `sampled`
-- [ ] 3.9 Spike: medir SSE com 200 espectadores; registrar no ADR-011
+- [x] 3.1 Definição: conexão, tópico ou caminho, `format: json`, `mode` `replace` ou `append` com `window`, `tenantField`, `attributeFields` e `fields`
+- [x] 3.2 Interface de conector no núcleo; conector WebSocket com `java.net.http`, com reconexão e a política de saída a cada conexão
+- [x] 3.3 Módulo `archboard-mqtt` com o HiveMQ MQTT Client, com reconexão e a política de saída a cada conexão; licenças conferidas e registradas no `THIRD_PARTY.md`
+- [x] 3.4 Gerenciador de assinaturas: uma por dataset ativo, compartilhada, encerrada após `stream.grace-period` sem espectadores; estado guardado (última mensagem ou janela)
+- [x] 3.5 Filtro de escopo por mensagem (tenant e atributo)
+- [x] 3.6 Canal SSE `GET /streams/{dataset}` com conferência do widget, estado inicial, eventos `data` e `status`, retomada por `Last-Event-ID`; `stream.transport = websocket` recusado na subida
+- [x] 3.7 Canal pelo link de exibição: `GET /display/streams/{dataset}` com `Authorization: Display`
+- [x] 3.8 Limites por tenant: `stream.max-subscriptions` (429) e `stream.max-messages-per-second` com amostragem e `sampled`
+- [x] 3.9 Spike: medir SSE com 200 espectadores; registrar no ADR-011
 
 ## 4. Telas
 
@@ -44,8 +44,8 @@
 
 ## 6. Testes e exemplo
 
-- [ ] 6.1 Recusa de host não permitido, de endereço privado, de redirecionamento e de método de escrita
-- [ ] 6.2 Isolamento de mensagens entre tenants no mesmo tópico
-- [ ] 6.3 Queda e retorno do broker (Testcontainers com HiveMQ CE)
-- [ ] 6.4 Nenhuma resposta de API contém segredo
+- [x] 6.1 Recusa de host não permitido, de endereço privado, de redirecionamento e de método de escrita
+- [x] 6.2 Isolamento de mensagens entre tenants no mesmo tópico
+- [x] 6.3 Queda e retorno do broker (Testcontainers com HiveMQ CE)
+- [x] 6.4 Nenhuma resposta de API contém segredo
 - [ ] 6.5 Exemplo: telão com o contador "Pedidos hoje" atualizado por MQTT, sem credencial do broker no navegador

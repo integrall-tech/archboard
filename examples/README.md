@@ -19,6 +19,12 @@ Na subida, `CargaInicial` cria o schema `erp` de demonstração, grava os datase
 
 `GET {api-path}/display/release` e `POST {api-path}/display/data` não passam pelo `ScopeResolver`: autenticam só pelo cabeçalho `Authorization: Display <token>`, com o escopo fixo gravado no link. Um hospedeiro com filtro de segurança próprio (Spring Security, por exemplo) precisa deixar passar `{api-path}/display/**` sem sessão; o ArchBoard recusa com 401 o que vier sem token válido. A loja padrão é a tabela `display_link` (migração `V4`). Um hospedeiro que fornece as próprias lojas e não fornece `DisplayLinkStore` fica com a funcionalidade desligada (`display.link.unavailable`, 501), sem afetar o resto.
 
+### Telão com tempo real por MQTT (ADR-011, ADR-025)
+
+Com `exemplo.mqtt.url` (por exemplo `tcp://localhost:1883`), a carga cria, nos dois tenants, a conexão MQTT `fabrica`, o dataset de tempo real `pedidos.ao-vivo` (tópico `archboard/exemplo/pedidos`) e o telão "Pedidos hoje", publicado no slot `telao`. As mensagens trazem o tenant no campo `tenant`: `{"tenant": "aurora", "total": 3415, "ts": 1733150000}`. O navegador só abre o canal `GET {api-path}/streams/pedidos.ao-vivo`; o endereço do broker fica no servidor. Broker na máquina local é endereço privado: rode com `archboard.security.block-private-hosts=false` só nesse caso.
+
+O teste `TelaoMqttTest` sobe o exemplo com PostgreSQL e HiveMQ CE em contêiner, confere o contador e mede 200 espectadores no mesmo canal (resultado no ADR-011).
+
 ### Rodar
 
 Precisa de PostgreSQL 15+ e do ArchBoard instalado no repositório Maven local:

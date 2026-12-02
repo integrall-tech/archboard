@@ -67,8 +67,18 @@ public class ArchBoardRestConfiguration {
 
     @Bean
     DisplayController archBoardDisplayController(tech.integrall.archboard.core.painel.exibicao.DisplayLinkService links,
-                                                 tech.integrall.archboard.core.dados.DataService data) {
-        return new DisplayController(links, data);
+                                                 tech.integrall.archboard.core.dados.DataService data,
+                                                 tech.integrall.archboard.core.dados.stream.StreamService streams,
+                                                 @org.springframework.beans.factory.annotation.Qualifier("archBoardStreamScheduler")
+                                                 java.util.concurrent.ScheduledExecutorService agenda) {
+        return new DisplayController(links, data, streams, agenda);
+    }
+
+    @Bean
+    StreamController archBoardStreamController(tech.integrall.archboard.core.dados.stream.StreamService streams,
+                                               @org.springframework.beans.factory.annotation.Qualifier("archBoardStreamScheduler")
+                                               java.util.concurrent.ScheduledExecutorService agenda) {
+        return new StreamController(streams, agenda);
     }
 
     @Bean

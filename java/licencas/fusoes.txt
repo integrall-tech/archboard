@@ -4,3 +4,4 @@ EPL-2.0|Eclipse Public License v2.0|Eclipse Public License 2.0|Eclipse Public Li
 BSD-3-Clause|EDL-1.0|Eclipse Distribution License v. 1.0|Eclipse Distribution License - v 1.0|EDL 1.0
 BSD-2-Clause|BSD 2-Clause|The BSD 2-Clause License
 LGPL-2.1-or-later|GNU Lesser General Public License v2.1 or later
+MIT-0|MIT No Attribution
