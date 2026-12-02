@@ -16,7 +16,7 @@ Este é o catálogo dos parâmetros do ArchBoard, por nível. Os valores padrão
 | `api-path` | texto | `/api/archboard/v1` | Caminho base da API |
 | `locales` | lista | `pt-BR, en-US, es` | Idiomas disponíveis |
 | `default-locale` | texto | `pt-BR` | Idioma inicial |
-| `stream.transport` | `sse` ou `websocket` | `sse` | Transporte do tempo real até o cliente |
+| `stream.transport` | `sse` ou `websocket` | `sse` | Transporte do tempo real até o cliente; `websocket` ainda não implementado (ADR-011, adendo) |
 | `stream.grace-period` | duração | `30s` | Espera antes de encerrar assinatura sem espectadores |
 | `data.max-rows-ceiling` | inteiro | `50000` | Teto de linhas que um tenant pode configurar |
 | `data.timeout-ceiling` | duração | `60s` | Teto de tempo de consulta |
@@ -25,7 +25,8 @@ Este é o catálogo dos parâmetros do ArchBoard, por nível. Os valores padrão
 | `assets.store` | `disk`, `s3` ou `custom` | `disk` | Onde ficam imagens e fontes |
 | `assets.max-size` | tamanho | `5MB` | Tamanho máximo por arquivo |
 | `packages.max-size` | tamanho | `50MB` | Tamanho máximo do pacote importado |
-| `security.block-private-hosts` | booleano | `true` | Bloqueia endereços privados em datasets HTTP |
+| `security.block-private-hosts` | booleano | `true` | Bloqueia endereços privados e de metadados nas conexões HTTP, WebSocket e MQTT (ADR-025) |
+| `http.max-response-size` | tamanho | `5MB` | Tamanho máximo da resposta de um dataset `http` |
 | `assistant.available` | booleano | `true` | Se a IA existe na instalação |
 | `audit.retention-days` | inteiro | `365` | Retenção da auditoria |
 | `settings.provider` | `table` ou `custom` | `table` | Origem dos parâmetros de tenant |
@@ -50,7 +51,7 @@ Este é o catálogo dos parâmetros do ArchBoard, por nível. Os valores padrão
 | `data.min-refresh` | duração | `30s` | Menor intervalo de atualização de painel |
 | `data.default-cache-ttl` | duração | `5m` | Cache quando o dataset não define |
 | `data.require-readonly-user` | booleano | `true` | Recusa conexão PostgreSQL cujo usuário tem privilégio de escrita |
-| `http.allowed-hosts` | lista | vazia | Hosts que datasets HTTP podem chamar |
+| `http.allowed-hosts` | lista | vazia | Hosts que as conexões HTTP, WebSocket e MQTT podem chamar (ADR-025) |
 | `stream.max-subscriptions` | inteiro | `20` | Assinaturas simultâneas |
 | `stream.max-messages-per-second` | inteiro | `10` | Mensagens entregues por segundo, por dataset |
 

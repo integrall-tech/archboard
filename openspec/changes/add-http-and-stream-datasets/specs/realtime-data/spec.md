@@ -19,6 +19,30 @@ O núcleo SHALL executar datasets `http` a partir do servidor, apenas contra hos
 - **WHEN** a API responde com redirecionamento para um host não permitido
 - **THEN** o núcleo não segue o redirecionamento e devolve erro ao widget
 
+#### Scenario: Método de escrita
+
+- **WHEN** um administrador salva um dataset `http` com método `PUT`, `PATCH` ou `DELETE`
+- **THEN** o núcleo recusa a gravação; só `GET` e `POST` são aceitos
+
+#### Scenario: Host vindo de variável
+
+- **WHEN** a definição de um dataset `http` tenta mudar o host por variável
+- **THEN** a chamada usa sempre o host da URL base da conexão, e o valor da variável só entra no caminho, na query, nos cabeçalhos ou no corpo
+
+### Requirement: Conexões de saída com tipo
+
+O sistema SHALL guardar conexões de dataset com tipo `jdbc`, `http`, `websocket` ou `mqtt`, e MUST aplicar a todas as de saída a lista de hosts permitidos do tenant e o bloqueio de endereços privados e de metadados (ADR-025).
+
+#### Scenario: Broker em endereço privado
+
+- **WHEN** um administrador grava uma conexão `mqtt` cujo host resolve para endereço privado, com o bloqueio ligado na instalação
+- **THEN** o núcleo recusa a gravação
+
+#### Scenario: Protocolo sem módulo
+
+- **WHEN** a instalação não tem o módulo `archboard-mqtt` e um administrador grava um dataset `stream` de MQTT
+- **THEN** o núcleo recusa com `dataset.stream.protocol-unavailable`
+
 ### Requirement: Segredos nunca saem do servidor
 
 O sistema SHALL guardar segredos de conexão cifrados e MUST NOT devolvê-los em nenhuma resposta de API nem em pacotes exportados.
@@ -42,6 +66,21 @@ O sistema SHALL manter no servidor as conexões a WebSocket e MQTT externos e en
 
 - **WHEN** dez espectadores abrem o mesmo painel
 - **THEN** o servidor mantém uma única assinatura no broker para aquele dataset
+
+#### Scenario: Estado ao conectar
+
+- **WHEN** um espectador abre o canal de um dataset `replace` que já recebeu mensagens
+- **THEN** o primeiro evento traz a última mensagem, filtrada pelo escopo dele
+
+#### Scenario: Canal só para widget do painel
+
+- **WHEN** o navegador abre o canal de um dataset que nenhum widget do painel informado usa
+- **THEN** o núcleo recusa o canal sem assinar a origem
+
+#### Scenario: Credencial no cabeçalho
+
+- **WHEN** o visualizador abre o canal de tempo real
+- **THEN** a autenticação vai no cabeçalho `Authorization`, como nas outras chamadas, e a retomada envia `Last-Event-ID`
 
 #### Scenario: Sem espectadores
 
@@ -69,6 +108,11 @@ O visualizador SHALL aplicar mensagens no modo `replace`, substituindo os dados 
 ### Requirement: Limites por tenant
 
 O sistema SHALL limitar assinaturas simultâneas e mensagens por segundo por tenant e, acima do limite, amostrar as mensagens e sinalizar o widget.
+
+#### Scenario: Assinaturas acima do limite
+
+- **WHEN** um tenant já tem `stream.max-subscriptions` datasets `stream` com espectadores e um novo canal é aberto para outro dataset
+- **THEN** o núcleo recusa o canal com `stream.limit.subscriptions` (429)
 
 #### Scenario: Excesso de mensagens
 

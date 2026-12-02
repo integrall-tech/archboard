@@ -96,7 +96,7 @@ O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONST
 | 2 | `add-viewer-and-widgets` | Pacote React, visualizador em grade, catálogo de widgets | Concluído |
 | 3 | `add-grid-designer` | Designer em grade, filtros, versões, publicação, tela de parâmetros | Concluído (React 0.2.2) |
 | 4 | `add-free-canvas` | Canvas livre, telão, link de exibição | Concluído (Java e React 0.3.0) |
-| 5 | `add-http-and-stream-datasets` | Datasets HTTP, WebSocket e MQTT | Próximo |
+| 5 | `add-http-and-stream-datasets` | Datasets HTTP, WebSocket e MQTT | Em andamento |
 | 6 | `add-blueprint` | Interações por blueprint e linguagem de expressões | — |
 | 7 | `add-design-assistant` | Assistente de IA no designer | — |
 | 8 | `add-templates-packages-server` | Templates, pacotes e modo serviço | — |
@@ -120,6 +120,7 @@ O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONST
 | Licenças do backend | Exceções só para APIs Jakarta, testes e `examples/` | ADR-017 |
 | Publicação | Por tag de cada parte, no Maven Central e no npm | ADR-019 |
 | Licenças de ferramentas de build | Também copyleft fraco e PSF, só no build, fora de artefato | ADR-018 |
+| Chamadas de saída | HTTP e WebSocket no núcleo, MQTT em módulo opcional; hosts permitidos e bloqueio de endereços privados | ADR-025 |
 | Fora da v1 | 3D, vídeo ao vivo, GIS, PDF, SQL livre do usuário final | ADR-006 |
 
 ### Tarefas em aberto que não são decisão

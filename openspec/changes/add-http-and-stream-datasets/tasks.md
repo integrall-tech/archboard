@@ -1,37 +1,51 @@
 # Tasks: add-http-and-stream-datasets
 
-## 1. Dataset HTTP
+## 0. Especificação
 
-- [ ] 1.1 Definição: método, URL com variáveis, cabeçalhos, corpo, `resultPath`, mapeamento de campos
-- [ ] 1.2 Cliente HTTP com tempo limite, tamanho máximo de resposta e sem seguir redirecionamento para host não permitido
-- [ ] 1.3 Lista de hosts permitidos por tenant; bloqueio de endereços privados e de metadados
-- [ ] 1.4 Injeção de escopo em cabeçalhos e parâmetros reservados
-- [ ] 1.5 Formulário de dataset `http` com teste e prévia
+- [x] 0.1 ADR-025 (conectores de saída), adendos ao ADR-011 e ao ADR-024, RFC-002 (seções 3.1, 3.2 e 8), RFC-004 e RFC-005 (`http.max-response-size`)
 
-## 2. Segredos
+## 1. Conexões e segredos
 
-- [ ] 2.1 Cifra de segredos em repouso com chave fora do banco
-- [ ] 2.2 API que nunca devolve o segredo; só indica se está definido
+- [ ] 1.1 Conexão com `kind` (`jdbc`, `http`, `websocket`, `mqtt`) e configuração por tipo; migração `V5`; conexões existentes viram `jdbc`
+- [ ] 1.2 Segredo por tipo (cabeçalho secreto ou senha) com a cifra da fundação, em repouso e fora da API: a resposta só indica se está definido
+- [ ] 1.3 Política de saída: `http.allowed-hosts` do tenant e bloqueio de endereços privados e de metadados (IPv4 e IPv6), na gravação e antes de cada conexão (ADR-025)
 
-## 3. Stream
+## 2. Dataset HTTP
 
-- [ ] 3.1 Definição: protocolo, endereço, tópico, formato, modo `replace` ou `append` com janela
-- [ ] 3.2 Cliente MQTT e cliente WebSocket no servidor, com reconexão
-- [ ] 3.3 Gerenciador de assinaturas: uma por dataset ativo, encerrada sem espectadores
-- [ ] 3.4 Filtro de escopo por mensagem
-- [ ] 3.5 Canal SSE com retomada por `Last-Event-ID`
-- [ ] 3.6 Limites por tenant e amostragem acima do limite
-- [ ] 3.7 Spike: medir SSE com 200 espectadores; registrar no ADR-011
+- [ ] 2.1 Definição: `GET` ou `POST`, caminho e query com variáveis, cabeçalhos, corpo, `resultPath` e `fields`; host só da conexão
+- [ ] 2.2 Variáveis `{{param}}` e `{{scope.*}}` preenchidas no servidor; `scope.tenant = required` exige `{{scope.tenantId}}`
+- [ ] 2.3 Subconjunto de JSONPath no núcleo (`$`, `.campo`, `['campo']`, `[n]`, `[*]`)
+- [ ] 2.4 Cliente com tempo limite, `http.max-response-size`, só JSON e sem seguir redirecionamento
 
-## 4. Visualizador
+## 3. Stream no servidor
 
-- [ ] 4.1 Um canal SSE por dataset, compartilhado entre widgets
-- [ ] 4.2 Aplicação de `replace` e `append` aos dados do widget
-- [ ] 4.3 Indicador de conexão no widget e reconexão automática
+- [ ] 3.1 Definição: conexão, tópico ou caminho, `format: json`, `mode` `replace` ou `append` com `window`, `tenantField`, `attributeFields` e `fields`
+- [ ] 3.2 Interface de conector no núcleo; conector WebSocket com `java.net.http`, com reconexão
+- [ ] 3.3 Módulo `archboard-mqtt` com o HiveMQ MQTT Client, com reconexão; licenças conferidas e registradas no `THIRD_PARTY.md`
+- [ ] 3.4 Gerenciador de assinaturas: uma por dataset ativo, compartilhada, encerrada após `stream.grace-period` sem espectadores; estado guardado (última mensagem ou janela)
+- [ ] 3.5 Filtro de escopo por mensagem (tenant e atributo)
+- [ ] 3.6 Canal SSE `GET /streams/{dataset}` com conferência do widget, estado inicial, eventos `data` e `status`, retomada por `Last-Event-ID`; `stream.transport = websocket` recusado na subida
+- [ ] 3.7 Canal pelo link de exibição: `GET /display/streams/{dataset}` com `Authorization: Display`
+- [ ] 3.8 Limites por tenant: `stream.max-subscriptions` (429) e `stream.max-messages-per-second` com amostragem e `sampled`
+- [ ] 3.9 Spike: medir SSE com 200 espectadores; registrar no ADR-011
 
-## 5. Testes
+## 4. Telas
 
-- [ ] 5.1 Recusa de host não permitido e de endereço privado
-- [ ] 5.2 Isolamento de mensagens entre tenants no mesmo tópico
-- [ ] 5.3 Queda e retorno do broker
-- [ ] 5.4 Verificação de que nenhuma resposta de API contém segredo
+- [ ] 4.1 Protótipo e contrato de telas: formulário de conexão por tipo e de dataset `http` e `stream` no detalhe da tela `datasets`
+- [ ] 4.2 Conexões por tipo na tela de datasets, com segredo só de escrita
+- [ ] 4.3 Formulário de dataset `http` com teste e prévia
+- [ ] 4.4 Formulário de dataset `stream` com prévia das mensagens recebidas
+
+## 5. Visualizador
+
+- [ ] 5.1 Cliente SSE por `fetch` (cabeçalho `Authorization`, `Last-Event-ID`), um canal por dataset compartilhado entre widgets, também no `DashboardDisplay`
+- [ ] 5.2 Aplicação de `replace` e `append` aos dados do widget com `acceptsStream`
+- [ ] 5.3 Indicador de conexão e de amostragem no widget, com reconexão automática
+
+## 6. Testes e exemplo
+
+- [ ] 6.1 Recusa de host não permitido, de endereço privado, de redirecionamento e de método de escrita
+- [ ] 6.2 Isolamento de mensagens entre tenants no mesmo tópico
+- [ ] 6.3 Queda e retorno do broker (Testcontainers com HiveMQ CE)
+- [ ] 6.4 Nenhuma resposta de API contém segredo
+- [ ] 6.5 Exemplo: telão com o contador "Pedidos hoje" atualizado por MQTT, sem credencial do broker no navegador

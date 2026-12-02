@@ -7,7 +7,7 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
 ## Fontes, nesta ordem
 
 1. `CONSTITUTION.md`: princípios e invariantes. Nada pode violá-los.
-2. `docs/adr/`: ADR-001 a ADR-023, aceitos.
+2. `docs/adr/`: ADR-001 a ADR-025, aceitos.
 3. `docs/rfc/`: RFC-001 (arquitetura), RFC-002 (dados e segurança), RFC-005 (catálogo de configuração). RFC-003 e RFC-004 nas fases de frontend, interações e IA.
 4. `openspec/project.md`: convenções e ordem dos nove change packages.
 5. `docs/prototipo/contrato-de-telas.md` e `prototype/index.html`: o protótipo é contrato de tela.
@@ -20,7 +20,7 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
 - **Invariantes de segurança sem parâmetro:** isolamento por tenant; escopo vindo do servidor; navegador sem SQL, URL ou credencial; segredos que não saem do servidor; painéis sem JavaScript de autor; IA que só propõe; datasets sem escrita no banco de origem.
 - **Dependências por módulo:**
   - `archboard-core`: só JDK 17 e Jackson (ADR-003, ADR-016). Sem Spring, sem Archbase.
-  - `archboard-jpa` e `archboard-rest`: sem Archbase.
+  - `archboard-jpa`, `archboard-rest` e `archboard-mqtt`: sem Archbase. O cliente MQTT fica só no `archboard-mqtt` (ADR-025).
   - Archbase só em `archboard-archbase` (Java 25, exigência do Archbase 3.x). Nesse módulo, seguir as skills de `.claude` do `archbase-java-boilerplate`.
   - Spring Boot 4.1.1 e Jackson 3, a linha do Archbase 3.4.4 usado pelo VendaX. Os demais módulos compilam com `--release 17`.
 - **Regra de negócio fica no núcleo.** Starter e servidor só configuram.
@@ -56,4 +56,4 @@ archboard/
 
 ## Pacote em andamento
 
-Nenhum. O próximo é `add-http-and-stream-datasets` (ordem 5 em `openspec/project.md`): datasets HTTP, WebSocket e MQTT; começar só com a aprovação do decisor. Concluídos e arquivados em `openspec/changes/archive/`, com as specs em `openspec/specs/`: `add-core-foundation` (Java `0.2.0` no Maven Central); `add-viewer-and-widgets` e `add-grid-designer`, mais os ajustes de ícones e de lista (`@archbase/archboard-react@0.2.2` no npm); `add-free-canvas` (canvas livre, telão e link de exibição, ADR-024), publicado como Java `0.3.0` no Maven Central e `@archbase/archboard-react@0.3.0` no npm. Não começar o blueprint, a IA, o Flutter nem os outros pacotes fora da ordem.
+`add-http-and-stream-datasets` (ordem 5 em `openspec/project.md`): datasets `http` e `stream` (WebSocket e MQTT), conexões com tipo, canal SSE e tempo real no visualizador (ADR-025, adendos ao ADR-011 e ao ADR-024). Concluídos e arquivados em `openspec/changes/archive/`, com as specs em `openspec/specs/`: `add-core-foundation` (Java `0.2.0`); `add-viewer-and-widgets` e `add-grid-designer`, mais os ajustes de ícones e de lista (`@archbase/archboard-react@0.2.2`); `add-free-canvas` (canvas livre, telão e link de exibição, ADR-024), publicado como Java `0.3.0` no Maven Central e `@archbase/archboard-react@0.3.0` no npm. Não começar o blueprint, a IA, o Flutter nem os outros pacotes fora da ordem.

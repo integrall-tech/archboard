@@ -118,7 +118,7 @@ Operações: `addWidget`, `updateWidget`, `moveWidget`, `removeWidget`, `addVari
 - O destino combina papéis, usuários e um `slot` do hospedeiro (por exemplo `home.vendedor`).
 - O hospedeiro pergunta "qual publicação está no slot X para este usuário" e monta o visualizador.
 - Reverter reativa uma publicação anterior e registra quem fez.
-- Telão: `POST /dashboards/{id}/releases/{rid}/display-links` gera um link com token de escopo fixo, validade e revogação; a exibição usa `GET /display/release` e `POST /display/data` com o cabeçalho `Authorization: Display <token>` (ADR-024).
+- Telão: `POST /dashboards/{id}/releases/{rid}/display-links` gera um link com token de escopo fixo, validade e revogação; a exibição usa `GET /display/release`, `POST /display/data` e, para o tempo real, `GET /display/streams/{dataset}`, com o cabeçalho `Authorization: Display <token>` (ADR-024 e adendo).
 
 Validação antes de publicar: todos os datasets existem e são publicáveis, todos os tipos de widget estão registrados, o blueprint passa no validador, nenhum `iframe` aponta para origem não permitida.
 
