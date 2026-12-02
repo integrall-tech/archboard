@@ -7,6 +7,10 @@
     "code": "minimum",
     "path": "$.layout.breakpoints.lg"
   },
+  "canvas-fit-desconhecido.json": {
+    "code": "enum",
+    "path": "$.layout.fit"
+  },
   "canvas-sem-width.json": {
     "code": "required",
     "path": "$.layout.width"

@@ -96,7 +96,13 @@ public class ArchBoardExceptionHandler {
             Map.entry("dataset.key.taken", HttpStatus.CONFLICT),
             Map.entry("dataset.type.not-allowed", HttpStatus.FORBIDDEN),
             Map.entry("secret.key-unknown", HttpStatus.INTERNAL_SERVER_ERROR),
-            Map.entry("scope.tenant-mismatch", HttpStatus.FORBIDDEN));
+            Map.entry("scope.tenant-mismatch", HttpStatus.FORBIDDEN),
+            // Link de exibição (ADR-024): token inválido, revogado ou vencido é 401; outra publicação, 403.
+            Map.entry("display.link.invalid", HttpStatus.UNAUTHORIZED),
+            Map.entry("display.link.revoked", HttpStatus.UNAUTHORIZED),
+            Map.entry("display.link.expired", HttpStatus.UNAUTHORIZED),
+            Map.entry("display.link.other-release", HttpStatus.FORBIDDEN),
+            Map.entry("display.link.unavailable", HttpStatus.NOT_IMPLEMENTED));
 
     private void notifyDenied(String path, String action, String type) {
         for (var listener : deniedListeners) {

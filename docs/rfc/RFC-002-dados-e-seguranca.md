@@ -83,7 +83,7 @@ Passos no núcleo, nesta ordem:
 4. Dataset `http` só chama hosts da lista permitida do tenant. Endereços privados e de metadados de nuvem são bloqueados por padrão.
 5. Segredos ficam cifrados em repouso e nunca voltam em resposta de API.
 6. Um autor vê só os datasets do próprio tenant e os da plataforma. Datasets da plataforma ficam em tabela própria, sem tenant, gravada só por `PLATFORM_ADMIN`. A busca por chave olha o tenant e depois a plataforma; criar no tenant uma chave que já existe na plataforma é recusado.
-7. Token de exibição de telão carrega um escopo fixo definido na publicação, é revogável e não permite edição.
+7. Token de exibição de telão carrega um escopo fixo definido na publicação, é revogável e não permite edição. Formato, transporte e regras no ADR-024.
 
 ## 5.1 Escopo por atributo
 

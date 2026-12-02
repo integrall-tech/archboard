@@ -25,6 +25,11 @@ export const BUILTIN_PALETTES: PaletteSet = {
     light: ['#c2410c', '#b4231f', '#a15c00', '#be185d', '#8f4a1c', '#b45309', '#9f1d4f', '#7c5a14'],
     dark: ['#f2884e', '#f2716b', '#e6a93a', '#f27aa9', '#d99a6c', '#f0b44a', '#e9799f', '#d4b66a'],
   },
+  // Telão (RFC-003, seção 6): cores vivas, de alto contraste sobre fundo escuro (#081318); no claro, as da default.
+  display: {
+    light: ['#1d6fb8', '#d1550f', '#2f8a4a', '#8e3fb0', '#c2285f', '#0f7c8a', '#9a6200', '#5446c9'],
+    dark: ['#3ba7ff', '#ffb547', '#4cd98f', '#ff6b8b', '#b48cff', '#34d3e0', '#f5e14a', '#ff8f4d'],
+  },
   // Tons de uma cor, alternando escuro e claro para que séries vizinhas se distingam.
   mono: {
     light: ['#0b3a6b', '#3a7cc0', '#14518f', '#5a6f87', '#1e66b0', '#2b4a6b'],

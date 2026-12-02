@@ -743,6 +743,25 @@ describe('DashboardEditor', () => {
       expect(posts(s, '/releases/r1/revert')).toHaveLength(1);
       expect(screen.getByTestId('releases').querySelector('[data-release="1"]')!.textContent).toContain('Ativa');
     }, 15_000);
+
+    // ADR-024, item 6: os links de exibição de cada publicação abrem a partir do histórico.
+    it('links de exibição abrem pela publicação no histórico', async () => {
+      const s = servidor({ ajuste: valido });
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('open-publish'));
+      const destinos = await screen.findByTestId('publish-targets');
+      fireEvent.change(within(destinos).getByLabelText('Slot'), { target: { value: 'home' } });
+      fireEvent.click(screen.getByTestId('confirm-publish'));
+      await esperar();
+      fireEvent.click(within(screen.getByTestId('publish-dialog')).getByRole('button', { name: 'Fechar' }));
+      fireEvent.click(screen.getByTestId('open-history'));
+      await screen.findByTestId('versions');
+      fireEvent.click(screen.getByRole('tab', { name: 'Publicações' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Links de exibição da publicação 2' }));
+      expect(await screen.findByTestId('display-links')).toBeTruthy();
+      expect(s.chamadas.some((c) => c.url.endsWith('/releases/r2/display-links'))).toBe(true);
+    }, 15_000);
   });
 
   // Cenário: Exportação desligada (no editor).

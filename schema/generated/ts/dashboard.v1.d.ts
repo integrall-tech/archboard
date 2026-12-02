@@ -37,7 +37,10 @@ export interface Layout {
   breakpoints?: Breakpoints;
   width?: number;
   height?: number;
-  fit?: string;
+  /**
+   * Ajuste da tela fixa na exibição: contain amplia sem cortar, cover cobre cortando, stretch estica.
+   */
+  fit?: "contain" | "cover" | "stretch";
   [k: string]: unknown;
 }
 /**

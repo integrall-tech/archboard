@@ -3,7 +3,7 @@
 import { ArchBoardProblem, CLIENT_ERROR } from './problema';
 import type {
   ConnectionInfo, DashboardDraft, DashboardSummary, DatasetDocument, DashboardVersionInfo, DataRequest, DataResponse, DatasetInfo, EditorSettings, Release, ReleaseSummary,
-  ReleaseTarget, SettingInfo, TargetKind, TargetOption,
+  ReleaseTarget, SettingInfo, TargetKind, TargetOption, DisplayLinkInfo, DisplayLinkRequest, CreatedDisplayLink,
 } from './tipos';
 
 /** Token do hospedeiro: fixo ou obtido a cada chamada (renovação fica com o hospedeiro). */
@@ -17,6 +17,8 @@ export interface ApiClientOptions {
   locale?: string;
   /** Implementação de fetch; padrão, a do navegador. */
   fetch?: typeof fetch;
+  /** Esquema do cabeçalho Authorization; `Display` só no cliente da exibição por link. */
+  scheme?: 'Bearer' | 'Display';
 }
 
 export interface RequestOptions {
@@ -68,12 +70,26 @@ export interface ApiClient {
   deleteDashboard(dashboardId: string, options?: RequestOptions): Promise<void>;
   /** Papéis, usuários ou slots do `TargetDirectory`; sem diretório, lista vazia. */
   searchTargets(kind: TargetKind, query: string, options?: RequestOptions): Promise<TargetOption[]>;
+  /** Links de exibição de uma publicação, sem o token (ADR-024). */
+  listDisplayLinks(dashboardId: string, releaseId: string, options?: RequestOptions): Promise<DisplayLinkInfo[]>;
+  /** Cria o link; o token só vem nesta resposta. */
+  createDisplayLink(dashboardId: string, releaseId: string, body: DisplayLinkRequest, options?: RequestOptions): Promise<CreatedDisplayLink>;
+  revokeDisplayLink(dashboardId: string, releaseId: string, linkId: string, options?: RequestOptions): Promise<void>;
+  /**
+   * Cliente da exibição por link (ADR-024): `getRelease` e `queryData` vão a `/display/release` e
+   * `/display/data` com `Authorization: Display <token>`; o token nunca entra na URL. As demais chamadas
+   * não existem para o link e são recusadas sem ir ao servidor.
+   */
+  forDisplay(token: string): ApiClient;
 }
 
 const PROBLEM_JSON = 'application/problem+json';
 
-export function createApiClient(options: ApiClientOptions): ApiClient {
-  const baseUrl = options.baseUrl.replace(/\/+$/, '');
+type Call = <T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body: unknown, ro?: RequestOptions,
+                extra?: Record<string, string>, empty?: boolean) => Promise<T>;
+
+/** Requisição à API com os cabeçalhos comuns; erro vira ArchBoardProblem. */
+function makeCall(options: ApiClientOptions, baseUrl: string): Call {
   const doFetch = options.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));
 
   async function call<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body: unknown, ro: RequestOptions = {},
@@ -81,7 +97,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     const headers: Record<string, string> = { Accept: `application/json, ${PROBLEM_JSON}`, ...extra };
     if (options.locale) headers['Accept-Language'] = options.locale;
     const token = typeof options.token === 'function' ? await options.token() : options.token;
-    if (token) headers.Authorization = `Bearer ${token}`;
+    if (token) headers.Authorization = `${options.scheme ?? 'Bearer'} ${token}`;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
 
     let response: Response;
@@ -123,7 +139,12 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
     return parsed as T;
   }
+  return call;
+}
 
+export function createApiClient(options: ApiClientOptions): ApiClient {
+  const baseUrl = options.baseUrl.replace(/\/+$/, '');
+  const call = makeCall(options, baseUrl);
   return {
     baseUrl,
     getRelease: (id, ro) => call<Release>('GET', `/releases/${encodeURIComponent(id)}`, undefined, ro),
@@ -159,8 +180,36 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     deleteDashboard: async (id, ro) => { await call<unknown>('DELETE', `/dashboards/${encodeURIComponent(id)}`, undefined, ro); },
     searchTargets: (kind, q, ro) =>
       call<TargetOption[]>('GET', `/release-targets?${new URLSearchParams({ kind, q }).toString()}`, undefined, ro),
+    listDisplayLinks: (id, rid, ro) => call<DisplayLinkInfo[]>('GET', displayLinksPath(id, rid), undefined, ro),
+    createDisplayLink: (id, rid, body, ro) => call<CreatedDisplayLink>('POST', displayLinksPath(id, rid), body, ro),
+    revokeDisplayLink: async (id, rid, linkId, ro) => {
+      await call<unknown>('DELETE', `${displayLinksPath(id, rid)}/${encodeURIComponent(linkId)}`, undefined, ro);
+    },
+    forDisplay: (token) => createDisplayClient(options, token),
   };
 }
+
+function displayLinksPath(dashboardId: string, releaseId: string): string {
+  return `/dashboards/${encodeURIComponent(dashboardId)}/releases/${encodeURIComponent(releaseId)}/display-links`;
+}
+
+/** Cliente da exibição por link: só a publicação e os dados do link, com `Authorization: Display`. */
+function createDisplayClient(options: ApiClientOptions, token: string): ApiClient {
+  const base = createApiClient({ ...options, token, scheme: 'Display' });
+  const recusar = () => Promise.reject(new ArchBoardProblem({ status: 0, code: CLIENT_ERROR.DISPLAY_UNSUPPORTED }));
+  const client = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, typeof v === 'function' ? recusar : v])) as unknown as ApiClient;
+  const call = makeCall({ ...options, token, scheme: 'Display' }, base.baseUrl);
+  // A publicação é sempre a do link: id e slot pedidos não vão ao servidor.
+  const release = (ro?: RequestOptions) => call<Release>('GET', '/display/release', undefined, ro);
+  return {
+    ...client,
+    getRelease: (_id, ro) => release(ro),
+    getReleaseInSlot: (_slot, ro) => release(ro),
+    queryData: (request, ro) => call<DataResponse>('POST', '/display/data', request, ro),
+    forDisplay: (t) => createDisplayClient(options, t),
+  };
+}
+
 
 /** Mensagem para a pessoa: a do servidor, já no idioma; a do cliente, dos pacotes de idioma. */
 export function problemMessage(e: unknown, t: (key: string, params?: Record<string, string | number>) => string): string {
@@ -170,6 +219,7 @@ export function problemMessage(e: unknown, t: (key: string, params?: Record<stri
       case CLIENT_ERROR.NETWORK: return t('erro.rede');
       case CLIENT_ERROR.HTTP: return t('erro.http', { status: e.status });
       case CLIENT_ERROR.INVALID_RESPONSE: return t('erro.resposta-invalida');
+      case CLIENT_ERROR.DISPLAY_UNSUPPORTED: return t('erro.exibicao-nao-suportada');
       // Sem detalhe nem título, o status ainda diz mais que "erro inesperado".
       default: return e.title ?? (e.status > 0 ? t('erro.http', { status: e.status }) : t('erro.desconhecido'));
     }

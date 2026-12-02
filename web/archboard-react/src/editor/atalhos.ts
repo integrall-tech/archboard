@@ -31,7 +31,7 @@ export type ShortcutName = keyof typeof SHORTCUTS;
 const TEXT_INPUTS = new Set(['text', 'search', 'email', 'number', 'password', 'url', 'tel', 'date', 'datetime-local', 'month', 'time', 'week']);
 
 /** Foco num campo onde se digita: os atalhos de uma tecla não valem (botões, rádios e caixas, sim). */
-const typing = (t: EventTarget | null) => {
+export const typing = (t: EventTarget | null) => {
   const el = t as HTMLElement | null;
   if (!el || typeof el.closest !== 'function') return false;
   if (el instanceof HTMLInputElement) return TEXT_INPUTS.has(el.type);

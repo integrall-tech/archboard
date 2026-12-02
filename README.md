@@ -92,11 +92,11 @@ O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONST
 
 | Ordem | Pacote | Entrega | Situação |
 | --- | --- | --- | --- |
-| 1 | `add-core-foundation` | Núcleo, modelo, datasets `sql`, `provider` e `static`, escopo, catálogo de parâmetros | Em andamento |
-| 2 | `add-viewer-and-widgets` | Pacote React, visualizador em grade, catálogo de widgets | — |
-| 3 | `add-grid-designer` | Designer em grade, filtros, versões, publicação, tela de parâmetros | — |
-| 4 | `add-free-canvas` | Canvas livre, telão, link de exibição | — |
-| 5 | `add-http-and-stream-datasets` | Datasets HTTP, WebSocket e MQTT | — |
+| 1 | `add-core-foundation` | Núcleo, modelo, datasets `sql`, `provider` e `static`, escopo, catálogo de parâmetros | Concluído (Java 0.2.0) |
+| 2 | `add-viewer-and-widgets` | Pacote React, visualizador em grade, catálogo de widgets | Concluído |
+| 3 | `add-grid-designer` | Designer em grade, filtros, versões, publicação, tela de parâmetros | Concluído (React 0.2.2) |
+| 4 | `add-free-canvas` | Canvas livre, telão, link de exibição | Concluído, a publicar |
+| 5 | `add-http-and-stream-datasets` | Datasets HTTP, WebSocket e MQTT | Próximo |
 | 6 | `add-blueprint` | Interações por blueprint e linguagem de expressões | — |
 | 7 | `add-design-assistant` | Assistente de IA no designer | — |
 | 8 | `add-templates-packages-server` | Templates, pacotes e modo serviço | — |

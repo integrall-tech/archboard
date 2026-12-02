@@ -61,6 +61,17 @@ public class ArchBoardRestConfiguration {
     }
 
     @Bean
+    DisplayLinkController archBoardDisplayLinkController(tech.integrall.archboard.core.painel.exibicao.DisplayLinkService links) {
+        return new DisplayLinkController(links);
+    }
+
+    @Bean
+    DisplayController archBoardDisplayController(tech.integrall.archboard.core.painel.exibicao.DisplayLinkService links,
+                                                 tech.integrall.archboard.core.dados.DataService data) {
+        return new DisplayController(links, data);
+    }
+
+    @Bean
     WebMvcConfigurer archBoardWebMvcConfigurer(InstallationSettings installation, ScopeResolver scopeResolver) {
         String apiPath = installation.get(SettingsCatalog.API_PATH);
         ScopeArgumentResolver scope = new ScopeArgumentResolver(scopeResolver);

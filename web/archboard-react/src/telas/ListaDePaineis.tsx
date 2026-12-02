@@ -2,7 +2,7 @@
 // alteração e autor, com abrir, duplicar e excluir. "Novo painel" cria o rascunho com a grade do tenant
 // (`layout.grid.*`) e só nos modos liberados (`layout.modes-enabled`) que este editor sabe editar.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActionIcon, Badge, Button, Center, Group, Loader, Menu, Radio, Stack, Table, Text, TextInput, Title, UnstyledButton, VisuallyHidden } from '@mantine/core';
+import { ActionIcon, Badge, Button, Center, Group, Loader, Menu, Radio, Select, Stack, Table, Text, TextInput, Title, UnstyledButton, VisuallyHidden } from '@mantine/core';
 import { Dialogo } from './Dialogo';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { problemMessage } from '../api/cliente';
@@ -17,8 +17,8 @@ export interface DashboardListProps {
   onOpen: (dashboardId: string) => void;
 }
 
-/** Modos que o editor deste pacote edita; o canvas livre chega no pacote `add-free-canvas`. */
-export const EDITABLE_MODES = ['grid'] as const;
+/** Modos que o editor deste pacote edita: grade e canvas livre (ADR-004). */
+export const EDITABLE_MODES = ['grid', 'canvas'] as const;
 
 type Load = { status: 'loading' } | { status: 'error'; error: unknown } | { status: 'ready'; list: DashboardSummary[]; settings: EditorSettings };
 
@@ -35,6 +35,23 @@ export function newGridDashboard(name: string, settings: EditorSettings): Dashbo
   const bp = settings['layout.grid.breakpoints'];
   if (bp && typeof bp === 'object' && !Array.isArray(bp)) layout.breakpoints = bp as NonNullable<Dashboard['layout']['breakpoints']>;
   return { schemaVersion: 1, name, layout, widgets: [] } as Dashboard;
+}
+
+/** Tamanhos de tela oferecidos (`layout.canvas.presets`, RFC-005), como "1920x1080". */
+export function canvasPresets(settings: EditorSettings): { width: number; height: number; value: string }[] {
+  const lista = Array.isArray(settings['layout.canvas.presets']) ? (settings['layout.canvas.presets'] as unknown[]).map(String) : ['1920x1080', '3840x2160', '1080x1920'];
+  return lista.map((v) => /^(\d+)x(\d+)$/.exec(v.trim())).filter((m): m is RegExpExecArray => !!m)
+    .map((m) => ({ width: Number(m[1]), height: Number(m[2]), value: `${m[1]}x${m[2]}` }));
+}
+
+/** Documento de um painel novo em canvas livre: tela do tamanho escolhido, esquema escuro e paleta de telão. */
+export function newCanvasDashboard(name: string, tela: { width: number; height: number }): Dashboard {
+  return {
+    schemaVersion: 1, name,
+    layout: { mode: 'canvas', width: tela.width, height: tela.height, fit: 'contain' },
+    theme: { scheme: 'dark', palette: 'display' },
+    widgets: [],
+  } as Dashboard;
 }
 
 export function DashboardList({ onOpen }: DashboardListProps) {
@@ -154,14 +171,19 @@ export function DashboardList({ onOpen }: DashboardListProps) {
       <div style={{ overflowX: 'auto', border: `1px solid ${chrome.border}`, borderRadius: 8 }}>{body}</div>
       {load.status === 'ready' && (
         <NovoPainel opened={creating} onClose={() => setCreating(false)} settings={load.settings}
-          onCreate={async (name) => { const d = await api.createDashboard(newGridDashboard(name, load.settings)); onOpen(d.id); }} />
+          onCreate={async (name, mode, tela) => {
+            const doc = mode === 'canvas' && tela ? newCanvasDashboard(name, tela) : newGridDashboard(name, load.settings);
+            const d = await api.createDashboard(doc);
+            onOpen(d.id);
+          }} />
       )}
     </Stack>
   );
 }
 
 function NovoPainel({ opened, onClose, settings, onCreate }: {
-  opened: boolean; onClose: () => void; settings: EditorSettings; onCreate: (name: string) => Promise<void>;
+  opened: boolean; onClose: () => void; settings: EditorSettings;
+  onCreate: (name: string, mode: string, tela?: { width: number; height: number }) => Promise<void>;
 }) {
   const { i18n } = useArchBoard();
   const t = i18n.t;
@@ -173,6 +195,8 @@ function NovoPainel({ opened, onClose, settings, onCreate }: {
   const [mode, setMode] = useState<string>(modes[0] ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const presets = canvasPresets(settings);
+  const [preset, setPreset] = useState(presets[0]?.value ?? '');
   // Ao abrir: nome padrão e o primeiro modo editável.
   const first = modes[0] ?? '';
   const untitled = t('telas.paineis.sem-titulo');
@@ -190,12 +214,21 @@ function NovoPainel({ opened, onClose, settings, onCreate }: {
             ))}
           </Stack>
         </Radio.Group>
+        {mode === 'canvas' && (
+          <Select label={t('telas.paineis.tamanho-tela')} allowDeselect={false} value={preset} onChange={(v) => v && setPreset(v)}
+            data={presets.map((p) => ({ value: p.value, label: t('telas.paineis.tamanho-valor', { w: p.width, h: p.height }) }))} />
+        )}
         {modes.length === 0 && <Text size="sm" role="alert">{t('telas.paineis.sem-modo')}</Text>}
         {error !== null && <Text size="sm" role="alert">{problemMessage(error, t)}</Text>}
         <Group justify="flex-end">
           <Button size="xs" variant="default" onClick={onClose}>{t('editor.cancelar')}</Button>
           <Button size="xs" color={strong} autoContrast loading={busy} disabled={!name.trim() || !mode}
-            onClick={async () => { setBusy(true); setError(null); try { await onCreate(name.trim()); onClose(); } catch (e) { setError(e); } finally { setBusy(false); } }}>
+            onClick={async () => {
+              setBusy(true);
+              setError(null);
+              const tela = presets.find((p) => p.value === preset);
+              try { await onCreate(name.trim(), mode, tela); onClose(); } catch (e) { setError(e); } finally { setBusy(false); }
+            }}>
             {t('telas.paineis.criar')}
           </Button>
         </Group>

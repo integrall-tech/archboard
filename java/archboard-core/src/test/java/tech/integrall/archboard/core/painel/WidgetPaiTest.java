@@ -75,4 +75,22 @@ class WidgetPaiTest {
         assertThat(k1.getStyle().getShowTitle()).isFalse();
         assertThat(resultado.dashboard().getWidgets().get(2).getInteractions().get(0).getVariable()).isEqualTo("familia");
     }
+
+    // Cenário: Grupo no canvas (ADR-022, item 7).
+    @Test
+    void noCanvasFilhoDeGrupoUsaPixelsRelativosAoPai() throws IOException {
+        JsonNode doc = MAPPER.readTree(Files.readString(Path.of("../../schema/exemplos/validos/telao-estruturas.json")));
+        var resultado = validador.validate(doc);
+        assertThat(resultado.violations()).isEmpty();
+        var filho = resultado.dashboard().getWidgets().get(5);
+        assertThat(filho.getParent().getId()).isEqualTo("kpis");
+        assertThat(filho.getPlacement().getX()).isEqualTo(464);
+
+        // O mesmo filho com posição de grade é recusado: no canvas, todo widget usa pixels.
+        var comGrade = (tools.jackson.databind.node.ObjectNode) doc.deepCopy();
+        ((tools.jackson.databind.node.ObjectNode) comGrade.get("widgets").get(5)).set("placement",
+                MAPPER.readTree("{\"lg\": {\"x\": 0, \"y\": 0, \"w\": 6, \"h\": 6}}"));
+        assertThat(validador.validate(comGrade).violations()).extracting(Violation::path)
+                .contains("$.widgets[5].placement.x", "$.widgets[5].placement.y");
+    }
 }

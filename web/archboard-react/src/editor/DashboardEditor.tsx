@@ -16,7 +16,7 @@ import { WidgetFrame } from '../widget/WidgetFrame';
 import { DataScheduler, planCalls, type CallEntry, type DataCall } from '../visualizador/agendador';
 import { gridWidgets } from '../visualizador/grade';
 import { resolveParams, winningValues } from '../visualizador/variaveis';
-import { cardStyle, widgetTheme } from '../visualizador/estilo';
+import { cardStyle, semMoldura, widgetTheme } from '../visualizador/estilo';
 import { StructureProvider, WidgetIdProvider } from '../visualizador/estrutura';
 import { PainelEmGrade } from '../visualizador/DashboardViewer';
 import { createEditorStore, type EditorBreakpoint, type EditorState, type EditorStore } from './store';
@@ -39,15 +39,26 @@ import { Publicacao } from './Publicacao';
 import { AbaDados } from './AbaDados';
 import { useDatasets } from './useDatasets';
 import { GradeDoEditor, GradeInternaDoEditor } from './GradeDoEditor';
-import { enabledTypes, newWidget } from './novoWidget';
+import { enabledTypes, newWidget, nextWidgetId } from './novoWidget';
 import type { AnyWidgetDefinition } from '../registro/registro';
 import { ensureSaved, parseDuration, useAutosave, type SaveStatus } from './salvamento';
+import { PalcoDoEditor } from './canvas/PalcoDoEditor';
+import { Organizar } from './canvas/Organizar';
+import { PosicaoNoCanvas } from './canvas/PosicaoNoCanvas';
+import { newCanvasWidget } from './canvas/comandos';
+import { CanvasInterno, canvasWidgets, fundoCss } from '../visualizador/canvas';
 import { SHORTCUTS, keysLabel, useShortcuts, type ShortcutName } from './atalhos';
 
 export interface DashboardEditorProps {
   dashboardId: string;
   /** Sair do editor; o rascunho é salvo antes. Sem a propriedade, não há botão de sair. */
   onExit?: () => void;
+  /**
+   * Endereço do telão para um link de exibição recém-criado (ADR-024): a rota pública do hospedeiro com o
+   * `DashboardDisplay`, com o token no fragmento, por exemplo `` (t) => `${origin}/telao#t=${t}` ``. Sem a
+   * propriedade, o editor mostra só o fragmento `#t=<token>`.
+   */
+  displayUrl?: (token: string) => string;
 }
 
 /** Espera do salvamento automático quando o parâmetro do tenant não chega (RFC-005: `editor.autosave`). */
@@ -58,7 +69,7 @@ const BOARD_PADDING = 4;
 
 type Load = { status: 'loading' } | { status: 'error'; error: unknown } | { status: 'ready'; draft: DashboardDraft; settings: EditorSettings };
 
-export function DashboardEditor({ dashboardId, onExit }: DashboardEditorProps) {
+export function DashboardEditor({ dashboardId, onExit, displayUrl }: DashboardEditorProps) {
   const { api, i18n } = useArchBoard();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -89,7 +100,7 @@ export function DashboardEditor({ dashboardId, onExit }: DashboardEditorProps) {
       </div>
     );
   }
-  return <Editor key={load.draft.id} draft={load.draft} settings={load.settings} onExit={onExit} />;
+  return <Editor key={load.draft.id} draft={load.draft} settings={load.settings} onExit={onExit} displayUrl={displayUrl} />;
 }
 
 function useEditorState<T>(store: EditorStore, pick: (s: EditorState) => T): T {
@@ -108,9 +119,9 @@ function toWidgetData(entry: CallEntry | undefined, t: (k: string, p?: Record<st
     : { status: 'ready', fields: r.fields, rows: r.rows, updatedAt: entry.updatedAt, truncated: r.meta?.truncated };
 }
 
-interface EditorProps { draft: DashboardDraft; settings: EditorSettings; onExit?: () => void }
+interface EditorProps { draft: DashboardDraft; settings: EditorSettings; onExit?: () => void; displayUrl?: (token: string) => string }
 
-function Editor({ draft, settings, onExit }: EditorProps) {
+function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
   const { api, i18n, hostScheme, palettes, widgets: registry } = useArchBoard();
   const mantine = useMantineTheme();
   const undoSteps = typeof settings['editor.undo-steps'] === 'number' ? settings['editor.undo-steps'] : undefined;
@@ -209,7 +220,10 @@ function Editor({ draft, settings, onExit }: EditorProps) {
   const [today] = useState(() => new Date());
   const values = useMemo(() => Object.fromEntries(Object.entries(winningValues(doc.variables, { control: {}, host: {}, url: {} }, today))
     .map(([k, w]) => [k, w.value])), [doc.variables, today]);
-  const widgets = useMemo(() => gridWidgets(doc.widgets ?? []), [doc.widgets]);
+  // Canvas livre (add-free-canvas): os widgets em pixels; na grade, os com posição de grade.
+  const canvas = doc.layout?.mode === 'canvas';
+  const widgets = useMemo(() => (canvas ? canvasWidgets : gridWidgets)(doc.widgets ?? []), [doc.widgets, canvas]);
+  const [zoom, setZoom] = useState(1);
   const calls = useMemo(() => planCalls(widgets.filter((w) => w.data?.dataset).map((w) => ({
     widgetId: w.id, dataset: w.data!.dataset, params: resolveParams(w.data!.params, values),
   }))), [widgets, values]);
@@ -239,7 +253,8 @@ function Editor({ draft, settings, onExit }: EditorProps) {
     const key = keyByWidget.get(w.id);
     const data = key ? toWidgetData(scheduler.get(key), i18n.t) : NO_DATA;
     const isSel = !preview && selected.has(w.id);
-    const style: CSSProperties = { ...cardStyle(theme, w.style, w.type === 'group'), outline: isSel ? `2px solid ${theme.tokens.primary}` : undefined, outlineOffset: -2 };
+    // No canvas, a seleção é desenhada pelo palco (com alças); na grade, pelo contorno da célula.
+    const style: CSSProperties = { ...cardStyle(theme, w.style, semMoldura(w.type)), outline: isSel && !canvas ? `2px solid ${theme.tokens.primary}` : undefined, outlineOffset: -2 };
     return (
       <div style={style} data-cell={w.id} data-selected={isSel || undefined}
         // Seleciona sem interromper o clique: abas e controles dentro do widget continuam funcionando. Em
@@ -257,6 +272,9 @@ function Editor({ draft, settings, onExit }: EditorProps) {
   const structure = {
     renderChildren: (parentId: string, slot?: string) => {
       const children = widgets.filter((w) => w.parent?.id === parentId && (slot === undefined ? !w.parent.slot : w.parent.slot === slot));
+      const testId = `children-${parentId}${slot ? `-${slot}` : ''}`;
+      // No canvas, filhos em pixels relativos ao pai (ADR-022, item 7).
+      if (canvas) return children.length > 0 ? <CanvasInterno items={children} renderItem={cell} testId={testId} /> : null;
       // Grade interna editável: soltar da biblioteca cria o widget como filho deste slot (ADR-022).
       return <GradeInternaDoEditor {...gridProps} items={children} testId={`children-${parentId}${slot ? `-${slot}` : ''}`}
             onDropType={(type, at) => { const def = registry.get(type); if (def && allowed(type)) add(def, at, { id: parentId, slot }); }} />;
@@ -268,7 +286,11 @@ function Editor({ draft, settings, onExit }: EditorProps) {
   const [drag] = useState<DragSource>(() => ({ type: null }));
   const allowed = useMemo(() => enabledTypes(settings['widgets.enabled-types']), [settings]);
   const add = (def: AnyWidgetDefinition, at?: { x: number; y: number }, parent?: { id: string; slot?: string }) => {
-    const base = newWidget(store.getState().doc, def, { breakpoint, at, columns });
+    const atual = store.getState().doc;
+    // No canvas, o widget nasce em pixels, centrado no ponto solto (ou no meio da tela).
+    const base = canvas
+      ? newCanvasWidget(atual, def, nextWidgetId(atual, def.type), at && { x: at.x - def.defaultSize.canvas.w / 2, y: at.y - def.defaultSize.canvas.h / 2 })
+      : newWidget(atual, def, { breakpoint, at, columns });
     const w = parent ? { ...base, parent: parent.slot ? { id: parent.id, slot: parent.slot } : { id: parent.id } } : base;
     store.execute(addWidget(w));
     store.select([w.id]);
@@ -281,7 +303,7 @@ function Editor({ draft, settings, onExit }: EditorProps) {
   const t = i18n.t;
 
   return (
-    <div data-screen="designer-grid" data-state="ready" data-scheme={theme.scheme}
+    <div data-screen={canvas ? 'designer-canvas' : 'designer-grid'} data-state="ready" data-scheme={theme.scheme}
       // O cinza "dimmed" do Mantine fica abaixo do contraste AA; no editor, vale o texto secundário do pacote.
       style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gridTemplateColumns: '232px 1fr 288px', height: '100%', minHeight: 480, minWidth: 1040,
         ['--mantine-color-dimmed' as string]: chrome.dimmed }}>
@@ -303,7 +325,7 @@ function Editor({ draft, settings, onExit }: EditorProps) {
             }} />
           : null} />
       <Historico opened={historico} onClose={() => setHistorico(false)} dashboardId={draft.id} activeReleaseId={activeReleaseId}
-        chrome={chrome} saveNow={saved} onRestored={restored} onReverted={(d) => setActiveReleaseId(d.activeReleaseId)} />
+        chrome={chrome} saveNow={saved} onRestored={restored} onReverted={(d) => setActiveReleaseId(d.activeReleaseId)} displayUrl={displayUrl} />
       <Publicacao opened={publicar} onClose={() => setPublicar(false)} doc={doc} dashboardId={draft.id} chrome={chrome} saveNow={saved}
         datasets={datasetList} onGoTo={(id) => { setPreview(false); store.select([id]); }}
         onPublished={(r) => setActiveReleaseId(r.id)} />
@@ -324,24 +346,35 @@ function Editor({ draft, settings, onExit }: EditorProps) {
         </Tabs>
       </aside>
 
-      <div data-testid="canvas-grid" onClick={(e) => { if (!preview && !(e.target as HTMLElement).closest('[data-cell]')) store.select([]); }}
-        style={{ overflow: 'auto', minHeight: 0, padding: 16, background: 'var(--mantine-color-default-hover)' }}>
+      <div data-testid="canvas-grid" onClick={(e) => { if (!preview && !canvas && !(e.target as HTMLElement).closest('[data-cell]')) store.select([]); }}
+        style={{ overflow: canvas && !preview ? 'hidden' : 'auto', minHeight: 0, padding: canvas && !preview ? 0 : 16, background: 'var(--mantine-color-default-hover)' }}>
         {/* A grade de dentro fica com a largura exata do breakpoint: soma-se o espaçamento e a borda da prancha. */}
-        <div ref={exportRef} style={{ margin: '0 auto', width: boardWidth ? boardWidth + 2 * BOARD_PADDING + 2 : '100%', boxSizing: 'border-box',
-          background: theme.tokens.body, color: theme.tokens.text, borderRadius: 8,
-          border: '1px solid var(--mantine-color-default-border)', padding: BOARD_PADDING, minHeight: 200 }}>
+        <div ref={exportRef} style={canvas && !preview
+          // No canvas, o palco ocupa a área inteira: réguas, zoom e panorâmica são dele.
+          ? { height: '100%', color: theme.tokens.text }
+          : { margin: '0 auto', width: boardWidth && !canvas ? boardWidth + 2 * BOARD_PADDING + 2 : '100%', boxSizing: 'border-box',
+            background: theme.tokens.body, color: theme.tokens.text, borderRadius: 8,
+            border: '1px solid var(--mantine-color-default-border)', padding: BOARD_PADDING, minHeight: 200 }}>
           {/* Pré-visualizar: o próprio visualizador sobre o rascunho gravado, com barra de filtros, controles e
               filtro cruzado funcionando (spec designer, "Filtro cruzado sem blueprint"). */}
           {preview
             ? <div data-testid="editor-preview"><PainelEmGrade doc={doc} source={{ dashboardId: draft.id }} hostVariables={undefined} onEvent={undefined} /></div>
-            : <StructureProvider value={structure}>
+            : canvas
+              ? <StructureProvider value={structure}>
+                  <PalcoDoEditor doc={doc} store={store} selection={selection} renderItem={cell} accent={theme.tokens.primary}
+                    snap={typeof settings['layout.canvas.snap'] === 'number' ? settings['layout.canvas.snap'] : 8}
+                    background={fundoCss(doc.theme?.background) ?? theme.tokens.body} drag={drag} zoom={zoom} onZoom={setZoom}
+                    novoGrupoId={() => nextWidgetId(store.getState().doc, 'group')}
+                    onDropType={(type, at) => { const def = registry.get(type); if (def && allowed(type)) add(def, at); }} />
+                </StructureProvider>
+              : <StructureProvider value={structure}>
                 <GradeDoEditor {...gridProps} items={widgets.filter((w) => !w.parent)}
                   onDropType={(type, at) => { const def = registry.get(type); if (def && allowed(type)) add(def, at); }} />
               </StructureProvider>}
         </div>
       </div>
 
-      <aside data-testid="right-panel" style={{ borderLeft: '1px solid var(--mantine-color-default-border)', overflow: 'auto', minHeight: 0 }}>
+      <aside data-testid={canvas ? 'canvas-props' : 'right-panel'} style={{ borderLeft: '1px solid var(--mantine-color-default-border)', overflow: 'auto', minHeight: 0 }}>
         {(() => {
           const acoes = (
             <Stack gap={6}>
@@ -352,7 +385,12 @@ function Editor({ draft, settings, onExit }: EditorProps) {
                 </Button>
                 <Button size="compact-xs" variant="default" color="red" onClick={removeSelected}>{t('editor.acao.excluir')}</Button>
               </Group>
-              {selection.length === 1 && <PosicaoDoWidget store={store} doc={doc} id={selection[0]!} />}
+              {selection.length === 1 && !canvas && <PosicaoDoWidget store={store} doc={doc} id={selection[0]!} />}
+              {selection.length === 1 && canvas && (() => {
+                const w = (doc.widgets ?? []).find((x) => x.id === selection[0]);
+                return w ? <PosicaoNoCanvas store={store} widget={w} /> : null;
+              })()}
+              {canvas && <Organizar store={store} doc={doc} selection={selection} novoGrupoId={() => nextWidgetId(store.getState().doc, 'group')} />}
             </Stack>
           );
           const one = selection.length === 1 ? (doc.widgets ?? []).find((w) => w.id === selection[0]) : undefined;
@@ -372,6 +410,7 @@ function Editor({ draft, settings, onExit }: EditorProps) {
       </aside>
 
       <Rodape chrome={chrome} columns={columns} breakpoint={breakpoint} count={(doc.widgets ?? []).length} status={status}
+        canvas={canvas ? { w: doc.layout.width ?? 1920, h: doc.layout.height ?? 1080, zoom, snap: typeof settings['layout.canvas.snap'] === 'number' ? settings['layout.canvas.snap'] : 8, onZoom: setZoom } : undefined}
         onRetry={() => { void saveNow(); }} onReload={() => { void reload(); }} />
 
       <Dialogo opened={help} onClose={() => setHelp(false)} title={t('editor.atalho.titulo')}>
@@ -419,7 +458,7 @@ function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp,
   const scheme = state.doc.theme?.scheme === 'dark' ? 'dark' : 'light';
 
   return (
-    <Group data-testid="designer-header" gap="xs" px="sm" py={6} wrap="wrap"
+    <Group data-testid={state.doc.layout?.mode === 'canvas' ? 'canvas-header' : 'designer-header'} gap="xs" px="sm" py={6} wrap="wrap"
       style={{ gridColumn: '1 / -1', borderBottom: '1px solid var(--mantine-color-default-border)' }}>
       {editing
         ? <TextInput size="xs" value={name} autoFocus aria-label={t('editor.nome')} onChange={(e) => setName(e.currentTarget.value)}
@@ -428,7 +467,9 @@ function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp,
             title={t('editor.renomear')}>{state.doc.name}</Button>}
       <Button size="xs" variant="default" data-testid="undo" disabled={!state.canUndo} onClick={() => store.undo()}>{t('editor.desfazer')}</Button>
       <Button size="xs" variant="default" data-testid="redo" disabled={!state.canRedo} onClick={() => store.redo()}>{t('editor.refazer')}</Button>
-      <SegmentedControl size="xs" aria-label={t('editor.breakpoint')} value={state.breakpoint}
+{/* Breakpoints e redefinir só existem na grade; no canvas, a tela tem tamanho fixo. */}
+      {state.doc.layout?.mode !== 'canvas' && (<>
+            <SegmentedControl size="xs" aria-label={t('editor.breakpoint')} value={state.breakpoint}
         onChange={(v) => store.setBreakpoint(v as EditorBreakpoint)}
         data={[{ value: 'lg', label: t('editor.bp.lg') }, { value: 'md', label: t('editor.bp.md') }, { value: 'xs', label: t('editor.bp.xs') }]} />
       <Menu position="bottom-start" withinPortal>
@@ -443,6 +484,7 @@ function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp,
           ))}
         </Menu.Dropdown>
       </Menu>
+      </>)}
       <SegmentedControl size="xs" aria-label={t('editor.tema-do-painel')} value={scheme}
         onChange={(v) => store.execute(setTheme({ scheme: v as 'light' | 'dark' }))}
         data={[{ value: 'light', label: t('editor.tema.claro') }, { value: 'dark', label: t('editor.tema.escuro') }]} />
@@ -465,8 +507,10 @@ function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp,
 }
 
 
-function Rodape({ chrome, columns, breakpoint, count, status, onRetry, onReload }: {
+function Rodape({ chrome, columns, breakpoint, count, status, onRetry, onReload, canvas }: {
   chrome: ThemeTokens; columns: number; breakpoint: EditorBreakpoint; count: number; status: SaveStatus; onRetry: () => void; onReload: () => void;
+  /** Canvas livre: tamanho da tela, zoom e encaixe, no lugar da grade e do breakpoint. */
+  canvas?: { w: number; h: number; zoom: number; snap: number; onZoom: (z: number) => void };
 }) {
   const { i18n } = useArchBoard();
   const t = i18n.t;
@@ -476,8 +520,23 @@ function Rodape({ chrome, columns, breakpoint, count, status, onRetry, onReload 
   return (
     <Group data-testid="designer-footer" gap="md" px="sm" py={4} wrap="wrap"
       style={{ gridColumn: '1 / -1', borderTop: '1px solid var(--mantine-color-default-border)', fontSize: 12 }}>
-      <Text size="xs" style={{ color: dimmed }}>{t('editor.rodape.grade', { n: columns })}</Text>
-      <Text size="xs" style={{ color: dimmed }}>{t('editor.rodape.breakpoint', { bp: breakpoint })}</Text>
+      {canvas ? (
+        <>
+          <Text size="xs" style={{ color: dimmed }}>{t('editor.rodape.canvas', { w: canvas.w, h: canvas.h })}</Text>
+          <Group gap={2} data-testid="canvas-zoom">
+            <Button size="compact-xs" variant="subtle" aria-label={t('editor.zoom.menos')} onClick={() => canvas.onZoom(Math.max(0.1, Math.round((canvas.zoom - 0.1) * 100) / 100))}>−</Button>
+            <Text size="xs" style={{ color: dimmed, minWidth: 64, textAlign: 'center' }}>{t('editor.zoom.valor', { n: Math.round(canvas.zoom * 100) })}</Text>
+            <Button size="compact-xs" variant="subtle" aria-label={t('editor.zoom.mais')} onClick={() => canvas.onZoom(Math.min(4, Math.round((canvas.zoom + 0.1) * 100) / 100))}>+</Button>
+            <Button size="compact-xs" variant="subtle" onClick={() => canvas.onZoom(1)}>{t('editor.zoom.real')}</Button>
+          </Group>
+          <Text size="xs" style={{ color: dimmed }}>{t('editor.rodape.encaixe', { n: canvas.snap })}</Text>
+        </>
+      ) : (
+        <>
+          <Text size="xs" style={{ color: dimmed }}>{t('editor.rodape.grade', { n: columns })}</Text>
+          <Text size="xs" style={{ color: dimmed }}>{t('editor.rodape.breakpoint', { bp: breakpoint })}</Text>
+        </>
+      )}
       <Text size="xs" style={{ color: dimmed }}>{t('editor.rodape.widgets', { n: count })}</Text>
       <Group gap={6} aria-live="polite" data-testid="save-status" data-status={status}>
         <Badge size="sm" variant="light" styles={{ root: { background: chrome.hover, color, textTransform: 'none' } }}>{t(`editor.salvamento.${status}`)}</Badge>

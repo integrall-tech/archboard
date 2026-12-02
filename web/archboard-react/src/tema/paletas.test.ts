@@ -17,9 +17,14 @@ const contraste = (a: string, b: string) => {
 };
 
 describe('paletas embutidas', () => {
-  it('são default (10), cool (8), warm (8) e mono (6), com as mesmas cores nos dois esquemas', () => {
+  it('são default (10), cool (8), warm (8), mono (6) e display (8), com as mesmas cores nos dois esquemas', () => {
     const tamanhos = Object.fromEntries(Object.entries(BUILTIN_PALETTES).map(([k, p]) => [k, [p.light.length, p.dark.length]]));
-    expect(tamanhos).toEqual({ default: [10, 10], cool: [8, 8], warm: [8, 8], mono: [6, 6] });
+    expect(tamanhos).toEqual({ default: [10, 10], cool: [8, 8], warm: [8, 8], mono: [6, 6], display: [8, 8] });
+  });
+
+  // Paleta de telão (RFC-003, seção 6): alto contraste sobre o fundo escuro do telão.
+  it('display tem contraste de pelo menos 3:1 com o fundo de telão #081318', () => {
+    for (const cor of BUILTIN_PALETTES.display!.dark) expect(contraste(cor, '#081318'), cor).toBeGreaterThanOrEqual(3);
   });
 
   it.each(['light', 'dark'] as const)('toda cor tem contraste de pelo menos 3:1 com o fundo padrão (%s)', (scheme) => {

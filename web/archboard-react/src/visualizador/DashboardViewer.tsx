@@ -19,7 +19,8 @@ import { BarraDeFiltros, optionsOf } from './filtros';
 import { applyInteraction } from './interacoes';
 import { BotaoExportar } from '../exportar/BotaoExportar';
 import { exportEnabled, useViewerSettings } from '../exportar/useViewerSettings';
-import { cardStyle, widgetTheme } from './estilo';
+import { CanvasInterno, canvasWidgets, fundoCss, TelaFixa, useCursorOculto, useTelaCheia } from './canvas';
+import { cardStyle, semMoldura, widgetTheme } from './estilo';
 
 const dateOf = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y!, m! - 1, d!); };
 
@@ -118,8 +119,9 @@ function Painel({ release, hostVariables, onEvent }: PainelProps) {
   if (typeof doc?.schemaVersion !== 'number' || doc.schemaVersion > SUPPORTED_SCHEMA_VERSION) {
     return <Aviso texto={i18n.t('visualizador.versao-esquema', { version: String(doc?.schemaVersion), known: SUPPORTED_SCHEMA_VERSION })} />;
   }
-  if (doc.layout?.mode !== 'grid') {
-    return <Aviso texto={i18n.t('visualizador.modo-canvas')} />;
+  // Grade e canvas livre (ADR-004); outro modo não é conhecido por esta versão.
+  if (doc.layout?.mode !== 'grid' && doc.layout?.mode !== 'canvas') {
+    return <Aviso texto={i18n.t('visualizador.modo-desconhecido', { mode: String(doc.layout?.mode) })} />;
   }
   return <PainelEmGrade source={{ releaseId: release.id }} releaseNumber={release.number} doc={doc} hostVariables={hostVariables} onEvent={onEvent}
     exportable={exportEnabled(viewerSettings)} />;
@@ -154,10 +156,22 @@ interface PainelEmGradeProps {
   onEvent: DashboardViewerProps['onEvent'];
   /** Mostra "Exportar PNG" na barra (visualizador, com `export.image.enabled` ligado). */
   exportable?: boolean;
+  /**
+   * Exibição de telão (ADR-024): ocupa a janela, sem barra de filtros, com o cursor sumindo quando parado e
+   * um botão de tela cheia que aparece com o cursor.
+   */
+  exibicao?: boolean;
 }
 
-export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEvent, exportable = false }: PainelEmGradeProps) {
+export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEvent, exportable = false, exibicao = false }: PainelEmGradeProps) {
   const exportRef = useRef<HTMLDivElement>(null);
+  const canvas = doc.layout?.mode === 'canvas';
+  const telaCheia = useTelaCheia(exportRef);
+  const cursorOculto = useCursorOculto(telaCheia.ativa || exibicao);
+  // Na exibição e em tela cheia, só o painel, ocupando a área toda.
+  const ocupaTudo = telaCheia.ativa || exibicao;
+  // Fundo do painel: cor ou gradiente (RFC-003, seção 6).
+  const fundo = fundoCss(doc.theme?.background);
   const { api, i18n, hostScheme, palettes, widgets: registry } = useArchBoard();
   const mantine = useMantineTheme();
   const host = useStable(hostVariables);
@@ -202,7 +216,7 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
   const variablesCtx = useMemo(() => ({ values, setVariable }), [values, setVariable]);
 
   // Controles recebem o valor atual e as opções da variável ligada (o `button` mantém o próprio `value`).
-  const baseWidgets = useMemo(() => gridWidgets(doc.widgets ?? []), [doc.widgets]);
+  const baseWidgets = useMemo(() => (doc.layout?.mode === 'canvas' ? canvasWidgets : gridWidgets)(doc.widgets ?? []), [doc.widgets, doc.layout?.mode]);
   const widgets = useMemo(() => baseWidgets.map((w) => {
     const key = typeof w.props?.variable === 'string' ? w.props.variable : undefined;
     const v = key ? variableByKey.get(key) : undefined;
@@ -254,7 +268,7 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
   const cell = (w: DashboardWidget) => {
     const key = keyByWidget.get(w.id);
     return (
-      <div style={cardStyle(theme, w.style, w.type === 'group')} data-cell={w.id}>
+      <div style={cardStyle(theme, w.style, semMoldura(w.type))} data-cell={w.id}>
         <WidgetIdProvider value={w.id}>
           <WidgetFrame widget={w} data={dataFor(w)} theme={themeById.get(w.id) ?? theme} mode="view"
             onRetry={key ? () => scheduler.retry(key) : undefined} onEvent={handleEvent} />
@@ -265,24 +279,48 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
   const structure = {
     renderChildren: (parentId: string, slot?: string) => {
       const children = widgets.filter((w) => w.parent?.id === parentId && (slot === undefined ? !w.parent.slot : w.parent.slot === slot));
-      return children.length > 0 ? <GradeInterna layout={doc.layout} items={children} renderItem={cell} testId={`children-${parentId}${slot ? `-${slot}` : ''}`} /> : null;
+      if (children.length === 0) return null;
+      const testId = `children-${parentId}${slot ? `-${slot}` : ''}`;
+      // No canvas, filhos em pixels relativos ao pai (ADR-022, item 7); na grade, grade interna.
+      return canvas ? <CanvasInterno items={children} renderItem={cell} testId={testId} />
+        : <GradeInterna layout={doc.layout} items={children} renderItem={cell} testId={testId} />;
     },
   };
 
   return (
     <VariablesContext.Provider value={variablesCtx}>
       {/* Esquema do painel em todo o conteúdo: um painel escuro fica escuro mesmo em hospedeiro claro. */}
-      <div ref={exportRef} data-scheme={theme.scheme} style={{ background: theme.tokens.body, color: theme.tokens.text, fontFamily: theme.tokens.fontFamily }}>
-      <Group data-testid="viewer-filters" gap="xs" p="xs" align="flex-end">
+      <div ref={exportRef} data-scheme={theme.scheme} data-fullscreen={telaCheia.ativa || undefined}
+        style={{ background: fundo ?? theme.tokens.body, color: theme.tokens.text, fontFamily: theme.tokens.fontFamily,
+          cursor: cursorOculto ? 'none' : undefined, ...(ocupaTudo ? { width: '100vw', height: '100vh' } : {}),
+          ...(exibicao ? { position: 'relative', overflow: canvas ? 'hidden' : 'auto' } : {}) }}>
+      {/* Em tela cheia (TV, modo quiosque), só o painel: a barra some, e os filtros continuam com os valores escolhidos. */}
+      {exibicao && !cursorOculto && !telaCheia.ativa && telaCheia.disponivel && (
+        <Button size="xs" variant="default" data-testid="display-fullscreen" onClick={() => { void telaCheia.alternar(); }}
+          style={{ position: 'absolute', top: 8, right: 8, zIndex: 10 }}>
+          {i18n.t('visualizador.tela-cheia')}
+        </Button>
+      )}
+      {!exibicao && (
+      <Group data-testid="viewer-filters" gap="xs" p="xs" align="flex-end" style={telaCheia.ativa ? { display: 'none' } : undefined}>
         <BarraDeFiltros doc={doc} values={values} raw={raw} setVariable={setVariable} today={dateOf(today)} />
         {releaseNumber !== undefined && (
           <Badge variant="light" styles={{ root: { background: theme.tokens.hover, color: theme.tokens.positive } }}>{i18n.t('visualizador.publicado', { number: releaseNumber })}</Badge>
         )}
         {interval ? <Badge variant="default">{refreshLabel(interval, i18n.t)}</Badge> : null}
         {exportable && <BotaoExportar target={exportRef} name={doc.name} background={theme.tokens.body} />}
+        {canvas && telaCheia.disponivel && (
+          <Button size="xs" variant="default" data-testid="viewer-fullscreen" data-export-ignore="" onClick={() => { void telaCheia.alternar(); }}>
+            {telaCheia.ativa ? i18n.t('visualizador.sair-tela-cheia') : i18n.t('visualizador.tela-cheia')}
+          </Button>
+        )}
       </Group>
+      )}
       <StructureProvider value={structure}>
-        <Grade layout={doc.layout} items={topLevel} renderItem={cell} testId="viewer-grid" />
+        {canvas
+          ? <TelaFixa layout={doc.layout} items={topLevel} renderItem={cell} background={fundo ?? theme.tokens.body} preencherAltura={ocupaTudo}
+              testId={exibicao ? 'display-stage' : 'viewer-grid'} />
+          : <Grade layout={doc.layout} items={topLevel} renderItem={cell} testId={exibicao ? 'display-stage' : 'viewer-grid'} />}
       </StructureProvider>
       </div>
     </VariablesContext.Provider>

@@ -157,3 +157,32 @@ export interface SettingInfo {
   value: unknown;
   origin: 'CATALOG' | 'INSTALLATION' | 'TENANT';
 }
+
+/** Link de exibição de telão (ADR-024), como a lista devolve: nunca o token nem o hash. */
+export interface DisplayLinkInfo {
+  id: string;
+  dashboardId: string;
+  releaseId: string;
+  name: string;
+  /** Atributos de escopo fixos do link (por exemplo `vendedorId`). */
+  attributes: Record<string, unknown>;
+  expiresAt: string;
+  createdAt: string;
+  createdBy: string;
+  revokedAt?: string | null;
+  revokedBy?: string | null;
+  lastUsedAt?: string | null;
+  status: 'ACTIVE' | 'REVOKED' | 'EXPIRED';
+}
+
+/** Pedido de criação de link de exibição. */
+export interface DisplayLinkRequest {
+  name: string;
+  validityDays: number;
+  attributes?: Record<string, unknown>;
+}
+
+/** Link recém-criado: o único momento em que o token aparece. */
+export interface CreatedDisplayLink extends DisplayLinkInfo {
+  token: string;
+}
