@@ -275,6 +275,9 @@ pre{background:var(--surface-2);padding:10px;border-radius:var(--r);overflow-x:a
       <div class="card tablewrap"><table data-testid="datasets-table"><thead><tr><th>Chave</th><th>Tipo</th><th>Escopo</th><th>Cache</th><th>Usado em</th></tr></thead><tbody id="ds-body"></tbody></table></div>
       <div class="card"><div class="pbody" id="ds-detail" data-testid="dataset-detail"></div></div>
     </div>
+    <h2>Conexões</h2>
+    <p class="lead">Banco (JDBC), API (HTTP) e tempo real (WebSocket e MQTT). O segredo entra no servidor e nunca volta: a tela só mostra que ele está gravado.</p>
+    <div class="card tablewrap"><table data-testid="connections-table"><thead><tr><th>Conexão</th><th>Tipo</th><th>Endereço</th><th>Usuário</th></tr></thead><tbody id="cx-body"></tbody></table></div>
   </div>
 </section>
 
@@ -372,7 +375,16 @@ pre{background:var(--surface-2);padding:10px;border-radius:var(--r);overflow-x:a
     { "chave": "metas.supervisor", "nome": "Meta e realizado por supervisor", "tipo": "provider", "escopo": "Tenant + equipe", "cache": "15 min", "usos": 2,
       "params": ["periodo (dateRange, obrigatório)"], "saida": ["supervisor · dimensão", "realizado · medida · BRL", "meta · medida · BRL"] },
     { "chave": "pedidos.ao-vivo", "nome": "Pedidos entrando agora", "tipo": "stream", "escopo": "Tenant", "cache": "—", "usos": 1,
-      "params": [], "saida": ["pedidos · medida", "hora · tempo"] }
+      "params": [], "saida": ["pedidos · medida", "hora · tempo"],
+      "definicao": { "conexao": "fabrica", "topico": "aurora/pedidos/+", "modo": "replace", "campoTenant": "$.tenant" } },
+    { "chave": "erp.metas", "nome": "Metas do ERP por equipe", "tipo": "http", "escopo": "Tenant", "cache": "15 min", "usos": 0,
+      "params": [], "saida": ["equipe · dimensão", "meta · medida · BRL"],
+      "definicao": { "conexao": "erp.api", "metodo": "GET", "caminho": "/metas?empresa={{tenantId}}", "resultPath": "$.data[*]" } }
+  ],
+  "conexoes": [
+    { "chave": "erp-leitura", "tipo": "jdbc", "endereco": "jdbc:postgresql://erp/aurora", "usuario": "leitor", "segredo": true },
+    { "chave": "erp.api", "tipo": "http", "endereco": "https://api.aurora.com.br/v1", "usuario": "—", "segredo": true },
+    { "chave": "fabrica", "tipo": "mqtt", "endereco": "ssl://broker.aurora.com.br:8883", "usuario": "painel", "segredo": true }
   ],
   "templates": [
     { "nome": "Visão do gestor comercial", "modo": "Grade", "widgets": 8, "faltam": 0 },
@@ -523,9 +535,18 @@ let dsSel = 0;
 function drawDs() {
   $('#ds-body').innerHTML = FX.datasets.map((d, i) => `<tr class="${i === dsSel ? 'sel' : ''}" data-i="${i}"><td class="num">${d.chave}</td><td><span class="chip type">${d.tipo}</span></td><td>${d.escopo}</td><td>${d.cache}</td><td class="num">${d.usos} widgets</td></tr>`).join('');
   const d = FX.datasets[dsSel];
-  $('#ds-detail').innerHTML = `<h3>${d.nome}</h3><dl class="kv"><dt>Chave</dt><dd class="num">${d.chave}</dd><dt>Tipo</dt><dd>${d.tipo}</dd><dt>Escopo</dt><dd>${d.escopo}</dd><dt>Limites</dt><dd>500 linhas · 10 s</dd></dl><h3>Parâmetros</h3><pre>${d.params.join('\n') || 'nenhum'}</pre><h3>Campos de saída</h3><pre>${d.saida.join('\n')}</pre><h3>Parâmetros reservados</h3><pre>:tenantId  :userId  :scope.vendedorId
+  $('#ds-detail').innerHTML = `<h3>${d.nome}</h3><dl class="kv"><dt>Chave</dt><dd class="num">${d.chave}</dd><dt>Tipo</dt><dd>${d.tipo}</dd><dt>Escopo</dt><dd>${d.escopo}</dd><dt>Limites</dt><dd>500 linhas · 10 s</dd></dl><h3>Parâmetros</h3><pre>${d.params.join('\n') || 'nenhum'}</pre><h3>Campos de saída</h3><pre>${d.saida.join('\n')}</pre>${definicao(d)}`;
+}
+function definicao(d) {
+  const x = d.definicao;
+  if (d.tipo === 'http') return `<h3>Chamada</h3><dl class="kv"><dt>Conexão</dt><dd class="num">${x.conexao}</dd><dt>Método</dt><dd>${x.metodo}</dd><dt>Caminho</dt><dd class="num">${x.caminho}</dd><dt>Resultado</dt><dd class="num">${x.resultPath}</dd></dl><h3>Variáveis reservadas</h3><pre>{{tenantId}}  {{userId}}  {{scope.vendedorId}}
+preenchidas pelo servidor; o host vem da conexão</pre>`;
+  if (d.tipo === 'stream') return `<h3>Tempo real</h3><dl class="kv"><dt>Conexão</dt><dd class="num">${x.conexao}</dd><dt>Tópico</dt><dd class="num">${x.topico}</dd><dt>Modo</dt><dd>${x.modo}</dd><dt>Tenant</dt><dd class="num">${x.campoTenant}</dd></dl><h3>Escopo</h3><pre>aplicado a cada mensagem pelo campo do tenant;
+o navegador só recebe o canal do servidor</pre>`;
+  return `<h3>Parâmetros reservados</h3><pre>:tenantId  :userId  :scope.vendedorId
 injetados pelo servidor; o cliente não pode enviá-los</pre>`;
 }
+$('#cx-body').innerHTML = FX.conexoes.map(c => `<tr><td class="num">${c.chave}</td><td><span class="chip type">${c.tipo}</span></td><td class="num">${c.endereco}</td><td>${c.usuario}${c.segredo ? ' <span class="chip ok">segredo gravado</span>' : ''}</td></tr>`).join('');
 $('#ds-body').onclick = e => { const r = e.target.closest('tr'); if (r) { dsSel = +r.dataset.i; drawDs(); } };
 $('#tpl-cards').innerHTML = FX.templates.map(t => `<div class="card tpl"><div class="thumb"><i></i><i></i><i></i><i></i><i></i><i></i></div><strong>${t.nome}</strong><span style="color:var(--ink-2)">${t.modo} · ${t.widgets} widgets</span><span class="chip ${t.faltam ? 'draft' : 'ok'}">${t.faltam ? t.faltam + ' dataset(s) ausente(s)' : 'Todos os datasets presentes'}</span><button class="btn sm" data-toast="Painel criado a partir do template (simulado)">Aplicar</button></div>`).join('');
 

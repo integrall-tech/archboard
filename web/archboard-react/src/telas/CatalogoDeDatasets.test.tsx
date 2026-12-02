@@ -161,9 +161,9 @@ describe('conexões', () => {
     await abrir(s);
     const linha = screen.getByTestId('connections-table').querySelector('[data-connection="erp"]')!;
     expect(linha.textContent).toContain('jdbc:postgresql://db/erp');
-    expect(linha.textContent).toContain('senha gravada');
+    expect(linha.textContent).toContain('segredo gravado');
     fireEvent.click(screen.getByRole('button', { name: 'Editar a conexão erp' }));
-    expect(screen.getByTestId('connection-form').textContent).toContain('Em branco mantém a senha gravada.');
+    expect(screen.getByTestId('connection-form').textContent).toContain('Em branco mantém o segredo gravado.');
     fireEvent.click(screen.getByTestId('save-connection'));
     await esperar();
     expect(s.chamadas.find((c) => c.metodo === 'PUT')!.corpo).toEqual({ key: 'erp', kind: 'jdbc', url: 'jdbc:postgresql://db/erp', username: 'leitor' });
@@ -193,7 +193,40 @@ describe('conexões', () => {
     fireEvent.change(within(form).getByLabelText(/^Chave/), { target: { value: 'dw' } });
     fireEvent.change(within(form).getByLabelText(/^URL JDBC/), { target: { value: 'jdbc:postgresql://dw/v?password=x' } });
     fireEvent.change(within(form).getByLabelText(/^Usuário/), { target: { value: 'etl' } });
-    expect(form.textContent).toContain('A senha vai no campo Senha, não na URL.');
+    expect(form.textContent).toContain('O segredo vai no campo próprio, não na URL.');
     expect((screen.getByTestId('save-connection') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  // ADR-025: conexão de API com cabeçalho secreto; o valor só vai no corpo da gravação.
+  it('conexão HTTP com cabeçalho secreto', async () => {
+    const s = servidor();
+    await abrir(s);
+    fireEvent.click(screen.getByTestId('new-connection'));
+    const form = screen.getByTestId('connection-form');
+    fireEvent.click(within(form).getByText('API (HTTP)'));
+    fireEvent.change(within(form).getByLabelText(/^Chave/), { target: { value: 'erp.api' } });
+    fireEvent.change(within(form).getByLabelText(/^URL base da API/), { target: { value: 'https://api.aurora.com.br/v1' } });
+    expect((within(form).getByLabelText(/^Cabeçalho secreto/) as HTMLInputElement).value).toBe('Authorization');
+    fireEvent.change(within(form).getByLabelText(/^Valor do cabeçalho/), { target: { value: 'Bearer abc' } });
+    expect(form.textContent).toContain('hosts permitidos do tenant');
+    fireEvent.click(screen.getByTestId('save-connection'));
+    await esperar();
+    expect(s.chamadas.find((c) => c.metodo === 'PUT')!.corpo).toEqual({ key: 'erp.api', kind: 'http',
+      url: 'https://api.aurora.com.br/v1', secretName: 'Authorization', secret: 'Bearer abc' });
+  });
+
+  it('conexão MQTT: esquema do broker conferido; usuário opcional', async () => {
+    const s = servidor();
+    await abrir(s);
+    fireEvent.click(screen.getByTestId('new-connection'));
+    const form = screen.getByTestId('connection-form');
+    fireEvent.click(within(form).getByText('MQTT'));
+    fireEvent.change(within(form).getByLabelText(/^Chave/), { target: { value: 'fabrica' } });
+    fireEvent.change(within(form).getByLabelText(/^Endereço do broker/), { target: { value: 'https://broker' } });
+    expect((screen.getByTestId('save-connection') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(within(form).getByLabelText(/^Endereço do broker/), { target: { value: 'ssl://broker.aurora.com.br:8883' } });
+    fireEvent.click(screen.getByTestId('save-connection'));
+    await esperar();
+    expect(s.chamadas.find((c) => c.metodo === 'PUT')!.corpo).toEqual({ key: 'fabrica', kind: 'mqtt', url: 'ssl://broker.aurora.com.br:8883' });
   });
 });

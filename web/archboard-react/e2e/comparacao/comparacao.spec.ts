@@ -120,12 +120,21 @@ const TELAS: Record<string, Tela> = {
   datasets: {
     url: '/telas/index.html?tela=datasets',
     pronto: async (p) => { await expect(p.getByTestId('datasets-table').locator('tbody tr').first()).toBeVisible(); },
-    valores: async (raiz) => {
+    // As conexões ficam numa aba na implementação (add-http-and-stream-datasets).
+    revelar: { 'connections-table': async (p, prototipo) => { if (!prototipo) await p.getByRole('tab', { name: 'Conexões' }).click(); } },
+    valores: async (raiz, prototipo) => {
       const linhas = raiz.getByTestId('datasets-table').locator('tbody tr');
-      return {
+      const valores: Record<string, string[]> = {
         chaves: (await linhas.locator('td:nth-child(1)').allInnerTexts()).map((s) => s.trim()).sort(),
         tipos: (await linhas.locator('td:nth-child(2)').allInnerTexts()).map((s) => s.trim().split(/\s/)[0]!).sort(),
       };
+      // Conexões: chave, tipo e endereço (colunas 1 a 3 nas duas telas).
+      if (!prototipo) await raiz.page().getByRole('tab', { name: 'Conexões' }).click();
+      const cx = raiz.getByTestId('connections-table').locator('tbody tr');
+      for (const [i, nome] of [[1, 'conexoes'], [2, 'tiposDeConexao'], [3, 'enderecos']] as const) {
+        valores[nome] = (await cx.locator(`td:nth-child(${i})`).allInnerTexts()).map((s) => s.trim()).sort();
+      }
+      return valores;
     },
   },
   'tenant-settings': {
@@ -191,7 +200,7 @@ for (const { tela, rota, pacote, regioes } of contrato()) {
     for (const r of regioes) {
       if (r.includes('{')) { naImplementacao[r] = (await page.locator(`[data-testid^="${r.split('{')[0]}"]`).count()) > 0; continue; }
       naImplementacao[r] = await visivel(page, r, t.revelar?.[r] && ((p) => t.revelar![r]!(p, false)));
-      if (r !== 'layers' && r !== 'canvas-layers') await page.keyboard.press('Escape');
+      if (r !== 'layers' && r !== 'canvas-layers' && r !== 'connections-table') await page.keyboard.press('Escape');
     }
     const valoresImplementacao = await t.valores(page.locator('body'), false);
 
