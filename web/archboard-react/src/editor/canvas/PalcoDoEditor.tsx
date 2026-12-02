@@ -1,9 +1,9 @@
 // Palco do editor em canvas livre (add-free-canvas, grupo 2; RFC-003, seção 5.2). Traduz ponteiro e teclado
 // para a geometria do motor (geometria.ts) e grava cada gesto como um único comando (comandos.ts).
 //
-// Desempenho (spec canvas-layout, "Desempenho com muitos widgets"): durante o arrasto, só o estilo dos
-// invólucros em movimento muda, direto no DOM; o React só redesenha as guias e as alças. O documento muda
-// uma vez, ao soltar.
+// Desempenho (spec canvas-layout, "Desempenho com muitos widgets"): durante o gesto, o React não redesenha o
+// palco. O widget em movimento, a moldura de seleção, as alças e as guias mudam direto no DOM; o documento
+// muda uma vez, ao soltar, e o React desenha de novo a partir dele.
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Dashboard, DashboardWidget } from '../../modelo';
 import type { EditorStore } from '../store';
@@ -67,9 +67,16 @@ export function PalcoDoEditor({ doc, store, selection, renderItem, snap, accent,
   const palco = useRef<HTMLDivElement>(null);
   const gesto = useRef<Gesto | null>(null);
   const espaco = useRef(false);
-  // Caixas em gesto (o que está sendo mexido) e guias: só o que o React precisa redesenhar.
-  const [emGesto, setEmGesto] = useState<Map<string, Caixa> | null>(null);
-  const [guias, setGuias] = useState<Guia[]>([]);
+  // Gesto fora do estado do React: a cada movimento, o widget, a moldura de seleção, as alças e as guias mudam
+  // direto no DOM, sem redesenhar o palco. Redesenhar a cada movimento faz o navegador repintar e remontar as
+  // camadas de todos os widgets, e o arrasto perde quadros com muitos widgets (tarefa 6.3). O React desenha de
+  // novo no fim do gesto, com o documento já gravado.
+  const emGesto = useRef<Map<string, Caixa> | null>(null);
+  const camadaDeGuias = useRef<HTMLDivElement>(null);
+  const setGuias = (novas: Guia[]) => {
+    const camada = camadaDeGuias.current;
+    if (camada) desenharGuias(camada, novas, zoom, accent);
+  };
   const [area, setArea] = useState<Retangulo | null>(null);
 
   // Ajustar à janela na abertura.
@@ -89,12 +96,20 @@ export function PalcoDoEditor({ doc, store, selection, renderItem, snap, accent,
   /** Caixa do widget editável em coordenadas da tela (somando a origem do grupo em edição). */
   const naTela = useCallback((c: Caixa): Caixa => ({ ...c, x: c.x + origem.x, y: c.y + origem.y }), [origem.x, origem.y]);
 
-  /** Aplica um estilo provisório ao invólucro do widget, sem passar pelo React. */
+  /**
+   * Posição provisória do widget em gesto, sem passar pelo React: o invólucro do widget, a moldura de seleção,
+   * as alças e, no grupo em edição, a camada que recebe o ponteiro.
+   */
   const mostrar = (id: string, c: Caixa) => {
-    const el = palco.current?.querySelector<HTMLElement>(`[data-canvas-item="${CSS.escape(id)}"]`);
-    if (!el) return;
-    const s = canvasItemStyle({ id, type: '', typeVersion: 1, placement: c } as unknown as DashboardWidget);
-    Object.assign(el.style, { left: `${s.left}px`, top: `${s.top}px`, width: `${s.width}px`, height: `${s.height}px`, transform: s.transform ?? '' });
+    emGesto.current = new Map(emGesto.current ?? []).set(id, c);
+    const raiz = palco.current;
+    if (!raiz) return;
+    const sel = CSS.escape(id);
+    const item = raiz.querySelector<HTMLElement>(`[data-canvas-item="${sel}"]`);
+    if (item) aplicarCaixa(item, c);
+    const naTelaC = naTela(c);
+    raiz.querySelectorAll<HTMLElement>(`[data-canvas-selecao="${sel}"], [data-canvas-alcas="${sel}"], [data-canvas-alvo="${sel}"]`)
+      .forEach((el) => aplicarCaixa(el, naTelaC));
   };
 
   const iniciar = (e: React.PointerEvent, g: Gesto) => {
@@ -160,20 +175,17 @@ export function PalcoDoEditor({ doc, store, selection, renderItem, snap, accent,
       }
       const novas = new Map([...g.inicio].map(([id, c]) => [id, { ...c, x: c.x + dx, y: c.y + dy }]));
       novas.forEach((c, id) => mostrar(id, c));
-      setEmGesto(novas);
       setGuias(novasGuias);
       return;
     }
     if (g.tipo === 'redimensionar') {
       const c = redimensionar(g.inicio, ALCAS[g.alca]!, p.x - g.x0, p.y - g.y0, { proporcional: e.shiftKey, minW: 8, minH: 8 });
       mostrar(g.id, c);
-      setEmGesto(new Map([[g.id, c]]));
       return;
     }
     if (g.tipo === 'girar') {
       const c = { ...g.inicio, rotation: girar(naTela(g.inicio), p.x, p.y, e.shiftKey) };
       mostrar(g.id, c);
-      setEmGesto(new Map([[g.id, c]]));
     }
   };
 
@@ -194,8 +206,8 @@ export function PalcoDoEditor({ doc, store, selection, renderItem, snap, accent,
       store.select(g.somar ? [...new Set([...selection, ...tocados])] : tocados);
       return;
     }
-    const final = emGesto;
-    setEmGesto(null);
+    const final = emGesto.current;
+    emGesto.current = null;
     if (!final || g.tipo === 'panoramica') return;
     const mudou = [...final].some(([id, c]) => {
       const antes = 'inicio' in g && g.inicio instanceof Map ? g.inicio.get(id) : (g as { inicio: Caixa }).inicio;
@@ -268,7 +280,7 @@ export function PalcoDoEditor({ doc, store, selection, renderItem, snap, accent,
     });
   };
 
-  const caixaAtual = (w: DashboardWidget) => emGesto?.get(w.id) ?? caixaDe(w);
+  const caixaAtual = (w: DashboardWidget) => emGesto.current?.get(w.id) ?? caixaDe(w);
   // Funções estáveis para os itens memorizados: a última versão dos manipuladores fica numa referência.
   const pressionar = useRef(aoPressionarWidget);
   pressionar.current = aoPressionarWidget;
@@ -308,15 +320,16 @@ export function PalcoDoEditor({ doc, store, selection, renderItem, snap, accent,
             })}
             {pai && <div aria-hidden style={{ position: 'absolute', left: origem.x, top: origem.y, width: caixaDe(pai).w, height: caixaDe(pai).h,
               outline: `${1.5 / zoom}px dashed ${accent}`, pointerEvents: 'none', zIndex: 10001 }} />}
-            <Selecao caixas={selVisiveis.map((w) => naTela(caixaAtual(w)))} zoom={zoom} accent={accent}
-              alcas={umSo && !umSo.locked ? naTela(caixaAtual(umSo)) : undefined}
+            <Selecao caixas={selVisiveis.map((w) => ({ id: w.id, c: naTela(caixaAtual(w)) }))} zoom={zoom} accent={accent}
+              alcas={umSo && !umSo.locked ? { id: umSo.id, c: naTela(caixaAtual(umSo)) } : undefined}
               onAlca={(e, alca) => {
                 if (!umSo) return;
                 const p = paraTela(e.clientX, e.clientY);
                 if (alca === 'girar') iniciar(e, { tipo: 'girar', id: umSo.id, inicio: caixaDe(umSo) });
                 else iniciar(e, { tipo: 'redimensionar', id: umSo.id, alca, x0: p.x, y0: p.y, inicio: caixaDe(umSo) });
               }} />
-            {guias.map((g, i) => <GuiaDesenho key={i} guia={g} zoom={zoom} accent={accent} />)}
+            {/* Guias de encaixe: desenhadas durante o gesto por desenharGuias. */}
+            <div ref={camadaDeGuias} aria-hidden data-canvas-guias="" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 10004 }} />
             {area && <div data-testid="canvas-marquee" style={{ position: 'absolute', left: area.x, top: area.y, width: area.w, height: area.h,
               border: `${1 / zoom}px solid ${accent}`, background: `${accent}22`, pointerEvents: 'none', zIndex: 10003 }} />}
           </div>
@@ -348,17 +361,17 @@ const ItemDoPalco = memo(function ItemDoPalco({ w, renderItem, onPointerDown, on
 const TAMANHO_ALCA = 10;
 
 function Selecao({ caixas, zoom, accent, alcas, onAlca }: {
-  caixas: Caixa[]; zoom: number; accent: string; alcas?: Caixa; onAlca: (e: React.PointerEvent, alca: string) => void;
+  caixas: { id: string; c: Caixa }[]; zoom: number; accent: string; alcas?: { id: string; c: Caixa }; onAlca: (e: React.PointerEvent, alca: string) => void;
 }) {
   const borda = 1.5 / zoom;
   const t = TAMANHO_ALCA / zoom;
   return (
     <>
-      {caixas.map((c, i) => (
-        <div key={i} aria-hidden data-canvas-selecao style={{ ...caixaCss(c), outline: `${borda}px solid ${accent}`, pointerEvents: 'none', zIndex: 10002 }} />
+      {caixas.map(({ id, c }) => (
+        <div key={id} aria-hidden data-canvas-selecao={id} style={{ ...caixaCss(c), outline: `${borda}px solid ${accent}`, pointerEvents: 'none', zIndex: 10002 }} />
       ))}
       {alcas && (
-        <div aria-hidden style={{ ...caixaCss(alcas), pointerEvents: 'none', zIndex: 10002 }}>
+        <div aria-hidden data-canvas-alcas={alcas.id} style={{ ...caixaCss(alcas.c), pointerEvents: 'none', zIndex: 10002 }}>
           {Object.keys(ALCAS).map((nome) => {
             const a = ALCAS[nome]!;
             return <div key={nome} data-alca={nome} onPointerDown={(e) => onAlca(e, nome)}
@@ -374,18 +387,38 @@ function Selecao({ caixas, zoom, accent, alcas, onAlca }: {
   );
 }
 
+/** Escreve a caixa (posição, tamanho e rotação) no estilo do elemento, como o React escreveria. */
+function aplicarCaixa(el: HTMLElement, c: Caixa) {
+  el.style.left = `${c.x}px`;
+  el.style.top = `${c.y}px`;
+  el.style.width = `${c.w}px`;
+  el.style.height = `${c.h}px`;
+  el.style.transform = c.rotation ? `rotate(${c.rotation}deg)` : '';
+}
+
 const caixaCss = (c: Caixa): CSSProperties => ({
   position: 'absolute', left: c.x, top: c.y, width: c.w, height: c.h,
   transform: c.rotation ? `rotate(${c.rotation}deg)` : undefined, transformOrigin: 'center',
 });
 
-function GuiaDesenho({ guia, zoom, accent }: { guia: Guia; zoom: number; accent: string }) {
+/** Desenha as guias na camada delas, com os atributos que os testes leem (`data-canvas-guia`, `data-tipo`). */
+function desenharGuias(camada: HTMLElement, guias: Guia[], zoom: number, accent: string) {
   const esp = 1 / zoom;
-  const cor = guia.tipo === 'espaco' ? '#e8590c' : accent;
-  const style: CSSProperties = guia.eixo === 'x'
-    ? { left: guia.pos - esp / 2, top: guia.de, width: esp, height: guia.ate - guia.de }
-    : { top: guia.pos - esp / 2, left: guia.de, height: esp, width: guia.ate - guia.de };
-  return <div data-canvas-guia={guia.eixo} data-tipo={guia.tipo} style={{ position: 'absolute', background: cor, pointerEvents: 'none', zIndex: 10004, ...style }} />;
+  const nos = guias.map((guia) => {
+    const el = document.createElement('div');
+    el.dataset.canvasGuia = guia.eixo;
+    el.dataset.tipo = guia.tipo;
+    const s = el.style;
+    s.position = 'absolute';
+    s.background = guia.tipo === 'espaco' ? '#e8590c' : accent;
+    if (guia.eixo === 'x') {
+      s.left = `${guia.pos - esp / 2}px`; s.top = `${guia.de}px`; s.width = `${esp}px`; s.height = `${guia.ate - guia.de}px`;
+    } else {
+      s.top = `${guia.pos - esp / 2}px`; s.left = `${guia.de}px`; s.height = `${esp}px`; s.width = `${guia.ate - guia.de}px`;
+    }
+    return el;
+  });
+  camada.replaceChildren(...nos);
 }
 
 /** Réguas em pixels da tela, com marcas a cada 100 (ou 500, com zoom pequeno). */
