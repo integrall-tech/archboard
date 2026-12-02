@@ -31,6 +31,12 @@
             <artifactId>archboard-spring-boot-starter</artifactId>
             <version>${archboardVersion}</version>
         </dependency>
+        <!-- Tempo real por MQTT (ADR-025): o telão "Pedidos hoje". -->
+        <dependency>
+            <groupId>tech.integrall.archboard</groupId>
+            <artifactId>archboard-mqtt</artifactId>
+            <version>${archboardVersion}</version>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
