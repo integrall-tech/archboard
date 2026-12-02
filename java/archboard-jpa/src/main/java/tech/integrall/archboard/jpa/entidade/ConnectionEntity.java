@@ -20,11 +20,17 @@ public class ConnectionEntity {
     @Column(name = "key", nullable = false, length = 100)
     public String key;
 
-    @Column(name = "jdbc_url", nullable = false, length = 2000)
-    public String jdbcUrl;
+    @Column(name = "kind", nullable = false, length = 20)
+    public String kind;
 
-    @Column(name = "username", nullable = false, length = 200)
+    @Column(name = "url", nullable = false, length = 2000)
+    public String url;
+
+    @Column(name = "username", length = 200)
     public String username;
+
+    @Column(name = "secret_name", length = 100)
+    public String secretName;
 
     @Column(name = "secret_key_id", length = 100)
     public String secretKeyId;

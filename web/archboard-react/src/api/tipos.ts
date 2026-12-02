@@ -126,11 +126,18 @@ export interface DatasetDocument {
 }
 
 /** Conexão SQL do tenant. A senha entra e nunca sai: `hasSecret` diz se há uma gravada. */
+/** Tipo de conexão (ADR-025). */
+export type ConnectionKind = 'jdbc' | 'http' | 'websocket' | 'mqtt';
+
+/** Conexão como a API devolve: o segredo nunca vem, só se está definido. */
 export interface ConnectionInfo {
   key: string;
-  type: string;
-  jdbcUrl: string;
+  kind: ConnectionKind;
+  /** URL JDBC, URL base HTTP, URL WebSocket ou endereço do broker; sem credencial. */
+  url: string;
   username: string | null;
+  /** Nome do cabeçalho secreto em HTTP e WebSocket (ex.: `Authorization`). */
+  secretName: string | null;
   hasSecret: boolean;
   dialect: string | null;
   updatedAt: string;
@@ -185,4 +192,14 @@ export interface DisplayLinkRequest {
 /** Link recém-criado: o único momento em que o token aparece. */
 export interface CreatedDisplayLink extends DisplayLinkInfo {
   token: string;
+}
+
+/** Gravação de conexão (ADR-025). Sem `secret`, o segredo gravado fica. */
+export interface ConnectionRequest {
+  kind: ConnectionKind;
+  url: string;
+  username?: string;
+  secretName?: string;
+  /** Senha ou valor do cabeçalho secreto: só entra, nunca sai. */
+  secret?: string;
 }

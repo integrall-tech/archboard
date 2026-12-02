@@ -2,6 +2,7 @@ package tech.integrall.archboard.jpa;
 
 import java.util.List;
 import java.util.Optional;
+import tech.integrall.archboard.core.dados.conexao.ConnectionKind;
 import tech.integrall.archboard.core.dados.conexao.ConnectionStore;
 import tech.integrall.archboard.core.dados.conexao.StoredConnection;
 import tech.integrall.archboard.core.seguranca.EncryptedSecret;
@@ -40,8 +41,10 @@ public final class JpaConnectionStore implements ConnectionStore {
                 e.tenantId = tenantId;
                 e.key = c.key();
             }
-            e.jdbcUrl = c.jdbcUrl();
+            e.kind = c.kind().value();
+            e.url = c.url();
             e.username = c.username();
+            e.secretName = c.secretName();
             e.secretKeyId = c.secret() == null ? null : c.secret().keyId();
             e.secretCiphertext = c.secret() == null ? null : c.secret().ciphertext();
             e.updatedAt = c.updatedAt();
@@ -61,6 +64,7 @@ public final class JpaConnectionStore implements ConnectionStore {
 
     private static StoredConnection toRecord(ConnectionEntity e) {
         EncryptedSecret secret = e.secretKeyId == null ? null : new EncryptedSecret(e.secretKeyId, e.secretCiphertext);
-        return new StoredConnection(e.key, e.jdbcUrl, e.username, secret, e.updatedAt, e.updatedBy);
+        ConnectionKind kind = ConnectionKind.of(e.kind).orElseThrow(() -> new IllegalStateException("kind " + e.kind));
+        return new StoredConnection(e.key, kind, e.url, e.username, e.secretName, secret, e.updatedAt, e.updatedBy);
     }
 }

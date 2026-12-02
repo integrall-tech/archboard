@@ -97,7 +97,10 @@ public class DatasetController {
         return connections.get(scope, key);
     }
 
-    /** Corpo: {@code {"type": "sql", "jdbcUrl", "username", "password"}}; a chave é a do caminho. */
+    /**
+     * Corpo: {@code {"kind", "url", "username", "secretName", "secret"}} (ADR-025); o antigo, {@code {"type": "sql",
+     * "jdbcUrl", "username", "password"}}, continua aceito. A chave é a do caminho.
+     */
     @PutMapping("/connections/{key}")
     public ConnectionView saveConnection(Scope scope, @PathVariable("key") String key, @RequestBody JsonNode body) {
         requireSameKey(key, body);

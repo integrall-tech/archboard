@@ -21,7 +21,7 @@ interface Opcoes { gestor?: boolean; recusar?: { status: number; body: unknown }
 function servidor({ gestor = true, recusar }: Opcoes = {}) {
   const chamadas: { metodo: string; url: string; corpo?: unknown }[] = [];
   const json = (s: number, b?: unknown, t = 'application/json') => new Response(b === undefined ? null : JSON.stringify(b), { status: s, headers: { 'Content-Type': t } });
-  const conexoes = [{ key: 'erp', type: 'sql', jdbcUrl: 'jdbc:postgresql://db/erp', username: 'leitor', hasSecret: true, dialect: 'POSTGRESQL', updatedAt: '2026-11-20T10:00:00Z', updatedBy: 'ana' }];
+  const conexoes = [{ key: 'erp', kind: 'jdbc', url: 'jdbc:postgresql://db/erp', username: 'leitor', secretName: null, hasSecret: true, dialect: 'POSTGRESQL', updatedAt: '2026-11-20T10:00:00Z', updatedBy: 'ana' }];
   const fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
     const u = String(url);
     const metodo = init?.method ?? 'GET';
@@ -35,7 +35,7 @@ function servidor({ gestor = true, recusar }: Opcoes = {}) {
     }
     if (metodo === 'PUT' && recusar) return json(recusar.status, recusar.body, 'application/problem+json');
     if (u.includes('/datasets/') && metodo === 'PUT') return json(200, { ...porDia, ...(corpo as object), document: corpo });
-    if (u.includes('/connections/') && metodo === 'PUT') return json(200, { ...conexoes[0], ...(corpo as object), password: undefined });
+    if (u.includes('/connections/') && metodo === 'PUT') return json(200, { ...conexoes[0], ...(corpo as object), secret: undefined });
     if (metodo === 'POST' || metodo === 'DELETE') return json(204);
     return json(404, { code: 'resource.not-found' }, 'application/problem+json');
   });
@@ -166,7 +166,7 @@ describe('conexões', () => {
     expect(screen.getByTestId('connection-form').textContent).toContain('Em branco mantém a senha gravada.');
     fireEvent.click(screen.getByTestId('save-connection'));
     await esperar();
-    expect(s.chamadas.find((c) => c.metodo === 'PUT')!.corpo).toEqual({ key: 'erp', type: 'sql', jdbcUrl: 'jdbc:postgresql://db/erp', username: 'leitor' });
+    expect(s.chamadas.find((c) => c.metodo === 'PUT')!.corpo).toEqual({ key: 'erp', kind: 'jdbc', url: 'jdbc:postgresql://db/erp', username: 'leitor' });
   });
 
   // Cenário: Conexão com privilégio de escrita — a recusa do núcleo chega com o privilégio encontrado.
@@ -182,7 +182,7 @@ describe('conexões', () => {
     fireEvent.change(within(form).getByLabelText(/^Senha/), { target: { value: 's3gr3d0' } });
     fireEvent.click(screen.getByTestId('save-connection'));
     await esperar();
-    expect(s.chamadas.find((c) => c.metodo === 'PUT')!.corpo).toEqual({ key: 'dw', type: 'sql', jdbcUrl: 'jdbc:postgresql://dw/vendas', username: 'etl', password: 's3gr3d0' });
+    expect(s.chamadas.find((c) => c.metodo === 'PUT')!.corpo).toEqual({ key: 'dw', kind: 'jdbc', url: 'jdbc:postgresql://dw/vendas', username: 'etl', secret: 's3gr3d0' });
     expect(within(form).getByTestId('save-error').textContent).toContain('INSERT em pedido');
   });
 

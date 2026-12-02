@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { Badge, Button, Group, PasswordInput, Stack, Table, Text, TextInput, Title } from '@mantine/core';
 import { useArchBoard } from '../provider/ArchBoardProvider';
-import type { ConnectionInfo } from '../api/tipos';
+import type { ConnectionInfo, ConnectionRequest } from '../api/tipos';
 import { useStrongColor } from '../editor/cores';
 import { Erro } from './Erro';
 import { useChrome } from './useChrome';
@@ -45,7 +45,7 @@ export function Conexoes({ connections, onChanged }: Props) {
           {connections.map((c) => (
             <Table.Tr key={c.key} data-connection={c.key}>
               <Table.Td style={{ fontFamily: 'monospace' }}>{c.key}</Table.Td>
-              <Table.Td style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>{c.jdbcUrl}</Table.Td>
+              <Table.Td style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>{c.url}</Table.Td>
               <Table.Td>{c.username ?? '—'}{c.hasSecret && <Badge tt="none" ml={6} size="xs" variant="default" styles={{ root: { background: chrome.hover, color: chrome.text } }}>{t('telas.conexoes.com-senha')}</Badge>}</Table.Td>
               <Table.Td>{c.dialect ?? '—'}</Table.Td>
               <Table.Td style={{ whiteSpace: 'nowrap' }}>{date(c.updatedAt)} · {c.updatedBy}</Table.Td>
@@ -73,7 +73,7 @@ export function Conexoes({ connections, onChanged }: Props) {
 
 function FormConexao({ initial, onSave, onCancel }: {
   initial?: ConnectionInfo;
-  onSave: (key: string, body: { jdbcUrl: string; username: string; password?: string }) => Promise<void>;
+  onSave: (key: string, body: ConnectionRequest) => Promise<void>;
   onCancel: () => void;
 }) {
   const { i18n } = useArchBoard();
@@ -81,7 +81,7 @@ function FormConexao({ initial, onSave, onCancel }: {
   const strong = useStrongColor();
   const chrome = useChrome();
   const [key, setKey] = useState(initial?.key ?? '');
-  const [jdbcUrl, setUrl] = useState(initial?.jdbcUrl ?? 'jdbc:postgresql://');
+  const [jdbcUrl, setUrl] = useState(initial?.url ?? 'jdbc:postgresql://');
   const [username, setUsername] = useState(initial?.username ?? '');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -109,7 +109,7 @@ function FormConexao({ initial, onSave, onCancel }: {
           onClick={async () => {
             setBusy(true);
             setError(null);
-            try { await onSave(key, { jdbcUrl, username, ...(password ? { password } : {}) }); } catch (e) { setError(e); } finally { setBusy(false); }
+            try { await onSave(key, { kind: 'jdbc', url: jdbcUrl, username, ...(password ? { secret: password } : {}) }); } catch (e) { setError(e); } finally { setBusy(false); }
           }}>{t('telas.conexoes.testar-gravar')}</Button>
       </Group>
     </Stack>

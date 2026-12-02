@@ -119,7 +119,7 @@ export function FormDataset({ initial, connections, onSave, onCancel }: Props) {
       {type === 'sql' && (
         <>
           <Select size="xs" label={t('telas.dataset.conexao')} required value={connection || null}
-            data={connections.map((c) => ({ value: c.key, label: `${c.key}${c.dialect ? ` · ${c.dialect}` : ''}` }))}
+            data={connections.filter((c) => c.kind === 'jdbc').map((c) => ({ value: c.key, label: `${c.key}${c.dialect ? ` · ${c.dialect}` : ''}` }))}
             nothingFoundMessage={t('telas.dataset.sem-conexoes')} onChange={(v) => setConnection(v ?? '')} />
           <Textarea size="xs" label="SQL" required autosize minRows={6} maxRows={20} value={sql}
             description={t('telas.dataset.sql-dica')} styles={{ input: { fontFamily: 'monospace' } }}

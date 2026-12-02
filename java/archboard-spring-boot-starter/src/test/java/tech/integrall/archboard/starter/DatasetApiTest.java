@@ -110,4 +110,31 @@ class DatasetApiTest {
             mvc.perform(como(get(BASE + "/connections"), "t1", "abel", "DASH_AUTHOR")).andExpect(status().isForbidden());
         });
     }
+
+    // ADR-025: conexão HTTP pela API, com o host permitido do tenant e o segredo que só entra.
+    @Test
+    void conexaoHttpComSegredoQueNaoVolta() {
+        String chave = java.util.Base64.getEncoder().encodeToString(new byte[32]);
+        ApiDeTeste.runner().withPropertyValues("archboard.secrets.master-key=k1:" + chave)
+                .withBean(tech.integrall.archboard.core.dados.saida.HostResolver.class,
+                        () -> host -> java.util.List.of(java.net.InetAddress.getByName("200.160.2.3")))
+                .run(ctx -> {
+                    assertThat(ctx).hasNotFailed();
+                    MockMvc mvc = MockMvcBuilders.webAppContextSetup(ctx).build();
+                    String corpo = "{\"kind\": \"http\", \"url\": \"https://api.exemplo.com/v1\","
+                            + " \"secretName\": \"Authorization\", \"secret\": \"Bearer segredo-123\"}";
+                    // Sem o host na lista do tenant: recusado.
+                    mvc.perform(como(put(BASE + "/connections/erp.api"), "t1", "dora", "DATASET_ADMIN").content(corpo))
+                            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("outbound.host-not-allowed"));
+                    mvc.perform(como(put(BASE + "/settings/http.allowed-hosts"), "t1", "tito", "DASH_ADMIN")
+                            .content("{\"value\": [\"api.exemplo.com\"]}")).andExpect(status().isOk());
+                    String gravada = mvc.perform(como(put(BASE + "/connections/erp.api"), "t1", "dora", "DATASET_ADMIN").content(corpo))
+                            .andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("http"))
+                            .andExpect(jsonPath("$.hasSecret").value(true)).andExpect(jsonPath("$.secretName").value("Authorization"))
+                            .andReturn().getResponse().getContentAsString();
+                    String lida = mvc.perform(como(get(BASE + "/connections"), "t1", "dora", "DATASET_ADMIN"))
+                            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+                    assertThat(gravada + lida).doesNotContain("segredo-123");
+                });
+    }
 }
