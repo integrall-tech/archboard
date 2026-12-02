@@ -112,10 +112,10 @@ class DatasetDefinitionsTest {
     }
 
     @Test
-    void streamAindaNaoExiste() {
-        // http entrou com o grupo 2 do add-http-and-stream-datasets; stream entra com o grupo 3.
-        recusa("{\"key\": \"x\", \"name\": \"x\", \"type\": \"stream\", \"scope\": {\"tenant\": \"required\"}, \"definition\": {}}",
-                false, "$.type", "dataset.type.not-implemented");
+    void streamSemTopicoNemCaminho() {
+        // A validação completa do stream está em dados.stream.DatasetStreamDefinicaoTest.
+        recusa("{\"key\": \"x\", \"name\": \"x\", \"type\": \"stream\", \"connection\": \"c\", \"scope\": {\"tenant\": \"required\"},"
+                + " \"definition\": {\"tenantField\": \"$.t\"}}", false, "$.definition", "dataset.stream.topic-or-path");
     }
 
     @Test

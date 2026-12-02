@@ -210,6 +210,71 @@ public class ArchBoardAutoConfiguration {
     }
 
     /** Persistência padrão no PostgreSQL do hospedeiro, no schema do ArchBoard. */
+    // ---------------------------------------------------------------------------------------------
+    // Tempo real (ADR-011 e adendo; ADR-025)
+
+    /** Agendador dos streams: reconexão das origens, carência, amostragem e batimento do SSE. */
+    @Bean(name = "archBoardStreamScheduler", destroyMethod = "shutdownNow")
+    @ConditionalOnMissingBean(name = "archBoardStreamScheduler")
+    java.util.concurrent.ScheduledExecutorService archBoardStreamScheduler() {
+        java.util.concurrent.atomic.AtomicInteger n = new java.util.concurrent.atomic.AtomicInteger();
+        return java.util.concurrent.Executors.newScheduledThreadPool(2, r -> {
+            Thread t = new Thread(r, "archboard-stream-" + n.incrementAndGet());
+            t.setDaemon(true);
+            return t;
+        });
+    }
+
+    /** Conector WebSocket, do núcleo. */
+    @Bean
+    @ConditionalOnMissingBean(tech.integrall.archboard.core.dados.stream.WebSocketConnector.class)
+    tech.integrall.archboard.core.dados.stream.WebSocketConnector archBoardWebSocketConnector(
+            tech.integrall.archboard.core.dados.saida.OutboundPolicy outbound,
+            @org.springframework.beans.factory.annotation.Qualifier("archBoardStreamScheduler")
+            java.util.concurrent.ScheduledExecutorService agenda) {
+        return new tech.integrall.archboard.core.dados.stream.WebSocketConnector(outbound, agenda);
+    }
+
+    /**
+     * Ponte de tempo real. Só o transporte SSE existe nesta versão: com {@code stream.transport = websocket}, a
+     * aplicação não sobe (ADR-011, adendo, item 5).
+     */
+    @Bean(destroyMethod = "close")
+    @ConditionalOnMissingBean
+    tech.integrall.archboard.core.dados.stream.StreamHub archBoardStreamHub(
+            ObjectProvider<tech.integrall.archboard.core.dados.stream.StreamConnector> connectors, ConnectionStore connectionStore,
+            SecretCipher cipher, TenantSettings settings, InstallationSettings installation, ObjectProvider<Clock> clock,
+            @org.springframework.beans.factory.annotation.Qualifier("archBoardStreamScheduler")
+            java.util.concurrent.ScheduledExecutorService agenda) {
+        if (!"sse".equals(installation.get(SettingsCatalog.STREAM_TRANSPORT))) {
+            throw new IllegalStateException("stream.transport.unavailable: só o transporte sse existe nesta versão (ADR-011)");
+        }
+        return new tech.integrall.archboard.core.dados.stream.StreamHub(connectors.orderedStream().toList(), connectionStore,
+                cipher, settings, clock.getIfAvailable(Clock::systemUTC), agenda);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    tech.integrall.archboard.core.dados.stream.StreamService archBoardStreamService(DataService data,
+            tech.integrall.archboard.core.dados.stream.StreamHub hub, AuditSink audit, ObjectProvider<Clock> clock) {
+        return new tech.integrall.archboard.core.dados.stream.StreamService(data, hub, audit, clock.getIfAvailable(Clock::systemUTC));
+    }
+
+    /** Conector MQTT, quando o módulo {@code archboard-mqtt} está no classpath (ADR-025, item 2). */
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass(name = "tech.integrall.archboard.mqtt.MqttConnector")
+    static class Mqtt {
+
+        @Bean
+        @ConditionalOnMissingBean(tech.integrall.archboard.mqtt.MqttConnector.class)
+        tech.integrall.archboard.mqtt.MqttConnector archBoardMqttConnector(
+                tech.integrall.archboard.core.dados.saida.OutboundPolicy outbound,
+                @org.springframework.beans.factory.annotation.Qualifier("archBoardStreamScheduler")
+                java.util.concurrent.ScheduledExecutorService agenda) {
+            return new tech.integrall.archboard.mqtt.MqttConnector(outbound, agenda);
+        }
+    }
+
     @Configuration(proxyBeanMethods = false)
     @ConditionalOnBean(DataSource.class)
     static class JpaDefaults {

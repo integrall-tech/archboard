@@ -69,7 +69,8 @@ public final class StreamHub implements AutoCloseable {
     public StreamHub(Collection<StreamConnector> connectors, ConnectionStore connections, SecretCipher cipher,
                      TenantSettings settings, Clock clock, ScheduledExecutorService scheduler) {
         Map<ConnectionKind, StreamConnector> m = new HashMap<>();
-        connectors.forEach(c -> m.put(c.kind(), c));
+        // O primeiro de cada protocolo vale: o hospedeiro troca um conector registrando o dele com prioridade.
+        connectors.forEach(c -> m.putIfAbsent(c.kind(), c));
         this.connectors = Map.copyOf(m);
         this.connections = Objects.requireNonNull(connections, "connections");
         this.cipher = Objects.requireNonNull(cipher, "cipher");

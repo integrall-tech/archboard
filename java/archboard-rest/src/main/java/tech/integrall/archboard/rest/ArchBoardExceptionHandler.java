@@ -96,6 +96,9 @@ public class ArchBoardExceptionHandler {
             Map.entry("dataset.http.not-json", HttpStatus.BAD_GATEWAY),
             Map.entry("dataset.http.too-large", HttpStatus.BAD_GATEWAY),
             Map.entry("dataset.http.unreachable", HttpStatus.BAD_GATEWAY),
+            // Tempo real (ADR-011, adendo; ADR-025).
+            Map.entry("stream.limit.subscriptions", HttpStatus.TOO_MANY_REQUESTS),
+            Map.entry("dataset.stream.protocol-unavailable", HttpStatus.NOT_IMPLEMENTED),
             Map.entry("data.query.failed", HttpStatus.BAD_GATEWAY),
             Map.entry("data.query.timeout", HttpStatus.GATEWAY_TIMEOUT),
             Map.entry("dashboard.conflict", HttpStatus.CONFLICT),
