@@ -43,6 +43,53 @@ O navegador pede dados por chave de dataset. O núcleo valida, injeta o escopo e
 | `static` | Linhas em JSON | Leitura direta |
 | `stream` | Protocolo, tópico, formato, modo `replace` ou `append` | Ponte no servidor (ADR-011) |
 
+### 3.1 Dataset `http` (ADR-025)
+
+```json
+{
+  "type": "http",
+  "connection": "erp.api",
+  "definition": {
+    "method": "GET",
+    "path": "/v1/vendas?inicio={{periodo.inicio}}&fim={{periodo.fim}}",
+    "headers": { "X-Empresa": "{{scope.attributes.empresa}}" },
+    "body": null,
+    "resultPath": "$.data.items[*]",
+    "fields": { "vendedor": "$.vendedor.nome", "total": "$.valor" }
+  }
+}
+```
+
+- A conexão (`kind: http`) dá a URL base e o cabeçalho secreto. O host nunca vem do dataset.
+- `method`: `GET` ou `POST`. `body` só com `POST`, em JSON.
+- Variáveis: `{{param}}`, com os parâmetros do dataset (codificados para URL no caminho e na query), e `{{scope.tenantId}}`, `{{scope.userId}}` e `{{scope.attributes.<nome>}}`, preenchidas só pelo servidor. Dataset com `scope.tenant = required` precisa usar `{{scope.tenantId}}` em algum lugar da definição; o núcleo confere ao salvar.
+- `resultPath` e `fields` usam um subconjunto de JSONPath implementado no núcleo: `$`, `.campo`, `['campo']`, `[n]` e `[*]`. `resultPath` aponta a lista de itens (ou um objeto, que vira uma linha); cada campo de `fields` é relativo ao item.
+- Só respostas `application/json`. Limites: o tempo é o da consulta (seção 4, passo 6) e o tamanho, `http.max-response-size` da instalação. Sem redirecionamento: 3xx é erro `dataset.http.redirect`.
+
+### 3.2 Dataset `stream` (ADR-011, ADR-025)
+
+```json
+{
+  "type": "stream",
+  "connection": "fabrica.mqtt",
+  "definition": {
+    "topic": "pedidos/+/novos",
+    "format": "json",
+    "mode": "replace",
+    "window": 60,
+    "tenantField": "$.tenant",
+    "attributeFields": { "vendedorId": "$.vendedor" },
+    "fields": { "pedidos": "$.total", "hora": "$.ts" }
+  }
+}
+```
+
+- A conexão diz o protocolo: `kind: mqtt` (com `topic`, aceitando os curingas `+` e `#`) ou `kind: websocket` (com `path`).
+- `format`: só `json` na v1. Cada mensagem vira uma linha pelo mapeamento de `fields`.
+- `mode`: `replace` (a mensagem substitui os dados do widget) ou `append` (acrescenta ao final, com `window` de 1 a 1000 linhas).
+- Escopo por mensagem: com `scope.tenant = required`, `tenantField` é obrigatório e a mensagem só sai para espectadores daquele tenant. Com `scope.user = by-attribute`, `attributeFields` liga o atributo ao campo da mensagem.
+- Sem parâmetros de autor na v1.
+
 ## 4. Chamada de dados
 
 ```
@@ -109,7 +156,21 @@ Evento `data.query`: tenant, usuário, dataset, painel, widget, parâmetros, dur
 
 ## 8. Tempo real
 
-Ver ADR-011. O widget declara na definição se aceita `stream`. O visualizador abre um canal SSE por dataset, não por widget.
+Ver ADR-011 e o adendo dele. O widget declara na definição se aceita `stream` (`acceptsStream`). O visualizador abre um canal por dataset, não por widget.
+
+```
+GET /api/archboard/v1/streams/{dataset}?releaseId=uuid&widgetId=w3
+Accept: text/event-stream
+Last-Event-ID: 1287            (na retomada)
+
+id: 1288
+event: data
+data: {"mode":"replace","rows":[{"pedidos":3415,"hora":"2026-12-02T14:03:11Z"}],"sampled":false}
+```
+
+- O primeiro evento traz o estado guardado (a última mensagem ou a janela), já filtrado pelo escopo do espectador.
+- Eventos `status` informam `connected`, `reconnecting` (origem fora do ar) e `limited` (amostragem), para o indicador do widget.
+- No telão pelo link de exibição, o canal é `GET /display/streams/{dataset}?widgetId=…` com `Authorization: Display` (ADR-024, adendo).
 
 ## 9. Testes obrigatórios
 
@@ -119,6 +180,9 @@ Ver ADR-011. O widget declara na definição se aceita `stream`. O visualizador 
 - Chamada a dataset que o painel não referencia é recusada.
 - Dataset `sql` com segunda instrução é recusado ao salvar.
 - Dataset `http` apontando para endereço privado é recusado.
+- Resposta HTTP com redirecionamento não é seguida.
+- Mensagem de tempo real marcada com outro tenant não chega ao espectador.
+- Nenhuma resposta da API traz segredo de conexão.
 - Usuário sem o atributo de escopo recebe 403; com papel de bypass, vê todas as linhas do tenant.
 - Tentativa de escrita dentro de um dataset `sql` falha pela transação somente leitura.
 - Conexão PostgreSQL com privilégio de escrita é recusada no cadastro.

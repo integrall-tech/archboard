@@ -18,6 +18,16 @@ Painéis de telão precisam de dados que chegam por WebSocket ou MQTT. No DataVi
 6. Limites por tenant, configuráveis (ADR-015): assinaturas simultâneas e mensagens por segundo. Acima do limite, o servidor amostra e avisa o widget.
 7. O teste de carga com 200 espectadores valida o padrão; não é mais condição para decidir.
 
+## Adendo de 02/12/2026 (pacote `add-http-and-stream-datasets`)
+
+1. **Canal.** `GET /api/archboard/v1/streams/{dataset}?releaseId=…&widgetId=…` (ou `dashboardId` em edição), com a mesma conferência da chamada de dados: o widget existe no painel ou na publicação e usa o dataset (RFC-002, seção 4). Dataset `stream` não tem parâmetros de autor na v1: o tópico é fixo, e o escopo é aplicado por mensagem.
+2. **Estado inicial.** O servidor guarda, por dataset, a última mensagem (`replace`) ou a janela (`append`) e a envia ao espectador que conecta, já filtrada pelo escopo dele. O telão não fica vazio à espera da primeira mensagem.
+3. **Escopo por mensagem.** O dataset `stream` indica o campo da mensagem com o tenant e, se houver, o campo com o atributo de escopo. Mensagem sem o campo, ou com outro valor, não sai para aquele espectador.
+4. **Cliente por `fetch`.** O pacote React lê o SSE por `fetch` com corpo em fluxo, não por `EventSource`: o `EventSource` não envia o cabeçalho `Authorization`, de que precisam tanto o token do hospedeiro quanto o link de exibição (ADR-024). A retomada envia `Last-Event-ID` como cabeçalho.
+5. **Transporte `websocket` adiado.** A interface do transporte fica no núcleo e no cliente, mas só o SSE é implementado. Com `stream.transport = websocket`, a aplicação não sobe (`stream.transport.unavailable`) até haver uso que justifique.
+6. **Limites.** `stream.max-subscriptions` conta, por tenant, os datasets `stream` com espectadores; acima dele, o canal novo é recusado com 429 (`stream.limit.subscriptions`). `stream.max-messages-per-second` vale por dataset e tenant: no modo `replace`, fica só a mais recente, entregue na próxima vaga; no `append`, o excesso é descartado. Nos dois casos o evento seguinte leva `sampled: true`, e o widget mostra o indicador de amostragem.
+7. **Conectores.** WebSocket no núcleo e MQTT no módulo `archboard-mqtt` (ADR-025).
+
 ## Consequências
 
 - Nenhum broker ou segredo chega ao navegador.
