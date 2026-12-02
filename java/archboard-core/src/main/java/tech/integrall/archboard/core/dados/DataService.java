@@ -228,6 +228,71 @@ public final class DataService {
         return new StreamTarget(def, bindScope(scope, def.scope()));
     }
 
+    /** Linhas da prévia de dataset (RFC-002, seção 4.1). */
+    public static final int PREVIEW_MAX_ROWS = 20;
+    public static final String PREVIEW_AUDIT_TYPE = "data.preview";
+
+    /**
+     * Prévia de um dataset gravado para quem gere datasets (RFC-002, seção 4.1): com o escopo de quem pede, sem
+     * painel, sem cache e com até {@link #PREVIEW_MAX_ROWS} linhas. Os erros da execução saem com o código deles.
+     */
+    public DataResponse preview(Scope scope, String datasetKey, tools.jackson.databind.JsonNode params) {
+        Instant start = clock.instant();
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("dataset", datasetKey);
+        details.put("preview", true);
+        try {
+            DatasetDefinition def = previewDefinition(scope, datasetKey);
+            if (def.type() == DatasetType.STREAM) {
+                throw new tech.integrall.archboard.core.dados.stream.StreamException(
+                        tech.integrall.archboard.core.dados.stream.StreamException.WRONG_TYPE, Map.of("dataset", def.key()));
+            }
+            Map<String, Object> callParams = CallParams.validate(params, def.params());
+            details.put("params", CallParams.canonical(callParams));
+            ScopeBinding binding = bindScope(scope, def.scope());
+            int maxRows = Math.min(PREVIEW_MAX_ROWS, settings.get(scope.tenantId(), SettingsCatalog.DATA_MAX_ROWS));
+            Duration tenantTimeout = settings.get(scope.tenantId(), SettingsCatalog.DATA_TIMEOUT);
+            Duration timeout = def.timeoutSeconds() == null ? tenantTimeout : min(Duration.ofSeconds(def.timeoutSeconds()), tenantTimeout);
+            DatasetExecutor executor = executors.get(def.type());
+            if (executor == null) {
+                throw new DataQueryException(DataQueryException.DATASET_NOT_FOUND, Map.of("dataset", def.key()));
+            }
+            DatasetResult r = executor.execute(def, new DatasetQuery(def.key(), callParams, maxRows, timeout, null, null), scope, binding)
+                    .limitedTo(maxRows);
+            details.put("rows", r.rows().size());
+            details.put("result", "ok");
+            return new DataResponse(r.fields(), r.rows(), new DataResponse.Meta(false, clock.instant(), r.truncated()));
+        } catch (ArchBoardException e) {
+            details.put("result", e.code());
+            throw e;
+        } catch (RuntimeException e) {
+            details.put("result", "error");
+            throw e;
+        } finally {
+            details.put("durationMs", Duration.between(start, clock.instant()).toMillis());
+            audit.record(new AuditEvent(PREVIEW_AUDIT_TYPE, scope.tenantId(), scope.userId(), clock.instant(), "dataset", datasetKey, details));
+        }
+    }
+
+    /** Prévia de um dataset {@code stream} (RFC-002, seção 4.1): permissão de gerir datasets e o escopo de quem pede. */
+    public StreamTarget resolveStreamPreview(Scope scope, String datasetKey) {
+        DatasetDefinition def = previewDefinition(scope, datasetKey);
+        if (def.type() != DatasetType.STREAM) {
+            throw new tech.integrall.archboard.core.dados.stream.StreamException(
+                    tech.integrall.archboard.core.dados.stream.StreamException.WRONG_TYPE, Map.of("dataset", def.key()));
+        }
+        return new StreamTarget(def, bindScope(scope, def.scope()));
+    }
+
+    private DatasetDefinition previewDefinition(Scope scope, String datasetKey) {
+        if (!permissions.can(scope, Action.MANAGE_DATASETS, ResourceRef.of(ResourceType.DATASET, datasetKey))) {
+            throw new PermissionDeniedException(Action.MANAGE_DATASETS.name(), ResourceType.DATASET.name());
+        }
+        return catalog.resolve(scope.tenantId(), datasetKey)
+                .orElseThrow(() -> new DataQueryException(DataQueryException.DATASET_NOT_FOUND, Map.of("dataset", datasetKey)))
+                .definition();
+    }
+
     /** Dataset {@code stream} conferido para um espectador, com o escopo que vale para ele. */
     public record StreamTarget(DatasetDefinition definition, ScopeBinding binding) {
     }

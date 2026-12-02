@@ -51,6 +51,28 @@ public final class StreamService {
         return abrir(scope, new DataRequest(releaseId, null, widgetId, dataset, null), documentJson, lastEventId, viewer);
     }
 
+    /**
+     * Prévia de um dataset {@code stream} para quem gere datasets (RFC-002, seção 4.1): a assinatura compartilhada,
+     * com o escopo de quem pede; auditada como {@code data.preview}.
+     */
+    public StreamHub.Handle preview(Scope scope, String dataset, Long lastEventId, StreamHub.Viewer viewer) {
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("dataset", dataset);
+        details.put("preview", true);
+        try {
+            DataService.StreamTarget alvo = data.resolveStreamPreview(scope, dataset);
+            StreamHub.Handle h = hub.open(scope.tenantId(), alvo.definition(), alvo.binding(), lastEventId, viewer);
+            details.put("result", "ok");
+            return h;
+        } catch (ArchBoardException e) {
+            details.put("result", e.code());
+            throw e;
+        } finally {
+            audit.record(new AuditEvent(DataService.PREVIEW_AUDIT_TYPE, scope.tenantId(), scope.userId(), clock.instant(), "dataset",
+                    dataset, details));
+        }
+    }
+
     private StreamHub.Handle abrir(Scope scope, DataRequest request, String documentoDoLink, Long lastEventId,
                                    StreamHub.Viewer viewer) {
         Map<String, Object> details = new LinkedHashMap<>();

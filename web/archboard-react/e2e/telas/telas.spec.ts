@@ -39,7 +39,7 @@ test('datasets: tabela, detalhe, formulário e conexões, com acessibilidade', a
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/telas/index.html?tela=datasets');
   await expect(page.locator('[data-screen="datasets"]')).toHaveAttribute('data-state', 'ready');
-  await expect(page.getByTestId('datasets-table').locator('[data-dataset]')).toHaveCount(6);
+  await expect(page.getByTestId('datasets-table').locator('[data-dataset]')).toHaveCount(7);
   await page.getByTestId('datasets-table').getByRole('button', { name: 'vendas.por-familia' }).click();
   await expect(page.getByTestId('dataset-detail')).toContainText('familia · dimension');
   expect(await axe(page)).toEqual([]);

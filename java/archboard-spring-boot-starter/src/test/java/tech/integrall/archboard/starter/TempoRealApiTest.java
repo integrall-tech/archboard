@@ -89,6 +89,16 @@ class TempoRealApiTest {
                     assertThat(sse).doesNotContain("broker.exemplo.com").doesNotContain("senha-do-broker").doesNotContain("pedidos/+");
                     assertThat(canal.getContentType()).startsWith("text/event-stream");
 
+                    // Cenário: Prévia de tempo real — quem gere datasets vê as mensagens, sem painel.
+                    MockHttpServletResponse previa = mvc.perform(como(get(BASE + "/datasets/pedidos.ao-vivo/preview-stream"), "t1", "root",
+                            "PLATFORM_ADMIN")).andExpect(request().asyncStarted()).andReturn().getResponse();
+                    BrokerFalso.publicar("{\"tenant\": \"t1\", \"total\": 3416}");
+                    assertThat(previa.getContentAsString()).contains("\"pedidos\":3416");
+                    mvc.perform(como(get(BASE + "/datasets/pedidos.ao-vivo/preview-stream"), "t1", "ana", "DASH_PUBLISHER"))
+                            .andExpect(status().isForbidden());
+                    // A prévia de linhas recusa dataset stream.
+                    mvc.perform(como(post(BASE + "/datasets/pedidos.ao-vivo/preview"), "t1", "root", "PLATFORM_ADMIN").content("{}"))
+                            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("dataset.stream.wrong-type"));
                     // Dataset stream em /data: recusado com o código próprio.
                     mvc.perform(como(post(BASE + "/data"), "t1", "ana", "DASH_PUBLISHER")
                                     .content("{\"dashboardId\": \"" + id + "\", \"widgetId\": \"w1\", \"dataset\": \"pedidos.ao-vivo\"}"))

@@ -31,10 +31,11 @@
 
 ## 4. Telas
 
-- [ ] 4.1 Protótipo e contrato de telas: formulário de conexão por tipo e de dataset `http` e `stream` no detalhe da tela `datasets`
-- [ ] 4.2 Conexões por tipo na tela de datasets, com segredo só de escrita
-- [ ] 4.3 Formulário de dataset `http` com teste e prévia
-- [ ] 4.4 Formulário de dataset `stream` com prévia das mensagens recebidas
+- [x] 4.1 Protótipo e contrato de telas: formulário de conexão por tipo e de dataset `http` e `stream` no detalhe da tela `datasets`
+- [x] 4.2 Conexões por tipo na tela de datasets, com segredo só de escrita
+- [x] 4.3 Formulário de dataset `http` com teste e prévia (4.5)
+- [x] 4.4 Formulário de dataset `stream` com prévia das mensagens recebidas (4.5)
+- [x] 4.5 Rotas de prévia: `POST /datasets/{key}/preview` e `GET /datasets/{key}/preview-stream`, para quem gere datasets, auditadas como `data.preview` (RFC-002, seção 4.1)
 
 ## 5. Visualizador
 

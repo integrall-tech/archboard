@@ -18,7 +18,7 @@ O protótipo `prototype/index.html` é o contrato de tela do editor e do visuali
 | `designer-grid` | `#designer` | add-grid-designer | `designer-header`, `dashboard-name`, `undo`, `left-panel`, `layers`, `canvas-grid`, `right-panel`, `designer-footer`, `open-publish`, `open-assistant`, `widget-{id}` |
 | `designer-canvas` | `#canvas` | add-free-canvas | `canvas-header`, `canvas-layers`, `canvas-stage`, `canvas-props`, `prop-x`, `prop-y`, `widget-{id}` |
 | `blueprint` | `#blueprint` | add-blueprint | `blueprint-canvas`, `blueprint-props`, `node-{id}` |
-| `datasets` | `#dados` | add-grid-designer | `datasets-table`, `dataset-detail` |
+| `datasets` | `#dados` | add-grid-designer; add-http-and-stream-datasets | `datasets-table`, `dataset-detail`, `connections-table` |
 | `templates` | `#modelos` | add-templates-packages-server | `template-cards`, `open-import`, `import-report` |
 | `viewer` | `#visualizador` | add-viewer-and-widgets | `viewer-filters`, `viewer-grid`, `widget-{id}` |
 | `display` | `#telao` | add-free-canvas | `display-stage`, `widget-{id}` |

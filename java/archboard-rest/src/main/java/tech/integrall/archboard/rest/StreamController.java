@@ -37,4 +37,11 @@ public class StreamController {
         DataRequest pedido = new DataRequest(releaseId, dashboardId, widgetId, dataset, null);
         return CanalSse.abrir(agenda, viewer -> streams.open(scope, pedido, CanalSse.ultimoEvento(lastEventId), viewer));
     }
+
+    /** Prévia de um dataset stream gravado, para quem gere datasets (RFC-002, seção 4.1). */
+    @GetMapping(value = "/datasets/{dataset}/preview-stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter preview(Scope scope, @PathVariable("dataset") String dataset,
+                              @RequestHeader(value = "Last-Event-ID", required = false) String lastEventId) {
+        return CanalSse.abrir(agenda, viewer -> streams.preview(scope, dataset, CanalSse.ultimoEvento(lastEventId), viewer));
+    }
 }

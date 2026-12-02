@@ -68,6 +68,13 @@ class DatasetHttpApiTest {
                         .andExpect(jsonPath("$.rows[0].vendedor").value("Ana Prado"))
                         .andExpect(jsonPath("$.rows[0].total").value(184320))
                         .andReturn().getResponse().getContentAsString();
+                // Cenário: Testar um dataset http — a prévia de quem gere datasets, sem painel.
+                mvc.perform(como(post(BASE + "/datasets/erp.ranking/preview"), "t1", "root", "PLATFORM_ADMIN").content("{}"))
+                        .andExpect(status().isOk()).andExpect(jsonPath("$.rows[0].vendedor").value("Ana Prado"))
+                        .andExpect(jsonPath("$.meta.cached").value(false));
+                // Cenário: Sem permissão de gerir datasets.
+                mvc.perform(como(post(BASE + "/datasets/erp.ranking/preview"), "t1", "vera", "DASH_VIEWER").content("{}"))
+                        .andExpect(status().isForbidden());
                 // O segredo foi à API, mas não volta ao navegador; o tenant veio do escopo do servidor.
                 assertThat(autorizacao.get()).isEqualTo("Bearer segredo-123");
                 assertThat(query.get()).isEqualTo("empresa=t1");

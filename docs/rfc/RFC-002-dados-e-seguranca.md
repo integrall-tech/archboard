@@ -122,6 +122,19 @@ Passos no núcleo, nesta ordem:
 6. Executar com limites; truncar no limite efetivo de linhas e marcar `truncated`. O limite efetivo de linhas e de tempo é o menor entre o do dataset e o do tenant.
 7. Registrar auditoria.
 
+## 4.1 Prévia de dataset (pacote `add-http-and-stream-datasets`)
+
+Para o formulário de dataset, quem gere datasets testa o dataset **gravado** (a gravação já passou pela validação do núcleo), com o próprio escopo:
+
+```
+POST /api/archboard/v1/datasets/{key}/preview      { "params": { ... } }
+GET  /api/archboard/v1/datasets/{key}/preview-stream            (SSE, só dataset stream)
+```
+
+- `preview`: os passos 4, 6 e 7 da chamada de dados, sem os passos 2 e 3 (não há painel) e sem cache; no máximo 20 linhas. Vale para todos os tipos menos `stream`. Os erros da execução saem com o código deles, para o autor acertar a configuração (por exemplo `dataset.http.redirect` ou `outbound.host-not-allowed`).
+- `preview-stream`: o mesmo canal SSE do visualizador (seção 8), com a assinatura compartilhada e o escopo de quem pede.
+- As duas exigem a permissão de gerir datasets e geram o evento de auditoria `data.preview`.
+
 ## 5. Invariantes de segurança
 
 1. Todo dataset declara `scope.tenant`. O valor `required` exige que a definição use `:tenantId`; o núcleo confere isso ao salvar.
