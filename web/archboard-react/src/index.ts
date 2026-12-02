@@ -3,7 +3,8 @@ export { ArchBoardProvider, useArchBoard, useTranslator, PROVIDER_MISSING } from
 export type { ArchBoardProviderProps, ArchBoardContextValue } from './provider/ArchBoardProvider';
 
 export { createApiClient, problemMessage } from './api/cliente';
-export type { ApiClient, ApiClientOptions, RequestOptions, TokenSource } from './api/cliente';
+export type { ApiClient, ApiClientOptions, RequestOptions, TokenSource, StreamTarget, StreamOptions } from './api/cliente';
+export type { StreamEvent } from './api/sse';
 export { ArchBoardProblem, CLIENT_ERROR, isProblem } from './api/problema';
 export type { Release, ReleaseTarget, DataRequest, DataResponse, DataField } from './api/tipos';
 

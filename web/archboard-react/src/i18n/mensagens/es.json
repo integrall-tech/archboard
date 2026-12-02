@@ -740,5 +740,17 @@
   "telas.dataset.campo-atributo": "Campo de {attribute} en el mensaje",
   "telas.dataset.mapeamento": "Campos (objeto JSON: campo → ruta)",
   "telas.dataset.mapeamento-dica": "Vacío usa las claves de cada ítem o mensaje.",
-  "telas.dataset.json-objeto": "Debe ser un objeto JSON."
+  "telas.dataset.json-objeto": "Debe ser un objeto JSON.",
+  "telas.previa.titulo": "Vista previa",
+  "telas.previa.dica": "Prueba la versión guardada, con su alcance, sin caché. Guarde antes de probar un cambio.",
+  "telas.previa.parametros": "Parámetros (objeto JSON)",
+  "telas.previa.testar": "Probar",
+  "telas.previa.linhas": "{n} filas.",
+  "telas.previa.linhas-cortadas": "Primeras {n} filas.",
+  "telas.previa.ouvir": "Escuchar mensajes",
+  "telas.previa.parar": "Detener",
+  "telas.previa.aguardando": "Esperando mensajes…",
+  "telas.previa.estado.connected": "conectado",
+  "telas.previa.estado.reconnecting": "reconectando al origen",
+  "telas.previa.estado.limited": "muestreando"
 }

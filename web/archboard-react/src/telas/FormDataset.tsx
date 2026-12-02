@@ -7,6 +7,7 @@ import { useArchBoard } from '../provider/ArchBoardProvider';
 import type { ConnectionInfo, DatasetDocument } from '../api/tipos';
 import { useStrongColor } from '../editor/cores';
 import { Erro } from './Erro';
+import { PreviaDeDataset } from './PreviaDeDataset';
 
 /** Tipos de dataset que o formulário cria (RFC-002, seção 3). */
 export const FORM_TYPES = ['sql', 'http', 'stream', 'provider', 'static'] as const;
@@ -272,6 +273,9 @@ export function FormDataset({ initial, connections, onSave, onCancel }: Props) {
         <NumberInput size="xs" min={1} label={t('telas.dataset.tempo')} value={timeout} onChange={(v) => setTimeoutS(typeof v === 'number' ? v : '')} />
       </Group>
       <Text size="xs" c="dimmed">{t('telas.dataset.limites-dica')}</Text>
+
+      {/* Prévia da versão gravada (RFC-002, seção 4.1). */}
+      {editing && initial && <PreviaDeDataset dataset={initial.key} type={initial.type} />}
 
       <Erro error={error} />
       <Group justify="flex-end">

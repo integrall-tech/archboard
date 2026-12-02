@@ -740,5 +740,17 @@
   "telas.dataset.campo-atributo": "{attribute} field in the message",
   "telas.dataset.mapeamento": "Fields (JSON object: field → path)",
   "telas.dataset.mapeamento-dica": "Empty uses the keys of each item or message.",
-  "telas.dataset.json-objeto": "Must be a JSON object."
+  "telas.dataset.json-objeto": "Must be a JSON object.",
+  "telas.previa.titulo": "Preview",
+  "telas.previa.dica": "Tests the saved version, with your scope, without cache. Save before testing a change.",
+  "telas.previa.parametros": "Parameters (JSON object)",
+  "telas.previa.testar": "Test",
+  "telas.previa.linhas": "{n} rows.",
+  "telas.previa.linhas-cortadas": "First {n} rows.",
+  "telas.previa.ouvir": "Listen to messages",
+  "telas.previa.parar": "Stop",
+  "telas.previa.aguardando": "Waiting for messages…",
+  "telas.previa.estado.connected": "connected",
+  "telas.previa.estado.reconnecting": "reconnecting to the source",
+  "telas.previa.estado.limited": "sampling"
 }

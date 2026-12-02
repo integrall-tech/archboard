@@ -1,6 +1,7 @@
 // Cliente da API do ArchBoard (tarefa 1.4). Um por provider; nada global. Toda resposta de erro vira
 // ArchBoardProblem, com o `code` estável do servidor ou um código do cliente (CLIENT_ERROR).
 import { ArchBoardProblem, CLIENT_ERROR } from './problema';
+import { lerSse, type StreamEvent } from './sse';
 import type {
   ConnectionInfo, DashboardDraft, DashboardSummary, DatasetDocument, DashboardVersionInfo, DataRequest, DataResponse, DatasetInfo, EditorSettings, Release, ReleaseSummary,
   ReleaseTarget, SettingInfo, TargetKind, TargetOption, DisplayLinkInfo, DisplayLinkRequest, CreatedDisplayLink, ConnectionRequest,
@@ -81,9 +82,60 @@ export interface ApiClient {
    * não existem para o link e são recusadas sem ir ao servidor.
    */
   forDisplay(token: string): ApiClient;
+  /** Prévia do dataset gravado, para quem gere datasets (RFC-002, seção 4.1). */
+  previewDataset(key: string, params?: Record<string, unknown>, options?: RequestOptions): Promise<DataResponse>;
+  /**
+   * Abre o canal de tempo real (ADR-011) e chama `onEvent` a cada evento, até o servidor fechar ou o sinal abortar.
+   * Recusa (sem permissão, limite) vem como ArchBoardProblem.
+   */
+  openStream(target: StreamTarget, onEvent: (e: StreamEvent) => void, options?: StreamOptions): Promise<void>;
+}
+
+/** Canal de tempo real de um widget, ou a prévia de um dataset `stream`. */
+export type StreamTarget =
+  | { dataset: string; widgetId: string; releaseId: string; dashboardId?: undefined; preview?: false }
+  | { dataset: string; widgetId: string; dashboardId: string; releaseId?: undefined; preview?: false }
+  | { dataset: string; preview: true };
+
+export interface StreamOptions extends RequestOptions {
+  /** Último evento recebido, para a retomada. */
+  lastEventId?: string;
 }
 
 const PROBLEM_JSON = 'application/problem+json';
+
+/** Caminho do canal de tempo real (RFC-002, seções 4.1 e 8). */
+function streamPath(t: StreamTarget): string {
+  const d = encodeURIComponent(t.dataset);
+  if (t.preview) return `/datasets/${d}/preview-stream`;
+  const q = new URLSearchParams({ ...(t.releaseId ? { releaseId: t.releaseId } : { dashboardId: t.dashboardId! }), widgetId: t.widgetId });
+  return `/streams/${d}?${q.toString()}`;
+}
+
+/** Abre um canal SSE com os cabeçalhos do cliente (idioma, Authorization) e o lê até o fim. */
+async function abrirCanal(options: ApiClientOptions, baseUrl: string, path: string, onEvent: (e: StreamEvent) => void,
+                          ro: StreamOptions = {}): Promise<void> {
+  const doFetch = options.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));
+  const headers: Record<string, string> = { Accept: `text/event-stream, ${PROBLEM_JSON}` };
+  if (options.locale) headers['Accept-Language'] = options.locale;
+  const token = typeof options.token === 'function' ? await options.token() : options.token;
+  if (token) headers.Authorization = `${options.scheme ?? 'Bearer'} ${token}`;
+  if (ro.lastEventId) headers['Last-Event-ID'] = ro.lastEventId;
+  let resposta: Response;
+  try {
+    resposta = await doFetch(baseUrl + path, { method: 'GET', headers, signal: ro.signal });
+  } catch (cause) {
+    if (ro.signal?.aborted) return;
+    throw new ArchBoardProblem({ status: 0, code: CLIENT_ERROR.NETWORK, cause });
+  }
+  try {
+    await lerSse(resposta, onEvent, ro.signal);
+  } catch (e) {
+    if (ro.signal?.aborted) return;
+    if (e instanceof ArchBoardProblem) throw e;
+    throw new ArchBoardProblem({ status: 0, code: CLIENT_ERROR.NETWORK, cause: e });
+  }
+}
 
 type Call = <T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body: unknown, ro?: RequestOptions,
                 extra?: Record<string, string>, empty?: boolean) => Promise<T>;
@@ -186,6 +238,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       await call<unknown>('DELETE', `${displayLinksPath(id, rid)}/${encodeURIComponent(linkId)}`, undefined, ro);
     },
     forDisplay: (token) => createDisplayClient(options, token),
+    previewDataset: (key, params, ro) => call<DataResponse>('POST', `/datasets/${encodeURIComponent(key)}/preview`, { params: params ?? {} }, ro),
+    openStream: (target, onEvent, ro) => abrirCanal(options, baseUrl, streamPath(target), onEvent, ro),
   };
 }
 
@@ -206,6 +260,10 @@ function createDisplayClient(options: ApiClientOptions, token: string): ApiClien
     getRelease: (_id, ro) => release(ro),
     getReleaseInSlot: (_slot, ro) => release(ro),
     queryData: (request, ro) => call<DataResponse>('POST', '/display/data', request, ro),
+    // Tempo real no telão pelo link (ADR-024, adendo): a publicação é a do link.
+    openStream: (target, onEvent, ro) => (target.preview ? recusar()
+      : abrirCanal({ ...options, token, scheme: 'Display' }, base.baseUrl,
+        `/display/streams/${encodeURIComponent(target.dataset)}?${new URLSearchParams({ widgetId: target.widgetId }).toString()}`, onEvent, ro)),
     forDisplay: (t) => createDisplayClient(options, t),
   };
 }

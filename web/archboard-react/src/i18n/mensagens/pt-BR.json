@@ -740,5 +740,17 @@
   "telas.dataset.campo-atributo": "Campo de {attribute} na mensagem",
   "telas.dataset.mapeamento": "Campos (objeto JSON: campo → caminho)",
   "telas.dataset.mapeamento-dica": "Vazio usa as chaves de cada item ou mensagem.",
-  "telas.dataset.json-objeto": "Precisa ser um objeto JSON."
+  "telas.dataset.json-objeto": "Precisa ser um objeto JSON.",
+  "telas.previa.titulo": "Prévia",
+  "telas.previa.dica": "Testa a versão gravada, com o seu escopo, sem cache. Grave antes de testar uma mudança.",
+  "telas.previa.parametros": "Parâmetros (objeto JSON)",
+  "telas.previa.testar": "Testar",
+  "telas.previa.linhas": "{n} linhas.",
+  "telas.previa.linhas-cortadas": "Primeiras {n} linhas.",
+  "telas.previa.ouvir": "Ouvir mensagens",
+  "telas.previa.parar": "Parar",
+  "telas.previa.aguardando": "Aguardando mensagens…",
+  "telas.previa.estado.connected": "conectado",
+  "telas.previa.estado.reconnecting": "reconectando à origem",
+  "telas.previa.estado.limited": "amostrando"
 }

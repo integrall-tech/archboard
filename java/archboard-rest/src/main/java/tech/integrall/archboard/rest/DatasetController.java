@@ -74,6 +74,13 @@ public class DatasetController {
     }
 
     /** Invalida o cache do dataset no tenant (RFC-002, seção 6). */
+    /** Prévia do dataset gravado, para quem gere datasets (RFC-002, seção 4.1). Corpo: {@code {"params": {...}}}. */
+    @PostMapping("/datasets/{key}/preview")
+    public tech.integrall.archboard.core.dados.DataResponse preview(Scope scope, @PathVariable("key") String key,
+                                                                   @RequestBody(required = false) JsonNode body) {
+        return data.preview(scope, key, body == null ? null : body.get("params"));
+    }
+
     @PostMapping("/datasets/{key}/cache/invalidate")
     public ResponseEntity<Void> invalidate(Scope scope, @PathVariable("key") String key) {
         data.invalidate(scope, key);

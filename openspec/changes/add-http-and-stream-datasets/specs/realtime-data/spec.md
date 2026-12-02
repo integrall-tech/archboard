@@ -118,3 +118,23 @@ O sistema SHALL limitar assinaturas simultâneas e mensagens por segundo por ten
 
 - **WHEN** um tópico envia mais mensagens por segundo que o limite
 - **THEN** o servidor entrega uma amostra dentro do limite e o widget mostra o indicador de amostragem
+
+### Requirement: Prévia de dataset
+
+O núcleo SHALL oferecer a quem gere datasets a prévia de um dataset gravado, com o escopo de quem pede: até 20 linhas, sem cache, para os tipos que respondem em `/data`, e as mensagens que chegam enquanto a prévia está aberta, para `stream`. A prévia MUST ser auditada como `data.preview`.
+
+#### Scenario: Testar um dataset http
+
+- **WHEN** um administrador de datasets pede a prévia de um dataset `http` gravado
+- **THEN** o núcleo chama a API e devolve até 20 linhas mapeadas, ou o erro da chamada com o código dele
+
+#### Scenario: Prévia de tempo real
+
+- **WHEN** um administrador de datasets abre a prévia de um dataset `stream`
+- **THEN** recebe as mensagens que chegam, filtradas pelo escopo dele, pelo mesmo canal de eventos do visualizador
+
+#### Scenario: Sem permissão de gerir datasets
+
+- **WHEN** um usuário que só vê painéis pede a prévia de um dataset
+- **THEN** o núcleo recusa com 403, sem executar o dataset
+
