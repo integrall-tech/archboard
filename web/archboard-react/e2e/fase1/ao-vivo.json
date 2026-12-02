@@ -1,0 +1,140 @@
+{
+  "id": "ao-vivo",
+  "name": "Telão · pedidos ao vivo",
+  "schemaVersion": 1,
+  "theme": {
+    "scheme": "dark",
+    "palette": "display",
+    "background": {
+      "type": "linear",
+      "angle": 135,
+      "stops": [
+        "#0b1d2a",
+        "#081318"
+      ]
+    }
+  },
+  "refresh": {
+    "intervalSeconds": 300
+  },
+  "variables": [
+    {
+      "key": "periodo",
+      "type": "dateRange",
+      "default": "thisMonth",
+      "label": "Período"
+    },
+    {
+      "key": "filial",
+      "type": "string",
+      "default": "todas",
+      "label": "Filial",
+      "source": "url",
+      "options": [
+        {
+          "value": "todas",
+          "label": "Todas as filiais"
+        },
+        {
+          "value": "mga",
+          "label": "Maringá"
+        },
+        {
+          "value": "ldb",
+          "label": "Londrina"
+        }
+      ]
+    }
+  ],
+  "filters": [
+    {
+      "id": "f1",
+      "variable": "periodo",
+      "targets": []
+    },
+    {
+      "id": "f2",
+      "variable": "filial",
+      "targets": []
+    }
+  ],
+  "layout": {
+    "mode": "canvas",
+    "width": 1920,
+    "height": 1080,
+    "fit": "contain"
+  },
+  "widgets": [
+    {
+      "id": "titulo-telao",
+      "type": "panel-title",
+      "typeVersion": 1,
+      "placement": {
+        "x": 40,
+        "y": 32,
+        "w": 1840,
+        "h": 96,
+        "rotation": 0,
+        "z": 7
+      },
+      "props": {
+        "title": "Distribuidora Aurora · vendas ao vivo",
+        "subtitle": "Novembro de 2026",
+        "clock": true
+      }
+    },
+    {
+      "id": "kpi-faturamento",
+      "type": "kpi-card",
+      "typeVersion": 1,
+      "placement": {
+        "x": 40,
+        "y": 160,
+        "w": 440,
+        "h": 220,
+        "rotation": 0,
+        "z": 1
+      },
+      "data": {
+        "dataset": "vendas.total",
+        "params": {
+          "periodo": "{{periodo}}",
+          "filial": "{{filial}}"
+        },
+        "mapping": {
+          "value": "total",
+          "compare": "totalAnterior"
+        }
+      },
+      "props": {
+        "title": "Faturamento",
+        "format": "currency",
+        "decimals": 0,
+        "compareLabel": "vs. outubro"
+      }
+    },
+    {
+      "id": "pedidos-hoje",
+      "type": "counter",
+      "typeVersion": 1,
+      "placement": {
+        "x": 504,
+        "y": 160,
+        "w": 440,
+        "h": 220,
+        "rotation": 0,
+        "z": 2
+      },
+      "data": {
+        "dataset": "pedidos.ao-vivo",
+        "mapping": {
+          "value": "pedidos"
+        }
+      },
+      "props": {
+        "title": "Pedidos hoje",
+        "format": "integer"
+      }
+    }
+  ]
+}

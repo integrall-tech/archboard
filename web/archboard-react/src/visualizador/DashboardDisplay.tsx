@@ -79,6 +79,8 @@ export function DashboardDisplay({ token, onAccessEnded }: DashboardDisplayProps
       getRelease: (id, ro) => vigiar(base.getRelease(id, ro)),
       getReleaseInSlot: (slot, ro) => vigiar(base.getReleaseInSlot(slot, ro)),
       queryData: (request, ro) => vigiar(base.queryData(request, ro)),
+      // Tempo real (ADR-024, adendo): link revogado ou vencido no canal também encerra a tela.
+      openStream: (target, onEvent, ro) => vigiar(base.openStream(target, onEvent, ro)),
     };
   }, [api, efetivo]);
 

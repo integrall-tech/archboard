@@ -6,7 +6,7 @@ import { Alert, Button, Center, Loader, Stack, Text } from '@mantine/core';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { LimiteDeErro } from './LimiteDeErro';
 import { useMeasure } from './medida';
-import type { ResolvedTheme, WidgetData } from '../contrato/widget';
+import type { LiveState, ResolvedTheme, WidgetData } from '../contrato/widget';
 import type { DashboardWidget } from '../modelo';
 import type { AnyWidgetDefinition } from '../registro/registro';
 import { resolveRoles } from '../widgets/comum/papeis';
@@ -130,6 +130,22 @@ export function WidgetFrame(p: WidgetFrameProps) {
       style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative', ...p.style }}
     >
       {content!}
+      {data.live && <IndicadorAoVivo live={data.live} />}
     </div>
+  );
+}
+
+/**
+ * Sinal do canal de tempo real no canto do widget (ADR-011): verde ao vivo, âmbar reconectando, com anel quando
+ * a última entrega foi amostrada. O texto fica no rótulo acessível e na dica.
+ */
+function IndicadorAoVivo({ live }: { live: LiveState }) {
+  const { i18n } = useArchBoard();
+  const chave = live.state === 'connected' ? (live.sampled ? 'widget.ao-vivo.amostrado' : 'widget.ao-vivo.conectado') : 'widget.ao-vivo.reconectando';
+  const cor = live.state === 'connected' ? '#2f9e44' : '#f08c00';
+  return (
+    <span role="status" aria-label={i18n.t(chave)} title={i18n.t(chave)} data-live={live.state} data-sampled={live.sampled || undefined}
+      style={{ position: 'absolute', top: 6, right: 6, width: 8, height: 8, borderRadius: '50%', background: cor, pointerEvents: 'auto',
+        boxShadow: live.sampled ? `0 0 0 2px ${cor}55` : undefined }} />
   );
 }

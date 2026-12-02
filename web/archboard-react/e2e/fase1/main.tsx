@@ -11,8 +11,9 @@ const tema = new URLSearchParams(location.search).get('tema');
 const esquema = tema === 'dark' || tema === 'light' ? tema : undefined;
 // `?painel=estruturas` mostra o mesmo conteúdo em abas, contêiner e carrossel.
 // `?painel=telao` mostra o painel em canvas livre (add-free-canvas).
+// `?painel=ao-vivo` mostra o contador "Pedidos hoje" em tempo real (add-http-and-stream-datasets).
 const pedido = new URLSearchParams(location.search).get('painel');
-const publicacao = pedido === 'estruturas' || pedido === 'telao' ? pedido : 'fase-1';
+const publicacao = pedido === 'estruturas' || pedido === 'telao' || pedido === 'ao-vivo' ? pedido : 'fase-1';
 
 function Exemplo() {
   // Último evento dos widgets, para os testes conferirem (sem texto na tela).

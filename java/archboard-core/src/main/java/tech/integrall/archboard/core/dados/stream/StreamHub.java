@@ -305,6 +305,8 @@ public final class StreamHub implements AutoCloseable {
         private Event dados(long id, List<Map<String, Object>> rows, boolean reset) {
             Map<String, Object> d = new LinkedHashMap<>();
             d.put("mode", spec.append() ? "append" : "replace");
+            // Janela do append: o cliente descarta o que passar dela (spec realtime-data, "Modos de entrega").
+            d.put("window", spec.window());
             d.put("reset", reset);
             d.put("rows", rows);
             d.put("sampled", false);
