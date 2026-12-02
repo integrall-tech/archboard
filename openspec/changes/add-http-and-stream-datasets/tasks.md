@@ -12,10 +12,10 @@
 
 ## 2. Dataset HTTP
 
-- [ ] 2.1 Definição: `GET` ou `POST`, caminho e query com variáveis, cabeçalhos, corpo, `resultPath` e `fields`; host só da conexão
-- [ ] 2.2 Variáveis `{{param}}` e `{{scope.*}}` preenchidas no servidor; `scope.tenant = required` exige `{{scope.tenantId}}`
-- [ ] 2.3 Subconjunto de JSONPath no núcleo (`$`, `.campo`, `['campo']`, `[n]`, `[*]`)
-- [ ] 2.4 Cliente com a política de saída antes de cada chamada, tempo limite, `http.max-response-size`, só JSON e sem seguir redirecionamento
+- [x] 2.1 Definição: `GET` ou `POST`, caminho e query com variáveis, cabeçalhos, corpo, `resultPath` e `fields`; host só da conexão
+- [x] 2.2 Variáveis `{{param}}`, `{{tenantId}}`, `{{userId}}` e `{{scope.<atributo>}}` preenchidas no servidor; `scope.tenant = required` exige `{{tenantId}}`
+- [x] 2.3 Subconjunto de JSONPath no núcleo (`$`, `.campo`, `['campo']`, `[n]`, `[*]`)
+- [x] 2.4 Cliente com a política de saída antes de cada chamada, tempo limite, `http.max-response-size`, só JSON e sem seguir redirecionamento
 
 ## 3. Stream no servidor
 

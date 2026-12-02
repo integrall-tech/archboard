@@ -57,6 +57,8 @@ public final class SettingsCatalog {
             "disk", "s3", "custom");
     public static final SettingKey<ByteSize> ASSETS_MAX_SIZE = size(INSTALLATION, G_INSTALACAO, "assets.max-size", "5MB");
     public static final SettingKey<ByteSize> PACKAGES_MAX_SIZE = size(INSTALLATION, G_INSTALACAO, "packages.max-size", "50MB");
+    /** Tamanho máximo da resposta de um dataset {@code http} (ADR-025). */
+    public static final SettingKey<ByteSize> HTTP_MAX_RESPONSE_SIZE = size(INSTALLATION, G_INSTALACAO, "http.max-response-size", "5MB");
     public static final SettingKey<Boolean> SECURITY_BLOCK_PRIVATE_HOSTS = bool(INSTALLATION, G_INSTALACAO,
             "security.block-private-hosts", true);
     public static final SettingKey<Boolean> ASSISTANT_AVAILABLE = bool(INSTALLATION, G_INSTALACAO, "assistant.available", true);

@@ -30,7 +30,7 @@ Três restrições pesam:
    Broker em rede interna (instalação on-premises) exige desligar `security.block-private-hosts` na instalação.
 5. **Sem redirecionamento.** O cliente HTTP não segue redirecionamento: resposta 3xx vira erro `dataset.http.redirect` para o widget.
 6. **Só leitura, no que depende do ArchBoard.** Dataset `http` aceita só `GET` e `POST`; o `POST` existe para APIs de consulta. O ArchBoard não tem como saber se o `POST` de uma API externa grava algo; isso é responsabilidade de quem cadastra o dataset e fica dito na tela.
-7. **Host fixo.** Variáveis (`{{param}}` e `{{scope.*}}`) entram no caminho, na query, nos cabeçalhos e no corpo, nunca no host: a URL base vem da conexão.
+7. **Host fixo.** Variáveis (`{{param}}`, `{{tenantId}}`, `{{userId}}` e `{{scope.<atributo>}}`) entram no caminho, na query, nos cabeçalhos e no corpo, nunca no host: a URL base vem da conexão.
 
 ## Consequências
 

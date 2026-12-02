@@ -112,8 +112,9 @@ class DatasetDefinitionsTest {
     }
 
     @Test
-    void httpEStreamAindaNaoExistemNestePacote() {
-        recusa("{\"key\": \"x\", \"name\": \"x\", \"type\": \"http\", \"scope\": {\"tenant\": \"required\"}, \"definition\": {}}",
+    void streamAindaNaoExiste() {
+        // http entrou com o grupo 2 do add-http-and-stream-datasets; stream entra com o grupo 3.
+        recusa("{\"key\": \"x\", \"name\": \"x\", \"type\": \"stream\", \"scope\": {\"tenant\": \"required\"}, \"definition\": {}}",
                 false, "$.type", "dataset.type.not-implemented");
     }
 

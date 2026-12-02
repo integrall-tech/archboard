@@ -52,7 +52,7 @@ O navegador pede dados por chave de dataset. O núcleo valida, injeta o escopo e
   "definition": {
     "method": "GET",
     "path": "/v1/vendas?inicio={{periodo.inicio}}&fim={{periodo.fim}}",
-    "headers": { "X-Empresa": "{{scope.attributes.empresa}}" },
+    "headers": { "X-Empresa": "{{tenantId}}", "X-Vendedor": "{{scope.vendedorId}}" },
     "body": null,
     "resultPath": "$.data.items[*]",
     "fields": { "vendedor": "$.vendedor.nome", "total": "$.valor" }
@@ -62,7 +62,7 @@ O navegador pede dados por chave de dataset. O núcleo valida, injeta o escopo e
 
 - A conexão (`kind: http`) dá a URL base e o cabeçalho secreto. O host nunca vem do dataset.
 - `method`: `GET` ou `POST`. `body` só com `POST`, em JSON.
-- Variáveis: `{{param}}`, com os parâmetros do dataset (codificados para URL no caminho e na query), e `{{scope.tenantId}}`, `{{scope.userId}}` e `{{scope.attributes.<nome>}}`, preenchidas só pelo servidor. Dataset com `scope.tenant = required` precisa usar `{{scope.tenantId}}` em algum lugar da definição; o núcleo confere ao salvar.
+- Variáveis, com os mesmos nomes do dataset `sql`: `{{param}}` (e `{{param.inicio}}` / `{{param.fim}}` de período), com os parâmetros do dataset, e `{{tenantId}}`, `{{userId}}` e `{{scope.<atributo>}}` (o atributo declarado em `scope.attribute`), preenchidas só pelo servidor. No caminho e na query, os valores são codificados para URL; no corpo, um texto que é só `{{x}}` vira o valor com o tipo dele. Dataset com `scope.tenant = required` precisa usar `{{tenantId}}`, e com `scope.user = by-attribute`, `{{scope.<atributo>}}`; o núcleo confere ao salvar.
 - `resultPath` e `fields` usam um subconjunto de JSONPath implementado no núcleo: `$`, `.campo`, `['campo']`, `[n]` e `[*]`. `resultPath` aponta a lista de itens (ou um objeto, que vira uma linha); cada campo de `fields` é relativo ao item.
 - Só respostas `application/json`. Limites: o tempo é o da consulta (seção 4, passo 6) e o tamanho, `http.max-response-size` da instalação. Sem redirecionamento: 3xx é erro `dataset.http.redirect`.
 
