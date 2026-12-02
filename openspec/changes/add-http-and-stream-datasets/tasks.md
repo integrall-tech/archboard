@@ -20,8 +20,8 @@
 ## 3. Stream no servidor
 
 - [ ] 3.1 Definição: conexão, tópico ou caminho, `format: json`, `mode` `replace` ou `append` com `window`, `tenantField`, `attributeFields` e `fields`
-- [ ] 3.2 Interface de conector no núcleo; conector WebSocket com `java.net.http`, com reconexão e a política de saída a cada conexão
-- [ ] 3.3 Módulo `archboard-mqtt` com o HiveMQ MQTT Client, com reconexão e a política de saída a cada conexão; licenças conferidas e registradas no `THIRD_PARTY.md`
+- [x] 3.2 Interface de conector no núcleo; conector WebSocket com `java.net.http`, com reconexão e a política de saída a cada conexão
+- [x] 3.3 Módulo `archboard-mqtt` com o HiveMQ MQTT Client, com reconexão e a política de saída a cada conexão; licenças conferidas e registradas no `THIRD_PARTY.md`
 - [ ] 3.4 Gerenciador de assinaturas: uma por dataset ativo, compartilhada, encerrada após `stream.grace-period` sem espectadores; estado guardado (última mensagem ou janela)
 - [ ] 3.5 Filtro de escopo por mensagem (tenant e atributo)
 - [ ] 3.6 Canal SSE `GET /streams/{dataset}` com conferência do widget, estado inicial, eventos `data` e `status`, retomada por `Last-Event-ID`; `stream.transport = websocket` recusado na subida

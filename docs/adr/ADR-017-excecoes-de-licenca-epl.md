@@ -33,6 +33,10 @@ Regras que continuam valendo:
 - A auditoria de licenças do pipeline usa lista permitida por licença e por escopo. EPL em escopo `compile` ou `runtime` fora de `jakarta.*` faz o build falhar, e LGPL fora de `examples/` também.
 - Dependência nova que precise de outra exceção exige ADR.
 
+## Adendo de 02/12/2026: MIT-0
+
+A licença **MIT-0** ("MIT No Attribution") é admitida como parte da família MIT, em qualquer escopo. É a MIT sem a cláusula que obriga a manter o aviso de copyright: tudo o que a MIT permite, com uma obrigação a menos. É aprovada pela OSI. O primeiro uso é o `org.reactivestreams:reactive-streams` 1.0.4, dependência do RxJava 2, que o HiveMQ MQTT Client usa no módulo `archboard-mqtt` (ADR-025). Decisão do decisor em 02/12/2026, entre três opções: aceitar a MIT-0, voltar ao Eclipse Paho ou escrever um cliente MQTT próprio. [confirmado: `LICENSE` de github.com/reactive-streams/reactive-streams-jvm na tag v1.0.4]
+
 ## Consequências
 
 - O backend pode usar JPA, Spring MVC e JUnit sem mudar a arquitetura do ADR-003.
