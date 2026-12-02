@@ -92,6 +92,9 @@ public final class DatasetDefinitions {
             if (platform && scope != null && scope.tenant() != TenantRule.GLOBAL) {
                 v.add(Violation.of("$.scope.tenant", "dataset.static.platform-must-be-global"));
             }
+        } else if (type == DatasetType.HTTP && definition != null) {
+            connection = text(document, "connection", v, true);
+            http(definition, scope, params, v);
         } else if (type == DatasetType.PROVIDER && definition != null) {
             if (!definition.path("provider").isString() || definition.path("provider").asString().isBlank()) {
                 v.add(Violation.of("$.definition.provider", "required"));
@@ -231,6 +234,80 @@ public final class DatasetDefinitions {
             if (!known(name, scope, params)) {
                 v.add(Violation.of("$.definition.sql", "dataset.sql.unknown-parameter", "name", name));
             }
+        }
+    }
+
+    /** Cabeçalhos que o cliente HTTP controla: o dataset não pode defini-los. */
+    private static final Set<String> CABECALHOS_RESERVADOS = Set.of("host", "content-length", "connection", "expect",
+            "upgrade", "transfer-encoding", "te", "trailer", "keep-alive", "proxy-authorization", "proxy-connection");
+    private static final Pattern NOME_DE_CABECALHO = Pattern.compile("[A-Za-z0-9-]{1,100}");
+
+    /** Dataset {@code http} (RFC-002, seção 3.1; ADR-025, itens 5 a 7). */
+    private static void http(JsonNode d, ScopeRule scope, List<ParamSpec> params, List<Violation> v) {
+        String method = d.path("method").isString() ? d.path("method").asString() : "GET";
+        if (!method.equals("GET") && !method.equals("POST")) {
+            v.add(Violation.of("$.definition.method", "dataset.http.method", "method", method));
+        }
+        String path = d.path("path").isString() ? d.path("path").asString() : null;
+        if (path == null || !path.startsWith("/") || path.startsWith("//") || path.contains("://") || path.contains("#")
+                || path.chars().anyMatch(c -> c <= ' ')) {
+            v.add(Violation.of("$.definition.path", path == null ? "required" : "dataset.http.path"));
+        }
+        JsonNode headers = d.get("headers");
+        if (headers != null && !headers.isNull()) {
+            if (!headers.isObject()) {
+                v.add(Violation.of("$.definition.headers", "type", "expected", "object"));
+            } else {
+                headers.properties().forEach(e -> {
+                    String nome = e.getKey();
+                    if (!NOME_DE_CABECALHO.matcher(nome).matches()
+                            || CABECALHOS_RESERVADOS.contains(nome.toLowerCase(java.util.Locale.ROOT))) {
+                        v.add(Violation.of("$.definition.headers", "dataset.http.header", "name", nome));
+                    } else if (!e.getValue().isString() || e.getValue().asString().contains("\r")
+                            || e.getValue().asString().contains("\n")) {
+                        v.add(Violation.of("$.definition.headers." + nome, "type", "expected", "string"));
+                    }
+                });
+            }
+        }
+        JsonNode body = d.get("body");
+        boolean temCorpo = body != null && !body.isNull();
+        if (temCorpo && !method.equals("POST")) {
+            v.add(Violation.of("$.definition.body", "dataset.http.body-without-post"));
+        }
+        String resultPath = d.path("resultPath").isString() ? d.path("resultPath").asString() : "$";
+        if (tech.integrall.archboard.core.dados.http.JsonPathLite.parse(resultPath).isEmpty()) {
+            v.add(Violation.of("$.definition.resultPath", "dataset.http.json-path", "path", resultPath));
+        }
+        JsonNode fields = d.get("fields");
+        if (fields != null && !fields.isNull()) {
+            if (!fields.isObject()) {
+                v.add(Violation.of("$.definition.fields", "type", "expected", "object"));
+            } else {
+                fields.properties().forEach(e -> {
+                    if (!e.getValue().isString()
+                            || tech.integrall.archboard.core.dados.http.JsonPathLite.parse(e.getValue().asString()).isEmpty()) {
+                        v.add(Violation.of("$.definition.fields." + e.getKey(), "dataset.http.json-path",
+                                "path", e.getValue().isString() ? e.getValue().asString() : ""));
+                    }
+                });
+            }
+        }
+        // Variáveis: só as conhecidas; a regra de tenant e o atributo de escopo precisam aparecer.
+        Set<String> usadas = new LinkedHashSet<>();
+        usadas.addAll(tech.integrall.archboard.core.dados.http.HttpTemplate.names(path));
+        usadas.addAll(tech.integrall.archboard.core.dados.http.HttpTemplate.names(headers));
+        usadas.addAll(tech.integrall.archboard.core.dados.http.HttpTemplate.names(body));
+        for (String name : usadas) {
+            if (!known(name, scope, params)) {
+                v.add(Violation.of("$.definition", "dataset.http.unknown-variable", "name", name));
+            }
+        }
+        if (scope != null && scope.tenant() == TenantRule.REQUIRED && !usadas.contains("tenantId")) {
+            v.add(Violation.of("$.definition", "dataset.tenant-rule.missing"));
+        }
+        if (scope != null && scope.byAttribute() && scope.attribute() != null && !usadas.contains("scope." + scope.attribute())) {
+            v.add(Violation.of("$.definition", "dataset.scope.attribute-unused", "attribute", scope.attribute()));
         }
     }
 

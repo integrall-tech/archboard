@@ -16,7 +16,7 @@ class SettingsCatalogTest {
                 "assets.store", "assets.max-size", "packages.max-size", "security.block-private-hosts",
                 "assistant.available", "audit.retention-days", "settings.provider", "settings.cache-ttl",
                 "secrets.cipher", "secrets.master-key", "data.pool.max-size", "data.pool.idle-timeout",
-                "data.max-list-size",
+                "data.max-list-size", "http.max-response-size",
                 "datasets.authoring", "datasets.allowed-types", "data.max-rows", "data.timeout", "data.min-refresh",
                 "data.default-cache-ttl", "data.require-readonly-user", "http.allowed-hosts",
                 "stream.max-subscriptions", "stream.max-messages-per-second",

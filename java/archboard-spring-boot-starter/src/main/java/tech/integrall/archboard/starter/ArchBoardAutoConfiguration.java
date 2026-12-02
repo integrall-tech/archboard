@@ -185,11 +185,14 @@ public class ArchBoardAutoConfiguration {
     DataService archBoardDataService(DashboardService dashboards, DashboardFormat format, DatasetService catalog,
                                      ConnectionRegistry connections, ObjectProvider<DatasetProvider> providers,
                                      PermissionEvaluator permissions, TenantSettings settings, CacheStore cache,
-                                     AuditSink audit, InstallationSettings installation, ObjectProvider<Clock> clock) {
+                                     AuditSink audit, InstallationSettings installation, ObjectProvider<Clock> clock,
+                                     ConnectionStore connectionStore, SecretCipher cipher,
+                                     tech.integrall.archboard.core.dados.saida.OutboundPolicy outbound) {
         var executors = java.util.Map.of(
                 DatasetType.SQL, new SqlDatasetExecutor(connections, installation.get(SettingsCatalog.DATA_MAX_LIST_SIZE)),
                 DatasetType.STATIC, new StaticDatasetExecutor(),
-                DatasetType.PROVIDER, new ProviderDatasetExecutor(providers.orderedStream().toList()));
+                DatasetType.PROVIDER, new ProviderDatasetExecutor(providers.orderedStream().toList()),
+                DatasetType.HTTP, new tech.integrall.archboard.core.dados.http.HttpDatasetExecutor(connectionStore, cipher, outbound, settings));
         return new DataService(dashboards, format, catalog, executors, permissions, settings, cache, audit,
                 clock.getIfAvailable(Clock::systemUTC));
     }
