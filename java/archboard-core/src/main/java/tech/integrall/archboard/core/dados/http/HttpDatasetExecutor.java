@@ -92,8 +92,11 @@ public final class HttpDatasetExecutor implements DatasetExecutor {
         return rows(def, d, raiz).limitedTo(query.maxRows());
     }
 
-    /** URL base da conexão mais o caminho do dataset; o host continua o da conexão. */
-    static URI uri(String base, String caminho) {
+    /**
+     * URL base da conexão mais o caminho do dataset; o host, a porta e o esquema continuam os da conexão. Usada
+     * também pelo conector WebSocket.
+     */
+    public static URI uri(String base, String caminho) {
         String b = base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
         URI baseUri = URI.create(b);
         URI uri = URI.create(b + caminho);
