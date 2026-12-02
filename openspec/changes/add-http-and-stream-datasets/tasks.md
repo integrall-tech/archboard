@@ -39,9 +39,9 @@
 
 ## 5. Visualizador
 
-- [ ] 5.1 Cliente SSE por `fetch` (cabeçalho `Authorization`, `Last-Event-ID`), um canal por dataset compartilhado entre widgets, também no `DashboardDisplay`
-- [ ] 5.2 Aplicação de `replace` e `append` aos dados do widget com `acceptsStream`
-- [ ] 5.3 Indicador de conexão e de amostragem no widget, com reconexão automática
+- [x] 5.1 Cliente SSE por `fetch` (cabeçalho `Authorization`, `Last-Event-ID`), um canal por dataset compartilhado entre widgets, também no `DashboardDisplay`
+- [x] 5.2 Aplicação de `replace` e `append` aos dados do widget com `acceptsStream`
+- [x] 5.3 Indicador de conexão e de amostragem no widget, com reconexão automática
 
 ## 6. Testes e exemplo
 
@@ -49,4 +49,4 @@
 - [x] 6.2 Isolamento de mensagens entre tenants no mesmo tópico
 - [x] 6.3 Queda e retorno do broker (Testcontainers com HiveMQ CE)
 - [x] 6.4 Nenhuma resposta de API contém segredo
-- [ ] 6.5 Exemplo: telão com o contador "Pedidos hoje" atualizado por MQTT, sem credencial do broker no navegador
+- [x] 6.5 Exemplo: telão com o contador "Pedidos hoje" atualizado por MQTT, sem credencial do broker no navegador

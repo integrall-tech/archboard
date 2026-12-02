@@ -178,10 +178,12 @@ Last-Event-ID: 1287            (na retomada)
 
 id: 1288
 event: data
-data: {"mode":"replace","rows":[{"pedidos":3415,"hora":"2026-12-02T14:03:11Z"}],"sampled":false}
+data: {"mode":"replace","window":1,"reset":true,"rows":[{"pedidos":3415,"hora":"2026-12-02T14:03:11Z"}],"sampled":false}
 ```
 
-- O primeiro evento traz o estado guardado (a última mensagem ou a janela), já filtrado pelo escopo do espectador.
+- O primeiro evento traz o estado guardado (a última mensagem ou a janela), já filtrado pelo escopo do espectador, com `reset: true`: o cliente troca os dados. Depois, no `append`, cada evento acrescenta linhas, e o cliente guarda no máximo `window`.
+- O visualizador descobre que um dataset é de tempo real pela resposta do servidor: a chamada `/data` de um dataset `stream` é recusada com `dataset.stream.wrong-type`, e o visualizador passa a usar o canal para esse dataset. A publicação não precisa dizer o tipo de cada dataset.
+- Queda do canal: o visualizador reconecta com espera crescente (1 s a 30 s), com `Last-Event-ID`. Recusa (403, 429) não é repetida em seguida.
 - Eventos `status` informam `connected`, `reconnecting` (origem fora do ar) e `limited` (amostragem), para o indicador do widget.
 - No telão pelo link de exibição, o canal é `GET /display/streams/{dataset}?widgetId=…` com `Authorization: Display` (ADR-024, adendo).
 

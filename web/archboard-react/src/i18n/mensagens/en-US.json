@@ -752,5 +752,9 @@
   "telas.previa.aguardando": "Waiting for messages…",
   "telas.previa.estado.connected": "connected",
   "telas.previa.estado.reconnecting": "reconnecting to the source",
-  "telas.previa.estado.limited": "sampling"
+  "telas.previa.estado.limited": "sampling",
+  "widget.ao-vivo.conectado": "Live",
+  "widget.ao-vivo.reconectando": "Reconnecting to real time",
+  "widget.ao-vivo.amostrado": "Live, sampled: more messages arrive than the limit",
+  "widget.stream-unsupported": "This widget does not show real-time data."
 }

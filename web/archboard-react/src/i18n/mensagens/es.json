@@ -752,5 +752,9 @@
   "telas.previa.aguardando": "Esperando mensajes…",
   "telas.previa.estado.connected": "conectado",
   "telas.previa.estado.reconnecting": "reconectando al origen",
-  "telas.previa.estado.limited": "muestreando"
+  "telas.previa.estado.limited": "muestreando",
+  "widget.ao-vivo.conectado": "En vivo",
+  "widget.ao-vivo.reconectando": "Reconectando al tiempo real",
+  "widget.ao-vivo.amostrado": "En vivo, con muestreo: llegan más mensajes que el límite",
+  "widget.stream-unsupported": "Este widget no muestra datos en tiempo real."
 }

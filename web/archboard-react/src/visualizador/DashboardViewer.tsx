@@ -20,6 +20,7 @@ import { applyInteraction } from './interacoes';
 import { BotaoExportar } from '../exportar/BotaoExportar';
 import { exportEnabled, useViewerSettings } from '../exportar/useViewerSettings';
 import { CanvasInterno, canvasWidgets, fundoCss, TelaFixa, useCursorOculto, useTelaCheia } from './canvas';
+import { StreamChannels, type ChannelState } from './tempoReal';
 import { cardStyle, semMoldura, widgetTheme } from './estilo';
 
 const dateOf = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y!, m! - 1, d!); };
@@ -144,6 +145,25 @@ function toWidgetData(entry: CallEntry | undefined, t: (k: string, p?: Record<st
 
 const NO_DATA: WidgetData = { status: 'none' };
 
+/** Código com que /data recusa um dataset de tempo real (RFC-002, seção 8). */
+const STREAM_WRONG_TYPE = 'dataset.stream.wrong-type';
+
+/** Estado do canal como dados do widget, com o indicador de tempo real. */
+function channelData(c: ChannelState | undefined, t: (k: string, p?: Record<string, string | number>) => string): WidgetData {
+  if (!c) return { status: 'loading', live: { state: 'connecting', sampled: false } };
+  if (c.status === 'error') {
+    const code = (c.error as { code?: string })?.code ?? 'client.unknown';
+    return { status: 'error', error: { code, message: problemMessage(c.error, t) } };
+  }
+  const live = { state: c.status === 'connecting' ? 'connecting' : c.status, sampled: c.sampled } as const;
+  if (!c.received) return { status: 'loading', live };
+  const updatedAt = c.updatedAt ?? '';
+  if (c.rows.length === 0) return { status: 'empty', fields: [], rows: [], updatedAt, live };
+  // O canal não traz o contrato de saída: os campos são as chaves das linhas.
+  const fields = Object.keys(c.rows[c.rows.length - 1]!).map((field) => ({ field }));
+  return { status: 'ready', fields, rows: c.rows, updatedAt, live };
+}
+
 /** De onde vêm os dados: a publicação exibida ou o rascunho em edição (pré-visualização do editor). */
 export type DataSource = { releaseId: string; dashboardId?: undefined } | { dashboardId: string; releaseId?: undefined };
 
@@ -231,10 +251,14 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
   // Tema por widget só muda com o tema do painel ou o estilo: o gráfico não é recriado a cada render.
   const themeById = useMemo(() => new Map(baseWidgets.map((w) => [w.id, widgetTheme(theme, w.style)])), [baseWidgets, theme]);
 
+  // Datasets de tempo real (ADR-011): descobertos pela recusa de /data com dataset.stream.wrong-type (RFC-002,
+  // seção 8); a partir daí, vêm do canal, e não de /data.
+  const [streams, setStreams] = useState<ReadonlySet<string>>(() => new Set());
+
   // Tarefa 3.3: uma chamada por (dataset, parâmetros), com o resultado entregue a todos os widgets.
-  const calls = useMemo(() => planCalls(widgets.filter((w) => w.data?.dataset).map((w) => ({
+  const calls = useMemo(() => planCalls(widgets.filter((w) => w.data?.dataset && !streams.has(w.data.dataset)).map((w) => ({
     widgetId: w.id, dataset: w.data!.dataset, params: resolveParams(w.data!.params, values),
-  }))), [widgets, values]);
+  }))), [widgets, values, streams]);
   const keyByWidget = useMemo(() => {
     const m = new Map<string, string>();
     for (const c of calls) for (const id of c.widgetIds) m.set(id, c.key);
@@ -244,10 +268,29 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
   const sourceRef = useRef(source);
   sourceRef.current = source;
   const [scheduler] = useState(() => new DataScheduler((call: DataCall, signal) =>
-    api.queryData({ ...sourceRef.current, widgetId: call.widgetIds[0]!, dataset: call.dataset, params: call.params }, { signal })));
+    api.queryData({ ...sourceRef.current, widgetId: call.widgetIds[0]!, dataset: call.dataset, params: call.params }, { signal })
+      .catch((e: unknown) => {
+        if ((e as { code?: string } | null)?.code === STREAM_WRONG_TYPE) {
+          setStreams((s) => (s.has(call.dataset) ? s : new Set([...s, call.dataset])));
+        }
+        throw e;
+      })));
   useSyncExternalStore(scheduler.subscribe, scheduler.getVersion);
   useEffect(() => scheduler.sync(calls), [scheduler, calls]);
   useEffect(() => () => scheduler.reset(), [scheduler]);
+
+  // Um canal por dataset de tempo real, compartilhado pelos widgets (ADR-011, adendo).
+  const [channels] = useState(() => new StreamChannels((dataset, widgetId, onEvent, opts) => {
+    const s = sourceRef.current;
+    const target = s.releaseId !== undefined ? { dataset, widgetId, releaseId: s.releaseId } : { dataset, widgetId, dashboardId: s.dashboardId! };
+    return api.openStream(target, onEvent, opts);
+  }));
+  useSyncExternalStore(channels.subscribe, channels.getVersion);
+  const streamEntries = useMemo(() => [...streams].map((dataset) => ({
+    dataset, widgetId: widgets.find((w) => w.data?.dataset === dataset)?.id ?? '',
+  })).filter((e) => e.widgetId), [streams, widgets]);
+  useEffect(() => channels.sync(streamEntries), [channels, streamEntries]);
+  useEffect(() => () => channels.reset(), [channels]);
 
   // Tarefa 3.4.
   const interval = doc.refresh?.intervalSeconds;
@@ -259,6 +302,14 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
   });
 
   const dataFor = (w: DashboardWidget): WidgetData => {
+    const dataset = w.data?.dataset;
+    if (dataset && streams.has(dataset)) {
+      // Só widget que aceita tempo real recebe os dados do canal (RFC-003, seção 3).
+      if (!registry.get(w.type)?.acceptsStream) {
+        return { status: 'error', error: { code: 'widget.stream-unsupported', message: i18n.t('widget.stream-unsupported') } };
+      }
+      return channelData(channels.get(dataset), i18n.t);
+    }
     const key = keyByWidget.get(w.id);
     return key ? toWidgetData(scheduler.get(key), i18n.t) : NO_DATA;
   };

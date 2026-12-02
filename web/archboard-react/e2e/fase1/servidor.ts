@@ -4,6 +4,7 @@ import fixtures from '../../../../prototype/fixtures.json';
 import painel from './painel.json';
 import estruturas from './estruturas.json';
 import telao from './telao.json';
+import aoVivo from './ao-vivo.json';
 
 type Linha = Record<string, unknown>;
 
@@ -63,7 +64,7 @@ export const fetchFalso: typeof fetch = async (input, init) => {
   }
   // Duas publicações: o painel da fase 1 e o mesmo conteúdo em abas, contêiner e carrossel.
   const doc = url.endsWith('/releases/fase-1') ? painel : url.endsWith('/releases/estruturas') ? estruturas
-    : url.endsWith('/releases/telao') ? telao : null;
+    : url.endsWith('/releases/telao') ? telao : url.endsWith('/releases/ao-vivo') ? aoVivo : null;
   if (doc) {
     return json(200, { id: doc.id, dashboardId: doc.id, number: 1, datasets: [], targets: [], publishedAt: '2026-11-30T09:00:00Z', publishedBy: 'exemplo', document: doc });
   }
@@ -71,6 +72,12 @@ export const fetchFalso: typeof fetch = async (input, init) => {
   if (url.endsWith('/settings/viewer')) {
     return json(200, { 'export.image.enabled': new URLSearchParams(location.search).get('exportar') === '1', 'mobile.offline-cache': true });
   }
+  // Tempo real (ADR-011): /data recusa o dataset stream, e o canal soma pedidos a cada segundo, a partir dos
+  // 3412 do protótipo. Nada do broker aparece: o navegador só vê o canal do servidor.
+  if (url.endsWith('/data') && String(init?.body ?? '').includes('"pedidos.ao-vivo"')) {
+    return json(400, { code: 'dataset.stream.wrong-type', status: 400, detail: 'Dataset de tempo real.' }, 'application/problem+json');
+  }
+  if (url.includes('/streams/pedidos.ao-vivo')) return canalAoVivo(init?.signal ?? undefined);
   if (url.endsWith('/data')) { // também /display/data
     const corpo = JSON.parse(String(init?.body ?? '{}')) as { dataset: string; params?: Record<string, unknown> };
     const { fields, rows } = linhas(corpo.dataset, corpo.params ?? {});
@@ -78,3 +85,26 @@ export const fetchFalso: typeof fetch = async (input, init) => {
   }
   return json(404, { code: 'resource.not-found', status: 404 }, 'application/problem+json');
 };
+
+/** Canal SSE falso do dataset pedidos.ao-vivo: estado inicial e um pedido novo por segundo. */
+function canalAoVivo(signal?: AbortSignal): Response {
+  const enc = new TextEncoder();
+  let total = 3412;
+  let id = 0;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const corpo = new ReadableStream<Uint8Array>({
+    start(c) {
+      const dados = () => {
+        id++;
+        c.enqueue(enc.encode(`id:${id}\nevent:data\ndata:${JSON.stringify({ mode: 'replace', window: 1, reset: true,
+          rows: [{ pedidos: total, hora: new Date().toISOString() }], sampled: false })}\n\n`));
+      };
+      c.enqueue(enc.encode('event:status\ndata:{"state":"connected"}\n\n'));
+      dados();
+      timer = setInterval(() => { total += 1 + (id % 3); dados(); }, 1000);
+      signal?.addEventListener('abort', () => { clearInterval(timer); try { c.close(); } catch { /* já fechado */ } });
+    },
+    cancel() { clearInterval(timer); },
+  });
+  return new Response(corpo, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+}
