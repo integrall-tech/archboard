@@ -69,6 +69,20 @@ Regras de execução:
 - Expressões seguem o ADR-008.
 - `navigate` só aceita rotas declaradas pelo hospedeiro ou outros painéis publicados.
 
+Detalhamento aprovado em 02/12/2026 (pacote `add-blueprint`):
+
+- **Linguagem.** Referência em `docs/referencia/linguagem-de-expressoes.md` (ADR-008, adendo). A expressão enxerga `valor`, o dado que chegou pela porta, e `variaveis.<chave>`.
+- **`widget`.** As portas de saída são os `events` da definição do widget. As de entrada são as `actions` da definição mais `recarregar`, que todo widget com dataset recebe do invólucro, sem declarar.
+- **`condition`** (`expr`) segue por `true` só com resultado `verdadeiro`. **`transform`** (`expr`) emite o resultado em `out`. **`variable`** (`key`, `expr` opcional) grava a variável com `valor` ou com o resultado da expressão e emite `changed`. **`timer`** (`intervalSeconds`, no mínimo `data.min-refresh`) emite `tick` enquanto ligado.
+- **`visibility`** (`targets`). Widget oculto não reorganiza a grade: o espaço fica vazio, para a tela não mudar de lugar. No canvas, o widget some.
+- **`popup`.** Abre por cima do painel, com `close` e `closed`:
+  - `group`: um widget `group` do mesmo painel marcado com `popupOnly: true`, que não aparece no layout;
+  - `dashboard`: outro painel publicado (por `slot` do hospedeiro), no mesmo visualizador, com `variables` montadas por expressões a partir de `valor`.
+- **`navigate`.** O visualizador não navega sozinho: emite o evento `onNavigate` para o hospedeiro, com `{ kind: "route", route, params }` ou `{ kind: "dashboard", slot }`. `route` precisa estar em `blueprint.navigate-routes`; os parâmetros vêm de expressões. Endereço com esquema (`https:`, `javascript:`…) é recusado no editor e no núcleo.
+- **`stream`** (`ref`) aponta para um widget do painel que usa um dataset de tempo real e emite `message` a cada entrega, com a linha em `valor`. O canal é o mesmo do widget (ADR-011): o servidor só abre canal para widget do painel.
+- **Validação.** Ao salvar, no núcleo: tipos de nó conhecidos, portas existentes, expressões válidas pelo interpretador Java, ciclo só através de `timer`, destino de `navigate`. Ao publicar, também nós órfãos (widget removido).
+- **Console.** Na pré-visualização do editor, cada passo (nó, porta, valor) e o ponto em que um limite parou o disparo.
+
 ## 2. Assistente de IA
 
 ### 2.1 Fluxo

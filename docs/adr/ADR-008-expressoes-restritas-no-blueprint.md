@@ -27,6 +27,16 @@ O hospedeiro pode registrar funções puras adicionais por um ponto de extensão
 
 Limites configuráveis (ADR-015): passos por disparo, profundidade de expressão e tamanho de lista.
 
+## Adendo de 02/12/2026 (pacote `add-blueprint`)
+
+Detalhes aprovados pelo decisor antes da implementação. A referência completa fica em `docs/referencia/linguagem-de-expressoes.md`.
+
+1. **Sem spike de biblioteca.** A recusa de biblioteca pronta (alternativas, abaixo) continua valendo; a tarefa de spike do pacote é fechada por este ADR.
+2. **O que a expressão enxerga:** `valor` (o dado que chegou pela porta do nó) e `variaveis.<chave>`. Qualquer outro nome no nível de cima é recusado ao validar.
+3. **Predicado de lista.** `filtrar`, `mapear`, `algum` e `todos` recebem um predicado de uma expressão só (`x => x.total > 100`), sem nome nem recursão, válido só como argumento. Não é definição de função no sentido do ADR.
+4. **Limites por contagem, não por tempo.** Profundidade, operações por avaliação (`blueprint.max-expression-ops`) e tamanho de lista (`blueprint.max-list-size`), para o resultado ser igual em qualquer máquina e nos dois interpretadores.
+5. **Dart depois.** Neste pacote, TypeScript e Java. A suíte de conformidade fica em arquivo JSON (`schema/expressoes/conformidade.json`), pronta para o interpretador Dart do pacote `add-flutter-renderer`.
+
 ## Consequências
 
 - Um painel não consegue roubar sessão nem chamar serviços por conta própria.

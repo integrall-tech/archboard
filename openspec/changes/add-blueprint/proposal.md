@@ -15,5 +15,5 @@ Filtros e variáveis globais cobrem a maior parte das interações. O que sobra 
 ## Impact
 
 - Specs novas: `blueprint`.
-- Referências: ADR-008; RFC-004 (seção 1).
+- Referências: ADR-008 (e adendo), ADR-010; RFC-004 (seção 1.3), RFC-005; `docs/referencia/linguagem-de-expressoes.md`.
 - Contrato de tela: tela `blueprint` do protótipo.
