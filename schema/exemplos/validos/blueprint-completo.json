@@ -341,7 +341,7 @@
       {
         "id": "n2",
         "kind": "condition",
-        "expr": "valor.total > 100000",
+        "expr": "valor.value != nulo",
         "x": 320,
         "y": 60
       },
@@ -352,7 +352,7 @@
           "type": "dashboard",
           "slot": "detalhe.vendedor",
           "variables": {
-            "vendedor": "valor.vendedor"
+            "vendedor": "valor.value"
           }
         },
         "x": 650,
@@ -362,7 +362,7 @@
         "id": "n4",
         "kind": "variable",
         "key": "filial",
-        "expr": "valor.filial",
+        "expr": "\"todas\"",
         "x": 650,
         "y": 130
       },
@@ -383,7 +383,7 @@
       {
         "id": "n7",
         "kind": "transform",
-        "expr": "maiusculas(valor.vendedor)",
+        "expr": "maiusculas(valor.value)",
         "x": 320,
         "y": 200
       },
