@@ -333,6 +333,10 @@
         "hidden": {
           "type": "boolean"
         },
+        "popupOnly": {
+          "type": "boolean",
+          "description": "Grupo que só aparece aberto por um nó popup do blueprint (RFC-004, seção 1.3)."
+        },
         "parent": {
           "$ref": "#/$defs/widgetParent"
         },
@@ -454,22 +458,20 @@
       }
     },
     "blueprint": {
-      "description": "Interações por blueprint. Nós e arestas são definidos pelo pacote add-blueprint; aqui só a estrutura.",
+      "description": "Interações por blueprint (RFC-004, seção 1.3; ADR-008): nós e ligações. Expressões na linguagem restrita (docs/referencia/linguagem-de-expressoes.md).",
       "javaType": "tech.integrall.archboard.core.painel.modelo.Blueprint",
       "type": "object",
       "properties": {
         "nodes": {
           "type": "array",
           "items": {
-            "type": "object",
-            "existingJavaType": "java.util.Map<String, Object>"
+            "$ref": "#/$defs/blueprintNode"
           }
         },
         "edges": {
           "type": "array",
           "items": {
-            "type": "object",
-            "existingJavaType": "java.util.Map<String, Object>"
+            "$ref": "#/$defs/blueprintEdge"
           }
         }
       }
@@ -543,6 +545,128 @@
         },
         "showTitle": {
           "type": "boolean"
+        }
+      }
+    },
+    "blueprintNode": {
+      "description": "Nó do blueprint. A configuração depende de kind; o núcleo confere ao salvar e ao publicar.",
+      "existingJavaType": "java.util.Map<String, Object>",
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "widget",
+            "condition",
+            "transform",
+            "variable",
+            "timer",
+            "visibility",
+            "popup",
+            "navigate",
+            "stream"
+          ]
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "ref": {
+          "type": "string",
+          "description": "widget e stream: id do widget."
+        },
+        "expr": {
+          "type": "string",
+          "description": "Expressão na linguagem restrita."
+        },
+        "key": {
+          "type": "string",
+          "description": "variable: chave da variável global."
+        },
+        "intervalSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "timer: intervalo, no mínimo data.min-refresh."
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "visibility: ids dos widgets."
+        },
+        "target": {
+          "$ref": "#/$defs/blueprintTarget"
+        }
+      }
+    },
+    "blueprintTarget": {
+      "description": "popup: grupo (popupOnly) ou painel por slot; navigate: rota do hospedeiro ou painel por slot.",
+      "existingJavaType": "java.util.Map<String, Object>",
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "group",
+            "dashboard",
+            "route"
+          ]
+        },
+        "ref": {
+          "type": "string"
+        },
+        "slot": {
+          "type": "string"
+        },
+        "route": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "description": "Expressão na linguagem restrita."
+          }
+        },
+        "variables": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "description": "Expressão na linguagem restrita."
+          }
+        }
+      }
+    },
+    "blueprintEdge": {
+      "description": "Ligação de uma porta de saída a uma porta de entrada: \"nó:porta\".",
+      "existingJavaType": "java.util.Map<String, Object>",
+      "type": "object",
+      "required": [
+        "from",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "type": "string",
+          "minLength": 1
+        },
+        "to": {
+          "type": "string",
+          "minLength": 1
         }
       }
     }

@@ -325,9 +325,114 @@ public final class DashboardValidator {
         mapNotNullValues(d.getMapping(), field(path, "mapping"), out);
     }
 
+    /** Tipos de nó do blueprint (RFC-004, seção 1.3). */
+    static final Set<String> BLUEPRINT_KINDS = Set.of("widget", "condition", "transform", "variable", "timer", "visibility",
+            "popup", "navigate", "stream");
+    static final Set<String> BLUEPRINT_TARGET_TYPES = Set.of("group", "dashboard", "route");
+
+    /** Nós e ligações como o esquema descreve; a configuração de cada nó é conferida pelo núcleo ao salvar. */
     private void blueprint(Blueprint b, String path, List<Violation> out) {
-        items(b.getNodes(), field(path, "nodes"), out, (n, p, o) -> { });
-        items(b.getEdges(), field(path, "edges"), out, (e, p, o) -> { });
+        items(b.getNodes(), field(path, "nodes"), out, (n, p, o) -> {
+            text(n, "id", p, true, o);
+            if (mapRequired(n, "kind", p, o) && !BLUEPRINT_KINDS.contains(n.get("kind"))) {
+                o.add(Violation.of(field(p, "kind"), ViolationCodes.ENUM));
+            }
+            number(n, "x", p, true, o);
+            number(n, "y", p, true, o);
+            text(n, "ref", p, false, o);
+            text(n, "expr", p, false, o);
+            text(n, "key", p, false, o);
+            if (n.containsKey("intervalSeconds")) {
+                Object v = n.get("intervalSeconds");
+                if (!(v instanceof Integer || v instanceof Long)) {
+                    o.add(Violation.of(field(p, "intervalSeconds"), ViolationCodes.TYPE));
+                } else if (((Number) v).longValue() < 1) {
+                    o.add(Violation.of(field(p, "intervalSeconds"), ViolationCodes.MINIMUM, "limit", 1));
+                }
+            }
+            if (n.containsKey("targets")) {
+                if (!(n.get("targets") instanceof List<?> l)) {
+                    o.add(Violation.of(field(p, "targets"), ViolationCodes.TYPE));
+                } else {
+                    for (int i = 0; i < l.size(); i++) {
+                        if (!(l.get(i) instanceof String)) {
+                            o.add(Violation.of(index(field(p, "targets"), i), ViolationCodes.TYPE));
+                        }
+                    }
+                }
+            }
+            if (n.containsKey("target")) {
+                String tp = field(p, "target");
+                if (!(n.get("target") instanceof Map<?, ?> target)) {
+                    o.add(Violation.of(tp, ViolationCodes.TYPE));
+                } else {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> tg = (Map<String, Object>) target;
+                    if (mapRequired(tg, "type", tp, o) && !BLUEPRINT_TARGET_TYPES.contains(tg.get("type"))) {
+                        o.add(Violation.of(field(tp, "type"), ViolationCodes.ENUM));
+                    }
+                    text(tg, "ref", tp, false, o);
+                    text(tg, "slot", tp, false, o);
+                    text(tg, "route", tp, false, o);
+                    textMap(tg, "params", tp, o);
+                    textMap(tg, "variables", tp, o);
+                }
+            }
+        });
+        items(b.getEdges(), field(path, "edges"), out, (e, p, o) -> {
+            text(e, "from", p, true, o);
+            text(e, "to", p, true, o);
+        });
+    }
+
+    private static boolean mapRequired(Map<String, Object> m, String name, String path, List<Violation> out) {
+        if (!m.containsKey(name)) {
+            out.add(Violation.of(field(path, name), ViolationCodes.REQUIRED));
+            return false;
+        }
+        return true;
+    }
+
+    /** Texto do esquema num mapa: ausente (se obrigatório), de outro tipo ou vazio quando obrigatório. */
+    private static void text(Map<String, Object> m, String name, String path, boolean obrigatorio, List<Violation> out) {
+        if (!m.containsKey(name)) {
+            if (obrigatorio) {
+                out.add(Violation.of(field(path, name), ViolationCodes.REQUIRED));
+            }
+            return;
+        }
+        if (!(m.get(name) instanceof String s)) {
+            out.add(Violation.of(field(path, name), ViolationCodes.TYPE));
+        } else if (obrigatorio && s.isEmpty()) {
+            out.add(Violation.of(field(path, name), ViolationCodes.MIN_LENGTH, "limit", 1));
+        }
+    }
+
+    private static void number(Map<String, Object> m, String name, String path, boolean obrigatorio, List<Violation> out) {
+        if (!m.containsKey(name)) {
+            if (obrigatorio) {
+                out.add(Violation.of(field(path, name), ViolationCodes.REQUIRED));
+            }
+            return;
+        }
+        if (!(m.get(name) instanceof Number)) {
+            out.add(Violation.of(field(path, name), ViolationCodes.TYPE));
+        }
+    }
+
+    private static void textMap(Map<String, Object> m, String name, String path, List<Violation> out) {
+        if (!m.containsKey(name)) {
+            return;
+        }
+        if (!(m.get(name) instanceof Map<?, ?> mapa)) {
+            out.add(Violation.of(field(path, name), ViolationCodes.TYPE));
+            return;
+        }
+        mapa.forEach((k, v) -> {
+            if (!(v instanceof String)) {
+                out.add(Violation.of(field(field(path, name), String.valueOf(k)), ViolationCodes.TYPE));
+            }
+        });
     }
 
     // ---------------------------------------------------------------------------------------------

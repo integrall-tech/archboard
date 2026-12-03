@@ -15,9 +15,9 @@
 
 ## 2. Modelo e validação
 
-- [ ] 2.1 Estender o esquema com os nós (`kind` e configuração de cada um) e as ligações (`from`, `to` com porta); `popupOnly` no widget `group`
-- [ ] 2.2 Validador no núcleo: tipos de nó, portas existentes, expressões válidas, ciclos só com `timer`, destino de `navigate` (rota do catálogo ou painel publicado)
-- [ ] 2.3 Validação na publicação: também nós órfãos (widget removido)
+- [x] 2.1 Estender o esquema com os nós (`kind` e configuração de cada um) e as ligações (`from`, `to` com porta); `popupOnly` no widget `group`
+- [x] 2.2 Validador no núcleo: tipos de nó, portas existentes (as de widget só no formato; o editor confere a definição, 3.5), expressões válidas, ciclos só com `timer`, destino de `navigate` (rota do catálogo ou painel publicado)
+- [x] 2.3 Validação na publicação: também nós órfãos (widget removido)
 
 ## 3. Editor
 
