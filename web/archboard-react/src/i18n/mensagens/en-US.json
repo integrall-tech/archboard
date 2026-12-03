@@ -853,5 +853,13 @@
   "blueprint.ligacoes.saida": "Connect output",
   "blueprint.ligacoes.destino": "to input",
   "blueprint.ligacoes.sem-destino": "No input available without closing a loop.",
-  "blueprint.ligacoes.ligar": "Connect"
+  "blueprint.ligacoes.ligar": "Connect",
+  "visualizador.popup": "Details",
+  "visualizador.fechar-popup": "Close",
+  "blueprint.console.titulo": "Blueprint console",
+  "blueprint.console.limpar": "Clear",
+  "blueprint.console.vazio": "Interact with the dashboard to see the blueprint steps.",
+  "blueprint.console.passo": "#{disparo} {no} · {porta} ← {valor}",
+  "blueprint.console.erro": "#{disparo} {no}: {motivo} (position {posicao})",
+  "blueprint.console.limite": "#{disparo} Stopped at {no}: the trigger went past {limite} steps."
 }

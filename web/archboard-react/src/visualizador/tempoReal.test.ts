@@ -93,4 +93,21 @@ describe('canais de tempo real', () => {
     c.reset();
     expect(sinais[1]!.aborted).toBe(true);
   });
+
+  // Nó `stream` do blueprint (add-blueprint 4.6): mensagens a partir das entregas do canal, sem outro canal.
+  it('mensagens: append entrega cada linha nova; replace só a última; sem linhas, nada', () => {
+    const f = falso();
+    const c = new StreamChannels(f.open);
+    const recebidas: [string, unknown[]][] = [];
+    const sair = c.onMessage((dataset, rows) => recebidas.push([dataset, [...rows]]));
+    c.sync([{ dataset: 's', widgetId: 'w1' }]);
+    f.aberturas[0]!.emitir(dados('1', [{ v: 1 }, { v: 2 }], { mode: 'append', window: 10, reset: false }));
+    f.aberturas[0]!.emitir(dados('2', [{ v: 3 }, { v: 4 }]));
+    f.aberturas[0]!.emitir(dados('3', []));
+    expect(recebidas).toEqual([['s', [{ v: 1 }, { v: 2 }]], ['s', [{ v: 4 }]]]);
+    sair();
+    f.aberturas[0]!.emitir(dados('4', [{ v: 5 }]));
+    expect(recebidas).toHaveLength(2);
+    expect(f.aberturas).toHaveLength(1);
+  });
 });

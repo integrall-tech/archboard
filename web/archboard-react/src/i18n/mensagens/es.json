@@ -853,5 +853,13 @@
   "blueprint.ligacoes.saida": "Conectar la salida",
   "blueprint.ligacoes.destino": "a la entrada",
   "blueprint.ligacoes.sem-destino": "Ninguna entrada disponible sin cerrar un ciclo.",
-  "blueprint.ligacoes.ligar": "Conectar"
+  "blueprint.ligacoes.ligar": "Conectar",
+  "visualizador.popup": "Detalle",
+  "visualizador.fechar-popup": "Cerrar",
+  "blueprint.console.titulo": "Consola del blueprint",
+  "blueprint.console.limpar": "Limpiar",
+  "blueprint.console.vazio": "Interactúe con el panel para ver los pasos del blueprint.",
+  "blueprint.console.passo": "#{disparo} {no} · {porta} ← {valor}",
+  "blueprint.console.erro": "#{disparo} {no}: {motivo} (posición {posicao})",
+  "blueprint.console.limite": "#{disparo} Se detuvo en {no}: el disparo superó {limite} pasos."
 }

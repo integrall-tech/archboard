@@ -33,10 +33,10 @@
 - [x] 4.0 Parâmetros do blueprint em `/settings/effective` e `/settings/viewer`, e `GET /display/settings` para o telão (ADR-023 e ADR-024, adendos de 03/12/2026)
 - [x] 4.1 Motor de execução no visualizador
 - [x] 4.2 Limite de `blueprint.max-steps` passos por disparo
-- [ ] 4.3 Console de depuração na pré-visualização
-- [ ] 4.4 `visibility` sem reorganizar a grade; `popup` de grupo (`popupOnly`) ou de outro painel publicado
-- [ ] 4.5 `navigate` por `onNavigate` do visualizador, só com rotas de `blueprint.navigate-routes` ou painéis publicados
-- [ ] 4.6 `stream` pelo canal do widget referenciado; `recarregar` em todo widget com dataset
+- [x] 4.3 Console de depuração na pré-visualização
+- [x] 4.4 `visibility` sem reorganizar a grade; `popup` de grupo (`popupOnly`) ou de outro painel publicado
+- [x] 4.5 `navigate` por `onNavigate` do visualizador, só com rotas de `blueprint.navigate-routes` ou painéis publicados
+- [x] 4.6 `stream` pelo canal do widget referenciado; `recarregar` em todo widget com dataset
 
 ## 5. Testes
 

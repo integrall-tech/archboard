@@ -852,6 +852,37 @@ describe('DashboardEditor', () => {
 
   // add-blueprint, 3.2 e 3.3: tela "blueprint" do contrato, paleta, lista de widgets e desfazer.
   describe('blueprint', () => {
+    // Tarefa 4.3: console de depuração na pré-visualização, com passos e erros do motor.
+    it('pré-visualizar mostra o console do blueprint com os passos e o erro de expressão; limpar esvazia', async () => {
+      const seletor = definicao('seletor', ({ emit }) => <button onClick={() => emit('select', { field: 'filial', value: 'ldb' })}>escolher</button>,
+        { events: [{ name: 'select', label: { 'pt-BR': 'Seleção' } }] });
+      const s = servidor({
+        extras: [{ id: 'sel', type: 'seletor', typeVersion: 1, placement: { lg: { x: 12, y: 0, w: 6, h: 6 } } }],
+        ajuste: (d) => ({ ...d, blueprint: { nodes: [
+          { id: 'n1', kind: 'widget', ref: 'sel', x: 0, y: 0 },
+          { id: 'n2', kind: 'variable', key: 'filial', expr: 'valor.value', x: 0, y: 0 },
+          { id: 'n3', kind: 'transform', expr: 'valor.value / 0', x: 0, y: 0 },
+        ], edges: [{ from: 'n1:select', to: 'n2:set' }, { from: 'n1:select', to: 'n3:in' }] } }),
+      });
+      montar(s.fetch, { widgets: [...builtinWidgets, seletor] });
+      await esperar();
+      fireEvent.click(screen.getByRole('button', { name: 'Pré-visualizar' }));
+      await esperar();
+      const consoleDoBlueprint = screen.getByTestId('blueprint-console');
+      expect(consoleDoBlueprint.textContent).toContain('Interaja com o painel');
+      fireEvent.click(within(screen.getByTestId('editor-preview')).getByRole('button', { name: 'escolher' }));
+      await esperar();
+      const linhas = within(consoleDoBlueprint).getAllByRole('listitem');
+      expect(linhas.map((l) => l.textContent)).toEqual([
+        '#1 n2 · set ← {"field":"filial","value":"ldb"}',
+        '#1 n3 · in ← {"field":"filial","value":"ldb"}',
+        expect.stringMatching(/^#1 n3: .+ \(posição \d+\)$/),
+      ]);
+      expect(linhas[2]!.getAttribute('data-type')).toBe('error');
+      fireEvent.click(within(consoleDoBlueprint).getByRole('button', { name: 'Limpar' }));
+      expect(within(consoleDoBlueprint).queryAllByRole('listitem')).toHaveLength(0);
+    }, 15_000);
+
     const abrir = async () => {
       fireEvent.click(await screen.findByTestId('open-blueprint'));
       await act(async () => {});
