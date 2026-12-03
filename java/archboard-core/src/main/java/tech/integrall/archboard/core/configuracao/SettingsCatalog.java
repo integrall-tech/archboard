@@ -138,6 +138,12 @@ public final class SettingsCatalog {
     public static final SettingKey<Integer> BLUEPRINT_MAX_STEPS = integer(TENANT, G_INTERACOES, "blueprint.max-steps", 200, 1, null);
     public static final SettingKey<Integer> BLUEPRINT_MAX_EXPRESSION_DEPTH = integer(TENANT, G_INTERACOES,
             "blueprint.max-expression-depth", 32, 1, null);
+    /** Operações por avaliação de expressão (ADR-008, adendo). */
+    public static final SettingKey<Integer> BLUEPRINT_MAX_EXPRESSION_OPS = integer(TENANT, G_INTERACOES,
+            "blueprint.max-expression-ops", 10_000, 1, null);
+    /** Tamanho de lista criada ou percorrida por uma expressão (ADR-008, adendo). */
+    public static final SettingKey<Integer> BLUEPRINT_MAX_LIST_SIZE = integer(TENANT, G_INTERACOES,
+            "blueprint.max-list-size", 1000, 1, null);
     public static final SettingKey<List<String>> BLUEPRINT_NAVIGATE_ROUTES = list(TENANT, G_INTERACOES,
             "blueprint.navigate-routes", List.of(), Set.of());
     public static final SettingKey<Boolean> ASSISTANT_ENABLED = bool(TENANT, G_INTERACOES, "assistant.enabled", true);
