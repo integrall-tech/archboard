@@ -40,6 +40,6 @@
 
 ## 5. Testes
 
-- [ ] 5.1 Teste por tipo de nó
-- [ ] 5.2 Tentativas de escape da linguagem de expressões
-- [ ] 5.3 E2E da tela `blueprint` do contrato, com a comparação com o protótipo
+- [x] 5.1 Teste por tipo de nó
+- [x] 5.2 Tentativas de escape da linguagem de expressões
+- [x] 5.3 E2E da tela `blueprint` do contrato, com a comparação com o protótipo
