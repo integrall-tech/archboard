@@ -108,3 +108,22 @@ Com `assistant.send-data-samples` ligado, o sistema SHALL enviar ao modelo no m�
 
 - **WHEN** um vendedor usa o assistente num tenant com o envio de amostras ligado
 - **THEN** as linhas de amostra são só as que o escopo desse vendedor permite ver, até o limite do tenant
+
+### Requirement: Chave do provedor numa conexão do tenant
+
+O sistema SHALL aceitar a chave do provedor de modelo numa conexão `llm` do tenant, apontada por `assistant.connection`, com prioridade sobre `assistant.api-key` da instalação, e MUST NOT expor essa chave na API, em log ou em auditoria.
+
+#### Scenario: Tenant com chave própria
+
+- **WHEN** o tenant aponta `assistant.connection` para uma conexão `llm` com segredo e a instalação não tem `assistant.api-key`
+- **THEN** o botão do assistente aparece para esse tenant, e as chamadas ao provedor usam a chave da conexão
+
+#### Scenario: Conexão de outro tipo
+
+- **WHEN** um administrador aponta `assistant.connection` para uma conexão `jdbc`
+- **THEN** a gravação do parâmetro é recusada
+
+#### Scenario: Dataset numa conexão llm
+
+- **WHEN** um dataset aponta para uma conexão `llm`
+- **THEN** a gravação do dataset é recusada

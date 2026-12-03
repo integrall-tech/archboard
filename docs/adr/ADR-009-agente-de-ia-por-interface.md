@@ -55,6 +55,6 @@ Proposto no PR de especificação do pacote; o merge do PR vale como aceite.
 7. **Decisão registrada.** `POST /assistant/sessions/{id}/drafts/{draftId}/decision` com `accepted` ou `discarded`. "Ajustar" é uma mensagem nova, com o rascunho atual no contexto do agente.
 8. **Orçamento.** Passar de `assistant.max-tokens-per-message` ou de `assistant.max-tool-calls` encerra a mensagem com `error {code: "assistant.budget.exceeded"}`. Um rascunho válido já proposto continua de pé.
 9. **Amostras de dados.** Só com `assistant.send-data-samples` ligado, `listDatasets` traz até `assistant.max-sample-rows` linhas por dataset, lidas com o escopo do usuário.
-10. **Pedidos de referência.** No CI, o conjunto roda com o modelo simulado e respostas gravadas, sem segredo nem custo. Com o modelo real, roda num workflow manual, com um segredo do repositório configurado pelo decisor.
+10. **Pedidos de referência.** No CI, o conjunto roda com o modelo simulado e respostas gravadas, sem segredo nem custo. Com o modelo real, roda só na máquina de quem avalia, com a chave no ambiente local, por um comando documentado; nenhuma chave de provedor fica no GitHub (decisão do decisor em 03/12/2026).
 11. **Persistência e auditoria.** Sessões e mensagens ficam em tabelas próprias (migração `V6`), por painel e usuário. Eventos de auditoria `assistant.draft.proposed` (resumo do patch e hash do prompt) e `assistant.draft.decided` (decisão); a retenção segue `audit.retention-days`.
 12. **Implementação padrão:** ver ADR-026.

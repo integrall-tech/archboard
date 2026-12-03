@@ -48,3 +48,7 @@ Três restrições pesam:
 | MQTT dentro do `archboard-core` com biblioteca | Quebra a regra de dependências do núcleo (ADR-003) |
 | Seguir redirecionamento só para host permitido | Mais código e mais casos a testar, para um uso raro em APIs de dados |
 | Política só para HTTP | WebSocket é HTTP com upgrade, e um broker MQTT também é saída do servidor: as mesmas regras de SSRF valem |
+
+## Adendo de 03/12/2026 — Conexão `llm`
+
+O ADR-026 (adendo de 03/12/2026) acrescenta o tipo `llm`: URL base `https://` do provedor de modelo e a chave como segredo cifrado, enviada em `Authorization: Bearer`. A conexão segue a mesma política de saída do item 4 e serve só ao assistente; dataset que aponta para ela é recusado.
