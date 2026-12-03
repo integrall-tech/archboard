@@ -1,7 +1,7 @@
 // Editor do blueprint (add-blueprint, tarefas 3.2 e 3.3; contrato da tela "blueprint" do protótipo): paleta de
 // nós e lista de widgets à esquerda, grafo no centro (@xyflow/react, ADR-010) e propriedades à direita. O
 // documento continua no store do editor: cada alteração do grafo é um comando desfazível.
-import { memo, useCallback, useEffect, useMemo, useState, type DragEvent } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Badge, Button, Group, Stack, Text, Tooltip } from '@mantine/core';
 import {
   Background, Controls, Handle, Position, ReactFlow, ReactFlowProvider, useReactFlow,
@@ -18,6 +18,8 @@ import {
 } from '../../blueprint/grafo';
 import type { EditorStore } from '../store';
 import { addNode, connect, moveNodes, removeElements } from './comandos';
+import { Propriedades, type NodeInfo } from './Propriedades';
+import type { Limites } from '../../blueprint/expressoes';
 
 /** Tipo de arrasto da paleta para o grafo. */
 const DRAG_TYPE = 'application/x-archboard-blueprint-node';
@@ -47,18 +49,22 @@ export interface EditorDeBlueprintProps {
   chrome: ThemeTokens;
   scheme: 'light' | 'dark';
   context: NodeContext;
+  /** Limites das expressões do tenant (`blueprint.max-expression-*`), para validar ao digitar. */
+  limits: Limites;
 }
 
 export function EditorDeBlueprint(props: EditorDeBlueprintProps) {
   return <ReactFlowProvider><Conteudo {...props} /></ReactFlowProvider>;
 }
 
-function Conteudo({ store, doc, chrome, scheme, context }: EditorDeBlueprintProps) {
+function Conteudo({ store, doc, chrome, scheme, context, limits }: EditorDeBlueprintProps) {
   const { i18n, widgets: registry } = useArchBoard();
   const t = i18n.t;
   const flow = useReactFlow<FlowNode, FlowEdge>();
   const [selected, setSelected] = useState<string | undefined>();
   const [notice, setNotice] = useState<string | undefined>();
+  // Nó recém-acrescentado: entra no grafo já selecionado (senão a seleção vazia do grafo apagaria a escolha).
+  const justAdded = useRef<string | undefined>(undefined);
 
   const nodes = doc.blueprint?.nodes ?? NO_NODES;
   const edges = doc.blueprint?.edges ?? NO_EDGES;
@@ -102,7 +108,7 @@ function Conteudo({ store, doc, chrome, scheme, context }: EditorDeBlueprintProp
       const { title, summary } = describe(n);
       const old = before.get(n.id);
       return {
-        id: n.id, type: 'bp', position: { x: n.x, y: n.y }, selected: old?.selected ?? false, measured: old?.measured,
+        id: n.id, type: 'bp', position: { x: n.x, y: n.y }, selected: old ? old.selected : n.id === justAdded.current, measured: old?.measured,
         ariaLabel: `${t(`blueprint.tipo.${n.kind}`)}: ${title}`,
         data: {
           node: n, title, summary, orphan: orphans.has(n.id), chrome,
@@ -184,9 +190,10 @@ function Conteudo({ store, doc, chrome, scheme, context }: EditorDeBlueprintProp
     }
     const node = make(id);
     if (!node) return;
+    justAdded.current = id;
+    setFlowNodes((prev) => prev.map((n) => ({ ...n, selected: false })));
     store.execute(addNode({ ...node, x: Math.round(pos.x), y: Math.round(pos.y) }));
     setSelected(id);
-    setFlowNodes((prev) => prev.map((n) => ({ ...n, selected: n.id === id })));
   }, [store, flow]);
 
   const makeKind = useCallback((kind: Exclude<NodeKind, 'widget'>) => (id: string): BlueprintNode | undefined => {
@@ -209,6 +216,7 @@ function Conteudo({ store, doc, chrome, scheme, context }: EditorDeBlueprintProp
   };
 
   const current = nodes.find((n) => n.id === selected);
+  const info = useMemo(() => new Map<string, NodeInfo>(flowNodes.map((n) => [n.id, n.data])), [flowNodes]);
 
   return (
     <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '232px 1fr 288px', minHeight: 0 }}>
@@ -231,7 +239,8 @@ function Conteudo({ store, doc, chrome, scheme, context }: EditorDeBlueprintProp
         <Stack p="xs" gap="xs">
           {notice && <Text size="sm" role="alert" c={chrome.negative}>{notice}</Text>}
           {current
-            ? <Propriedades node={current} data={flowNodes.find((n) => n.id === current.id)?.data}
+            ? <Propriedades key={current.id} store={store} doc={doc} node={current} info={info} context={context} limits={limits}
+                chrome={chrome} orphan={orphans.has(current.id)}
                 onRemove={() => { store.execute(removeElements([current.id], [])); setSelected(undefined); }} />
             : <Resumo nodes={nodes.length} edges={edges.length} orphans={[...orphans]} chrome={chrome}
                 onGoTo={(id) => {
@@ -325,24 +334,6 @@ function Paleta({ doc, context, chrome, onKind, onWidget }: {
         })}
       </Stack>
     </aside>
-  );
-}
-
-function Propriedades({ node, data, onRemove }: { node: BlueprintNode; data: NodeData | undefined; onRemove: () => void }) {
-  const { i18n } = useArchBoard();
-  const t = i18n.t;
-  return (
-    <Stack gap={6}>
-      <Text size="sm" fw={600}>{`${data?.title ?? ''} · ${node.id}`}</Text>
-      <Text size="xs" ff="monospace">{t(`blueprint.tipo.${node.kind}`)}</Text>
-      {data?.summary && <Text size="xs" ff="monospace">{data.summary}</Text>}
-      {data?.orphan && <Text size="xs" role="alert" c={data.chrome.negative}>{t('blueprint.aviso.orfao')}</Text>}
-      <Text size="xs" fw={600}>{t('blueprint.entradas')}</Text>
-      <Text size="xs">{data?.inputs.map((p) => p.label).join(', ') || '—'}</Text>
-      <Text size="xs" fw={600}>{t('blueprint.saidas')}</Text>
-      <Text size="xs">{data?.outputs.map((p) => p.label).join(', ') || '—'}</Text>
-      <Group><Button size="compact-xs" variant="default" color="red" onClick={onRemove}>{t('editor.acao.excluir')}</Button></Group>
-    </Stack>
   );
 }
 

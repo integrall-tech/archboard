@@ -50,6 +50,7 @@ import { CanvasInterno, canvasWidgets, fundoCss } from '../visualizador/canvas';
 import { SHORTCUTS, keysLabel, useShortcuts, type ShortcutName } from './atalhos';
 import { EditorDeBlueprint } from './blueprint/EditorDeBlueprint';
 import type { NodeContext } from '../blueprint/grafo';
+import { LIMITES_PADRAO, type Limites } from '../blueprint/expressoes';
 
 export interface DashboardEditorProps {
   dashboardId: string;
@@ -169,6 +170,15 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
       minRefreshSeconds: parseDuration(settings['data.min-refresh'], 30_000) / 1000,
       routes: list(settings['blueprint.navigate-routes']),
       slots: list(settings['publish.slots']),
+    };
+  }, [settings]);
+  // Limites das expressões do tenant; sem o parâmetro, o padrão do catálogo (RFC-005).
+  const blueprintLimits = useMemo<Limites>(() => {
+    const n = (k: string, d: number) => (typeof settings[k] === 'number' ? settings[k] as number : d);
+    return {
+      profundidade: n('blueprint.max-expression-depth', LIMITES_PADRAO.profundidade),
+      operacoes: n('blueprint.max-expression-ops', LIMITES_PADRAO.operacoes),
+      lista: n('blueprint.max-list-size', LIMITES_PADRAO.lista),
     };
   }, [settings]);
   // Seleção (tarefa 3.3): excluir, duplicar, copiar e colar; a área de transferência leva os widgets
@@ -347,7 +357,7 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
       <Filtros store={store} doc={doc} datasets={datasets} chrome={chrome} opened={filtros} onClose={() => setFiltros(false)} />
 
       {blueprint
-        ? <EditorDeBlueprint store={store} doc={doc} chrome={chrome} scheme={theme.scheme === 'dark' ? 'dark' : 'light'} context={blueprintContext} />
+        ? <EditorDeBlueprint store={store} doc={doc} chrome={chrome} scheme={theme.scheme === 'dark' ? 'dark' : 'light'} context={blueprintContext} limits={blueprintLimits} />
         : <>
       <aside data-testid="left-panel" style={{ borderRight: '1px solid var(--mantine-color-default-border)', overflow: 'auto', minHeight: 0 }}>
         <Tabs defaultValue="lib">

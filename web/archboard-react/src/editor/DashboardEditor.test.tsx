@@ -906,6 +906,65 @@ describe('DashboardEditor', () => {
       expect((put.corpo as Dashboard).blueprint?.nodes?.[0]?.target).toEqual({ type: 'route', route: 'clientes.detalhe' });
     });
 
+    // add-blueprint, 3.4. Cenário: Tentativa de acesso ao navegador — o editor marca a expressão como inválida.
+    it('valida a expressão ao digitar e só grava a válida', async () => {
+      const s = servidor();
+      montar(s.fetch);
+      await abrir();
+      fireEvent.click(screen.getByTestId('palette-condition'));
+      await esperar();
+      const campo = within(screen.getByTestId('prop-expr')).queryByRole('textbox') ?? screen.getByTestId('prop-expr');
+      fireEvent.change(campo, { target: { value: 'window.location' } });
+      expect(screen.getByText(/Expressão inválida: nome desconhecido/)).toBeTruthy();
+      fireEvent.blur(campo);
+      await esperar();
+      const ultima = () => (s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)!.corpo as Dashboard).blueprint?.nodes?.[0]?.expr;
+      expect(ultima()).toBe('valor');
+
+      fireEvent.change(campo, { target: { value: 'valor.total > 100000' } });
+      expect(screen.getByText('Expressão válida')).toBeTruthy();
+      fireEvent.keyDown(campo, { key: 'Enter' });
+      await esperar();
+      expect(ultima()).toBe('valor.total > 100000');
+      // O nó mostra a expressão gravada.
+      expect(screen.getByTestId('node-n1').textContent).toContain('valor.total > 100000');
+    });
+
+    it('recusa intervalo do temporizador abaixo de data.min-refresh', async () => {
+      const s = servidor({ parametros: { 'data.min-refresh': '90s' } });
+      montar(s.fetch);
+      await abrir();
+      fireEvent.click(screen.getByTestId('palette-timer'));
+      await esperar();
+      const campo = screen.getByTestId('prop-interval');
+      expect((campo as HTMLInputElement).value).toBe('90 s');
+      fireEvent.change(campo, { target: { value: '30' } });
+      fireEvent.blur(campo);
+      await esperar();
+      expect(screen.getByText('Número inteiro de segundos, no mínimo 90.')).toBeTruthy();
+      expect((s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)!.corpo as Dashboard).blueprint?.nodes?.[0]?.intervalSeconds).toBe(90);
+    });
+
+    it('liga e desfaz a ligação pelo painel, sem o mouse no grafo', async () => {
+      const s = servidor();
+      montar(s.fetch);
+      await abrir();
+      fireEvent.click(screen.getByTestId('palette-transform'));
+      fireEvent.click(screen.getByTestId('palette-condition'));
+      await act(async () => {});
+      // n2 (condição) selecionado; liga a saída "verdadeiro" à entrada de n1 (transformar).
+      fireEvent.click(screen.getByTestId('prop-edge-to'));
+      fireEvent.click(await screen.findByRole('option', { name: 'Transformar · entrada', hidden: true }));
+      fireEvent.click(screen.getByTestId('prop-edge-add'));
+      await esperar();
+      const ligacoes = () => (s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)!.corpo as Dashboard).blueprint?.edges;
+      expect(ligacoes()).toEqual([{ from: 'n2:true', to: 'n1:in' }]);
+      expect(screen.getByTestId('prop-edge').textContent).toContain('Condição · verdadeiro → Transformar · entrada');
+      fireEvent.click(screen.getByRole('button', { name: /Remover a ligação/ }));
+      await esperar();
+      expect(ligacoes()).toEqual([]);
+    });
+
     it('destaca o nó órfão e avisa que a publicação fica bloqueada (spec blueprint, "Widget removido")', async () => {
       montar(servidor({ ajuste: (d) => ({ ...d, blueprint: { nodes: [{ id: 'n1', kind: 'widget', ref: 'w9', x: 0, y: 0 }], edges: [] } }) }).fetch);
       await abrir();
