@@ -115,7 +115,7 @@ Operações: `addWidget`, `updateWidget`, `moveWidget`, `removeWidget`, `addVari
 
 - Widget novo usa id provisório (`novo-1`…); ao aceitar, o designer troca pelos ids definitivos, e as referências no mesmo patch acompanham.
 - `updateWidget.set` aceita só caminhos sob `props.`, `data.`, `style.` e `placement.`.
-- Validação no núcleo, antes de o designer mostrar o rascunho: esquema do painel, tipo de widget do catálogo da sessão e de `widgets.enabled-types`, dataset visível ao usuário, sobreposição no layout em grade e caminho permitido. Códigos: `assistant.patch.schema`, `assistant.patch.widget-type`, `assistant.patch.dataset`, `assistant.patch.overlap`, `assistant.patch.path-not-allowed`, `assistant.patch.widget-not-found`. O erro volta ao agente como resultado de `proposePatch`.
+- Validação no núcleo, antes de o designer mostrar o rascunho: esquema do painel, tipo de widget do catálogo da sessão e de `widgets.enabled-types`, dataset visível ao usuário, sobreposição no layout em grade e caminho permitido. Códigos: `assistant.patch.schema`, `assistant.patch.widget-type`, `assistant.patch.dataset`, `assistant.patch.overlap`, `assistant.patch.path-not-allowed`, `assistant.patch.widget-not-found`. O erro volta ao agente como resultado de `proposePatch`. [confirmado: `java/archboard-core/src/main/java/tech/integrall/archboard/core/assistente/PatchApplier.java` e `PatchValidator.java`]
 
 ### 2.3 Sessão
 

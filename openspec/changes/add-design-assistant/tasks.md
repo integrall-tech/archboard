@@ -6,10 +6,10 @@
 
 ## 1. Núcleo
 
-- [ ] 1.1 Interface `DesignAssistant` e tipos de evento da sessão
-- [ ] 1.2 Ferramentas: `listWidgetTypes`, `listDatasets`, `getDashboardContext`, `proposePatch`, `renderDraft`, `askUser`
-- [ ] 1.3 Formato de patch e aplicador puro (painel + patch → painel), com ids provisórios e lista branca de caminhos
-- [ ] 1.4 Validação de patch: esquema, tipos do catálogo da sessão e de `widgets.enabled-types`, datasets visíveis ao usuário, sobreposição no layout; códigos `assistant.patch.*`
+- [x] 1.1 Interface `DesignAssistant` e tipos de evento da sessão
+- [x] 1.2 Ferramentas: `listWidgetTypes`, `listDatasets`, `getDashboardContext`, `proposePatch`, `renderDraft`, `askUser`
+- [x] 1.3 Formato de patch e aplicador puro (painel + patch → painel), com ids provisórios e lista branca de caminhos
+- [x] 1.4 Validação de patch: esquema, tipos do catálogo da sessão e de `widgets.enabled-types`, datasets visíveis ao usuário, sobreposição no layout; códigos `assistant.patch.*`
 - [ ] 1.5 Catálogo de tipos de widget com `aiDescription` recebido no corpo de `POST /assistant/sessions`, tratado como dado não confiável
 
 ## 2. Sessão

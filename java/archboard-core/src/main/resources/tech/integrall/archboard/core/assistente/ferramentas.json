@@ -1,0 +1,58 @@
+[
+  {
+    "name": "listWidgetTypes",
+    "description": "Lista os tipos de widget que o designer oferece: tipo, versão, categoria, contrato de dados (papéis de campo que o widget espera) e quando usar cada um (aiDescription).",
+    "parameters": { "type": "object", "properties": {}, "additionalProperties": false }
+  },
+  {
+    "name": "listDatasets",
+    "description": "Lista os datasets que o usuário pode usar: chave, nome, tipo, parâmetros e campos de saída com papel e unidade. Linhas de exemplo só vêm quando o tenant permite.",
+    "parameters": { "type": "object", "properties": {}, "additionalProperties": false }
+  },
+  {
+    "name": "getDashboardContext",
+    "description": "Devolve o painel em edição (JSON, sem linhas de dados), os widgets selecionados pelo autor, o modo de layout e o rascunho em discussão, se houver.",
+    "parameters": { "type": "object", "properties": {}, "additionalProperties": false }
+  },
+  {
+    "name": "proposePatch",
+    "description": "Propõe uma alteração do painel como patch. O núcleo valida e devolve o draftId, ou as violações para corrigir. Operações: addWidget {widget} (id provisório novo-1, novo-2…), updateWidget {id, set: {caminho: valor}} com caminhos sob props., data., style. ou placement., moveWidget {id, placement}, removeWidget {id}, addVariable {variable}, addFilter {filter}, setTheme {theme}, setLayout {layout}. Nada é aplicado sem o autor aceitar.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "summary": { "type": "string", "description": "Resumo curto da alteração, no idioma do autor." },
+        "ops": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": { "op": { "type": "string", "enum": ["addWidget", "updateWidget", "moveWidget", "removeWidget", "addVariable", "addFilter", "setTheme", "setLayout"] } },
+            "required": ["op"]
+          }
+        }
+      },
+      "required": ["summary", "ops"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "renderDraft",
+    "description": "Mostra ao autor, na camada de rascunho do designer, um patch já aceito por proposePatch.",
+    "parameters": {
+      "type": "object",
+      "properties": { "draftId": { "type": "string" } },
+      "required": ["draftId"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "askUser",
+    "description": "Pergunta ao autor um dado que falta. A resposta chega na próxima mensagem; depois de perguntar, encerre a resposta.",
+    "parameters": {
+      "type": "object",
+      "properties": { "question": { "type": "string" } },
+      "required": ["question"],
+      "additionalProperties": false
+    }
+  }
+]

@@ -1,6 +1,6 @@
 # ADR-026 — Implementação padrão do assistente de IA
 
-- **Status:** Proposto
+- **Status:** Aceito
 - **Data:** 2026-12-03
 - **Decisor:** Edson Martins
 
