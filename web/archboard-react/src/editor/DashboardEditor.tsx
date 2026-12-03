@@ -49,6 +49,8 @@ import { newCanvasWidget } from './canvas/comandos';
 import { CanvasInterno, canvasWidgets, fundoCss } from '../visualizador/canvas';
 import { SHORTCUTS, keysLabel, useShortcuts, type ShortcutName } from './atalhos';
 import { EditorDeBlueprint } from './blueprint/EditorDeBlueprint';
+import { GavetaDoAssistente, type DraftShown } from '../assistente/GavetaDoAssistente';
+import { draftLayer } from '../assistente/patch';
 import { appendLog, ConsoleDeDepuracao } from './blueprint/ConsoleDeDepuracao';
 import type { MotorLog } from '../blueprint/motor';
 import type { NodeContext } from '../blueprint/grafo';
@@ -164,6 +166,9 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
     store.reset(d.document);
   }, [store]);
   const [preview, setPreview] = useState(false);
+  // Assistente de IA (add-design-assistant, grupo 4): a gaveta e o rascunho pendente, mostrado por cima do painel.
+  const [assistente, setAssistente] = useState(false);
+  const [rascunho, setRascunho] = useState<DraftShown | null>(null);
   // Console de depuração do blueprint na pré-visualização (add-blueprint, 4.3): começa vazio a cada entrada.
   const [motorLog, setMotorLog] = useState<readonly MotorLog[]>([]);
   const onBlueprintLog = useCallback((entry: MotorLog) => setMotorLog((l) => appendLog(l, entry)), []);
@@ -249,7 +254,10 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
     .map(([k, w]) => [k, w.value])), [doc.variables, today]);
   // Canvas livre (add-free-canvas): os widgets em pixels; na grade, os com posição de grade.
   const canvas = doc.layout?.mode === 'canvas';
-  const widgets = useMemo(() => (canvas ? canvasWidgets : gridWidgets)(doc.widgets ?? []), [doc.widgets, canvas]);
+  // Camada de rascunho (4.2): o painel com o patch, travado, com a marca do que é novo, alterado ou removido.
+  const camada = useMemo(() => (rascunho ? draftLayer(doc, rascunho.patch) : null), [doc, rascunho]);
+  const shownWidgets = camada ? camada.doc.widgets : doc.widgets;
+  const widgets = useMemo(() => (canvas ? canvasWidgets : gridWidgets)(shownWidgets ?? []), [shownWidgets, canvas]);
   const [zoom, setZoom] = useState(1);
   const calls = useMemo(() => planCalls(widgets.filter((w) => w.data?.dataset).map((w) => ({
     widgetId: w.id, dataset: w.data!.dataset, params: resolveParams(w.data!.params, values),
@@ -279,20 +287,28 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
   const cell = (w: DashboardWidget) => {
     const key = keyByWidget.get(w.id);
     const data = key ? toWidgetData(scheduler.get(key), i18n.t) : NO_DATA;
-    const isSel = !preview && selected.has(w.id);
+    const isSel = !preview && !camada && selected.has(w.id);
+    const marca = camada?.marks.get(w.id);
+    const corDaMarca = marca === 'added' ? theme.tokens.positive : marca === 'removed' ? theme.tokens.negative : theme.tokens.primary;
     // No canvas, a seleção é desenhada pelo palco (com alças); na grade, pelo contorno da célula.
-    const style: CSSProperties = { ...cardStyle(theme, w.style, semMoldura(w.type)), outline: isSel && !canvas ? `2px solid ${theme.tokens.primary}` : undefined, outlineOffset: -2 };
+    const style: CSSProperties = { ...cardStyle(theme, w.style, semMoldura(w.type)), outline: isSel && !canvas ? `2px solid ${theme.tokens.primary}` : undefined, outlineOffset: -2,
+      ...(marca ? { outline: `2px ${marca === 'removed' ? 'dashed' : 'solid'} ${corDaMarca}`, opacity: marca === 'removed' ? 0.5 : undefined, position: 'relative' } : {}) };
     return (
-      <div style={style} data-cell={w.id} data-selected={isSel || undefined}
+      <div style={style} data-cell={w.id} data-selected={isSel || undefined} data-draft={marca}
         // Seleciona sem interromper o clique: abas e controles dentro do widget continuam funcionando. Em
-        // estruturas, a célula de dentro é a última a selecionar.
-        onClickCapture={preview ? undefined : (e) => {
+        // estruturas, a célula de dentro é a última a selecionar. Com rascunho pendente, nada se seleciona.
+        onClickCapture={preview || camada ? undefined : (e) => {
           store.select(e.shiftKey || e.metaKey || e.ctrlKey ? (selected.has(w.id) ? selection.filter((x) => x !== w.id) : [...selection, w.id]) : [w.id]);
         }}>
         <WidgetIdProvider value={w.id}>
           <WidgetFrame widget={w} data={data} theme={themeById.get(w.id) ?? theme} mode={preview ? 'view' : 'edit'}
             onRetry={key ? () => scheduler.retry(key) : undefined} />
         </WidgetIdProvider>
+        {marca && (
+          <span style={{ position: 'absolute', top: 4, right: 4, fontSize: 11, padding: '0 6px', borderRadius: 4, background: corDaMarca, color: theme.tokens.body }}>
+            {t(`assistente.marca.${marca}`)}
+          </span>
+        )}
       </div>
     );
   };
@@ -334,7 +350,10 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
       // O cinza "dimmed" do Mantine fica abaixo do contraste AA; no editor, vale o texto secundário do pacote.
       style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gridTemplateColumns: '232px 1fr 288px', height: '100%', minHeight: 480, minWidth: 1040,
         ['--mantine-color-dimmed' as string]: chrome.dimmed }}>
+      <GavetaDoAssistente opened={assistente} onClose={() => setAssistente(false)} dashboardId={draft.id} store={store} chrome={chrome}
+        enabledTypesSetting={settings['widgets.enabled-types']} onDraft={setRascunho} />
       <Cabecalho store={store} state={state} preview={preview} blueprint={blueprint}
+        assistant={assistente} onAssistant={() => { setAssistente((a) => !a); setPreview(false); setBlueprint(false); }}
         onPreview={async () => {
           // O visualizador lê os dados do rascunho gravado: grava antes de entrar.
           if (!preview) await saveNow();
@@ -483,9 +502,12 @@ interface CabecalhoProps {
   onPublish: () => void;
   /** "Exportar PNG", quando `export.image.enabled` está ligado. */
   exportButton: ReactNode;
+  /** Gaveta do assistente aberta. */
+  assistant: boolean;
+  onAssistant: () => void;
 }
 
-function Cabecalho({ store, state, preview, onPreview, blueprint, onBlueprint, settings, onExit, onHelp, onFilters, filterCount, onHistory, onPublish, exportButton }: CabecalhoProps) {
+function Cabecalho({ store, state, preview, onPreview, blueprint, onBlueprint, settings, onExit, onHelp, onFilters, filterCount, onHistory, onPublish, exportButton, assistant, onAssistant }: CabecalhoProps) {
   const strong = useStrongColor();
   const { i18n } = useArchBoard();
   const t = i18n.t;
@@ -534,7 +556,8 @@ function Cabecalho({ store, state, preview, onPreview, blueprint, onBlueprint, s
       <BotaoIcone icone="filters" padrao={DEFAULT_ICONS.filters} rotulo={t('editor.filtros.botao', { n: filterCount })} contagem={filterCount} data-testid="open-filters" onClick={onFilters} />
       <div style={{ flex: 1 }} />
       <BotaoIcone icone="shortcuts" padrao={DEFAULT_ICONS.shortcuts} rotulo={t('editor.atalho.titulo')} variant="subtle" onClick={onHelp} />
-      {settings['assistant.enabled'] !== false && <BotaoIcone icone="assistant" padrao={DEFAULT_ICONS.assistant} rotulo={t('editor.assistente')} data-testid="open-assistant" disabled />}
+      {settings['assistant.enabled'] !== false && <BotaoIcone icone="assistant" padrao={DEFAULT_ICONS.assistant} rotulo={t('editor.assistente')} data-testid="open-assistant"
+        aria-pressed={assistant} variant={assistant ? 'light' : 'default'} onClick={onAssistant} />}
       {settings['blueprint.enabled'] !== false && (
         <BotaoIcone icone="blueprint" padrao={DEFAULT_ICONS.blueprint} rotulo={blueprint ? t('editor.voltar-ao-designer') : t('editor.blueprint')}
           data-testid="open-blueprint" aria-pressed={blueprint} variant={blueprint ? 'light' : 'default'} onClick={onBlueprint} />

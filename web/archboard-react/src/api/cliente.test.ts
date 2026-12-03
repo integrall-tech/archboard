@@ -177,3 +177,37 @@ describe('cliente da exibição por link (ADR-024)', () => {
     expect(pedidos).toEqual(['GET /api/dashboards/d%201/releases/r1/display-links', 'DELETE /api/dashboards/d%201/releases/r1/display-links/l1']);
   });
 });
+
+// add-design-assistant, grupo 4: sessões do assistente (RFC-004, seção 2.3).
+describe('assistente no cliente da API', () => {
+  it('mensagem por POST em SSE com corpo; conversa inexistente vira null; recusa com código', async () => {
+    const pedidos: { url: string; init?: RequestInit }[] = [];
+    const fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      pedidos.push({ url: String(url), init });
+      const u = String(url);
+      if (u.includes('?dashboardId=')) return new Response(null, { status: 204 });
+      if (u.endsWith('/messages')) {
+        return new Response('event:text\ndata:{"delta":"Olá"}\n\nevent:done\ndata:{"tokens":5,"toolCalls":0}\n\n',
+          { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      }
+      return new Response(JSON.stringify({ code: 'assistant.disabled', status: 403 }), { status: 403, headers: { 'Content-Type': 'application/problem+json' } });
+    }) as unknown as typeof globalThis.fetch;
+    const api = createApiClient({ baseUrl: '/api', locale: 'pt-BR', fetch });
+
+    expect(await api.getAssistantSession('d 1')).toBeNull();
+    expect(pedidos[0]!.url).toBe('/api/assistant/sessions?dashboardId=d%201');
+
+    const eventos: unknown[] = [];
+    await api.sendAssistantMessage('s1', { text: 'Oi', selection: ['w1'] }, (e) => eventos.push(e));
+    expect(eventos).toEqual([{ type: 'text', delta: 'Olá' }, { type: 'done', tokens: 5, toolCalls: 0 }]);
+    const envio = pedidos[1]!;
+    expect(envio.url).toBe('/api/assistant/sessions/s1/messages');
+    expect(envio.init?.method).toBe('POST');
+    expect(JSON.parse(String(envio.init?.body))).toEqual({ text: 'Oi', selection: ['w1'] });
+    expect((envio.init?.headers as Record<string, string>)['Content-Type']).toBe('application/json');
+
+    const p = await api.createAssistantSession('d1', []).catch((e: unknown) => e) as ArchBoardProblem;
+    expect(p.code).toBe('assistant.disabled');
+    expect(p.status).toBe(403);
+  });
+});

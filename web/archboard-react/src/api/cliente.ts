@@ -5,6 +5,7 @@ import { lerSse, type StreamEvent } from './sse';
 import type {
   ConnectionInfo, DashboardDraft, DashboardSummary, DatasetDocument, DashboardVersionInfo, DataRequest, DataResponse, DatasetInfo, EditorSettings, Release, ReleaseSummary,
   ReleaseTarget, SettingInfo, TargetKind, TargetOption, DisplayLinkInfo, DisplayLinkRequest, CreatedDisplayLink, ConnectionRequest,
+  AssistantDraftView, AssistantEvent, AssistantMessageBody, AssistantSessionView, AssistantWidgetType,
 } from './tipos';
 
 /** Token do hospedeiro: fixo ou obtido a cada chamada (renovação fica com o hospedeiro). */
@@ -89,6 +90,14 @@ export interface ApiClient {
    * Recusa (sem permissão, limite) vem como ArchBoardProblem.
    */
   openStream(target: StreamTarget, onEvent: (e: StreamEvent) => void, options?: StreamOptions): Promise<void>;
+  /** Cria a conversa do assistente para um painel, com o catálogo de widgets do designer (RFC-004, seção 2.3). */
+  createAssistantSession(dashboardId: string, widgetTypes: AssistantWidgetType[], options?: RequestOptions): Promise<{ id: string; dashboardId: string }>;
+  /** A conversa mais recente do usuário no painel; `null` se não houver. */
+  getAssistantSession(dashboardId: string, options?: RequestOptions): Promise<AssistantSessionView | null>;
+  /** Envia a mensagem; a resposta chega evento a evento até `done` ou `error`. */
+  sendAssistantMessage(sessionId: string, body: AssistantMessageBody, onEvent: (e: AssistantEvent) => void, options?: RequestOptions): Promise<void>;
+  /** Registra a decisão do autor sobre o rascunho. */
+  decideAssistantDraft(sessionId: string, draftId: string, decision: 'accepted' | 'discarded', options?: RequestOptions): Promise<AssistantDraftView>;
 }
 
 /** Canal de tempo real de um widget, ou a prévia de um dataset `stream`. */
@@ -114,16 +123,18 @@ function streamPath(t: StreamTarget): string {
 
 /** Abre um canal SSE com os cabeçalhos do cliente (idioma, Authorization) e o lê até o fim. */
 async function abrirCanal(options: ApiClientOptions, baseUrl: string, path: string, onEvent: (e: StreamEvent) => void,
-                          ro: StreamOptions = {}): Promise<void> {
+                          ro: StreamOptions = {}, body?: unknown): Promise<void> {
   const doFetch = options.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));
   const headers: Record<string, string> = { Accept: `text/event-stream, ${PROBLEM_JSON}` };
   if (options.locale) headers['Accept-Language'] = options.locale;
   const token = typeof options.token === 'function' ? await options.token() : options.token;
   if (token) headers.Authorization = `${options.scheme ?? 'Bearer'} ${token}`;
   if (ro.lastEventId) headers['Last-Event-ID'] = ro.lastEventId;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
   let resposta: Response;
   try {
-    resposta = await doFetch(baseUrl + path, { method: 'GET', headers, signal: ro.signal });
+    resposta = await doFetch(baseUrl + path, body === undefined ? { method: 'GET', headers, signal: ro.signal }
+      : { method: 'POST', headers, body: JSON.stringify(body), signal: ro.signal });
   } catch (cause) {
     if (ro.signal?.aborted) return;
     throw new ArchBoardProblem({ status: 0, code: CLIENT_ERROR.NETWORK, cause });
@@ -240,6 +251,17 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     forDisplay: (token) => createDisplayClient(options, token),
     previewDataset: (key, params, ro) => call<DataResponse>('POST', `/datasets/${encodeURIComponent(key)}/preview`, { params: params ?? {} }, ro),
     openStream: (target, onEvent, ro) => abrirCanal(options, baseUrl, streamPath(target), onEvent, ro),
+    createAssistantSession: (dashboardId, widgetTypes, ro) =>
+      call<{ id: string; dashboardId: string }>('POST', '/assistant/sessions', { dashboardId, widgetTypes }, ro),
+    getAssistantSession: async (dashboardId, ro) =>
+      (await call<AssistantSessionView | undefined>('GET', `/assistant/sessions?dashboardId=${encodeURIComponent(dashboardId)}`,
+        undefined, ro, {}, true)) ?? null,
+    sendAssistantMessage: (sessionId, body, onEvent, ro) =>
+      abrirCanal(options, baseUrl, `/assistant/sessions/${encodeURIComponent(sessionId)}/messages`,
+        (e) => onEvent({ type: e.event, ...(e.data as object) } as AssistantEvent), ro, body),
+    decideAssistantDraft: (sessionId, draftId, decision, ro) =>
+      call<AssistantDraftView>('POST', `/assistant/sessions/${encodeURIComponent(sessionId)}/drafts/${encodeURIComponent(draftId)}/decision`,
+        { decision }, ro),
   };
 }
 
