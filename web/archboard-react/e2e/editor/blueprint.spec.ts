@@ -104,3 +104,19 @@ test('tela do blueprint sem violações WCAG 2.2 AA (axe-core)', async ({ page }
   const r2 = await new AxeBuilder({ page }).withTags(tags).analyze();
   expect(r2.violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} ${n.html.slice(0, 160)} ${n.failureSummary ?? ''}`).join(', ')}`)).toEqual([]);
 });
+
+// Cenário: Tentativa de acesso ao navegador (spec blueprint, "Expressões restritas").
+test('expressão que tenta o navegador fica marcada e não é gravada', async ({ page }) => {
+  await abrir(page);
+  await page.getByTestId('palette-condition').click();
+  const campo = page.getByTestId('prop-expr');
+  await campo.fill('window.location');
+  await expect(campo).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByTestId('node-props')).toContainText('nome desconhecido');
+  await campo.blur();
+  await page.waitForTimeout(500);
+  expect((await gravado(page))?.nodes[0]).toMatchObject({ kind: 'condition', expr: 'valor' });
+  await campo.fill('contem(maiusculas(valor.nome), "SUL")');
+  await campo.press('Enter');
+  await expect.poll(async () => (await gravado(page))?.nodes[0]).toMatchObject({ expr: 'contem(maiusculas(valor.nome), "SUL")' });
+});
