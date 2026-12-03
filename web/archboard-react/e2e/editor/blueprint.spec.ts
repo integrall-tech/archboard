@@ -156,3 +156,20 @@ test('na pré-visualização, o grafo abre o popup, grava a variável, oculta se
   await expect(consoleDoBlueprint).toContainText('n5 · toggle');
   expect(lista).toEqual([]);
 });
+
+// Portas e rótulos ficam abaixo do cabeçalho do nó (tipo, título e configuração), sem sobrepor o texto. A folga
+// de 3 px é a borda do nó (2 px quando selecionado); a sobreposição que este teste pegou era de uns 16 px.
+test('portas não sobrepõem o cabeçalho do nó', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/editor/index.html?painel=blueprint');
+  await page.getByTestId('open-blueprint').click();
+  await expect(page.getByTestId('node-n6')).toBeVisible();
+  const invasoes = await page.locator('[data-testid^="node-"]').evaluateAll((nos) => nos.flatMap((no) => {
+    const cabecalho = no.firstElementChild!.getBoundingClientRect();
+    const portas = [...no.querySelectorAll('[data-testid^="port-"]')];
+    const rotulos = portas.map((p) => p.nextElementSibling).filter((e): e is Element => !!e);
+    return [...portas, ...rotulos].filter((e) => e.getBoundingClientRect().top < cabecalho.bottom - 3)
+      .map((e) => `${no.getAttribute('data-testid')}: ${e.getAttribute('data-testid') ?? e.textContent}`);
+  }));
+  expect(invasoes).toEqual([]);
+});

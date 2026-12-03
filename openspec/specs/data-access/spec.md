@@ -127,7 +127,7 @@ O núcleo SHALL registrar um evento de auditoria por execução de dataset, com 
 
 ### Requirement: Dados pelo link de exibição
 
-O núcleo SHALL aceitar `GET /display/release`, `POST /display/data` e `GET /display/streams/{dataset}` só com um token de exibição válido, aplicando o escopo fixo do link e limitando o acesso à publicação dele (ADR-024 e adendo).
+O núcleo SHALL aceitar `GET /display/release`, `GET /display/settings`, `POST /display/data` e `GET /display/streams/{dataset}` só com um token de exibição válido, aplicando o escopo fixo do link e limitando o acesso à publicação dele (ADR-024 e adendos). `GET /display/settings` devolve, para o tenant do link, os mesmos valores efetivos de `GET /settings/viewer`.
 
 #### Scenario: Outra publicação pelo mesmo token
 
@@ -143,3 +143,8 @@ O núcleo SHALL aceitar `GET /display/release`, `POST /display/data` e `GET /dis
 
 - **WHEN** um telão aberto pelo link mostra um widget com dataset `stream`
 - **THEN** o canal de tempo real é aberto com `Authorization: Display`, e as mensagens passam pelo escopo fixo do link
+
+#### Scenario: Parâmetros do visualizador no telão
+
+- **WHEN** um telão aberto pelo link executa o blueprint do painel
+- **THEN** o limite de passos e os limites das expressões são os do tenant do link, lidos de `GET /display/settings` com `Authorization: Display`
