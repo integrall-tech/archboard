@@ -29,6 +29,8 @@ Ao ler o pacote `add-grid-designer` contra a API do núcleo (pacote `add-core-fo
 
 5. **Parâmetros efetivos para o visualizador** (adendo de 01/12/2026). `GET /settings/viewer` devolve `{ chave: valor }` com os valores efetivos de `export.image.enabled` e `mobile.offline-cache`, a quem pode ver painéis. Mesmas regras do item 1: só leitura, sem faixa nem origem, nunca chaves secretas. Motivo: a spec `designer` pede a ação de exportar também no visualizador, escondida quando o tenant desliga `export.image.enabled`, e quem só vê painéis não pode ler `/settings/effective`. [confirmado: `TenantSettings.effectiveForEditor` exige `EDIT`]
 
+6. **Parâmetros do blueprint** (adendo de 03/12/2026, pacote `add-blueprint`). `GET /settings/effective` passa a trazer também `publish.slots`, `blueprint.navigate-routes`, `blueprint.max-expression-depth`, `blueprint.max-expression-ops` e `blueprint.max-list-size`: o editor oferece só as rotas e os slots do tenant como destino de `navigate` e `popup`, e valida as expressões ao digitar com os mesmos limites que o núcleo usa ao salvar. `GET /settings/viewer` passa a trazer `blueprint.enabled`, `blueprint.max-steps` e os três limites das expressões, que o visualizador usa ao executar o blueprint. Mesmas regras do item 1; nenhuma dessas chaves é secreta. [confirmado: `SettingsCatalog`]
+
 ## Consequências
 
 - O editor funciona com papéis de autor, sem depender de administrador.
