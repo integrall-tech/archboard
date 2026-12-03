@@ -15,9 +15,9 @@
 ## 2. Sessão
 
 - [ ] 2.1 Endpoints de sessão, de mensagem (SSE, cancelamento ao fechar) e de decisão do rascunho
-- [ ] 2.2 Orçamento de tokens e de chamadas de ferramenta por mensagem
+- [x] 2.2 Orçamento de tokens e de chamadas de ferramenta por mensagem
 - [ ] 2.3 Persistência da sessão por painel (migração `V6`) e auditoria `assistant.draft.proposed` e `assistant.draft.decided`
-- [ ] 2.4 Configuração por tenant e da instalação (`assistant.api-key`, `assistant.base-url`, `assistant.default-provider`, `assistant.default-model`, `assistant.models`, `assistant.max-sample-rows`)
+- [x] 2.4 Configuração por tenant e da instalação (`assistant.api-key`, `assistant.base-url`, `assistant.default-provider`, `assistant.default-model`, `assistant.models`, `assistant.max-sample-rows`)
 
 ## 3. Implementações
 

@@ -62,6 +62,18 @@ public final class SettingsCatalog {
     public static final SettingKey<Boolean> SECURITY_BLOCK_PRIVATE_HOSTS = bool(INSTALLATION, G_INSTALACAO,
             "security.block-private-hosts", true);
     public static final SettingKey<Boolean> ASSISTANT_AVAILABLE = bool(INSTALLATION, G_INSTALACAO, "assistant.available", true);
+    /** Chave do provedor de modelo da implementação padrão (ADR-026). Vem de variável de ambiente; nunca sai do servidor. */
+    public static final SettingKey<String> ASSISTANT_API_KEY = register(new SettingKey<>("assistant.api-key",
+            INSTALLATION, SettingType.TEXT, G_INSTALACAO, null, null, Set.of(), null, true));
+    public static final SettingKey<String> ASSISTANT_BASE_URL = text(INSTALLATION, G_INSTALACAO, "assistant.base-url",
+            "https://openrouter.ai/api/v1");
+    public static final SettingKey<String> ASSISTANT_DEFAULT_PROVIDER = text(INSTALLATION, G_INSTALACAO,
+            "assistant.default-provider", "openrouter");
+    public static final SettingKey<String> ASSISTANT_DEFAULT_MODEL = text(INSTALLATION, G_INSTALACAO,
+            "assistant.default-model", "anthropic/claude-haiku-5.5");
+    /** Modelos que o tenant pode escolher em {@code assistant.model} (ADR-026). */
+    public static final SettingKey<List<String>> ASSISTANT_MODELS = list(INSTALLATION, G_INSTALACAO, "assistant.models",
+            List.of("anthropic/claude-haiku-5.5", "google/gemini-2.5-flash-lite"), Set.of());
     public static final SettingKey<Integer> AUDIT_RETENTION_DAYS = integer(INSTALLATION, G_INSTALACAO,
             "audit.retention-days", 365, 1, null);
     public static final SettingKey<String> SETTINGS_PROVIDER = choice(INSTALLATION, G_INSTALACAO, "settings.provider",
@@ -156,6 +168,9 @@ public final class SettingsCatalog {
             "assistant.max-tool-calls", 12, 1, null);
     public static final SettingKey<Boolean> ASSISTANT_SEND_DATA_SAMPLES = bool(TENANT, G_INTERACOES,
             "assistant.send-data-samples", false);
+    /** Linhas de amostra por dataset; acima do teto da prévia de dataset (20), vale o teto (ADR-009, adendo). */
+    public static final SettingKey<Integer> ASSISTANT_MAX_SAMPLE_ROWS = integer(TENANT, G_INTERACOES,
+            "assistant.max-sample-rows", 5, 1, null);
 
     // Tenant, publicação, pacotes e app
 
