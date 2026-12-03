@@ -260,6 +260,8 @@ function createDisplayClient(options: ApiClientOptions, token: string): ApiClien
     getRelease: (_id, ro) => release(ro),
     getReleaseInSlot: (_slot, ro) => release(ro),
     queryData: (request, ro) => call<DataResponse>('POST', '/display/data', request, ro),
+    // Parâmetros do visualizador do tenant do link (ADR-024, adendo de 03/12/2026).
+    getViewerSettings: (ro) => call<EditorSettings>('GET', '/display/settings', undefined, ro),
     // Tempo real no telão pelo link (ADR-024, adendo): a publicação é a do link.
     openStream: (target, onEvent, ro) => (target.preview ? recusar()
       : abrirCanal({ ...options, token, scheme: 'Display' }, base.baseUrl,

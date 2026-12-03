@@ -70,8 +70,9 @@ public class ArchBoardRestConfiguration {
                                                  tech.integrall.archboard.core.dados.DataService data,
                                                  tech.integrall.archboard.core.dados.stream.StreamService streams,
                                                  @org.springframework.beans.factory.annotation.Qualifier("archBoardStreamScheduler")
-                                                 java.util.concurrent.ScheduledExecutorService agenda) {
-        return new DisplayController(links, data, streams, agenda);
+                                                 java.util.concurrent.ScheduledExecutorService agenda,
+                                                 TenantSettings settings) {
+        return new DisplayController(links, data, streams, agenda, settings);
     }
 
     @Bean

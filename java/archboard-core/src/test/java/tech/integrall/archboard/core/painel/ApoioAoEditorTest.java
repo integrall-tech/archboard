@@ -173,7 +173,10 @@ class ApoioAoEditorTest {
 
         var efetivos = configuracao.effectiveForViewer(leitor);
 
-        assertThat(efetivos).containsOnlyKeys("export.image.enabled", "mobile.offline-cache");
+        // Blueprint pelo adendo de 03/12/2026: ligado, passos por disparo e limites das expressões.
+        assertThat(efetivos).containsOnlyKeys("export.image.enabled", "mobile.offline-cache", "blueprint.enabled",
+                "blueprint.max-steps", "blueprint.max-expression-depth", "blueprint.max-expression-ops", "blueprint.max-list-size");
+        assertThat(configuracao.effectiveForDisplay("tenant-a")).isEqualTo(efetivos);
         assertThat(efetivos.get("export.image.enabled").isBoolean()).isTrue();
         assertThat(efetivos.get("export.image.enabled").asBoolean()).isFalse();
         assertThat(efetivos.get("mobile.offline-cache").asBoolean()).isTrue();
