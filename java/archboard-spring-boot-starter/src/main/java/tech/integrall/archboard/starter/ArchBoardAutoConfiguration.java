@@ -221,11 +221,39 @@ public class ArchBoardAutoConfiguration {
     @ConditionalOnMissingBean
     tech.integrall.archboard.core.assistente.AssistantService archBoardAssistantService(
             ObjectProvider<tech.integrall.archboard.core.assistente.DesignAssistant> assistant,
+            ObjectProvider<AssistentePadrao> padrao,
             ObjectProvider<tech.integrall.archboard.core.assistente.AssistantSessionStore> store, DashboardService dashboards,
             DashboardFormat format, DatasetService datasets, DataService data, TenantSettings settings,
             PermissionEvaluator permissions, AuditSink audit, ObjectProvider<Clock> clock) {
-        return new tech.integrall.archboard.core.assistente.AssistantService(assistant.getIfUnique(), store.getIfAvailable(),
+        // O do hospedeiro tem preferência; sem ele, o do módulo archboard-assistant, se houver chave (ADR-026, item 1).
+        tech.integrall.archboard.core.assistente.DesignAssistant escolhido = assistant.getIfUnique();
+        if (escolhido == null) {
+            AssistentePadrao p = padrao.getIfAvailable();
+            escolhido = p == null ? null : p.assistant();
+        }
+        return new tech.integrall.archboard.core.assistente.AssistantService(escolhido, store.getIfAvailable(),
                 dashboards, format, datasets, data, settings, permissions, audit, clock.getIfAvailable(Clock::systemUTC));
+    }
+
+    /** Implementação padrão do módulo {@code archboard-assistant}; {@code assistant} é nulo sem {@code assistant.api-key}. */
+    public record AssistentePadrao(tech.integrall.archboard.core.assistente.DesignAssistant assistant) {
+    }
+
+    /** Com o módulo {@code archboard-assistant} no classpath: provedor por API compatível com a da OpenAI (ADR-026). */
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass(name = "tech.integrall.archboard.assistant.DefaultDesignAssistant")
+    static class AssistenteDoModulo {
+
+        @Bean
+        AssistentePadrao archBoardAssistentePadrao(InstallationSettings installation) {
+            String key = installation.get(SettingsCatalog.ASSISTANT_API_KEY);
+            if (key == null || key.isBlank()) {
+                return new AssistentePadrao(null);
+            }
+            return new AssistentePadrao(new tech.integrall.archboard.assistant.DefaultDesignAssistant(
+                    new tech.integrall.archboard.assistant.OpenAiCompatibleProvider(
+                            installation.get(SettingsCatalog.ASSISTANT_BASE_URL), key)));
+        }
     }
 
     /** Respostas do assistente, fora da thread da requisição: cada uma dura o que o modelo demorar, dentro do orçamento. */

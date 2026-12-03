@@ -65,6 +65,7 @@ As capturas vêm das páginas de demonstração do pacote React (`npm run exempl
 | `archboard-jpa` | Persistência no schema `archboard` (PostgreSQL 15+) | Publicado |
 | `archboard-rest` | API `/api/archboard/v1` | Publicado |
 | `archboard-mqtt` | Conector MQTT dos datasets de tempo real, opcional (ADR-025) | Publicado |
+| `archboard-assistant` | Implementação padrão do assistente de IA, por API compatível com a da OpenAI (OpenRouter), opcional (ADR-026) | Novo, a publicar |
 | `archboard-spring-boot-starter` | Autoconfiguração do modo embarcado | Publicado |
 | `archboard-archbase` | Adaptadores para o Archbase (Java 25) | Publicado |
 | `archboard-server` | Aplicação do modo serviço | Planejado |

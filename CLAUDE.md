@@ -20,7 +20,7 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
 - **Invariantes de segurança sem parâmetro:** isolamento por tenant; escopo vindo do servidor; navegador sem SQL, URL ou credencial; segredos que não saem do servidor; painéis sem JavaScript de autor; IA que só propõe; datasets sem escrita no banco de origem.
 - **Dependências por módulo:**
   - `archboard-core`: só JDK 17 e Jackson (ADR-003, ADR-016). Sem Spring, sem Archbase.
-  - `archboard-jpa`, `archboard-rest` e `archboard-mqtt`: sem Archbase. O cliente MQTT fica só no `archboard-mqtt` (ADR-025).
+  - `archboard-jpa`, `archboard-rest`, `archboard-mqtt` e `archboard-assistant`: sem Archbase. O cliente MQTT fica só no `archboard-mqtt` (ADR-025); o cliente do provedor de modelo, só no `archboard-assistant`, com JDK e Jackson (ADR-026).
   - Archbase só em `archboard-archbase` (Java 25, exigência do Archbase 3.x). Nesse módulo, seguir as skills de `.claude` do `archbase-java-boilerplate`.
   - Spring Boot 4.1.1 e Jackson 3, a linha do Archbase 3.4.4 usado pelo VendaX. Os demais módulos compilam com `--release 17`.
 - **Regra de negócio fica no núcleo.** Starter e servidor só configuram.

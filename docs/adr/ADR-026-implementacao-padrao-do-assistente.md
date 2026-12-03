@@ -31,7 +31,7 @@ Restrições que pesam:
 ## Consequências
 
 - Quem não usa o assistente não leva o módulo nem fala com nenhum provedor.
-- Um artefato publicado novo: `archboard-assistant`. O test-jar do `archboard-core` passa a ser publicado.
+- Um artefato publicado novo: `archboard-assistant`. O test-jar do `archboard-core` já era publicado (classificador `tests`); a suíte do assistente entra nele. [confirmado: `archboard-core-0.5.0-tests.jar` no Maven Central]
 - Sem SDK, o módulo mantém o próprio cliente da API do provedor; mudanças de API do provedor exigem atualização do módulo. Como o formato é o compatível com a OpenAI, o mesmo cliente serve a outros gateways e servidores que o falam, trocando `assistant.base-url`. [inferência]
 - Modelos diferentes seguem instruções e chamam ferramentas de jeitos diferentes: o conjunto de pedidos de referência roda com cada modelo oferecido antes de ele entrar na lista. [inferência]
 - Pedidos do autor saem da instalação para o OpenRouter e, por ele, para o fabricante do modelo escolhido: são dois intermediários de dados, e não um. [inferência]

@@ -55,7 +55,7 @@ jobs:
       # O POM que sobe é o ACHATADO: deixá-lo no log é deliberado.
       - name: POMs que serão publicados
         run: |
-          for m in archboard-core archboard-jpa archboard-rest archboard-mqtt archboard-spring-boot-starter archboard-archbase; do
+          for m in archboard-core archboard-jpa archboard-rest archboard-mqtt archboard-assistant archboard-spring-boot-starter archboard-archbase; do
             echo "::group::$m/.flattened-pom.xml"
             cat "$m/.flattened-pom.xml" || echo "(não gerado)"
             echo "::endgroup::"
@@ -70,7 +70,7 @@ jobs:
           mvn -B deploy -Pmaven-central -DskipTests \
             -Darchboard.publish.auto=false \
             -Darchboard.publish.waitUntil=validated \
-            -pl archboard-core,archboard-jpa,archboard-rest,archboard-mqtt,archboard-spring-boot-starter,archboard-archbase \
+            -pl archboard-core,archboard-jpa,archboard-rest,archboard-mqtt,archboard-assistant,archboard-spring-boot-starter,archboard-archbase \
             -s .maven-settings.xml.template
 
       - name: Lembrete
