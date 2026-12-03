@@ -23,7 +23,29 @@ function carga(): unknown {
   });
   return { ...telao, name: 'Carga · 150 widgets', widgets };
 }
-let documento: unknown = pedido === 'estruturas' ? estruturas : pedido === 'telao' ? telao : pedido === 'carga' ? carga() : painel;
+// `?painel=blueprint`: o painel da fase 1 com o grafo do protótipo (tela "blueprint" do contrato, add-blueprint).
+function comBlueprint(): unknown {
+  return {
+    ...painel,
+    variables: [...painel.variables, { key: 'vendedor', type: 'string' }],
+    blueprint: {
+      nodes: [
+        { id: 'n1', kind: 'widget', ref: 'ranking-vendedores', x: 30, y: 60 },
+        { id: 'n2', kind: 'condition', expr: 'valor.total > 100000', x: 320, y: 60 },
+        { id: 'n3', kind: 'popup', target: { type: 'dashboard', slot: 'detalhe.vendedor', variables: { vendedor: 'valor.vendedor' } }, x: 650, y: 20 },
+        { id: 'n4', kind: 'variable', key: 'vendedor', expr: 'valor.vendedor', x: 650, y: 130 },
+        { id: 'n5', kind: 'timer', intervalSeconds: 60, x: 30, y: 300 },
+        { id: 'n6', kind: 'widget', ref: 'kpi-faturamento', x: 320, y: 300 },
+      ],
+      edges: [
+        { from: 'n1:select', to: 'n2:in' }, { from: 'n2:true', to: 'n3:open' },
+        { from: 'n2:false', to: 'n4:set' }, { from: 'n5:tick', to: 'n6:recarregar' },
+      ],
+    },
+  };
+}
+let documento: unknown = pedido === 'estruturas' ? estruturas : pedido === 'telao' ? telao : pedido === 'carga' ? carga()
+  : pedido === 'blueprint' ? comBlueprint() : painel;
 let revisao = 1;
 const publicadas: { id: string; number: number }[] = [];
 const linksDeExibicao: { id: string; releaseId: string; status: string; revokedAt: string | null }[] = [];

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DatasetInfo } from '../api/tipos';
 import { builtinWidgets } from '../registro/catalogo';
 import type { Dashboard } from '../modelo';
+import type { WidgetDefinition } from '../contrato/widget';
 import { problemsFromViolations, validateForPublish } from './validacao';
 
 const registry = { get: (type: string) => builtinWidgets.find((d) => d.type === type) };
@@ -55,5 +56,20 @@ describe('validação antes de publicar', () => {
       { key: 'validacao.servidor', params: { code: 'minimum', path: '$.refresh' }, widgetId: undefined },
     ]);
     expect(problemsFromViolations(doc, undefined)).toEqual([]);
+  });
+});
+
+describe('blueprint na publicação (RFC-004, seção 1.3)', () => {
+  const registro = { get: (t: string) => (t === 'ranking' ? { actions: [], events: [{ name: 'select', label: 'x' }], dataContract: undefined, category: 'table' } as unknown as WidgetDefinition : undefined) };
+  const doc = (edges: { from: string; to: string }[], ref = 'w1'): Dashboard => ({
+    schemaVersion: 1, name: 'P', layout: { mode: 'grid', columns: 24, rowHeight: 16, gap: 8, breakpoints: {} },
+    widgets: [{ id: 'w1', type: 'ranking', typeVersion: 1, placement: {} }],
+    blueprint: { nodes: [{ id: 'n1', kind: 'widget', ref, x: 0, y: 0 }, { id: 'n2', kind: 'condition', expr: 'valor', x: 0, y: 0 }], edges },
+  });
+  it('porta que o widget declara passa; porta desconhecida e nó órfão bloqueiam', () => {
+    expect(validateForPublish(doc([{ from: 'n1:select', to: 'n2:in' }]), registro, undefined)).toEqual([]);
+    expect(validateForPublish(doc([{ from: 'n1:clicar', to: 'n2:in' }]), registro, undefined))
+      .toEqual([{ key: 'validacao.blueprint.porta', params: { node: 'n1', port: 'clicar' } }]);
+    expect(validateForPublish(doc([], 'w9'), registro, undefined)).toEqual([{ key: 'validacao.blueprint.orfao', params: { node: 'n1' } }]);
   });
 });
