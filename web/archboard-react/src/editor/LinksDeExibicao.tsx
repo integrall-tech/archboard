@@ -142,7 +142,7 @@ export function LinksDeExibicao({ opened, onClose, dashboardId, release, display
           {lista.status === 'ready' && lista.links.map((l) => (
             <Group key={l.id} justify="space-between" wrap="nowrap" data-display-link={l.id} data-status={l.status}>
               <div>
-                <Text size="sm" fw={600}>
+                <Text component="div" size="sm" fw={600}>
                   {l.name}
                   <Badge ml="xs" size="xs" variant="light" color={corDoEstado[l.status]} tt="none">{t(`editor.links.estado.${l.status}`)}</Badge>
                 </Text>
