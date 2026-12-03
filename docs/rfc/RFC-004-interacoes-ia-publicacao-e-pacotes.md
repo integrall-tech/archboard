@@ -144,6 +144,7 @@ Operações: `addWidget`, `updateWidget`, `moveWidget`, `removeWidget`, `addVari
 - Passar do orçamento encerra a mensagem com `error {code: "assistant.budget.exceeded"}`; um rascunho válido já proposto continua de pé.
 - Linhas de dados só vão ao modelo com `assistant.send-data-samples` ligado: até `assistant.max-sample-rows` por dataset, com o escopo do usuário.
 - Implementação padrão no módulo `archboard-assistant`, com provedor atrás de `ModelProvider`; o primeiro é o OpenRouter, com `anthropic/claude-haiku-5.5` como padrão (ADR-026).
+- A chave do provedor vem, nesta ordem: do bean `DesignAssistant` do hospedeiro (que traz a própria), da conexão `llm` do tenant (`assistant.connection`) ou de `assistant.api-key` da instalação. Sem nenhuma, o assistente fica indisponível para o tenant (ADR-026, adendo).
 
 ## 3. Publicação
 

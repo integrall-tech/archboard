@@ -3,6 +3,7 @@
 ## 0. Especificação
 
 - [x] 0.1 ADR-026 (implementação padrão), adendo ao ADR-009, RFC-004 seção 2 e RFC-005 detalhados
+- [x] 0.2 Adendo ao ADR-026: chave do provedor numa conexão `llm` do tenant
 
 ## 1. Núcleo
 
@@ -24,6 +25,7 @@
 - [x] 3.1 Módulo `archboard-assistant`: implementação padrão com `ModelProvider` e o provedor OpenRouter (API compatível com a da OpenAI) por `java.net.http`; prompt versionado
 - [x] 3.2 Suíte de contrato do `DesignAssistant` com modelo simulado, no test-jar do `archboard-core`
 - [x] 3.3 Guia para o hospedeiro implementar a interface sobre o próprio runtime de agentes
+- [ ] 3.4 Conexão `llm` (migração `V7`), `assistant.connection` com prioridade sobre a chave da instalação, disponibilidade por tenant e provedor montado pela conexão (ADR-026, adendo)
 
 ## 4. Designer
 
@@ -32,6 +34,7 @@
 - [x] 4.3 Ações aceitar, ajustar e descartar; aceitar como um passo de desfazer
 - [x] 4.4 Pergunta do agente respondida na própria gaveta
 - [x] 4.5 Pedido a partir da seleção atual
+- [ ] 4.6 Formulário da conexão `llm` na tela de Conexões
 
 ## 5. Testes
 

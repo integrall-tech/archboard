@@ -36,3 +36,33 @@ Restrições que pesam:
 - Modelos diferentes seguem instruções e chamam ferramentas de jeitos diferentes: o conjunto de pedidos de referência roda com cada modelo oferecido antes de ele entrar na lista. [inferência]
 - Pedidos do autor saem da instalação para o OpenRouter e, por ele, para o fabricante do modelo escolhido: são dois intermediários de dados, e não um. [inferência]
 - Linhas de dados só saem com `assistant.send-data-samples` ligado (ADR-009). [confirmado]
+
+## Adendo de 03/12/2026 — Chave do provedor numa conexão do tenant
+
+Pedido do decisor, a exemplo do ArchFlow, em que a credencial do modelo fica na configuração do fluxo. Proposto no PR de especificação; o merge do PR vale como aceite.
+
+1. **Conexão `llm`.** Tipo novo de conexão, ao lado de `jdbc`, `http`, `websocket` e `mqtt` (ADR-025, adendo):
+   - URL base `https://`, por padrão a do OpenRouter;
+   - a chave do provedor é o segredo da conexão, cifrado pelo `SecretCipher`, enviado no cabeçalho `Authorization: Bearer`;
+   - sem usuário e sem nome de cabeçalho.
+   Quem gere conexões a cadastra na tela de Conexões, e o segredo nunca volta na API.
+2. **O tenant escolhe a conexão.** O parâmetro novo `assistant.connection` aponta a conexão `llm` que o assistente usa. Vazio, vale a chave da instalação.
+3. **Ordem de escolha:**
+   - primeiro, o bean `DesignAssistant` do hospedeiro;
+   - depois, a conexão `llm` do tenant;
+   - por último, `assistant.api-key` da instalação.
+   Sem nenhum dos três, o assistente fica indisponível para aquele tenant: `assistant.enabled` efetivo falso e 403 `assistant.unavailable`. A disponibilidade passa a ser por tenant, e não só da instalação.
+4. **A chave da instalação continua** como alternativa: um segredo só para todos os tenants, configurado no servidor (`ARCHBOARD_ASSISTANT_APIKEY`). O item 4 da decisão deixa de dizer "chave só na instalação".
+5. **Política de saída.** A chamada ao provedor por conexão do tenant segue a das conexões de saída (ADR-025, item 4): o host precisa estar em `http.allowed-hosts` do tenant, e com `security.block-private-hosts` ligado o endereço precisa ser público. Sem redirecionamento, como já faz o cliente.
+6. **Modelo.**
+   - Com a chave da instalação, o tenant escolhe entre os modelos de `assistant.models`, como hoje.
+   - Com conexão própria, quem paga é o tenant, e `assistant.model` aceita qualquer modelo do provedor; vazio, vale `assistant.default-model`.
+7. **Conexão `llm` só para o assistente.**
+   - Dataset que aponta para uma conexão `llm` é recusado.
+   - `assistant.connection` que aponta para conexão de outro tipo, inexistente ou sem segredo deixa o assistente indisponível para o tenant e é recusado ao gravar o parâmetro.
+8. **Invariantes que não mudam:** a chave só existe no servidor, nunca no navegador, em log, em auditoria nem no documento do painel. As linhas de dados só vão ao modelo com `assistant.send-data-samples` ligado.
+
+Consequências:
+- cada tenant pode ter a própria chave e o próprio custo no provedor, e trocar a chave não exige reiniciar o hospedeiro;
+- a tabela de conexões aceita o tipo novo (migração `V7`), e a tela de Conexões ganha o formulário `llm`;
+- `AssistantService` passa a montar o provedor por mensagem, a partir da conexão do tenant. O núcleo continua sem cliente de modelo: a fábrica do provedor vem do módulo `archboard-assistant`. [inferência]
