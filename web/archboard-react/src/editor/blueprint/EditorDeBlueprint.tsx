@@ -25,7 +25,8 @@ import type { Limites } from '../../blueprint/expressoes';
 const DRAG_TYPE = 'application/x-archboard-blueprint-node';
 const NODE_WIDTH = 220;
 const PORT_ROW = 18;
-const HEADER = 50;
+/** Altura do cabeçalho do nó (tipo, título e configuração, uma linha cada); as portas começam abaixo dele. */
+const HEADER = 66;
 
 type NodeData = {
   node: BlueprintNode;
@@ -264,7 +265,7 @@ const NoDoBlueprint = memo(function NoDoBlueprint({ id, data, selected }: NodePr
     <div data-testid={`node-${id}`} data-kind={data.node.kind} data-orphan={data.orphan || undefined}
       style={{ width: NODE_WIDTH, minHeight: HEADER + rows * PORT_ROW + 6, borderRadius: 8, background: chrome.surface ?? 'var(--mantine-color-body)',
         color: chrome.text, border: `${selected || data.orphan ? 2 : 1}px solid ${border}`, boxSizing: 'border-box', fontSize: 12 }}>
-      <div style={{ padding: '6px 10px 4px' }}>
+      <div style={{ padding: '6px 10px 4px', height: HEADER, boxSizing: 'border-box', overflow: 'hidden' }}>
         <Group gap={6} wrap="nowrap" justify="space-between">
           <Text size="xs" c={chrome.dimmed} ff="monospace">{i18n.t(`blueprint.tipo.${data.node.kind}`)}</Text>
           {data.orphan && <Badge size="xs" color="red" variant="light">{i18n.t('blueprint.orfao')}</Badge>}

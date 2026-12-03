@@ -13,7 +13,7 @@ O mesmo núcleo é entregue de duas formas:
 
 O frontend é o pacote React `archboard-react`, com Mantine, ECharts e TanStack Table. Os apps usam o visualizador nativo `archboard_flutter`.
 
-> **Situação:** em desenvolvimento. Cinco dos nove pacotes estão concluídos: núcleo, visualizador e widgets, editor em grade, canvas livre com telão e link de exibição, e datasets HTTP e de tempo real. A parte Java está no Maven Central (`tech.integrall.archboard`) e o pacote React no npm (`@archbase/archboard-react`).
+> **Situação:** em desenvolvimento. Seis dos nove pacotes estão concluídos: núcleo, visualizador e widgets, editor em grade, canvas livre com telão e link de exibição, datasets HTTP e de tempo real, e interações por blueprint. A parte Java está no Maven Central (`tech.integrall.archboard`) e o pacote React no npm (`@archbase/archboard-react`).
 
 ## Telas
 
@@ -34,6 +34,10 @@ As capturas vêm das páginas de demonstração do pacote React (`npm run exempl
 **Telão ao vivo:** o contador "Pedidos hoje" atualizado por tempo real, com o indicador no canto do widget.
 
 ![Telão ao vivo](docs/telas/telao-ao-vivo.png)
+
+**Editor de blueprint:** interações como grafo de nós ligados por portas, com expressões numa linguagem restrita, sem JavaScript. À direita, a expressão validada enquanto se digita e as ligações do nó, também pelo teclado.
+
+![Editor de blueprint](docs/telas/editor-blueprint.png)
 
 **Painéis, datasets e parâmetros do tenant**
 
@@ -126,7 +130,7 @@ O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONST
 | 3 | `add-grid-designer` | Designer em grade, filtros, versões, publicação, tela de parâmetros | Concluído (React 0.2.2) |
 | 4 | `add-free-canvas` | Canvas livre, telão, link de exibição | Concluído (Java e React 0.3.0) |
 | 5 | `add-http-and-stream-datasets` | Datasets HTTP, WebSocket e MQTT | Concluído (Java e React 0.4.0) |
-| 6 | `add-blueprint` | Interações por blueprint e linguagem de expressões | Em andamento |
+| 6 | `add-blueprint` | Interações por blueprint e linguagem de expressões | Concluído |
 | 7 | `add-design-assistant` | Assistente de IA no designer | — |
 | 8 | `add-templates-packages-server` | Templates, pacotes e modo serviço | — |
 | 9 | `add-flutter-renderer` | Visualizador nativo em Flutter | — |
