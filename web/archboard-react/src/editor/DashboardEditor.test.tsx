@@ -849,4 +849,68 @@ describe('DashboardEditor', () => {
       expect(within(biblioteca).getByTestId('library-outro').textContent).toContain('OU');
     });
   });
+
+  // add-blueprint, 3.2 e 3.3: tela "blueprint" do contrato, paleta, lista de widgets e desfazer.
+  describe('blueprint', () => {
+    const abrir = async () => {
+      fireEvent.click(await screen.findByTestId('open-blueprint'));
+      await act(async () => {});
+      return document.querySelector('[data-screen="blueprint"]')!;
+    };
+
+    it('abre a tela do contrato e acrescenta nós pela paleta e pela lista de widgets, com desfazer', async () => {
+      const s = servidor();
+      montar(s.fetch);
+      const tela = await abrir();
+      expect(tela).toBeTruthy();
+      for (const id of ['blueprint-canvas', 'blueprint-props', 'blueprint-palette']) expect(screen.getByTestId(id)).toBeTruthy();
+      expect(screen.getByTestId('blueprint-count').textContent).toBe('0 nós, 0 ligações');
+
+      fireEvent.click(screen.getByTestId('palette-condition'));
+      fireEvent.click(screen.getByTestId('palette-widget-w1'));
+      await act(async () => {});
+      expect(screen.getByTestId('node-n1').getAttribute('data-kind')).toBe('condition');
+      expect(screen.getByTestId('node-n2').getAttribute('data-kind')).toBe('widget');
+      // O cartão de KPI tem dataset: recebe a ação recarregar.
+      expect(screen.getByTestId('port-n2-recarregar')).toBeTruthy();
+      expect(screen.getByTestId('port-n1-true')).toBeTruthy();
+
+      await esperar();
+      const put = s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)!;
+      expect((put.corpo as Dashboard).blueprint?.nodes?.map((n) => [n.id, n.kind, n.expr ?? n.ref])).toEqual([['n1', 'condition', 'valor'], ['n2', 'widget', 'w1']]);
+
+      fireEvent.click(screen.getByTestId('undo'));
+      await act(async () => {});
+      expect(screen.queryByTestId('node-n2')).toBeNull();
+
+      // Voltar ao designer.
+      fireEvent.click(screen.getByTestId('open-blueprint'));
+      await act(async () => {});
+      expect(document.querySelector('[data-screen="designer-grid"]')).toBeTruthy();
+    });
+
+    it('nó que não tem como nascer válido fica desabilitado; com a rota declarada, habilita', async () => {
+      montar(servidor().fetch);
+      await abrir();
+      expect((screen.getByTestId('palette-navigate') as HTMLButtonElement).disabled).toBe(true);
+      expect((screen.getByTestId('palette-variable') as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it('com a rota declarada, navegar nasce com ela', async () => {
+      const s = servidor({ parametros: { 'blueprint.navigate-routes': ['clientes.detalhe'] } });
+      montar(s.fetch);
+      await abrir();
+      fireEvent.click(screen.getByTestId('palette-navigate'));
+      await esperar();
+      const put = s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)!;
+      expect((put.corpo as Dashboard).blueprint?.nodes?.[0]?.target).toEqual({ type: 'route', route: 'clientes.detalhe' });
+    });
+
+    it('destaca o nó órfão e avisa que a publicação fica bloqueada (spec blueprint, "Widget removido")', async () => {
+      montar(servidor({ ajuste: (d) => ({ ...d, blueprint: { nodes: [{ id: 'n1', kind: 'widget', ref: 'w9', x: 0, y: 0 }], edges: [] } }) }).fetch);
+      await abrir();
+      expect(screen.getByTestId('node-n1').getAttribute('data-orphan')).toBe('true');
+      expect(within(screen.getByTestId('blueprint-props')).getByRole('alert').textContent).toContain('Nós órfãos: 1');
+    });
+  });
 });

@@ -48,6 +48,8 @@ import { PosicaoNoCanvas } from './canvas/PosicaoNoCanvas';
 import { newCanvasWidget } from './canvas/comandos';
 import { CanvasInterno, canvasWidgets, fundoCss } from '../visualizador/canvas';
 import { SHORTCUTS, keysLabel, useShortcuts, type ShortcutName } from './atalhos';
+import { EditorDeBlueprint } from './blueprint/EditorDeBlueprint';
+import type { NodeContext } from '../blueprint/grafo';
 
 export interface DashboardEditorProps {
   dashboardId: string;
@@ -159,6 +161,16 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
     store.reset(d.document);
   }, [store]);
   const [preview, setPreview] = useState(false);
+  // Blueprint (add-blueprint, 3.2): as colunas do meio dão lugar ao editor do grafo.
+  const [blueprint, setBlueprint] = useState(false);
+  const blueprintContext = useMemo<NodeContext>(() => {
+    const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+    return {
+      minRefreshSeconds: parseDuration(settings['data.min-refresh'], 30_000) / 1000,
+      routes: list(settings['blueprint.navigate-routes']),
+      slots: list(settings['publish.slots']),
+    };
+  }, [settings]);
   // Seleção (tarefa 3.3): excluir, duplicar, copiar e colar; a área de transferência leva os widgets
   // em JSON, com os filhos das estruturas, e uma cópia fica aqui para colar no mesmo editor.
   const clipboard = useRef<string | null>(null);
@@ -303,17 +315,20 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
   const t = i18n.t;
 
   return (
-    <div data-screen={canvas ? 'designer-canvas' : 'designer-grid'} data-state="ready" data-scheme={theme.scheme}
+    <div data-screen={blueprint ? 'blueprint' : canvas ? 'designer-canvas' : 'designer-grid'} data-state="ready" data-scheme={theme.scheme}
       // O cinza "dimmed" do Mantine fica abaixo do contraste AA; no editor, vale o texto secundário do pacote.
       style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gridTemplateColumns: '232px 1fr 288px', height: '100%', minHeight: 480, minWidth: 1040,
         ['--mantine-color-dimmed' as string]: chrome.dimmed }}>
-      <Cabecalho store={store} state={state} preview={preview}
+      <Cabecalho store={store} state={state} preview={preview} blueprint={blueprint}
         onPreview={async () => {
           // O visualizador lê os dados do rascunho gravado: grava antes de entrar.
           if (!preview) await saveNow();
           setPreview((p) => !p);
+          setBlueprint(false);
           store.select([]);
         }}
+        // Sem seleção de widget no blueprint: o atalho de excluir não pode apagar widget escondido.
+        onBlueprint={() => { setBlueprint((b) => !b); setPreview(false); store.select([]); }}
         settings={settings} onExit={onExit && (async () => { await saveNow(); onExit(); })} onHelp={() => setHelp(true)}
         onFilters={() => setFiltros(true)} filterCount={(doc.filters ?? []).length}
         onHistory={() => setHistorico(true)} onPublish={() => setPublicar(true)}
@@ -331,6 +346,9 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
         onPublished={(r) => setActiveReleaseId(r.id)} />
       <Filtros store={store} doc={doc} datasets={datasets} chrome={chrome} opened={filtros} onClose={() => setFiltros(false)} />
 
+      {blueprint
+        ? <EditorDeBlueprint store={store} doc={doc} chrome={chrome} scheme={theme.scheme === 'dark' ? 'dark' : 'light'} context={blueprintContext} />
+        : <>
       <aside data-testid="left-panel" style={{ borderRight: '1px solid var(--mantine-color-default-border)', overflow: 'auto', minHeight: 0 }}>
         <Tabs defaultValue="lib">
           <Tabs.List grow>
@@ -408,6 +426,7 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
           );
         })()}
       </aside>
+        </>}
 
       <Rodape chrome={chrome} columns={columns} breakpoint={breakpoint} count={(doc.widgets ?? []).length} status={status}
         canvas={canvas ? { w: doc.layout.width ?? 1920, h: doc.layout.height ?? 1080, zoom, snap: typeof settings['layout.canvas.snap'] === 'number' ? settings['layout.canvas.snap'] : 8, onZoom: setZoom } : undefined}
@@ -431,6 +450,9 @@ interface CabecalhoProps {
   state: EditorState;
   preview: boolean;
   onPreview: () => void;
+  /** Editor do blueprint aberto. */
+  blueprint: boolean;
+  onBlueprint: () => void;
   settings: EditorSettings;
   onExit?: () => void;
   onHelp: () => void;
@@ -442,7 +464,7 @@ interface CabecalhoProps {
   exportButton: ReactNode;
 }
 
-function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp, onFilters, filterCount, onHistory, onPublish, exportButton }: CabecalhoProps) {
+function Cabecalho({ store, state, preview, onPreview, blueprint, onBlueprint, settings, onExit, onHelp, onFilters, filterCount, onHistory, onPublish, exportButton }: CabecalhoProps) {
   const strong = useStrongColor();
   const { i18n } = useArchBoard();
   const t = i18n.t;
@@ -492,7 +514,10 @@ function Cabecalho({ store, state, preview, onPreview, settings, onExit, onHelp,
       <div style={{ flex: 1 }} />
       <BotaoIcone icone="shortcuts" padrao={DEFAULT_ICONS.shortcuts} rotulo={t('editor.atalho.titulo')} variant="subtle" onClick={onHelp} />
       {settings['assistant.enabled'] !== false && <BotaoIcone icone="assistant" padrao={DEFAULT_ICONS.assistant} rotulo={t('editor.assistente')} data-testid="open-assistant" disabled />}
-      {settings['blueprint.enabled'] !== false && <BotaoIcone icone="blueprint" padrao={DEFAULT_ICONS.blueprint} rotulo={t('editor.blueprint')} disabled />}
+      {settings['blueprint.enabled'] !== false && (
+        <BotaoIcone icone="blueprint" padrao={DEFAULT_ICONS.blueprint} rotulo={blueprint ? t('editor.voltar-ao-designer') : t('editor.blueprint')}
+          data-testid="open-blueprint" aria-pressed={blueprint} variant={blueprint ? 'light' : 'default'} onClick={onBlueprint} />
+      )}
       {/* Ativa, a pré-visualização fica destacada pela borda e pelo fundo na cor primária clara. */}
       <BotaoIcone icone="preview" padrao={DEFAULT_ICONS.preview} rotulo={t('editor.pre-visualizar')} aria-pressed={preview} variant={preview ? 'light' : 'default'}
         color={preview ? strong : undefined} style={preview ? { borderColor: `var(--mantine-color-${strong.replace('.', '-')})` } : undefined} onClick={onPreview} />

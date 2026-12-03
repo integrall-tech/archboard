@@ -4,6 +4,7 @@
 import type { DatasetInfo } from '../api/tipos';
 import type { WidgetDefinition } from '../contrato/widget';
 import type { Dashboard } from '../modelo';
+import { orphanNodes, portsOf, splitEnd } from '../blueprint/grafo';
 
 /** Problema que impede a publicação. `widgetId` leva ao widget; `key` é a mensagem nos pacotes de idioma. */
 export interface Problem {
@@ -50,6 +51,20 @@ export function validateForPublish(doc: Dashboard, registry: Registry, datasets:
   }
   for (const f of doc.filters ?? []) {
     if (!variables.has(f.variable)) out.push({ key: 'validacao.filtro-sem-variavel', params: { variable: f.variable } });
+  }
+  // Blueprint (RFC-004, seção 1.3): nó órfão bloqueia a publicação, e porta de nó widget só a que a definição
+  // declara. O núcleo confere o resto, mas não conhece as definições de widget.
+  for (const node of orphanNodes(doc)) out.push({ key: 'validacao.blueprint.orfao', params: { node } });
+  const nodes = new Map((doc.blueprint?.nodes ?? []).map((n) => [n.id, n]));
+  for (const e of doc.blueprint?.edges ?? []) {
+    for (const [end, input] of [[e.from, false], [e.to, true]] as const) {
+      const s = splitEnd(end);
+      const n = s && nodes.get(s.node);
+      if (!s || !n || n.kind !== 'widget') continue;
+      const ports = portsOf(n, doc, registry);
+      if (ports.inputs.length + ports.outputs.length === 0) continue;
+      if (!(input ? ports.inputs : ports.outputs).includes(s.port)) out.push({ key: 'validacao.blueprint.porta', params: { node: s.node, port: s.port } });
+    }
   }
   return out;
 }
