@@ -29,9 +29,10 @@ Este é o catálogo dos parâmetros do ArchBoard, por nível. Os valores padrão
 | `http.max-response-size` | tamanho | `5MB` | Tamanho máximo da resposta de um dataset `http` |
 | `assistant.available` | booleano | `true` | Se a IA existe na instalação; só vale com bean `DesignAssistant` do hospedeiro ou com o módulo `archboard-assistant` e `assistant.api-key` (ADR-026) |
 | `assistant.api-key` | texto, por variável de ambiente | — | Chave do provedor de modelo da implementação padrão; secreta, nunca sai do servidor (ADR-026) |
-| `assistant.base-url` | texto | a do provedor | Endereço da API do provedor, por exemplo um proxy da empresa (ADR-026) |
-| `assistant.default-provider` | texto | `anthropic` | Provedor oferecido aos tenants (ADR-026) |
-| `assistant.default-model` | texto | `claude-sonnet-5-5` | Modelo padrão da instalação (ADR-026) |
+| `assistant.base-url` | texto | `https://openrouter.ai/api/v1` | Endereço da API compatível com a da OpenAI, por exemplo um proxy da empresa (ADR-026) |
+| `assistant.default-provider` | texto | `openrouter` | Provedor oferecido aos tenants (ADR-026) |
+| `assistant.default-model` | texto | `anthropic/claude-haiku-5.5` | Modelo padrão da instalação (ADR-026) |
+| `assistant.models` | lista | `anthropic/claude-haiku-5.5, google/gemini-2.5-flash-lite` | Modelos que o tenant pode escolher em `assistant.model` (ADR-026) |
 | `audit.retention-days` | inteiro | `365` | Retenção da auditoria |
 | `settings.provider` | `table` ou `custom` | `table` | Origem dos parâmetros de tenant |
 | `settings.cache-ttl` | duração | `30s` | Cache dos parâmetros de tenant |

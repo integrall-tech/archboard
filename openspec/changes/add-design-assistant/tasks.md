@@ -17,11 +17,11 @@
 - [ ] 2.1 Endpoints de sessão, de mensagem (SSE, cancelamento ao fechar) e de decisão do rascunho
 - [ ] 2.2 Orçamento de tokens e de chamadas de ferramenta por mensagem
 - [ ] 2.3 Persistência da sessão por painel (migração `V6`) e auditoria `assistant.draft.proposed` e `assistant.draft.decided`
-- [ ] 2.4 Configuração por tenant e da instalação (`assistant.api-key`, `assistant.base-url`, `assistant.default-provider`, `assistant.default-model`, `assistant.max-sample-rows`)
+- [ ] 2.4 Configuração por tenant e da instalação (`assistant.api-key`, `assistant.base-url`, `assistant.default-provider`, `assistant.default-model`, `assistant.models`, `assistant.max-sample-rows`)
 
 ## 3. Implementações
 
-- [ ] 3.1 Módulo `archboard-assistant`: implementação padrão com `ModelProvider` e o provedor Anthropic por `java.net.http`; prompt versionado
+- [ ] 3.1 Módulo `archboard-assistant`: implementação padrão com `ModelProvider` e o provedor OpenRouter (API compatível com a da OpenAI) por `java.net.http`; prompt versionado
 - [ ] 3.2 Suíte de contrato do `DesignAssistant` com modelo simulado, no test-jar do `archboard-core`
 - [ ] 3.3 Guia para o hospedeiro implementar a interface sobre o próprio runtime de agentes
 

@@ -142,7 +142,7 @@ Operações: `addWidget`, `updateWidget`, `moveWidget`, `removeWidget`, `addVari
 - Toda sessão é registrada em auditoria com o patch proposto e a decisão do usuário: eventos `assistant.draft.proposed` (resumo e hash do prompt) e `assistant.draft.decided`. Sessões e mensagens ficam em tabelas próprias (migração `V6`).
 - Passar do orçamento encerra a mensagem com `error {code: "assistant.budget.exceeded"}`; um rascunho válido já proposto continua de pé.
 - Linhas de dados só vão ao modelo com `assistant.send-data-samples` ligado: até `assistant.max-sample-rows` por dataset, com o escopo do usuário.
-- Implementação padrão no módulo `archboard-assistant`, com provedor atrás de `ModelProvider` (ADR-026).
+- Implementação padrão no módulo `archboard-assistant`, com provedor atrás de `ModelProvider`; o primeiro é o OpenRouter, com `anthropic/claude-haiku-5.5` como padrão (ADR-026).
 
 ## 3. Publicação
 
