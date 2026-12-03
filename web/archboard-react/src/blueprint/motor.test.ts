@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Dashboard } from '../modelo';
 import type { Valor } from './expressoes';
 import { BlueprintMotor, type MotorEffects, type MotorLog } from './motor';
-import type { BlueprintEdge, BlueprintNode } from './grafo';
+import { NODE_KINDS, type BlueprintEdge, type BlueprintNode } from './grafo';
 
 const painel = (nodes: BlueprintNode[], edges: [string, string][]): Dashboard => ({
   schemaVersion: 1, name: 'P', layout: { mode: 'grid', columns: 24, rowHeight: 16, gap: 8, breakpoints: {} }, widgets: [],
@@ -156,4 +156,91 @@ describe('motor do blueprint (RFC-004, seção 1.3)', () => {
     m.motor.widgetEvent('w', 'e', 7);
     expect(m.log).toEqual([{ type: 'step', trigger: 1, node: 'v', port: 'set', value: 7 }]);
   });
+});
+
+// Tarefa 5.1: um teste por tipo de nó, com todas as entradas e saídas dele. O disparo vem de um nó `widget` ("a",
+// evento "e" do widget "w"), exceto onde o próprio tipo é a origem.
+describe('um teste por tipo de nó (add-blueprint, 5.1)', () => {
+  const casos: Record<BlueprintNode['kind'], () => void> = {
+    widget: () => {
+      // Saída: evento do widget referenciado; entrada: ação no widget (aqui, recarregar o "x").
+      const m = montar(painel([no('a', 'widget', { ref: 'w' }), no('b', 'widget', { ref: 'x' })], [['a:e', 'b:recarregar']]));
+      m.motor.widgetEvent('outro', 'e', 1);
+      expect(m.chamadas).toEqual([]);
+      m.motor.widgetEvent('w', 'e', { id: 1 });
+      expect(m.chamadas).toEqual([['widgetAction', 'x', 'recarregar', { id: 1 }]]);
+    },
+    condition: () => {
+      const m = montar(painel([no('a', 'widget', { ref: 'w' }), no('c', 'condition', { expr: 'valor > 10' }),
+        no('t', 'variable', { key: 'sim' }), no('f', 'variable', { key: 'nao' })], [['a:e', 'c:in'], ['c:true', 't:set'], ['c:false', 'f:set']]));
+      m.motor.widgetEvent('w', 'e', 11);
+      m.motor.widgetEvent('w', 'e', 3);
+      // O valor que segue é o que chegou, não o resultado da condição.
+      expect(m.chamadas).toEqual([['setVariable', 'sim', 11], ['setVariable', 'nao', 3]]);
+    },
+    transform: () => {
+      const m = montar(painel([no('a', 'widget', { ref: 'w' }), no('t', 'transform', { expr: 'valor.total * 2' }),
+        no('v', 'variable', { key: 'dobro' })], [['a:e', 't:in'], ['t:out', 'v:set']]));
+      m.motor.widgetEvent('w', 'e', { total: 21 });
+      expect(m.chamadas).toEqual([['setVariable', 'dobro', 42]]);
+    },
+    variable: () => {
+      const m = montar(painel([no('a', 'widget', { ref: 'w' }), no('v', 'variable', { key: 'filial', expr: 'maiusculas(valor)' }),
+        no('d', 'variable', { key: 'eco' })], [['a:e', 'v:set'], ['v:changed', 'd:set']]));
+      m.motor.widgetEvent('w', 'e', 'mga');
+      expect(m.chamadas).toEqual([['setVariable', 'filial', 'MGA'], ['setVariable', 'eco', 'MGA']]);
+    },
+    timer: () => {
+      const m = montar(painel([no('a', 'widget', { ref: 'w' }), no('b', 'widget', { ref: 'p' }), no('t', 'timer', { intervalSeconds: 30 }),
+        no('k', 'widget', { ref: 'x' })], [['a:e', 't:start'], ['b:e', 't:stop'], ['t:tick', 'k:recarregar']]));
+      expect(m.relogios.size).toBe(0);
+      m.motor.widgetEvent('w', 'e');
+      expect([...m.relogios.values()].map((r) => r.ms)).toEqual([30_000]);
+      [...m.relogios.values()][0]!.fn();
+      expect(m.chamadas).toEqual([['widgetAction', 'x', 'recarregar', null]]);
+      m.motor.widgetEvent('p', 'e');
+      expect(m.relogios.size).toBe(0);
+    },
+    visibility: () => {
+      const m = montar(painel([no('a', 'widget', { ref: 'w' }), no('v', 'visibility', { targets: ['x', 'y'] })],
+        [['a:show', 'v:show'], ['a:hide', 'v:hide'], ['a:toggle', 'v:toggle']]));
+      for (const e of ['show', 'hide', 'toggle']) m.motor.widgetEvent('w', e);
+      expect(m.chamadas).toEqual([['visibility', ['x', 'y'], 'show'], ['visibility', ['x', 'y'], 'hide'], ['visibility', ['x', 'y'], 'toggle']]);
+    },
+    popup: () => {
+      const m = montar(painel([no('a', 'widget', { ref: 'w' }), no('p', 'popup', { target: { type: 'group', ref: 'g' } }),
+        no('d', 'popup', { target: { type: 'dashboard', slot: 'detalhe', variables: { id: 'valor.id' } } }), no('v', 'variable', { key: 'fechou' })],
+      [['a:abrir', 'p:open'], ['a:abrir', 'd:open'], ['a:fechar', 'p:close'], ['p:closed', 'v:set']]));
+      m.motor.widgetEvent('w', 'abrir', { id: 7 });
+      m.motor.widgetEvent('w', 'fechar');
+      m.motor.popupClosed('p');
+      expect(m.chamadas).toEqual([
+        ['openPopup', { kind: 'group', nodeId: 'p', widgetId: 'g' }],
+        ['openPopup', { kind: 'dashboard', nodeId: 'd', slot: 'detalhe', variables: { id: 7 } }],
+        ['closePopup', 'p'],
+        ['setVariable', 'fechou', null],
+      ]);
+    },
+    navigate: () => {
+      const m = montar(painel([no('a', 'widget', { ref: 'w' }), no('r', 'navigate', { target: { type: 'route', route: 'clientes', params: { id: 'valor.id' } } }),
+        no('d', 'navigate', { target: { type: 'dashboard', slot: 'home', variables: { filial: '"mga"' } } })], [['a:e', 'r:go'], ['a:e', 'd:go']]));
+      m.motor.widgetEvent('w', 'e', { id: 9 });
+      expect(m.chamadas).toEqual([
+        ['navigate', { kind: 'route', route: 'clientes', params: { id: 9 } }],
+        ['navigate', { kind: 'dashboard', slot: 'home', variables: { filial: 'mga' } }],
+      ]);
+    },
+    stream: () => {
+      const m = montar(painel([no('s', 'stream', { ref: 'w' }), no('v', 'variable', { key: 'ultimo', expr: 'valor.pedidos' })], [['s:message', 'v:set']]));
+      m.motor.streamMessage('outro', { pedidos: 1 });
+      m.motor.streamMessage('w', { pedidos: 3415 });
+      expect(m.chamadas).toEqual([['setVariable', 'ultimo', 3415]]);
+    },
+  };
+
+  it('cobre todos os tipos de nó', () => {
+    // A paleta não lista `widget` (o nó sai da lista de widgets do painel).
+    expect(Object.keys(casos).sort()).toEqual([...NODE_KINDS, 'widget'].sort());
+  });
+  it.each(Object.entries(casos))('%s', (_tipo, caso) => caso());
 });

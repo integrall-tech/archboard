@@ -1,5 +1,6 @@
 // Editor do blueprint (add-blueprint, 3.2 e 3.3) no Chromium: tela "blueprint" do contrato, nós da paleta e da
 // lista de widgets, ligação entre portas, ciclo sem timer recusado, arrasto e exclusão, tudo gravado no rascunho.
+// Tarefa 5.3: o grafo rodando na pré-visualização, com popup de outro painel, variável, visibilidade e console.
 import { expect, test, type Page } from '@playwright/test';
 
 type Doc = { blueprint?: { nodes: { id: string; kind: string; x: number; y: number }[]; edges: { from: string; to: string }[] } };
@@ -119,4 +120,39 @@ test('expressão que tenta o navegador fica marcada e não é gravada', async ({
   await campo.fill('contem(maiusculas(valor.nome), "SUL")');
   await campo.press('Enter');
   await expect.poll(async () => (await gravado(page))?.nodes[0]).toMatchObject({ expr: 'contem(maiusculas(valor.nome), "SUL")' });
+});
+
+// Tarefa 5.3, cenários "Clique abre detalhamento" e "Ocultar sem reorganizar", no Chromium.
+test('na pré-visualização, o grafo abre o popup, grava a variável, oculta sem mover a grade e mostra o console', async ({ page }) => {
+  const lista = avisos(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/editor/index.html?painel=blueprint-execucao');
+  await expect(page.getByTestId('kpi-faturamento')).toContainText('R$');
+  await page.getByRole('button', { name: 'Pré-visualizar' }).click();
+  const previa = page.getByTestId('editor-preview');
+  const ranking = previa.getByTestId('ranking-vendedores');
+  await expect(ranking.getByRole('row').first()).toBeVisible();
+  const consoleDoBlueprint = page.getByTestId('blueprint-console');
+  await expect(consoleDoBlueprint).toBeVisible();
+
+  // "Ana Prado": a condição vai por true e abre o outro painel, por slot, num diálogo sobre o painel.
+  await ranking.getByRole('row', { name: /Ana Prado/ }).click();
+  const dialogo = page.getByRole('dialog');
+  await expect(dialogo).toBeVisible();
+  await expect(dialogo.getByTestId('kpi-pedidos')).toBeVisible();
+  await expect(consoleDoBlueprint.getByRole('listitem').first()).toContainText('n2 · in');
+  await expect(consoleDoBlueprint).toContainText('n3 · open');
+  await page.keyboard.press('Escape');
+  await expect(dialogo).toBeHidden();
+
+  // Outro vendedor: por false, grava a variável e alterna o medidor, que some sem mover os vizinhos.
+  const caixa = (id: string) => previa.locator(`[data-cell="${id}"]`).boundingBox();
+  const antes = await caixa('metas-supervisor');
+  await ranking.getByRole('row').nth(1).click();
+  await expect(previa.locator('[data-cell="gauge-meta"]')).toHaveAttribute('data-hidden', 'true');
+  await expect(previa.getByTestId('gauge-meta')).toBeHidden();
+  expect(await caixa('metas-supervisor')).toEqual(antes);
+  await expect(consoleDoBlueprint).toContainText('n4 · set');
+  await expect(consoleDoBlueprint).toContainText('n5 · toggle');
+  expect(lista).toEqual([]);
 });

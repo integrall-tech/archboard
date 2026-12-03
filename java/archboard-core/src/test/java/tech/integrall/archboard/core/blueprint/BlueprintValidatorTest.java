@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import tech.integrall.archboard.core.painel.DashboardFormat;
 import tech.integrall.archboard.core.painel.Violation;
 import tech.integrall.archboard.core.painel.modelo.Dashboard;
@@ -48,6 +50,37 @@ class BlueprintValidatorTest {
 
     private static ObjectNode no(String json) {
         return (ObjectNode) JSON.readTree(json);
+    }
+
+    // Tarefa 5.1: o exemplo completo tem um nó de cada tipo, e cada um é válido ao salvar e ao publicar.
+    @Test
+    void exemploTemUmNoDeCadaTipo() throws IOException {
+        List<String> tipos = new java.util.ArrayList<>();
+        nos(exemplo()).forEach(n -> tipos.add(n.path("kind").asString()));
+        assertThat(tipos).containsExactlyInAnyOrder("widget", "condition", "popup", "variable", "timer", "widget", "transform",
+                "visibility", "navigate", "stream");
+    }
+
+    // Tarefa 5.1: sem a configuração obrigatória, cada tipo é recusado no campo que falta.
+    @ParameterizedTest(name = "{0} sem {2}")
+    @CsvSource({
+        "widget, 0, ref",
+        "condition, 1, expr",
+        "popup, 2, target",
+        "variable, 3, key",
+        "timer, 4, intervalSeconds",
+        "transform, 6, expr",
+        "visibility, 7, targets",
+        "navigate, 8, target",
+        "stream, 9, ref",
+    })
+    void umTestePorTipoDeNo(String tipo, int indice, String campo) throws IOException {
+        ObjectNode doc = exemplo();
+        ObjectNode n = (ObjectNode) nos(doc).get(indice);
+        assertThat(n.path("kind").asString()).isEqualTo(tipo);
+        n.remove(campo);
+        assertThat(validar(doc, false)).extracting(Violation::path, Violation::code)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("$.blueprint.nodes[" + indice + "]." + campo, BlueprintValidator.NODE_CONFIG));
     }
 
     @Test

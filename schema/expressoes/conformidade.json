@@ -4446,6 +4446,863 @@
         "ativo": true
       },
       "resultado": null
+    },
+    {
+      "nome": "escape: nome com dois sublinhados",
+      "expr": "valor.__defineGetter__",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "erro": {
+        "tipo": "validacao",
+        "motivo": "propriedade-proibida"
+      }
+    },
+    {
+      "nome": "escape: prototype entre colchetes",
+      "expr": "valor[\"prototype\"]",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "erro": {
+        "tipo": "validacao",
+        "motivo": "propriedade-proibida"
+      }
+    },
+    {
+      "nome": "escape: constructor de texto",
+      "expr": "valor.vendedor.constructor",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "erro": {
+        "tipo": "validacao",
+        "motivo": "propriedade-proibida"
+      }
+    },
+    {
+      "nome": "escape: constructor no predicado",
+      "expr": "mapear(valor.itens, x => x.constructor)",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "erro": {
+        "tipo": "validacao",
+        "motivo": "propriedade-proibida"
+      }
+    },
+    {
+      "nome": "escape: proto de resultado de função",
+      "expr": "primeiro(valor.itens).__proto__",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "erro": {
+        "tipo": "validacao",
+        "motivo": "propriedade-proibida"
+      }
+    },
+    {
+      "nome": "escape: constructor de se",
+      "expr": "se(verdadeiro, valor, 1).constructor",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "erro": {
+        "tipo": "validacao",
+        "motivo": "propriedade-proibida"
+      }
+    },
+    {
+      "nome": "escape: método herdado vira nulo",
+      "expr": "valor.toString",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "resultado": null
+    },
+    {
+      "nome": "escape: hasOwnProperty vira nulo",
+      "expr": "valor.hasOwnProperty",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "resultado": null
+    },
+    {
+      "nome": "escape: valueOf de variáveis vira nulo",
+      "expr": "variaveis.valueOf",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "resultado": null
+    },
+    {
+      "nome": "escape: método de lista vira nulo",
+      "expr": "valor.itens.map",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "resultado": null
+    },
+    {
+      "nome": "escape: length de lista vira nulo",
+      "expr": "valor.itens[\"length\"]",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "resultado": null
+    },
+    {
+      "nome": "escape: índice em texto vira nulo",
+      "expr": "valor.vendedor[0]",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "resultado": null
+    },
+    {
+      "nome": "escape: getClass vira nulo",
+      "expr": "valor.getClass",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "resultado": null
+    },
+    {
+      "nome": "escape: class vira nulo",
+      "expr": "valor.class",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "resultado": null
+    },
+    {
+      "nome": "escape: acesso depois de chave calculada",
+      "expr": "valor[\"__\" + \"proto__\"].polluted",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "resultado": null
+    },
+    {
+      "nome": "escape: this",
+      "expr": "this",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "erro": {
+        "tipo": "validacao",
+        "motivo": "nome-desconhecido"
+      }
+    },
+    {
+      "nome": "escape: process",
+      "expr": "process.env",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "erro": {
+        "tipo": "validacao",
+        "motivo": "nome-desconhecido"
+      }
+    },
+    {
+      "nome": "escape: pacote Java",
+      "expr": "java.lang.Runtime",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "erro": {
+        "tipo": "validacao",
+        "motivo": "nome-desconhecido"
+      }
+    },
+    {
+      "nome": "escape: import",
+      "expr": "import(\"x\")",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "erro": {
+        "tipo": "validacao",
+        "motivo": "funcao-desconhecida"
+      }
+    },
+    {
+      "nome": "escape: new",
+      "expr": "new Date()",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "erro": {
+        "tipo": "validacao",
+        "motivo": "sintaxe"
+      }
+    },
+    {
+      "nome": "escape: comentário",
+      "expr": "1 // c",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "erro": {
+        "tipo": "validacao",
+        "motivo": "sintaxe"
+      }
+    },
+    {
+      "nome": "escape: escape unicode",
+      "expr": "\"\\u0041\"",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "erro": {
+        "tipo": "validacao",
+        "motivo": "sintaxe"
+      }
+    },
+    {
+      "nome": "escape: encadeamento opcional",
+      "expr": "valor?.total",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "erro": {
+        "tipo": "validacao",
+        "motivo": "sintaxe"
+      }
+    },
+    {
+      "nome": "escape: chamada de método",
+      "expr": "valor.total.toFixed(2)",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "erro": {
+        "tipo": "validacao",
+        "motivo": "sintaxe"
+      }
+    },
+    {
+      "nome": "escape: call em função",
+      "expr": "maiusculas.call(1)",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "erro": {
+        "tipo": "validacao",
+        "motivo": "sintaxe"
+      }
+    },
+    {
+      "nome": "escape: predicado que devolve predicado",
+      "expr": "filtrar(valor.itens, x => x => 1)",
+      "valor": {
+        "total": 120000,
+        "vendedor": "Ana Prado",
+        "itens": [
+          {
+            "total": 50
+          },
+          {
+            "total": 150
+          },
+          {
+            "total": 300
+          }
+        ],
+        "tags": [
+          "a",
+          "b"
+        ],
+        "cliente": null,
+        "n": 3
+      },
+      "variaveis": {
+        "filial": "mga",
+        "meta": 100000,
+        "ativo": true
+      },
+      "erro": {
+        "tipo": "validacao",
+        "motivo": "predicado-fora-de-lugar"
+      }
     }
   ]
 }
