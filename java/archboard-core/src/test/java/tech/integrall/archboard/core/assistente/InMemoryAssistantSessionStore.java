@@ -13,7 +13,7 @@ public final class InMemoryAssistantSessionStore implements AssistantSessionStor
 
     private final Map<String, Session> sessions = new ConcurrentHashMap<>();
     private final List<Message> messages = new ArrayList<>();
-    private final Map<String, Draft> drafts = new ConcurrentHashMap<>();
+    private final Map<String, Draft> drafts = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>());
 
     private static String key(String tenantId, String id) {
         return tenantId + "|" + id;
@@ -69,7 +69,6 @@ public final class InMemoryAssistantSessionStore implements AssistantSessionStor
         return drafts.entrySet().stream()
                 .filter(e -> e.getKey().startsWith(tenantId + "|") && e.getValue().sessionId().equals(sessionId))
                 .map(Map.Entry::getValue)
-                .sorted(Comparator.comparing(Draft::createdAt).thenComparing(Draft::id))
                 .toList();
     }
 

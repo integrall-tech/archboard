@@ -58,6 +58,19 @@ public abstract class AssistantSessionStoreContract {
     }
 
     @Test
+    void mesmoInstanteMantemAOrdemDeGravacao() {
+        store.insert(TENANT_A, sessao("s1", "d1", "ana", T0));
+        for (String id : new String[] {"m-z", "m-a", "m-m"}) {
+            store.appendMessage(TENANT_A, new Message(id, "s1", "user", id, T0));
+        }
+        for (String id : new String[] {"r-z", "r-a"}) {
+            store.insertDraft(TENANT_A, new Draft(id, "s1", id, "{}", T0, null, null));
+        }
+        assertThat(store.messages(TENANT_A, "s1")).extracting(Message::id).containsExactly("m-z", "m-a", "m-m");
+        assertThat(store.drafts(TENANT_A, "s1")).extracting(Draft::id).containsExactly("r-z", "r-a");
+    }
+
+    @Test
     void rascunhoDecididoUmaVezSo() {
         store.insert(TENANT_A, sessao("s1", "d1", "ana", T0));
         store.insertDraft(TENANT_A, new Draft("r1", "s1", "Medidor", "{\"ops\":[]}", T0.plusSeconds(3), null, null));

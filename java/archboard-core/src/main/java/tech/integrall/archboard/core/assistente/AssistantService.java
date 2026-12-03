@@ -69,13 +69,14 @@ public final class AssistantService {
 
     /**
      * @param assistant a implementação; {@code null} quando a instalação não tem assistente (ADR-026, item 5)
+     * @param store     obrigatório com assistente; sem armazenamento, o assistente fica indisponível
      * @param data      lê as amostras pela prévia de dataset; {@code null} desliga as amostras
      */
     public AssistantService(DesignAssistant assistant, AssistantSessionStore store, DashboardService dashboards,
                             DashboardFormat format, DatasetService datasets, DataService data, TenantSettings settings,
                             PermissionEvaluator permissions, AuditSink audit, Clock clock) {
-        this.assistant = assistant;
-        this.store = Objects.requireNonNull(store, "store");
+        this.assistant = store == null ? null : assistant;
+        this.store = store;
         this.dashboards = Objects.requireNonNull(dashboards, "dashboards");
         this.format = Objects.requireNonNull(format, "format");
         this.datasets = Objects.requireNonNull(datasets, "datasets");
@@ -85,6 +86,21 @@ public final class AssistantService {
         this.audit = Objects.requireNonNull(audit, "audit");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.validator = new PatchValidator(format);
+    }
+
+    /**
+     * Há assistente na instalação: implementação presente e {@code assistant.available} ligado (ADR-026, item 5).
+     * Sem ele, o editor não mostra o botão: {@link #applyAvailability} ajusta {@code assistant.enabled} efetivo.
+     */
+    public boolean available() {
+        return assistant != null && settings.installation().get(SettingsCatalog.ASSISTANT_AVAILABLE);
+    }
+
+    /** Ajusta os valores efetivos do editor ({@code /settings/effective}): sem assistente, {@code assistant.enabled} é falso. */
+    public void applyAvailability(java.util.Map<String, JsonNode> effective) {
+        if (!available() && effective.containsKey(SettingsCatalog.ASSISTANT_ENABLED.key())) {
+            effective.put(SettingsCatalog.ASSISTANT_ENABLED.key(), JSON.getNodeFactory().booleanNode(false));
+        }
     }
 
     /** A conversa mais recente do usuário no painel, para a gaveta reabrir com o histórico. */
@@ -285,7 +301,7 @@ public final class AssistantService {
 
     /** Instalação com assistente, tenant com ele ligado e permissão de editar o painel (que precisa existir). */
     private void requireUsable(Scope scope, String dashboardId) {
-        if (assistant == null || !settings.installation().get(SettingsCatalog.ASSISTANT_AVAILABLE)) {
+        if (!available()) {
             throw new AssistantException(AssistantException.UNAVAILABLE, Map.of());
         }
         if (!settings.get(scope.tenantId(), SettingsCatalog.ASSISTANT_ENABLED)) {
@@ -299,6 +315,9 @@ public final class AssistantService {
 
     /** A sessão é de quem a criou: a de outro usuário responde como inexistente. */
     private AssistantSessionStore.Session own(Scope scope, String sessionId) {
+        if (!available()) {
+            throw new AssistantException(AssistantException.UNAVAILABLE, Map.of());
+        }
         return store.find(scope.tenantId(), sessionId)
                 .filter(s -> s.userId().equals(scope.userId()))
                 .orElseThrow(() -> new NotFoundException(RESOURCE_SESSION, sessionId));

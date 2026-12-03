@@ -119,7 +119,8 @@ Operações: `addWidget`, `updateWidget`, `moveWidget`, `removeWidget`, `addVari
 
 ### 2.3 Sessão
 
-- `POST /assistant/sessions` cria a conversa para um painel. O corpo traz o catálogo de tipos de widget do frontend (tipo, versão, categoria, contrato de dados e `aiDescription` no idioma do usuário), tratado como dado não confiável.
+- `POST /assistant/sessions` cria a conversa para um painel. O corpo traz o catálogo de tipos de widget do frontend (tipo, versão, categoria, contrato de dados e `aiDescription` no idioma do usuário), tratado como dado não confiável; catálogo fora da forma responde 422 com `assistant.catalog.invalid` e as violações.
+- `GET /assistant/sessions?dashboardId=` devolve a conversa mais recente do usuário no painel, com falas e rascunhos, para a gaveta reabrir com o histórico; sem conversa, 204. A sessão é de quem a criou: a de outro usuário responde 404.
 - `POST /assistant/sessions/{id}/messages` envia a mensagem (texto e, opcionalmente, a seleção atual) e responde em SSE:
 
 | Evento | Conteúdo |
@@ -132,7 +133,7 @@ Operações: `addWidget`, `updateWidget`, `moveWidget`, `removeWidget`, `addVari
 | `error` | `{ code }`: por exemplo `assistant.budget.exceeded` |
 
 - `POST /assistant/sessions/{id}/drafts/{draftId}/decision` registra `accepted` ou `discarded`. "Ajustar" é uma mensagem nova, com o rascunho atual no contexto.
-- Fechar a conexão SSE cancela a mensagem: o servidor interrompe a chamada ao modelo.
+- Fechar a conexão SSE cancela a mensagem: o servidor interrompe a chamada ao modelo. [confirmado: `java/archboard-rest/src/main/java/tech/integrall/archboard/rest/AssistantController.java`]
 - Quem pode editar o painel pode usar o assistente. Desligado (`assistant.enabled`) ou indisponível (`assistant.available`), a API responde 403 com `assistant.disabled` ou `assistant.unavailable`.
 
 ### 2.4 Limites
