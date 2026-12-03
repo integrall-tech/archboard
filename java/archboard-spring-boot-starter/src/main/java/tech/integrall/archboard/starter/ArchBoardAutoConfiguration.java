@@ -209,6 +209,37 @@ public class ArchBoardAutoConfiguration {
                 permissions, settings, audit, clock.getIfAvailable(Clock::systemUTC));
     }
 
+    // ---------------------------------------------------------------------------------------------
+    // Assistente de IA (ADR-009, ADR-026)
+
+    /**
+     * Sessões do assistente. Sem implementação de {@code DesignAssistant} (bean do hospedeiro ou módulo
+     * {@code archboard-assistant}) ou sem armazenamento de sessões, o assistente fica indisponível: o botão some e a
+     * API responde {@code assistant.unavailable}, sem impedir a subida.
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    tech.integrall.archboard.core.assistente.AssistantService archBoardAssistantService(
+            ObjectProvider<tech.integrall.archboard.core.assistente.DesignAssistant> assistant,
+            ObjectProvider<tech.integrall.archboard.core.assistente.AssistantSessionStore> store, DashboardService dashboards,
+            DashboardFormat format, DatasetService datasets, DataService data, TenantSettings settings,
+            PermissionEvaluator permissions, AuditSink audit, ObjectProvider<Clock> clock) {
+        return new tech.integrall.archboard.core.assistente.AssistantService(assistant.getIfUnique(), store.getIfAvailable(),
+                dashboards, format, datasets, data, settings, permissions, audit, clock.getIfAvailable(Clock::systemUTC));
+    }
+
+    /** Respostas do assistente, fora da thread da requisição: cada uma dura o que o modelo demorar, dentro do orçamento. */
+    @Bean(name = "archBoardAssistantExecutor", destroyMethod = "shutdownNow")
+    @ConditionalOnMissingBean(name = "archBoardAssistantExecutor")
+    java.util.concurrent.ExecutorService archBoardAssistantExecutor() {
+        java.util.concurrent.atomic.AtomicInteger n = new java.util.concurrent.atomic.AtomicInteger();
+        return java.util.concurrent.Executors.newCachedThreadPool(r -> {
+            Thread t = new Thread(r, "archboard-assistant-" + n.incrementAndGet());
+            t.setDaemon(true);
+            return t;
+        });
+    }
+
     /** Persistência padrão no PostgreSQL do hospedeiro, no schema do ArchBoard. */
     // ---------------------------------------------------------------------------------------------
     // Tempo real (ADR-011 e adendo; ADR-025)
@@ -295,6 +326,12 @@ public class ArchBoardAutoConfiguration {
         @ConditionalOnMissingBean
         tech.integrall.archboard.core.painel.exibicao.DisplayLinkStore archBoardDisplayLinkStore(ArchBoardPersistence persistence) {
             return new tech.integrall.archboard.jpa.JpaDisplayLinkStore(persistence);
+        }
+
+        @Bean
+        @ConditionalOnMissingBean
+        tech.integrall.archboard.core.assistente.AssistantSessionStore archBoardAssistantSessionStore(ArchBoardPersistence persistence) {
+            return new tech.integrall.archboard.jpa.JpaAssistantSessionStore(persistence);
         }
 
         @Bean

@@ -32,8 +32,15 @@ public class ArchBoardRestConfiguration {
     }
 
     @Bean
-    SettingsController archBoardSettingsController(TenantSettings settings) {
-        return new SettingsController(settings);
+    SettingsController archBoardSettingsController(TenantSettings settings,
+            org.springframework.beans.factory.ObjectProvider<tech.integrall.archboard.core.assistente.AssistantService> assistants) {
+        return new SettingsController(settings, assistants.getIfAvailable());
+    }
+
+    @Bean
+    AssistantController archBoardAssistantController(tech.integrall.archboard.core.assistente.AssistantService assistants,
+            @org.springframework.beans.factory.annotation.Qualifier("archBoardAssistantExecutor") java.util.concurrent.ExecutorService executor) {
+        return new AssistantController(assistants, executor);
     }
 
     @Bean

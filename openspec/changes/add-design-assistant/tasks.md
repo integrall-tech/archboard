@@ -10,13 +10,13 @@
 - [x] 1.2 Ferramentas: `listWidgetTypes`, `listDatasets`, `getDashboardContext`, `proposePatch`, `renderDraft`, `askUser`
 - [x] 1.3 Formato de patch e aplicador puro (painel + patch → painel), com ids provisórios e lista branca de caminhos
 - [x] 1.4 Validação de patch: esquema, tipos do catálogo da sessão e de `widgets.enabled-types`, datasets visíveis ao usuário, sobreposição no layout; códigos `assistant.patch.*`
-- [ ] 1.5 Catálogo de tipos de widget com `aiDescription` recebido no corpo de `POST /assistant/sessions`, tratado como dado não confiável
+- [x] 1.5 Catálogo de tipos de widget com `aiDescription` recebido no corpo de `POST /assistant/sessions`, tratado como dado não confiável
 
 ## 2. Sessão
 
-- [ ] 2.1 Endpoints de sessão, de mensagem (SSE, cancelamento ao fechar) e de decisão do rascunho
+- [x] 2.1 Endpoints de sessão, de mensagem (SSE, cancelamento ao fechar) e de decisão do rascunho
 - [x] 2.2 Orçamento de tokens e de chamadas de ferramenta por mensagem
-- [ ] 2.3 Persistência da sessão por painel (migração `V6`) e auditoria `assistant.draft.proposed` e `assistant.draft.decided`
+- [x] 2.3 Persistência da sessão por painel (migração `V6`) e auditoria `assistant.draft.proposed` e `assistant.draft.decided`
 - [x] 2.4 Configuração por tenant e da instalação (`assistant.api-key`, `assistant.base-url`, `assistant.default-provider`, `assistant.default-model`, `assistant.models`, `assistant.max-sample-rows`)
 
 ## 3. Implementações

@@ -51,17 +51,13 @@ public final class WidgetTypeCatalog {
         }
     }
 
-    /** Erro na forma do catálogo; o endpoint responde 400 com as violações. */
-    public static final class InvalidCatalogException extends RuntimeException {
-        private final List<Violation> violations;
+    /** Código da recusa do catálogo; a API responde 422 com as violações. */
+    public static final String INVALID = "assistant.catalog.invalid";
 
+    /** Erro na forma do catálogo; a API responde 422 com as violações. */
+    public static final class InvalidCatalogException extends tech.integrall.archboard.core.erro.InvalidDocumentException {
         public InvalidCatalogException(List<Violation> violations) {
-            super("catálogo de widgets inválido: " + violations);
-            this.violations = List.copyOf(violations);
-        }
-
-        public List<Violation> violations() {
-            return violations;
+            super(INVALID, java.util.Map.of(), violations);
         }
     }
 
