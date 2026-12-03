@@ -4,5 +4,10 @@
     "licenca": "MIT",
     "fonte": "https://github.com/theKashey/react-remove-scroll-bar/blob/master/LICENSE",
     "conferido": "2026-11-29"
+  },
+  "react-compiler-runtime@1.0.0": {
+    "licenca": "MIT",
+    "fonte": "https://github.com/facebook/react/blob/main/LICENSE (o pacote sai de compiler/packages/react-compiler-runtime do mesmo repositório)",
+    "conferido": "2026-12-02"
   }
 }

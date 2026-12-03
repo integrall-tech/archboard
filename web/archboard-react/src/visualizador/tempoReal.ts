@@ -40,6 +40,7 @@ interface Canal {
 export class StreamChannels {
   private canais = new Map<string, Canal>();
   private listeners = new Set<() => void>();
+  private messageListeners = new Set<(dataset: string, rows: readonly Readonly<Record<string, unknown>>[]) => void>();
   private version = 0;
 
   constructor(private readonly open: OpenChannel, private readonly now: () => Date = () => new Date()) {}
@@ -50,6 +51,15 @@ export class StreamChannels {
   };
 
   getVersion = (): number => this.version;
+
+  /**
+   * Mensagens de cada entrega (nó `stream` do blueprint, add-blueprint 4.6): em `append`, as linhas novas, na
+   * ordem em que chegaram; em `replace`, só a última linha, para um retrato inteiro não virar um disparo por linha.
+   */
+  onMessage(listener: (dataset: string, rows: readonly Readonly<Record<string, unknown>>[]) => void): () => void {
+    this.messageListeners.add(listener);
+    return () => this.messageListeners.delete(listener);
+  }
 
   get(dataset: string): ChannelState | undefined {
     return this.canais.get(dataset)?.state;
@@ -130,6 +140,8 @@ export class StreamChannels {
     const status = c.state.status === 'connecting' || c.state.status === 'error' ? 'connected' : c.state.status;
     this.atualizar(c, { ...c.state, status, rows,
       sampled: d.sampled === true, received: true, updatedAt: this.now().toISOString(), error: undefined });
+    const mensagens = d.mode === 'append' ? novas : novas.slice(-1);
+    if (mensagens.length > 0) for (const l of this.messageListeners) l(c.dataset, mensagens);
   }
 
   private atualizar(c: Canal, state: ChannelState): void {

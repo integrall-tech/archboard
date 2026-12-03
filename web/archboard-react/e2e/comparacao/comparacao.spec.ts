@@ -100,6 +100,21 @@ const TELAS: Record<string, Tela> = {
       return { ...widgets, posicao: [await raiz.getByTestId('prop-x').inputValue(), await raiz.getByTestId('prop-y').inputValue()] };
     },
   },
+  // add-blueprint: o grafo do protótipo (seis nós, quatro ligações) no editor do blueprint.
+  blueprint: {
+    url: '/editor/index.html?painel=blueprint',
+    pronto: async (p) => {
+      await expect(p.getByTestId('kpi-faturamento')).toContainText('R$');
+      await p.getByTestId('open-blueprint').click();
+      await expect(p.getByTestId('node-n6')).toBeVisible();
+    },
+    valores: async (raiz, prototipo) => ({
+      nos: (await raiz.locator('[data-testid^="node-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).sort() as string[],
+      contagem: prototipo
+        ? [(await raiz.locator('.vlist li').filter({ hasText: 'nós' }).innerText()).trim()]
+        : [(await raiz.getByTestId('blueprint-count').innerText()).trim()],
+    }),
+  },
   display: {
     url: '/exibicao/index.html#t=demo',
     pronto: async (p) => { await expect(p.getByTestId('kpi-faturamento')).toContainText('R$'); await p.waitForTimeout(500); },
@@ -165,7 +180,7 @@ async function visivel(page: Page, r: string, revelar?: (p: Page) => Promise<voi
 }
 
 const ROTA_PARA_SECAO: Record<string, string> = {
-  '#paineis': '#s-paineis', '#designer': '#s-designer', '#canvas': '#s-canvas', '#telao': '#s-telao', '#dados': '#s-dados', '#visualizador': '#s-visualizador', '#parametros': '#s-parametros',
+  '#paineis': '#s-paineis', '#designer': '#s-designer', '#canvas': '#s-canvas', '#blueprint': '#s-blueprint', '#telao': '#s-telao', '#dados': '#s-dados', '#visualizador': '#s-visualizador', '#parametros': '#s-parametros',
 };
 
 for (const { tela, rota, pacote, regioes } of contrato()) {

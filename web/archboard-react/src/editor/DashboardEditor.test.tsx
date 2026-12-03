@@ -849,4 +849,158 @@ describe('DashboardEditor', () => {
       expect(within(biblioteca).getByTestId('library-outro').textContent).toContain('OU');
     });
   });
+
+  // add-blueprint, 3.2 e 3.3: tela "blueprint" do contrato, paleta, lista de widgets e desfazer.
+  describe('blueprint', () => {
+    // Tarefa 4.3: console de depuração na pré-visualização, com passos e erros do motor.
+    it('pré-visualizar mostra o console do blueprint com os passos e o erro de expressão; limpar esvazia', async () => {
+      const seletor = definicao('seletor', ({ emit }) => <button onClick={() => emit('select', { field: 'filial', value: 'ldb' })}>escolher</button>,
+        { events: [{ name: 'select', label: { 'pt-BR': 'Seleção' } }] });
+      const s = servidor({
+        extras: [{ id: 'sel', type: 'seletor', typeVersion: 1, placement: { lg: { x: 12, y: 0, w: 6, h: 6 } } }],
+        ajuste: (d) => ({ ...d, blueprint: { nodes: [
+          { id: 'n1', kind: 'widget', ref: 'sel', x: 0, y: 0 },
+          { id: 'n2', kind: 'variable', key: 'filial', expr: 'valor.value', x: 0, y: 0 },
+          { id: 'n3', kind: 'transform', expr: 'valor.value / 0', x: 0, y: 0 },
+        ], edges: [{ from: 'n1:select', to: 'n2:set' }, { from: 'n1:select', to: 'n3:in' }] } }),
+      });
+      montar(s.fetch, { widgets: [...builtinWidgets, seletor] });
+      await esperar();
+      fireEvent.click(screen.getByRole('button', { name: 'Pré-visualizar' }));
+      await esperar();
+      const consoleDoBlueprint = screen.getByTestId('blueprint-console');
+      expect(consoleDoBlueprint.textContent).toContain('Interaja com o painel');
+      fireEvent.click(within(screen.getByTestId('editor-preview')).getByRole('button', { name: 'escolher' }));
+      await esperar();
+      const linhas = within(consoleDoBlueprint).getAllByRole('listitem');
+      expect(linhas.map((l) => l.textContent)).toEqual([
+        '#1 n2 · set ← {"field":"filial","value":"ldb"}',
+        '#1 n3 · in ← {"field":"filial","value":"ldb"}',
+        expect.stringMatching(/^#1 n3: .+ \(posição \d+\)$/),
+      ]);
+      expect(linhas[2]!.getAttribute('data-type')).toBe('error');
+      fireEvent.click(within(consoleDoBlueprint).getByRole('button', { name: 'Limpar' }));
+      expect(within(consoleDoBlueprint).queryAllByRole('listitem')).toHaveLength(0);
+    }, 15_000);
+
+    const abrir = async () => {
+      fireEvent.click(await screen.findByTestId('open-blueprint'));
+      await act(async () => {});
+      return document.querySelector('[data-screen="blueprint"]')!;
+    };
+
+    it('abre a tela do contrato e acrescenta nós pela paleta e pela lista de widgets, com desfazer', async () => {
+      const s = servidor();
+      montar(s.fetch);
+      const tela = await abrir();
+      expect(tela).toBeTruthy();
+      for (const id of ['blueprint-canvas', 'blueprint-props', 'blueprint-palette']) expect(screen.getByTestId(id)).toBeTruthy();
+      expect(screen.getByTestId('blueprint-count').textContent).toBe('0 nós, 0 ligações');
+
+      fireEvent.click(screen.getByTestId('palette-condition'));
+      fireEvent.click(screen.getByTestId('palette-widget-w1'));
+      await act(async () => {});
+      expect(screen.getByTestId('node-n1').getAttribute('data-kind')).toBe('condition');
+      expect(screen.getByTestId('node-n2').getAttribute('data-kind')).toBe('widget');
+      // O cartão de KPI tem dataset: recebe a ação recarregar.
+      expect(screen.getByTestId('port-n2-recarregar')).toBeTruthy();
+      expect(screen.getByTestId('port-n1-true')).toBeTruthy();
+
+      await esperar();
+      const put = s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)!;
+      expect((put.corpo as Dashboard).blueprint?.nodes?.map((n) => [n.id, n.kind, n.expr ?? n.ref])).toEqual([['n1', 'condition', 'valor'], ['n2', 'widget', 'w1']]);
+
+      fireEvent.click(screen.getByTestId('undo'));
+      await act(async () => {});
+      expect(screen.queryByTestId('node-n2')).toBeNull();
+
+      // Voltar ao designer.
+      fireEvent.click(screen.getByTestId('open-blueprint'));
+      await act(async () => {});
+      expect(document.querySelector('[data-screen="designer-grid"]')).toBeTruthy();
+    });
+
+    it('nó que não tem como nascer válido fica desabilitado; com a rota declarada, habilita', async () => {
+      montar(servidor().fetch);
+      await abrir();
+      expect((screen.getByTestId('palette-navigate') as HTMLButtonElement).disabled).toBe(true);
+      expect((screen.getByTestId('palette-variable') as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it('com a rota declarada, navegar nasce com ela', async () => {
+      const s = servidor({ parametros: { 'blueprint.navigate-routes': ['clientes.detalhe'] } });
+      montar(s.fetch);
+      await abrir();
+      fireEvent.click(screen.getByTestId('palette-navigate'));
+      await esperar();
+      const put = s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)!;
+      expect((put.corpo as Dashboard).blueprint?.nodes?.[0]?.target).toEqual({ type: 'route', route: 'clientes.detalhe' });
+    });
+
+    // add-blueprint, 3.4. Cenário: Tentativa de acesso ao navegador — o editor marca a expressão como inválida.
+    it('valida a expressão ao digitar e só grava a válida', async () => {
+      const s = servidor();
+      montar(s.fetch);
+      await abrir();
+      fireEvent.click(screen.getByTestId('palette-condition'));
+      await esperar();
+      const campo = within(screen.getByTestId('prop-expr')).queryByRole('textbox') ?? screen.getByTestId('prop-expr');
+      fireEvent.change(campo, { target: { value: 'window.location' } });
+      expect(screen.getByText(/Expressão inválida: nome desconhecido/)).toBeTruthy();
+      fireEvent.blur(campo);
+      await esperar();
+      const ultima = () => (s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)!.corpo as Dashboard).blueprint?.nodes?.[0]?.expr;
+      expect(ultima()).toBe('valor');
+
+      fireEvent.change(campo, { target: { value: 'valor.total > 100000' } });
+      expect(screen.getByText('Expressão válida')).toBeTruthy();
+      fireEvent.keyDown(campo, { key: 'Enter' });
+      await esperar();
+      expect(ultima()).toBe('valor.total > 100000');
+      // O nó mostra a expressão gravada.
+      expect(screen.getByTestId('node-n1').textContent).toContain('valor.total > 100000');
+    });
+
+    it('recusa intervalo do temporizador abaixo de data.min-refresh', async () => {
+      const s = servidor({ parametros: { 'data.min-refresh': '90s' } });
+      montar(s.fetch);
+      await abrir();
+      fireEvent.click(screen.getByTestId('palette-timer'));
+      await esperar();
+      const campo = screen.getByTestId('prop-interval');
+      expect((campo as HTMLInputElement).value).toBe('90 s');
+      fireEvent.change(campo, { target: { value: '30' } });
+      fireEvent.blur(campo);
+      await esperar();
+      expect(screen.getByText('Número inteiro de segundos, no mínimo 90.')).toBeTruthy();
+      expect((s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)!.corpo as Dashboard).blueprint?.nodes?.[0]?.intervalSeconds).toBe(90);
+    });
+
+    it('liga e desfaz a ligação pelo painel, sem o mouse no grafo', async () => {
+      const s = servidor();
+      montar(s.fetch);
+      await abrir();
+      fireEvent.click(screen.getByTestId('palette-transform'));
+      fireEvent.click(screen.getByTestId('palette-condition'));
+      await act(async () => {});
+      // n2 (condição) selecionado; liga a saída "verdadeiro" à entrada de n1 (transformar).
+      fireEvent.click(screen.getByTestId('prop-edge-to'));
+      fireEvent.click(await screen.findByRole('option', { name: 'Transformar · entrada', hidden: true }));
+      fireEvent.click(screen.getByTestId('prop-edge-add'));
+      await esperar();
+      const ligacoes = () => (s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)!.corpo as Dashboard).blueprint?.edges;
+      expect(ligacoes()).toEqual([{ from: 'n2:true', to: 'n1:in' }]);
+      expect(screen.getByTestId('prop-edge').textContent).toContain('Condição · verdadeiro → Transformar · entrada');
+      fireEvent.click(screen.getByRole('button', { name: /Remover a ligação/ }));
+      await esperar();
+      expect(ligacoes()).toEqual([]);
+    });
+
+    it('destaca o nó órfão e avisa que a publicação fica bloqueada (spec blueprint, "Widget removido")', async () => {
+      montar(servidor({ ajuste: (d) => ({ ...d, blueprint: { nodes: [{ id: 'n1', kind: 'widget', ref: 'w9', x: 0, y: 0 }], edges: [] } }) }).fetch);
+      await abrir();
+      expect(screen.getByTestId('node-n1').getAttribute('data-orphan')).toBe('true');
+      expect(within(screen.getByTestId('blueprint-props')).getByRole('alert').textContent).toContain('Nós órfãos: 1');
+    });
+  });
 });

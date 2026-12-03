@@ -147,7 +147,7 @@ A árvore transitiva do Archbase chega como `provided` e é do hospedeiro: o Arc
 
 ## Frontend React (`web/archboard-react`)
 
-A árvore é conferida no CI por `scripts/verificar-licencas-npm.mjs`: em `--producao`, o que chega ao hospedeiro (dependências e dependências de par, com as transitivas) só pode ser MIT, Apache-2.0 ou BSD e precisa do arquivo de licença no pacote; o resto da árvore segue as listas do ADR-017 e do ADR-018. Pacote sem arquivo de licença no tarball só passa com o LICENSE conferido na origem e registrado em `scripts/licencas-npm-conferidas.json`, na versão exata.
+A árvore é conferida no CI por `scripts/verificar-licencas-npm.mjs`: em `--producao`, o que chega ao hospedeiro (dependências e dependências de par, com as transitivas) só pode ser MIT, ISC (adendo ao ADR-017), Apache-2.0 ou BSD e precisa do arquivo de licença no pacote; o resto da árvore segue as listas do ADR-017 e do ADR-018. Pacote sem arquivo de licença no tarball só passa com o LICENSE conferido na origem e registrado em `scripts/licencas-npm-conferidas.json`, na versão exata.
 
 ### Produção
 
@@ -168,6 +168,12 @@ A árvore é conferida no CI por `scripts/verificar-licencas-npm.mjs`: em `--pro
 | `@tanstack/react-table`, `@tanstack/table-core` | 9.3.1 | MIT | dependência (ADR-020) | `LICENSE` dos pacotes, 2026-11-30 [confirmado] |
 | `@tanstack/react-store`, `@tanstack/store` | 0.11.4, 0.11.3 | MIT | transitiva (da TanStack Table) | `LICENSE` dos pacotes, 2026-11-30 [confirmado] |
 | `use-sync-external-store` | 1.7.0 | MIT | transitiva (do `@tanstack/react-store`) | `LICENSE` do pacote, 2026-11-30 [confirmado] |
+| `@xyflow/react`, `@xyflow/system` | 13.0.3, 1.0.1 | MIT | dependência (ADR-010), editor de nós do blueprint | `LICENSE` dos pacotes, 2026-12-02 [confirmado] |
+| `zustand`, `classcat` | 5.1.0, 5.0.5 | MIT | transitiva (do `@xyflow/react`) | `LICENSE` e `LICENSE.md` dos pacotes, 2026-12-02 [confirmado] |
+| `react-compiler-runtime` | 1.0.0 | MIT | transitiva (do `@xyflow/react`) | o tarball não traz LICENSE; o pacote sai de `compiler/packages/react-compiler-runtime` em github.com/facebook/react, coberto pelo `LICENSE` da raiz, 2026-12-02 [confirmado] |
+| `d3-color` 3.1.1, `d3-dispatch` 3.0.2, `d3-drag` 3.0.1, `d3-interpolate` 3.0.2, `d3-selection` 3.0.1, `d3-timer` 3.0.2, `d3-transition` 3.0.2, `d3-zoom` 3.0.1 | — | ISC (adendo ao ADR-017) | transitiva (do `@xyflow/system`) | `LICENSE` de cada pacote, 2026-12-02 [confirmado] |
+| `d3-ease` | 3.0.2 | BSD-3-Clause | transitiva (do `d3-transition`) | `LICENSE` do pacote, 2026-12-02 [confirmado] |
+| `@types/d3-color`, `@types/d3-drag`, `@types/d3-interpolate`, `@types/d3-selection`, `@types/d3-transition`, `@types/d3-zoom` | 3.1.3, 3.0.7, 3.0.4, 3.0.13, 3.0.9, 3.0.9 | MIT | transitiva (do `@xyflow/system`) | `LICENSE` dos pacotes, 2026-12-02 [confirmado] |
 
 ### Teste e build (não distribuídos, ADR-017 e ADR-018)
 

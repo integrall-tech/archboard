@@ -15,5 +15,6 @@ Filtros e variáveis globais cobrem a maior parte das interações. O que sobra 
 ## Impact
 
 - Specs novas: `blueprint`.
-- Referências: ADR-008; RFC-004 (seção 1).
+- Specs alteradas: `configuration` (parâmetros do blueprint no editor e no visualizador) e `data-access` (`GET /display/settings` para o telão), proposta de 03/12/2026.
+- Referências: ADR-008 (e adendo), ADR-010, ADR-023 e ADR-024 (adendos de 03/12/2026); RFC-004 (seção 1.3), RFC-005; `docs/referencia/linguagem-de-expressoes.md`.
 - Contrato de tela: tela `blueprint` do protótipo.

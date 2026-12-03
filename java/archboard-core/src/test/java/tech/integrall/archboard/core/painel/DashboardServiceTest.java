@@ -235,4 +235,30 @@ class DashboardServiceTest {
                 .isInstanceOfSatisfying(DashboardValidationException.class, e -> assertThat(e.violations())
                         .extracting(Violation::path).containsExactly("$.refresh.intervalSeconds"));
     }
+
+    // add-blueprint, 2.2 e 2.3: o blueprint é validado ao salvar; os nós órfãos, só na publicação.
+    @Test
+    void blueprintValidadoAoSalvarEOrfaoBloqueiaAPublicacao() throws java.io.IOException {
+        tools.jackson.databind.json.JsonMapper json = tools.jackson.databind.json.JsonMapper.builder().build();
+        tools.jackson.databind.node.ObjectNode doc = (tools.jackson.databind.node.ObjectNode) json.readTree(
+                java.nio.file.Files.readString(java.nio.file.Path.of("../../schema/exemplos/validos/blueprint-completo.json")));
+        parametros.save("tenant-a", "blueprint.navigate-routes", "[\"clientes.detalhe\"]", "root", AGORA);
+        // Expressão que tenta o navegador: recusada ao salvar.
+        ((tools.jackson.databind.node.ObjectNode) doc.path("blueprint").path("nodes").get(1)).put("expr", "document.cookie");
+        assertThatThrownBy(() -> servico.create(publicadorA, doc.toString()))
+                .isInstanceOfSatisfying(DashboardValidationException.class, e -> assertThat(e.violations())
+                        .extracting(Violation::code).containsExactly("blueprint.expression.invalid"));
+        // Válido, mas com o widget do nó n1 removido: salva, e a publicação é recusada.
+        ((tools.jackson.databind.node.ObjectNode) doc.path("blueprint").path("nodes").get(1)).put("expr", "valor.total > 100000");
+        tools.jackson.databind.node.ArrayNode widgets = (tools.jackson.databind.node.ArrayNode) doc.path("widgets");
+        for (int i = widgets.size() - 1; i >= 0; i--) {
+            if (widgets.get(i).path("id").asString().equals("w7")) {
+                widgets.remove(i);
+            }
+        }
+        var rascunho = servico.create(publicadorA, doc.toString());
+        assertThatThrownBy(() -> servico.publish(publicadorA, rascunho.id(), java.util.List.of()))
+                .isInstanceOfSatisfying(DashboardValidationException.class, e -> assertThat(e.violations())
+                        .extracting(Violation::code).containsExactly("blueprint.node.orphan"));
+    }
 }

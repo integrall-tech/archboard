@@ -97,6 +97,10 @@ export interface Widget {
   style?: WidgetStyle;
   locked?: boolean;
   hidden?: boolean;
+  /**
+   * Grupo que só aparece aberto por um nó popup do blueprint (RFC-004, seção 1.3).
+   */
+  popupOnly?: boolean;
   parent?: WidgetParent;
   interactions?: Interaction[];
   [k: string]: unknown;
@@ -170,14 +174,71 @@ export interface Interaction {
   [k: string]: unknown;
 }
 /**
- * Interações por blueprint. Nós e arestas são definidos pelo pacote add-blueprint; aqui só a estrutura.
+ * Interações por blueprint (RFC-004, seção 1.3; ADR-008): nós e ligações. Expressões na linguagem restrita (docs/referencia/linguagem-de-expressoes.md).
  */
 export interface Blueprint {
-  nodes?: {
-    [k: string]: unknown;
-  }[];
-  edges?: {
-    [k: string]: unknown;
-  }[];
+  nodes?: BlueprintNode[];
+  edges?: BlueprintEdge[];
+  [k: string]: unknown;
+}
+/**
+ * Nó do blueprint. A configuração depende de kind; o núcleo confere ao salvar e ao publicar.
+ */
+export interface BlueprintNode {
+  id: string;
+  kind: "widget" | "condition" | "transform" | "variable" | "timer" | "visibility" | "popup" | "navigate" | "stream";
+  x: number;
+  y: number;
+  /**
+   * widget e stream: id do widget.
+   */
+  ref?: string;
+  /**
+   * Expressão na linguagem restrita.
+   */
+  expr?: string;
+  /**
+   * variable: chave da variável global.
+   */
+  key?: string;
+  /**
+   * timer: intervalo, no mínimo data.min-refresh.
+   */
+  intervalSeconds?: number;
+  /**
+   * visibility: ids dos widgets.
+   */
+  targets?: string[];
+  target?: BlueprintTarget;
+  [k: string]: unknown;
+}
+/**
+ * popup: grupo (popupOnly) ou painel por slot; navigate: rota do hospedeiro ou painel por slot.
+ */
+export interface BlueprintTarget {
+  type: "group" | "dashboard" | "route";
+  ref?: string;
+  slot?: string;
+  route?: string;
+  params?: {
+    /**
+     * Expressão na linguagem restrita.
+     */
+    [k: string]: string;
+  };
+  variables?: {
+    /**
+     * Expressão na linguagem restrita.
+     */
+    [k: string]: string;
+  };
+  [k: string]: unknown;
+}
+/**
+ * Ligação de uma porta de saída a uma porta de entrada: "nó:porta".
+ */
+export interface BlueprintEdge {
+  from: string;
+  to: string;
   [k: string]: unknown;
 }

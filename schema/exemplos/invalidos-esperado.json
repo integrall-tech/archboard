@@ -206,5 +206,13 @@
   "widgets-objeto.json": {
     "code": "type",
     "path": "$.widgets"
+  },
+  "blueprint-tipo-desconhecido.json": {
+    "code": "enum",
+    "path": "$.blueprint.nodes[0].kind"
+  },
+  "blueprint-ligacao-sem-destino.json": {
+    "code": "required",
+    "path": "$.blueprint.edges[0].to"
   }
 }

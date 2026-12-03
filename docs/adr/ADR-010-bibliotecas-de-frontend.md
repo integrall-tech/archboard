@@ -53,6 +53,20 @@ Tarefa 1.2 do pacote `add-viewer-and-widgets`. react-grid-layout 2.3.0 com React
 
 Na verificação de licenças, o jsdom 31, que traz `lru-cache` 11 (BlueOak-1.0.0), ficou fora do ambiente de teste, e o happy-dom 21 (MIT) entrou no lugar dele. Não houve mudança de biblioteca de produção.
 
+## Resultado do spike do editor de nós (02/12/2026)
+
+Tarefa 3.1 do pacote `add-blueprint`. `@xyflow/react` 13.0.3 com React 19.3.1 e Mantine 9.8.3, em `StrictMode`, no Chromium do Playwright 1.65.1. O teste fica no repositório (`web/archboard-react/e2e/blueprint/`) e roda no CI.
+
+- **Funciona sem ajuste de dependências.** O `npm install` resolve as dependências de par sem `--legacy-peer-deps`, e o console não mostra erro nem aviso do React. Nós próprios com o `Badge` e o `Text` do Mantine, portas nomeadas (`Handle` com `id`), ligação arrastando da saída à entrada, arrasto de nó, zoom pelos controles e pela roda e exclusão pelo teclado (o nó sai com as ligações dele). [confirmado]
+- **A recusa de ligação fica no `isValidConnection`.** O spike recusa a ligação que fecha ciclo sem `timer` e aceita o mesmo ciclo pelo `timer`, base da tarefa 3.6. [confirmado]
+- **A API da versão 13 mudou em relação à 12.** As mudanças chegam como `NodeChangeset` e `EdgeChangeset`; `applyNodeChanges` e `applyEdgeChanges` não existem mais, e o caminho documentado é `useNodesState` e `useEdgesState`. Exemplos da internet para a versão 12 não servem. [confirmado: `dist/index.d.ts` do pacote]
+- **O arrasto começa no primeiro movimento que passa o limiar** (`nodeDragThreshold`, 1 px), e esse movimento não conta para a posição. Para o usuário a diferença é imperceptível; os testes conferem a posição com a tolerância de um passo do mouse. [confirmado]
+- **Renderiza no happy-dom 21**, o ambiente dos testes de unidade do pacote. [confirmado]
+- **Estilo.** O módulo do editor de blueprint importa `@xyflow/react/dist/style.css`. No build do pacote o import fica externo, e o bundler do hospedeiro o mantém, porque o `@xyflow/react` declara `sideEffects: ["*.css"]`; o hospedeiro não importa nada a mais. Tema claro e escuro: a versão 13 não tem mais a propriedade `colorMode`, e as cores saem de `light-dark()` a partir do `color-scheme` do contêiner. [confirmado: tarefa 3.2]
+- **Atribuição.** O componente mostra o link "React Flow" no canto. A licença MIT não o exige, mas o projeto pede que só assinantes do React Flow Pro o escondam e avisa no console quando ele some; fica visível. [confirmado]
+
+Na verificação de licenças, oito pacotes do D3 trazidos pelo `@xyflow/system` são ISC. O decisor admitiu a ISC por adendo ao ADR-017 em 02/12/2026.
+
 ## Flutter
 
 As bibliotecas do renderizador Flutter estão no ADR-014.

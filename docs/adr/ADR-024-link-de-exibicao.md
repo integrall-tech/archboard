@@ -45,3 +45,7 @@ O item 4 passa a incluir o tempo real: `GET /display/streams/{dataset}?widgetId=
 | JWT assinado e sem estado | Não permite revogar antes do vencimento sem lista de bloqueio, que é estado de qualquer forma |
 | Usuário de serviço do hospedeiro logado no telão | Exige sessão longa e credencial no aparelho; escopo depende do cadastro do hospedeiro |
 | Escopo calculado a cada chamada pelo `ScopeResolver` | Não há usuário; o escopo do telão precisa ser explícito e estável |
+
+## Adendo de 03/12/2026: parâmetros do visualizador no telão
+
+O telão executa o blueprint do painel (pacote `add-blueprint`) e precisa dos mesmos parâmetros que o visualizador lê de `GET /settings/viewer`, que exige usuário. `GET /display/settings`, com `Authorization: Display <token>`, devolve esses valores efetivos para o tenant do link, com as mesmas regras: só leitura, sem faixa nem origem, nunca chaves secretas. Token inválido, revogado ou vencido recebe a mesma resposta das outras rotas de exibição.

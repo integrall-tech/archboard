@@ -23,6 +23,7 @@ export type * from './modelo';
 
 export { DashboardViewer, useDashboardVariables, SUPPORTED_SCHEMA_VERSION } from './visualizador/DashboardViewer';
 export type { DashboardViewerProps } from './visualizador/DashboardViewer';
+export type { NavigateRequest } from './blueprint/motor';
 export { DashboardDisplay, tokenFromHash, DISPLAY_ENDED_CODES } from './visualizador/DashboardDisplay';
 export type { DashboardDisplayProps } from './visualizador/DashboardDisplay';
 export { interpolate, resolveParams } from './visualizador/variaveis';

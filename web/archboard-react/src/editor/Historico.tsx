@@ -113,7 +113,7 @@ export function Historico({ opened, onClose, dashboardId, activeReleaseId, chrom
                 {lists.releases.map((r) => (
                   <Group key={r.id} justify="space-between" wrap="nowrap" data-release={r.number}>
                     <div>
-                      <Text size="sm" fw={600}>
+                      <Text component="div" size="sm" fw={600}>
                         {t('editor.historico.publicacao', { n: r.number })}
                         {r.id === activeReleaseId && <Badge ml="xs" size="xs" variant="light">{t('editor.historico.ativa')}</Badge>}
                       </Text>

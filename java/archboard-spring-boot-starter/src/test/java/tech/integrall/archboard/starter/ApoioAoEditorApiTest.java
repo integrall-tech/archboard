@@ -137,7 +137,13 @@ class ApoioAoEditorApiTest {
                     .andExpect(jsonPath("$['editor.autosave']").value("5s"))
                     .andExpect(jsonPath("$['export.image.enabled']").value(true))
                     .andExpect(jsonPath("$['widgets.enabled-types'][0]").value("*"))
-                    .andExpect(jsonPath("$['assistant.model']").doesNotExist());
+                    .andExpect(jsonPath("$['assistant.model']").doesNotExist())
+                    // Blueprint (ADR-023, adendo de 03/12/2026): destinos e limites das expressões.
+                    .andExpect(jsonPath("$['blueprint.navigate-routes']").isArray())
+                    .andExpect(jsonPath("$['publish.slots']").isArray())
+                    .andExpect(jsonPath("$['blueprint.max-expression-depth']").value(32))
+                    .andExpect(jsonPath("$['blueprint.max-expression-ops']").value(10000))
+                    .andExpect(jsonPath("$['blueprint.max-list-size']").value(1000));
             mvc.perform(como(get(BASE + "/settings"), "t1", "ana", AUTOR)).andExpect(status().isForbidden());
             mvc.perform(como(get(BASE + "/settings/effective"), "t1", "vera", "DASH_VIEWER")).andExpect(status().isForbidden());
         });
@@ -151,6 +157,10 @@ class ApoioAoEditorApiTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$['export.image.enabled']").value(true))
                     .andExpect(jsonPath("$['mobile.offline-cache']").value(true))
+                    .andExpect(jsonPath("$['blueprint.enabled']").value(true))
+                    .andExpect(jsonPath("$['blueprint.max-steps']").value(200))
+                    .andExpect(jsonPath("$['blueprint.max-expression-ops']").value(10000))
+                    .andExpect(jsonPath("$['blueprint.navigate-routes']").doesNotExist())
                     .andExpect(jsonPath("$['editor.undo-steps']").doesNotExist());
             mvc.perform(como(get(BASE + "/settings/effective"), "t1", "vera", "DASH_VIEWER")).andExpect(status().isForbidden());
         });
