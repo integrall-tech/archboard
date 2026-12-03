@@ -21,7 +21,7 @@
 
 ## 3. Editor
 
-- [ ] 3.1 Spike do `@xyflow/react` 13 (ADR-010) com React 19 e Mantine; licenças conferidas
+- [x] 3.1 Spike do `@xyflow/react` 13 (ADR-010) com React 19 e Mantine; licenças conferidas
 - [ ] 3.2 Canvas de nós com arrastar, ligar, excluir e zoom, no contrato da tela `blueprint` (`blueprint-canvas`, `blueprint-props`, `node-{id}`)
 - [ ] 3.3 Paleta de nós e lista de widgets do painel
 - [ ] 3.4 Painel de propriedades do nó, com editor de expressão e validação ao digitar

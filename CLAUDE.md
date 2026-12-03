@@ -26,7 +26,7 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
 - **Regra de negócio fica no núcleo.** Starter e servidor só configuram.
 - **Nome dos pacotes publicados:** todo artefato publicado (Maven Central, npm, pub.dev) tem nome começando por `archboard` (`archboard-core`, `@archbase/archboard-react`, `archboard_flutter`).
 - **Licença do projeto:** Apache-2.0 (`LICENSE`, `NOTICE`). Código novo segue a mesma licença.
-- **Licenças de dependências:** só MIT (inclusive MIT-0, adendo ao ADR-017), Apache-2.0 e BSD. Conferir o arquivo LICENSE de cada dependência antes de adicionar e registrar em `THIRD_PARTY.md`. GPL, AGPL, SSPL e source-available são proibidas, inclusive transitivas. Exceções só as do ADR-017 (APIs Jakarta, escopo de teste, `examples/`) e, para ferramentas que rodam só no build, as do ADR-018. O Archbase é registrado como dependência interna.
+- **Licenças de dependências:** só MIT (inclusive MIT-0), ISC, Apache-2.0 e BSD (MIT-0 e ISC por adendos ao ADR-017). Conferir o arquivo LICENSE de cada dependência antes de adicionar e registrar em `THIRD_PARTY.md`. GPL, AGPL, SSPL e source-available são proibidas, inclusive transitivas. Exceções só as do ADR-017 (APIs Jakarta, escopo de teste, `examples/`) e, para ferramentas que rodam só no build, as do ADR-018. O Archbase é registrado como dependência interna.
 - **DataVisool:** nenhum código, estilo, ícone ou texto. Foi só referência conceitual.
 - **Protótipo como contrato:** as telas usam os mesmos `data-screen` e `data-testid`; os testes E2E usam `prototype/fixtures.json`.
 - **Documentos:** afirmações técnicas marcadas com `[confirmado]` ou `[inferência]`.
