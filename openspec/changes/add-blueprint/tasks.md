@@ -8,10 +8,10 @@
 
 - [x] 1.1 Gramática e documento de referência
 - [x] 1.2 Spike de biblioteca pronta: fechado pelo ADR-008 (alternativas recusadas) e pelo adendo
-- [ ] 1.3 Interpretador TypeScript sem `eval` nem `Function`
-- [ ] 1.4 Interpretador Java para validação ao salvar
-- [ ] 1.5 Suíte de conformidade em `schema/expressoes/conformidade.json`, executada pelos dois interpretadores no CI
-- [ ] 1.6 Limites: profundidade, operações por avaliação e tamanho de lista (parâmetros do catálogo)
+- [x] 1.3 Interpretador TypeScript sem `eval` nem `Function`
+- [x] 1.4 Interpretador Java para validação ao salvar
+- [x] 1.5 Suíte de conformidade em `schema/expressoes/conformidade.json`, executada pelos dois interpretadores no CI
+- [x] 1.6 Limites: profundidade, operações por avaliação e tamanho de lista (parâmetros do catálogo)
 
 ## 2. Modelo e validação
 
