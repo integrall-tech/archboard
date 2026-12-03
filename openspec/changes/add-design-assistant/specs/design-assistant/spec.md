@@ -67,3 +67,44 @@ O sistema SHALL registrar, para cada mensagem, o pedido, o patch proposto e a de
 
 - **WHEN** um administrador consulta a auditoria de um painel
 - **THEN** os eventos do assistente aparecem com autor, data, resumo do patch e decisão
+
+### Requirement: Patch restrito ao que o agente pode mudar
+
+O núcleo SHALL aceitar em `updateWidget` só caminhos sob `props.`, `data.`, `style.` e `placement.`, e MUST NOT aceitar a operação `setBlueprint` nesta versão.
+
+#### Scenario: Caminho fora da lista
+
+- **WHEN** o agente propõe `updateWidget` com o caminho `parent.id`
+- **THEN** o núcleo recusa o patch com `assistant.patch.path-not-allowed` e devolve o erro ao agente
+
+#### Scenario: Ids provisórios
+
+- **WHEN** o autor aceita um rascunho com os widgets `novo-1` e `novo-2`
+- **THEN** os widgets entram no painel com ids definitivos e nenhuma referência aponta para `novo-1` ou `novo-2`
+
+### Requirement: Orçamento por mensagem
+
+O sistema SHALL encerrar a mensagem que passar de `assistant.max-tokens-per-message` ou de `assistant.max-tool-calls`, com o erro `assistant.budget.exceeded`, preservando o rascunho válido já proposto.
+
+#### Scenario: Chamadas de ferramenta demais
+
+- **WHEN** o agente tenta a 13ª chamada de ferramenta com `assistant.max-tool-calls` igual a 12
+- **THEN** a mensagem termina com `error` de código `assistant.budget.exceeded`, e o rascunho proposto antes continua no designer
+
+### Requirement: Chave do provedor só no servidor
+
+A chave do provedor de modelo SHALL ficar só na configuração da instalação e MUST NOT aparecer em resposta da API, em log ou em auditoria.
+
+#### Scenario: Instalação sem chave
+
+- **WHEN** a instalação tem o módulo `archboard-assistant` sem `assistant.api-key` e nenhum bean `DesignAssistant` do hospedeiro
+- **THEN** o botão do assistente não aparece e a API de sessões responde 403 com `assistant.unavailable`
+
+### Requirement: Amostras de dados limitadas
+
+Com `assistant.send-data-samples` ligado, o sistema SHALL enviar ao modelo no máximo `assistant.max-sample-rows` linhas por dataset, lidas com o escopo do usuário.
+
+#### Scenario: Amostra com escopo
+
+- **WHEN** um vendedor usa o assistente num tenant com o envio de amostras ligado
+- **THEN** as linhas de amostra são só as que o escopo desse vendedor permite ver, até o limite do tenant

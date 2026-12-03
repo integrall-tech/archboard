@@ -16,5 +16,6 @@ Montar um painel do zero pede conhecer o catálogo de widgets e de datasets. Um 
 ## Impact
 
 - Specs novas: `design-assistant`.
-- Referências: ADR-009; RFC-004 (seção 2).
+- Referências: ADR-009 e adendo de 03/12/2026; ADR-026; RFC-004 (seção 2); RFC-005.
+- Artefato publicado novo: `archboard-assistant`; o test-jar do `archboard-core` passa a ser publicado.
 - Contrato de tela: gaveta `assistant` e estado de rascunho da tela `designer-grid` do protótipo.

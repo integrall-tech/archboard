@@ -1,24 +1,28 @@
 # Tasks: add-design-assistant
 
+## 0. Especificação
+
+- [x] 0.1 ADR-026 (implementação padrão), adendo ao ADR-009, RFC-004 seção 2 e RFC-005 detalhados
+
 ## 1. Núcleo
 
 - [ ] 1.1 Interface `DesignAssistant` e tipos de evento da sessão
 - [ ] 1.2 Ferramentas: `listWidgetTypes`, `listDatasets`, `getDashboardContext`, `proposePatch`, `renderDraft`, `askUser`
-- [ ] 1.3 Formato de patch e aplicador puro (painel + patch → painel)
-- [ ] 1.4 Validação de patch: esquema, tipos registrados, datasets visíveis ao usuário, sobreposição no layout
-- [ ] 1.5 Endpoint que recebe do frontend o catálogo de tipos de widget com `aiDescription`
+- [ ] 1.3 Formato de patch e aplicador puro (painel + patch → painel), com ids provisórios e lista branca de caminhos
+- [ ] 1.4 Validação de patch: esquema, tipos do catálogo da sessão e de `widgets.enabled-types`, datasets visíveis ao usuário, sobreposição no layout; códigos `assistant.patch.*`
+- [ ] 1.5 Catálogo de tipos de widget com `aiDescription` recebido no corpo de `POST /assistant/sessions`, tratado como dado não confiável
 
 ## 2. Sessão
 
-- [ ] 2.1 Endpoints de sessão e de mensagem, com resposta em SSE
+- [ ] 2.1 Endpoints de sessão, de mensagem (SSE, cancelamento ao fechar) e de decisão do rascunho
 - [ ] 2.2 Orçamento de tokens e de chamadas de ferramenta por mensagem
-- [ ] 2.3 Persistência da sessão por painel e auditoria do patch e da decisão
-- [ ] 2.4 Configuração por tenant
+- [ ] 2.3 Persistência da sessão por painel (migração `V6`) e auditoria `assistant.draft.proposed` e `assistant.draft.decided`
+- [ ] 2.4 Configuração por tenant e da instalação (`assistant.api-key`, `assistant.base-url`, `assistant.default-provider`, `assistant.default-model`, `assistant.models`, `assistant.max-sample-rows`)
 
 ## 3. Implementações
 
-- [ ] 3.1 Implementação padrão com provedor de modelo configurável
-- [ ] 3.2 Suíte de contrato do `DesignAssistant` com modelo simulado
+- [ ] 3.1 Módulo `archboard-assistant`: implementação padrão com `ModelProvider` e o provedor OpenRouter (API compatível com a da OpenAI) por `java.net.http`; prompt versionado
+- [ ] 3.2 Suíte de contrato do `DesignAssistant` com modelo simulado, no test-jar do `archboard-core`
 - [ ] 3.3 Guia para o hospedeiro implementar a interface sobre o próprio runtime de agentes
 
 ## 4. Designer
@@ -31,7 +35,7 @@
 
 ## 5. Testes
 
-- [ ] 5.1 Conjunto de pedidos de referência com painel esperado, avaliado a cada mudança de prompt
+- [ ] 5.1 Conjunto de pedidos de referência com painel esperado: no CI com modelo simulado; com o modelo real por workflow manual
 - [ ] 5.2 Patch inválido é recusado e o agente recebe o erro
 - [ ] 5.3 Verificação de que nenhuma linha de dados vai ao modelo com a opção desligada
 - [ ] 5.4 E2E do fluxo pedido → rascunho → aceitar → desfazer

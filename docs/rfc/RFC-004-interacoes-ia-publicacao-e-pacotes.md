@@ -111,17 +111,38 @@ Detalhamento aprovado em 02/12/2026 (pacote `add-blueprint`):
 }
 ```
 
-Operações: `addWidget`, `updateWidget`, `moveWidget`, `removeWidget`, `addVariable`, `addFilter`, `setTheme`, `setLayout`, `setBlueprint`.
+Operações: `addWidget`, `updateWidget`, `moveWidget`, `removeWidget`, `addVariable`, `addFilter`, `setTheme`, `setLayout`. `setBlueprint` fica fora desta versão: o grafo de interações é do autor (ADR-009, adendo de 03/12/2026).
+
+- Widget novo usa id provisório (`novo-1`…); ao aceitar, o designer troca pelos ids definitivos, e as referências no mesmo patch acompanham.
+- `updateWidget.set` aceita só caminhos sob `props.`, `data.`, `style.` e `placement.`.
+- Validação no núcleo, antes de o designer mostrar o rascunho: esquema do painel, tipo de widget do catálogo da sessão e de `widgets.enabled-types`, dataset visível ao usuário, sobreposição no layout em grade e caminho permitido. Códigos: `assistant.patch.schema`, `assistant.patch.widget-type`, `assistant.patch.dataset`, `assistant.patch.overlap`, `assistant.patch.path-not-allowed`, `assistant.patch.widget-not-found`. O erro volta ao agente como resultado de `proposePatch`.
 
 ### 2.3 Sessão
 
-`POST /assistant/sessions` cria a conversa; `POST /assistant/sessions/{id}/messages` envia a mensagem e responde em SSE com eventos `text`, `tool`, `draft`, `question`, `done`, `error`.
+- `POST /assistant/sessions` cria a conversa para um painel. O corpo traz o catálogo de tipos de widget do frontend (tipo, versão, categoria, contrato de dados e `aiDescription` no idioma do usuário), tratado como dado não confiável.
+- `POST /assistant/sessions/{id}/messages` envia a mensagem (texto e, opcionalmente, a seleção atual) e responde em SSE:
+
+| Evento | Conteúdo |
+| --- | --- |
+| `text` | `{ delta }`: trecho da resposta |
+| `tool` | `{ name, status }`: ferramenta em uso, sem argumentos nem resultado |
+| `draft` | `{ draftId, summary, patch }`: patch já validado pelo núcleo |
+| `question` | `{ text }`: o agente pede um dado ao autor |
+| `done` | `{ tokens, toolCalls }`: fim da mensagem |
+| `error` | `{ code }`: por exemplo `assistant.budget.exceeded` |
+
+- `POST /assistant/sessions/{id}/drafts/{draftId}/decision` registra `accepted` ou `discarded`. "Ajustar" é uma mensagem nova, com o rascunho atual no contexto.
+- Fechar a conexão SSE cancela a mensagem: o servidor interrompe a chamada ao modelo.
+- Quem pode editar o painel pode usar o assistente. Desligado (`assistant.enabled`) ou indisponível (`assistant.available`), a API responde 403 com `assistant.disabled` ou `assistant.unavailable`.
 
 ### 2.4 Limites
 
 - Sem ferramenta de aplicar, publicar, criar dataset ou ler linhas de dados.
 - Orçamento de tokens e de chamadas de ferramenta por mensagem, configurável por tenant.
-- Toda sessão é registrada em auditoria com o patch proposto e a decisão do usuário.
+- Toda sessão é registrada em auditoria com o patch proposto e a decisão do usuário: eventos `assistant.draft.proposed` (resumo e hash do prompt) e `assistant.draft.decided`. Sessões e mensagens ficam em tabelas próprias (migração `V6`).
+- Passar do orçamento encerra a mensagem com `error {code: "assistant.budget.exceeded"}`; um rascunho válido já proposto continua de pé.
+- Linhas de dados só vão ao modelo com `assistant.send-data-samples` ligado: até `assistant.max-sample-rows` por dataset, com o escopo do usuário.
+- Implementação padrão no módulo `archboard-assistant`, com provedor atrás de `ModelProvider`; o primeiro é o OpenRouter, com `anthropic/claude-haiku-5.5` como padrão (ADR-026).
 
 ## 3. Publicação
 
