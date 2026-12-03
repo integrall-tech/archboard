@@ -7,7 +7,7 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
 ## Fontes, nesta ordem
 
 1. `CONSTITUTION.md`: princípios e invariantes. Nada pode violá-los.
-2. `docs/adr/`: ADR-001 a ADR-025, aceitos; ADR-026, proposto no grupo 0 do `add-design-assistant`.
+2. `docs/adr/`: ADR-001 a ADR-026, aceitos.
 3. `docs/rfc/`: RFC-001 (arquitetura), RFC-002 (dados e segurança), RFC-005 (catálogo de configuração). RFC-003 e RFC-004 nas fases de frontend, interações e IA.
 4. `openspec/project.md`: convenções e ordem dos nove change packages.
 5. `docs/prototipo/contrato-de-telas.md` e `prototype/index.html`: o protótipo é contrato de tela.
