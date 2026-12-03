@@ -37,6 +37,12 @@ Regras que continuam valendo:
 
 A licença **MIT-0** ("MIT No Attribution") é admitida como parte da família MIT, em qualquer escopo. É a MIT sem a cláusula que obriga a manter o aviso de copyright: tudo o que a MIT permite, com uma obrigação a menos. É aprovada pela OSI. O primeiro uso é o `org.reactivestreams:reactive-streams` 1.0.4, dependência do RxJava 2, que o HiveMQ MQTT Client usa no módulo `archboard-mqtt` (ADR-025). Decisão do decisor em 02/12/2026, entre três opções: aceitar a MIT-0, voltar ao Eclipse Paho ou escrever um cliente MQTT próprio. [confirmado: `LICENSE` de github.com/reactive-streams/reactive-streams-jvm na tag v1.0.4]
 
+## Adendo de 02/12/2026: ISC
+
+A licença **ISC** é admitida em qualquer escopo, inclusive no que chega ao hospedeiro. É a MIT simplificada: permite usar, copiar, modificar e distribuir para qualquer fim e só pede manter o aviso de copyright e de permissão. É aprovada pela OSI. Antes, era aceita só em ferramentas de build (ADR-018), e o ADR-020 pesou contra o VChart e o Recharts por terem pacotes ISC na árvore; esse critério deixa de valer, sem reabrir a escolha do ADR-020, que tinha outros motivos.
+
+O primeiro uso é o `@xyflow/react` 13.0.3 (MIT), editor de nós do blueprint escolhido no ADR-010. Ele traz oito pacotes do D3 sob ISC: `d3-color`, `d3-dispatch`, `d3-drag`, `d3-interpolate`, `d3-selection`, `d3-timer`, `d3-transition` e `d3-zoom`. Decisão do decisor em 02/12/2026, entre duas opções: aceitar a ISC ou escrever um editor de nós próprio sobre o palco do `add-free-canvas`. A exceção é só para a ISC; as demais licenças seguem como estavam. [confirmado: `LICENSE` de cada pacote, versão instalada pelo `@xyflow/react` 13.0.3]
+
 ## Consequências
 
 - O backend pode usar JPA, Spring MVC e JUnit sem mudar a arquitetura do ADR-003.

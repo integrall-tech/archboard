@@ -6,7 +6,7 @@
 //
 //   node scripts/verificar-licencas-npm.mjs --producao <pasta do pacote>
 //     Só o que vai para o hospedeiro: dependências e dependências de par do pacote, com as transitivas.
-//     Aceita só MIT, Apache-2.0 e BSD (ADR-010) e exige o arquivo de licença no pacote instalado.
+//     Aceita só MIT, ISC, Apache-2.0 e BSD (ADR-010; ISC pelo adendo ao ADR-017) e exige o arquivo de licença no pacote instalado.
 //
 // Falha se algum pacote não declara licença ou declara licença fora da lista. Em expressão SPDX com
 // OR, basta uma opção permitida; com AND, todas precisam ser.
@@ -17,14 +17,14 @@ import { fileURLToPath } from 'node:url';
 // Pacotes sem arquivo de licença no tarball, com o LICENSE conferido na origem (versão exata).
 const CONFERIDAS = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'licencas-npm-conferidas.json'), 'utf8'));
 
-// ADR-010: o que chega ao hospedeiro.
-const PRODUCAO = new Set(['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD']);
+// ADR-010: o que chega ao hospedeiro; ISC pelo adendo ao ADR-017.
+const PRODUCAO = new Set(['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD', 'ISC']);
 
 const PERMITIDAS = new Set([
-  // ADR-010
-  'MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD',
+  // ADR-010 e adendo ao ADR-017 (ISC)
+  'MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD', 'ISC',
   // ADR-018, permissivas
-  'ISC', 'Python-2.0', 'PSF-2.0',
+  'Python-2.0', 'PSF-2.0',
   // ADR-018, copyleft fraco, só no build
   'CDDL-1.0', 'CDDL-1.1', 'EPL-1.0', 'EPL-2.0', 'MPL-2.0', 'LGPL-2.1', 'LGPL-2.1-only', 'LGPL-2.1-or-later',
   'LGPL-3.0', 'LGPL-3.0-only', 'LGPL-3.0-or-later',
