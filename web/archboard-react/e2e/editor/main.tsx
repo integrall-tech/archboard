@@ -44,8 +44,30 @@ function comBlueprint(): unknown {
     },
   };
 }
+// `?painel=blueprint-execucao`: grafo que roda na pré-visualização (add-blueprint, 5.3). O ranking emite
+// `select` com `{ field, value }`: a condição abre o detalhe de "Ana Prado" e, para os outros, grava a
+// variável e alterna a visibilidade do medidor.
+function comBlueprintEmExecucao(): unknown {
+  return {
+    ...painel,
+    variables: [...painel.variables, { key: 'vendedor', type: 'string' }],
+    blueprint: {
+      nodes: [
+        { id: 'n1', kind: 'widget', ref: 'ranking-vendedores', x: 30, y: 60 },
+        { id: 'n2', kind: 'condition', expr: 'valor.value == "Ana Prado"', x: 320, y: 60 },
+        { id: 'n3', kind: 'popup', target: { type: 'dashboard', slot: 'detalhe.vendedor', variables: { vendedor: 'valor.value' } }, x: 650, y: 20 },
+        { id: 'n4', kind: 'variable', key: 'vendedor', expr: 'valor.value', x: 650, y: 130 },
+        { id: 'n5', kind: 'visibility', targets: ['gauge-meta'], x: 900, y: 130 },
+      ],
+      edges: [
+        { from: 'n1:select', to: 'n2:in' }, { from: 'n2:true', to: 'n3:open' },
+        { from: 'n2:false', to: 'n4:set' }, { from: 'n4:changed', to: 'n5:toggle' },
+      ],
+    },
+  };
+}
 let documento: unknown = pedido === 'estruturas' ? estruturas : pedido === 'telao' ? telao : pedido === 'carga' ? carga()
-  : pedido === 'blueprint' ? comBlueprint() : painel;
+  : pedido === 'blueprint' ? comBlueprint() : pedido === 'blueprint-execucao' ? comBlueprintEmExecucao() : painel;
 let revisao = 1;
 const publicadas: { id: string; number: number }[] = [];
 const linksDeExibicao: { id: string; releaseId: string; status: string; revokedAt: string | null }[] = [];
@@ -101,6 +123,11 @@ const fetchEditor: typeof fetch = async (input, init) => {
       revokedAt: null as string | null, lastUsedAt: null, status: 'ACTIVE' };
     linksDeExibicao.unshift(l);
     return json(201, { ...l, token: 'demo' });
+  }
+  // Popup de outro painel por slot (blueprint): um painel pequeno, só com o cartão de pedidos.
+  if (metodo === 'GET' && url.includes('/releases?slot=detalhe.vendedor')) {
+    const detalhe = { ...painel, name: 'Detalhe do vendedor', widgets: painel.widgets.filter((w) => w.id === 'kpi-pedidos') };
+    return json(200, { id: 'r-detalhe', dashboardId: 'detalhe', number: 1, datasets: [], targets: [], publishedAt: '2026-11-30T10:00:00Z', publishedBy: 'e2e', document: detalhe });
   }
   // /data do rascunho: os mesmos dados falsos do protótipo.
   return dadosFalsos(input, init);
