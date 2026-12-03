@@ -19,6 +19,8 @@ import { BarraDeFiltros, optionsOf } from './filtros';
 import { applyInteraction } from './interacoes';
 import { BotaoExportar } from '../exportar/BotaoExportar';
 import { exportEnabled, useViewerSettings } from '../exportar/useViewerSettings';
+import { useBlueprintMotor } from './blueprint';
+import type { EditorSettings } from '../api/tipos';
 import { CanvasInterno, canvasWidgets, fundoCss, TelaFixa, useCursorOculto, useTelaCheia } from './canvas';
 import { StreamChannels, type ChannelState } from './tempoReal';
 import { cardStyle, semMoldura, widgetTheme } from './estilo';
@@ -125,7 +127,7 @@ function Painel({ release, hostVariables, onEvent }: PainelProps) {
     return <Aviso texto={i18n.t('visualizador.modo-desconhecido', { mode: String(doc.layout?.mode) })} />;
   }
   return <PainelEmGrade source={{ releaseId: release.id }} releaseNumber={release.number} doc={doc} hostVariables={hostVariables} onEvent={onEvent}
-    exportable={exportEnabled(viewerSettings)} />;
+    exportable={exportEnabled(viewerSettings)} viewerSettings={viewerSettings} />;
 }
 
 function refreshLabel(seconds: number, t: (k: string, p?: Record<string, string | number>) => string): string {
@@ -181,9 +183,14 @@ interface PainelEmGradeProps {
    * um botão de tela cheia que aparece com o cursor.
    */
   exibicao?: boolean;
+  /**
+   * Parâmetros do visualizador já lidos por quem monta o painel (`null` enquanto chegam). Sem a propriedade, o
+   * blueprint busca os dele, e só se o painel tiver nós.
+   */
+  viewerSettings?: EditorSettings | null;
 }
 
-export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEvent, exportable = false, exibicao = false }: PainelEmGradeProps) {
+export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEvent, exportable = false, exibicao = false, viewerSettings }: PainelEmGradeProps) {
   const exportRef = useRef<HTMLDivElement>(null);
   const canvas = doc.layout?.mode === 'canvas';
   const telaCheia = useTelaCheia(exportRef);
@@ -231,6 +238,8 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
     } else {
       setControl((c) => applyInteraction(w, event, payload, c));
     }
+    // Blueprint (add-blueprint, 4.1): o evento também entra no grafo, depois do filtro cruzado.
+    motorRef.current?.widgetEvent(widgetId, event, payload);
     onEvent?.(widgetId, event, payload);
   }, [widgetById, variableByKey, registry, onEvent]);
   const variablesCtx = useMemo(() => ({ values, setVariable }), [values, setVariable]);
@@ -291,6 +300,12 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
   })).filter((e) => e.widgetId), [streams, widgets]);
   useEffect(() => channels.sync(streamEntries), [channels, streamEntries]);
   useEffect(() => () => channels.reset(), [channels]);
+
+  // Blueprint (add-blueprint, 4.1 e 4.2): um motor por painel, com os parâmetros do tenant.
+  const motorRef = useBlueprintMotor(doc, {
+    values, setVariable,
+    reload: (widgetId) => { const key = keyByWidget.get(widgetId); if (key) scheduler.retry(key); },
+  }, viewerSettings);
 
   // Tarefa 3.4.
   const interval = doc.refresh?.intervalSeconds;
