@@ -152,4 +152,30 @@ class AssistenteApiTest {
                     .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("assistant.disabled"));
         });
     }
+
+    // ADR-026, itens 1 e 5: com o módulo archboard-assistant no classpath, o padrão só vale com a chave, e o do
+    // hospedeiro tem preferência.
+    @Test
+    void moduloPadraoSoComChaveEOHospedeiroTemPreferencia() {
+        comApi(ApiDeTeste.runner(), mvc -> mvc.perform(como(get(BASE + "/settings/effective"), "t1", "ana", AUTOR))
+                .andExpect(jsonPath("$['assistant.enabled']").value(false)));
+        comApi(ApiDeTeste.runner().withPropertyValues("archboard.assistant.api-key=sk-or-teste"), mvc -> {
+            mvc.perform(como(get(BASE + "/settings/effective"), "t1", "ana", AUTOR))
+                    .andExpect(jsonPath("$['assistant.enabled']").value(true));
+            // A chave nunca aparece na API de parâmetros.
+            String todos = mvc.perform(como(get(BASE + "/settings"), "t1", "root", "DASH_ADMIN"))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(todos).doesNotContain("sk-or-teste");
+        });
+        ApiDeTeste.runner().withPropertyValues("archboard.assistant.api-key=sk-or-teste")
+                .withBean(AssistantSessionStore.class, InMemoryAssistantSessionStore::new)
+                .withBean(DesignAssistant.class, () -> MEDIDOR).run(ctx -> {
+                    var padrao = ctx.getBean(ArchBoardAutoConfiguration.AssistentePadrao.class);
+                    assertThat(padrao.assistant()).isInstanceOf(tech.integrall.archboard.assistant.DefaultDesignAssistant.class);
+                    var servico = ctx.getBean(tech.integrall.archboard.core.assistente.AssistantService.class);
+                    java.lang.reflect.Field f = servico.getClass().getDeclaredField("assistant");
+                    f.setAccessible(true);
+                    assertThat(f.get(servico)).isSameAs(MEDIDOR);
+                });
+    }
 }

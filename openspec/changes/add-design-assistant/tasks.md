@@ -21,9 +21,9 @@
 
 ## 3. Implementações
 
-- [ ] 3.1 Módulo `archboard-assistant`: implementação padrão com `ModelProvider` e o provedor OpenRouter (API compatível com a da OpenAI) por `java.net.http`; prompt versionado
-- [ ] 3.2 Suíte de contrato do `DesignAssistant` com modelo simulado, no test-jar do `archboard-core`
-- [ ] 3.3 Guia para o hospedeiro implementar a interface sobre o próprio runtime de agentes
+- [x] 3.1 Módulo `archboard-assistant`: implementação padrão com `ModelProvider` e o provedor OpenRouter (API compatível com a da OpenAI) por `java.net.http`; prompt versionado
+- [x] 3.2 Suíte de contrato do `DesignAssistant` com modelo simulado, no test-jar do `archboard-core`
+- [x] 3.3 Guia para o hospedeiro implementar a interface sobre o próprio runtime de agentes
 
 ## 4. Designer
 
