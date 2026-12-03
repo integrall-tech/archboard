@@ -1,7 +1,7 @@
 // Visualizador de painel (tarefas 3.1 a 3.5; spec viewer). Exibe uma publicação a partir do id ou do
 // slot, sem estado global: cliente, variáveis, dados e atualização são desta instância.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Badge, Button, Center, Group, Loader, Stack, Text, useMantineTheme } from '@mantine/core';
+import { Badge, Button, Center, Group, Loader, Modal, Stack, Text, useMantineTheme } from '@mantine/core';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { problemMessage } from '../api/cliente';
 import type { DataResponse, Release } from '../api/tipos';
@@ -20,6 +20,7 @@ import { applyInteraction } from './interacoes';
 import { BotaoExportar } from '../exportar/BotaoExportar';
 import { exportEnabled, useViewerSettings } from '../exportar/useViewerSettings';
 import { useBlueprintMotor } from './blueprint';
+import type { MotorLog, NavigateRequest, PopupRequest } from '../blueprint/motor';
 import type { EditorSettings } from '../api/tipos';
 import { CanvasInterno, canvasWidgets, fundoCss, TelaFixa, useCursorOculto, useTelaCheia } from './canvas';
 import { StreamChannels, type ChannelState } from './tempoReal';
@@ -39,6 +40,11 @@ export interface DashboardViewerProps {
   variables?: VariableValues;
   /** Eventos emitidos pelos widgets. */
   onEvent?: (widgetId: string, event: string, payload?: unknown) => void;
+  /**
+   * Navegação pedida por um nó `navigate` do blueprint (RFC-004, seção 1.3): rota do hospedeiro com parâmetros, ou
+   * outro painel por slot. O visualizador não navega sozinho; sem a propriedade, o pedido é ignorado.
+   */
+  onNavigate?: (request: NavigateRequest) => void;
 }
 
 type Load =
@@ -67,7 +73,7 @@ function useStable<T>(value: T): T {
   return ref.current;
 }
 
-export function DashboardViewer({ releaseId, slot, variables, onEvent }: DashboardViewerProps) {
+export function DashboardViewer({ releaseId, slot, variables, onEvent, onNavigate }: DashboardViewerProps) {
   const { api, i18n } = useArchBoard();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -99,7 +105,7 @@ export function DashboardViewer({ releaseId, slot, variables, onEvent }: Dashboa
       </Center>
     );
   } else {
-    body = <Painel release={load.release} hostVariables={variables} onEvent={onEvent} />;
+    body = <Painel release={load.release} hostVariables={variables} onEvent={onEvent} onNavigate={onNavigate} />;
   }
   return <div data-screen="viewer" data-state={load.status}>{body}</div>;
 }
@@ -112,9 +118,10 @@ interface PainelProps {
   release: Release;
   hostVariables: VariableValues | undefined;
   onEvent: DashboardViewerProps['onEvent'];
+  onNavigate: DashboardViewerProps['onNavigate'];
 }
 
-function Painel({ release, hostVariables, onEvent }: PainelProps) {
+function Painel({ release, hostVariables, onEvent, onNavigate }: PainelProps) {
   const viewerSettings = useViewerSettings();
   const doc = release.document;
   const { i18n } = useArchBoard();
@@ -126,7 +133,7 @@ function Painel({ release, hostVariables, onEvent }: PainelProps) {
   if (doc.layout?.mode !== 'grid' && doc.layout?.mode !== 'canvas') {
     return <Aviso texto={i18n.t('visualizador.modo-desconhecido', { mode: String(doc.layout?.mode) })} />;
   }
-  return <PainelEmGrade source={{ releaseId: release.id }} releaseNumber={release.number} doc={doc} hostVariables={hostVariables} onEvent={onEvent}
+  return <PainelEmGrade source={{ releaseId: release.id }} releaseNumber={release.number} doc={doc} hostVariables={hostVariables} onEvent={onEvent} onNavigate={onNavigate}
     exportable={exportEnabled(viewerSettings)} viewerSettings={viewerSettings} />;
 }
 
@@ -176,6 +183,10 @@ interface PainelEmGradeProps {
   releaseNumber?: number;
   hostVariables: VariableValues | undefined;
   onEvent: DashboardViewerProps['onEvent'];
+  /** Navegação pedida pelo blueprint; quem navega é o hospedeiro. */
+  onNavigate?: DashboardViewerProps['onNavigate'];
+  /** Console de depuração do blueprint (pré-visualização do editor, add-blueprint 4.3). */
+  onBlueprintLog?: (entry: MotorLog) => void;
   /** Mostra "Exportar PNG" na barra (visualizador, com `export.image.enabled` ligado). */
   exportable?: boolean;
   /**
@@ -190,7 +201,7 @@ interface PainelEmGradeProps {
   viewerSettings?: EditorSettings | null;
 }
 
-export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEvent, exportable = false, exibicao = false, viewerSettings }: PainelEmGradeProps) {
+export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEvent, onNavigate, onBlueprintLog, exportable = false, exibicao = false, viewerSettings }: PainelEmGradeProps) {
   const exportRef = useRef<HTMLDivElement>(null);
   const canvas = doc.layout?.mode === 'canvas';
   const telaCheia = useTelaCheia(exportRef);
@@ -301,11 +312,48 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
   useEffect(() => channels.sync(streamEntries), [channels, streamEntries]);
   useEffect(() => () => channels.reset(), [channels]);
 
-  // Blueprint (add-blueprint, 4.1 e 4.2): um motor por painel, com os parâmetros do tenant.
+  // Blueprint (add-blueprint, 4.1 a 4.6): um motor por painel, com os parâmetros do tenant.
+  // Widgets ocultos por `visibility`: o espaço fica na grade (RFC-004, seção 1.3).
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+  // Popups abertos, um por nó `popup`, na ordem de abertura.
+  const [popups, setPopups] = useState<readonly PopupRequest[]>([]);
+  const popupsRef = useRef(popups);
+  popupsRef.current = popups;
+  const closePopup = useCallback((nodeId: string) => {
+    if (!popupsRef.current.some((p) => p.nodeId === nodeId)) return;
+    popupsRef.current = popupsRef.current.filter((p) => p.nodeId !== nodeId);
+    setPopups(popupsRef.current);
+    // `closed` é um disparo novo, depois do que fechou o popup.
+    queueMicrotask(() => motorRef.current?.popupClosed(nodeId));
+  }, []);
   const motorRef = useBlueprintMotor(doc, {
     values, setVariable,
     reload: (widgetId) => { const key = keyByWidget.get(widgetId); if (key) scheduler.retry(key); },
+    visibility: (ids, mode) => setHidden((h) => {
+      const next = new Set(h);
+      for (const id of ids) {
+        const hide = mode === 'hide' || (mode === 'toggle' && !h.has(id));
+        if (hide) next.add(id); else next.delete(id);
+      }
+      return next;
+    }),
+    openPopup: (request) => {
+      popupsRef.current = [...popupsRef.current.filter((p) => p.nodeId !== request.nodeId), request];
+      setPopups(popupsRef.current);
+    },
+    closePopup,
+    navigate: (request) => onNavigate?.(request),
+    log: onBlueprintLog,
   }, viewerSettings);
+  // Nó `stream` (4.6): as mensagens do mesmo canal dos widgets, sem abrir outro.
+  const widgetsRef = useRef(widgets);
+  widgetsRef.current = widgets;
+  useEffect(() => channels.onMessage((dataset, rows) => {
+    for (const w of widgetsRef.current) {
+      if (w.data?.dataset !== dataset) continue;
+      for (const row of rows) motorRef.current?.streamMessage(w.id, row);
+    }
+  }), [channels, motorRef]);
 
   // Tarefa 3.4.
   const interval = doc.refresh?.intervalSeconds;
@@ -329,12 +377,15 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
     return key ? toWidgetData(scheduler.get(key), i18n.t) : NO_DATA;
   };
 
-  // Widgets de estrutura (ADR-022): os de cima ficam na grade do painel; os filhos, na grade do pai.
-  const topLevel = widgets.filter((w) => !w.parent);
+  // Widgets de estrutura (ADR-022): os de cima ficam na grade do painel; os filhos, na grade do pai. Grupo
+  // `popupOnly` não entra no layout: só abre por um nó `popup`.
+  const topLevel = widgets.filter((w) => !w.parent && w.popupOnly !== true);
   const cell = (w: DashboardWidget) => {
     const key = keyByWidget.get(w.id);
+    const oculto = hidden.has(w.id);
     return (
-      <div style={cardStyle(theme, w.style, semMoldura(w.type))} data-cell={w.id}>
+      <div style={{ ...cardStyle(theme, w.style, semMoldura(w.type)), ...(oculto ? { visibility: 'hidden' } : {}) }} data-cell={w.id}
+        data-hidden={oculto || undefined} aria-hidden={oculto || undefined}>
         <WidgetIdProvider value={w.id}>
           <WidgetFrame widget={w} data={dataFor(w)} theme={themeById.get(w.id) ?? theme} mode="view"
             onRetry={key ? () => scheduler.retry(key) : undefined} onEvent={handleEvent} />
@@ -387,6 +438,19 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
           ? <TelaFixa layout={doc.layout} items={topLevel} renderItem={cell} background={fundo ?? theme.tokens.body} preencherAltura={ocupaTudo}
               testId={exibicao ? 'display-stage' : 'viewer-grid'} />
           : <Grade layout={doc.layout} items={topLevel} renderItem={cell} testId={exibicao ? 'display-stage' : 'viewer-grid'} />}
+        {popups.map((p) => {
+          const group = p.kind === 'group' ? widgetById.get(p.widgetId) : undefined;
+          if (p.kind === 'group' && !group) return null;
+          const title = typeof group?.props?.title === 'string' ? group.props.title : i18n.t('visualizador.popup');
+          return (
+            <Modal key={p.nodeId} opened onClose={() => closePopup(p.nodeId)} title={title} size="xl" centered
+              closeButtonProps={{ 'aria-label': i18n.t('visualizador.fechar-popup') }} data-testid={`popup-${p.nodeId}`}>
+              {p.kind === 'group'
+                ? <div style={{ minHeight: 120 }}>{cell(widgets.find((w) => w.id === p.widgetId) ?? group!)}</div>
+                : <DashboardViewer slot={p.slot} variables={p.variables} onNavigate={onNavigate} />}
+            </Modal>
+          );
+        })}
       </StructureProvider>
       </div>
     </VariablesContext.Provider>

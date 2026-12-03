@@ -49,6 +49,8 @@ import { newCanvasWidget } from './canvas/comandos';
 import { CanvasInterno, canvasWidgets, fundoCss } from '../visualizador/canvas';
 import { SHORTCUTS, keysLabel, useShortcuts, type ShortcutName } from './atalhos';
 import { EditorDeBlueprint } from './blueprint/EditorDeBlueprint';
+import { appendLog, ConsoleDeDepuracao } from './blueprint/ConsoleDeDepuracao';
+import type { MotorLog } from '../blueprint/motor';
 import type { NodeContext } from '../blueprint/grafo';
 import { LIMITES_PADRAO, type Limites } from '../blueprint/expressoes';
 
@@ -162,6 +164,9 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
     store.reset(d.document);
   }, [store]);
   const [preview, setPreview] = useState(false);
+  // Console de depuração do blueprint na pré-visualização (add-blueprint, 4.3): começa vazio a cada entrada.
+  const [motorLog, setMotorLog] = useState<readonly MotorLog[]>([]);
+  const onBlueprintLog = useCallback((entry: MotorLog) => setMotorLog((l) => appendLog(l, entry)), []);
   // Blueprint (add-blueprint, 3.2): as colunas do meio dão lugar ao editor do grafo.
   const [blueprint, setBlueprint] = useState(false);
   const blueprintContext = useMemo<NodeContext>(() => {
@@ -333,6 +338,7 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
         onPreview={async () => {
           // O visualizador lê os dados do rascunho gravado: grava antes de entrar.
           if (!preview) await saveNow();
+          setMotorLog([]);
           setPreview((p) => !p);
           setBlueprint(false);
           store.select([]);
@@ -386,7 +392,12 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
           {/* Pré-visualizar: o próprio visualizador sobre o rascunho gravado, com barra de filtros, controles e
               filtro cruzado funcionando (spec designer, "Filtro cruzado sem blueprint"). */}
           {preview
-            ? <div data-testid="editor-preview"><PainelEmGrade doc={doc} source={{ dashboardId: draft.id }} hostVariables={undefined} onEvent={undefined} /></div>
+            ? (
+              <div data-testid="editor-preview">
+                <PainelEmGrade doc={doc} source={{ dashboardId: draft.id }} hostVariables={undefined} onEvent={undefined} onBlueprintLog={onBlueprintLog} />
+                {(doc.blueprint?.nodes?.length ?? 0) > 0 && <ConsoleDeDepuracao lines={motorLog} onClear={() => setMotorLog([])} />}
+              </div>
+            )
             : canvas
               ? <StructureProvider value={structure}>
                   <PalcoDoEditor doc={doc} store={store} selection={selection} renderItem={cell} accent={theme.tokens.primary}

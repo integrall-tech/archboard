@@ -1,13 +1,12 @@
-// Blueprint no visualizador (add-blueprint, 4.1 e 4.2): cria o motor do painel com os parâmetros do tenant
+// Blueprint no visualizador (add-blueprint, 4.1 a 4.6): cria o motor do painel com os parâmetros do tenant
 // (`blueprint.enabled`, `blueprint.max-steps` e os limites das expressões, de /settings/viewer ou, no telão, de
-// /display/settings) e liga os efeitos ao visualizador. Visibilidade, popup e navegação entram nas tarefas 4.4 e
-// 4.5; até lá, o motor calcula e o visualizador ainda não aplica.
+// /display/settings) e liga os efeitos ao visualizador: variáveis, recarga, visibilidade, popup e navegação.
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import type { EditorSettings } from '../api/tipos';
 import type { Dashboard } from '../modelo';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { LIMITES_PADRAO, type Limites, type Valor } from '../blueprint/expressoes';
-import { BlueprintMotor, DEFAULT_MAX_STEPS } from '../blueprint/motor';
+import { BlueprintMotor, DEFAULT_MAX_STEPS, type MotorLog, type NavigateRequest, type PopupRequest } from '../blueprint/motor';
 
 export interface BlueprintBindings {
   /** Valores atuais das variáveis globais. */
@@ -15,6 +14,15 @@ export interface BlueprintBindings {
   setVariable: (key: string, value: unknown) => void;
   /** Ação `recarregar`: busca de novo os dados do widget. */
   reload: (widgetId: string) => void;
+  /** Nó `visibility` (4.4): o espaço do widget fica na grade. */
+  visibility?: (widgetIds: readonly string[], mode: 'show' | 'hide' | 'toggle') => void;
+  /** Nó `popup` (4.4). */
+  openPopup?: (request: PopupRequest) => void;
+  closePopup?: (nodeId: string) => void;
+  /** Nó `navigate` (4.5): vai ao hospedeiro. */
+  navigate?: (request: NavigateRequest) => void;
+  /** Console de depuração (4.3). */
+  log?: (entry: MotorLog) => void;
 }
 
 const num = (s: EditorSettings | null, k: string, d: number) => (typeof s?.[k] === 'number' ? (s[k] as number) : d);
@@ -58,10 +66,11 @@ export function useBlueprintMotor(doc: Dashboard, bindings: BlueprintBindings, p
       variables: () => JSON.parse(JSON.stringify(latest.current.values)) as Record<string, Valor>,
       setVariable: (k, v) => latest.current.setVariable(k, v),
       widgetAction: (id, action) => { if (action === 'recarregar') latest.current.reload(id); },
-      visibility: () => {},
-      openPopup: () => {},
-      closePopup: () => {},
-      navigate: () => {},
+      visibility: (ids, mode) => latest.current.visibility?.(ids, mode),
+      openPopup: (r) => latest.current.openPopup?.(r),
+      closePopup: (id) => latest.current.closePopup?.(id),
+      navigate: (r) => latest.current.navigate?.(r),
+      log: (entry) => latest.current.log?.(entry),
     }, { maxSteps, limits });
     motor.current = m;
     return () => { m.dispose(); if (motor.current === m) motor.current = undefined; };
