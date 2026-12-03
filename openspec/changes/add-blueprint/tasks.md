@@ -30,6 +30,7 @@
 
 ## 4. Execução
 
+- [ ] 4.0 Parâmetros do blueprint em `/settings/effective` e `/settings/viewer`, e `GET /display/settings` para o telão (ADR-023 e ADR-024, adendos de 03/12/2026)
 - [ ] 4.1 Motor de execução no visualizador
 - [ ] 4.2 Limite de `blueprint.max-steps` passos por disparo
 - [ ] 4.3 Console de depuração na pré-visualização
