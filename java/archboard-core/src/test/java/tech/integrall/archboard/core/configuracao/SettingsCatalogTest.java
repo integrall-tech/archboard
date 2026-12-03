@@ -62,9 +62,10 @@ class SettingsCatalogTest {
     }
 
     @Test
-    void soAChaveMestraESegredo() {
+    void soAChaveMestraEAChaveDoProvedorSaoSegredo() {
+        // A chave do provedor de modelo é segredo da instalação (ADR-026, item 4).
         assertThat(SettingsCatalog.all()).filteredOn(SettingKey::secret).extracting(SettingKey::key)
-                .containsExactly("secrets.master-key");
+                .containsExactlyInAnyOrder("secrets.master-key", "assistant.api-key");
         assertThat(Set.of(SettingLevel.values())).hasSize(2);
     }
 }

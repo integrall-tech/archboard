@@ -95,7 +95,7 @@ Este é o catálogo dos parâmetros do ArchBoard, por nível. Os valores padrão
 | `assistant.max-tokens-per-message` | inteiro | `20000` | Orçamento de tokens |
 | `assistant.max-tool-calls` | inteiro | `12` | Chamadas de ferramenta por mensagem |
 | `assistant.send-data-samples` | booleano | `false` | Permite enviar amostras de dados ao modelo |
-| `assistant.max-sample-rows` | inteiro | `5` | Linhas por dataset enviadas como amostra, quando o envio está ligado; faixa 1 a 50 (ADR-009, adendo) |
+| `assistant.max-sample-rows` | inteiro | `5` | Linhas por dataset enviadas como amostra, quando o envio está ligado; mínimo 1, e acima de 20 vale 20, o teto da prévia de dataset que lê as amostras (ADR-009, adendo) |
 
 ### Publicação, pacotes e app
 

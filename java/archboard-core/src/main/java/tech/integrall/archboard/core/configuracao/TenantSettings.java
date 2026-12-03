@@ -179,6 +179,10 @@ public final class TenantSettings {
         for (SettingKey<?> key : SettingsCatalog.all()) {
             if (wanted.test(key) && key.level() == SettingLevel.TENANT && !key.secret()) {
                 Object value = get(tenantId, key);
+                // O botão do assistente só aparece com o assistente disponível na instalação (ADR-026, item 5).
+                if (key == SettingsCatalog.ASSISTANT_ENABLED && !installation.get(SettingsCatalog.ASSISTANT_AVAILABLE)) {
+                    value = false;
+                }
                 // Valor no tipo JSON da chave: número, booleano, lista, mapa ou texto (duração como "5s").
                 values.put(key.key(), value == null ? null : SettingValues.toJson(key, value));
             }

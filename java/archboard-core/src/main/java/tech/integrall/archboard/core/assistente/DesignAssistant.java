@@ -27,4 +27,12 @@ public interface DesignAssistant {
      * @param events  por onde sai o texto da resposta
      */
     void respond(AssistantRequest request, AssistantTools tools, AssistantEventSink events);
+
+    /**
+     * Versão do prompt de sistema (por exemplo, o hash do arquivo), registrada na auditoria de cada rascunho para
+     * saber qual prompt gerou qual proposta (ADR-026, item 6). Sem prompt próprio, {@code null}.
+     */
+    default String promptVersion() {
+        return null;
+    }
 }

@@ -16,6 +16,10 @@ public final class AuditEventTypes {
     public static final String DISPLAY_LINK_REVOKED = "display.link.revoked";
     /** Primeiro uso do dia de um link de exibição. */
     public static final String DISPLAY_LINK_USED = "display.link.used";
+    /** Rascunho do assistente validado pelo núcleo, com resumo do patch e versão do prompt (ADR-009, adendo). */
+    public static final String ASSISTANT_DRAFT_PROPOSED = "assistant.draft.proposed";
+    /** Decisão do autor sobre um rascunho do assistente: aceito ou descartado. */
+    public static final String ASSISTANT_DRAFT_DECIDED = "assistant.draft.decided";
 
     private AuditEventTypes() {
     }
