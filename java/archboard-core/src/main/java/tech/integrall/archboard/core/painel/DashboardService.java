@@ -76,7 +76,7 @@ public final class DashboardService {
     public DashboardDraft create(Scope scope, String documentJson) {
         require(scope, Action.EDIT, ResourceRef.collection(ResourceType.DASHBOARD));
         Dashboard dashboard = format.read(documentJson);
-        tenantRules(scope, dashboard);
+        tenantRules(scope, dashboard, false);
         String id = UUID.randomUUID().toString();
         dashboard.setId(id);
         var now = now();
@@ -104,7 +104,7 @@ public final class DashboardService {
             throw new DashboardConflictException(dashboardId);
         }
         Dashboard dashboard = format.read(documentJson);
-        tenantRules(scope, dashboard);
+        tenantRules(scope, dashboard, false);
         dashboard.setId(dashboardId);
         DashboardDraft next = current.withContent(dashboard.getName(), format.write(dashboard), now(), scope.userId());
         DashboardDraft saved;
@@ -222,7 +222,7 @@ public final class DashboardService {
         DashboardDraft draft = draftOrNotFound(scope, dashboardId);
         Dashboard dashboard = format.read(draft.documentJson());
         // Limite reduzido depois da gravação: a publicação aponta o painel que excede (RFC-005, regra 3).
-        tenantRules(scope, dashboard);
+        tenantRules(scope, dashboard, true);
         List<String> datasets = datasetsOf(dashboard);
         List<Violation> rejected = new java.util.ArrayList<>();
         publicationRules.forEach(rule -> rejected.addAll(rule.check(scope, dashboard, datasets)));
@@ -286,8 +286,19 @@ public final class DashboardService {
      * Regras de nível de painel que dependem do tenant (RFC-005, seção 4): o intervalo de atualização
      * respeita {@code data.min-refresh} e o modo de layout respeita {@code layout.modes-enabled}.
      */
-    private void tenantRules(Scope scope, Dashboard dashboard) {
+    private void tenantRules(Scope scope, Dashboard dashboard, boolean publicacao) {
         List<Violation> violations = new java.util.ArrayList<>();
+        // Blueprint (RFC-004, seção 1.3): nós, portas, expressões, ciclos e destinos; na publicação, também órfãos.
+        violations.addAll(tech.integrall.archboard.core.blueprint.BlueprintValidator.validar(dashboard,
+                new tech.integrall.archboard.core.blueprint.BlueprintValidator.Contexto(
+                        new tech.integrall.archboard.core.blueprint.LimitesDeExpressao(
+                                settings.get(scope.tenantId(), SettingsCatalog.BLUEPRINT_MAX_EXPRESSION_DEPTH),
+                                settings.get(scope.tenantId(), SettingsCatalog.BLUEPRINT_MAX_EXPRESSION_OPS),
+                                settings.get(scope.tenantId(), SettingsCatalog.BLUEPRINT_MAX_LIST_SIZE)),
+                        settings.get(scope.tenantId(), SettingsCatalog.DATA_MIN_REFRESH).toSeconds(),
+                        settings.get(scope.tenantId(), SettingsCatalog.BLUEPRINT_NAVIGATE_ROUTES),
+                        settings.get(scope.tenantId(), SettingsCatalog.PUBLISH_SLOTS)),
+                publicacao));
         java.time.Duration minRefresh = settings.get(scope.tenantId(), SettingsCatalog.DATA_MIN_REFRESH);
         Integer interval = dashboard.getRefresh() == null ? null : dashboard.getRefresh().getIntervalSeconds();
         if (interval != null && interval < minRefresh.toSeconds()) {
