@@ -31,9 +31,9 @@ function comBlueprint(): unknown {
     blueprint: {
       nodes: [
         { id: 'n1', kind: 'widget', ref: 'ranking-vendedores', x: 30, y: 60 },
-        { id: 'n2', kind: 'condition', expr: 'valor.total > 100000', x: 320, y: 60 },
-        { id: 'n3', kind: 'popup', target: { type: 'dashboard', slot: 'detalhe.vendedor', variables: { vendedor: 'valor.vendedor' } }, x: 650, y: 20 },
-        { id: 'n4', kind: 'variable', key: 'vendedor', expr: 'valor.vendedor', x: 650, y: 130 },
+        { id: 'n2', kind: 'condition', expr: 'valor.value == variaveis.vendedor', x: 320, y: 60 },
+        { id: 'n3', kind: 'popup', target: { type: 'dashboard', slot: 'detalhe.vendedor', variables: { vendedor: 'valor.value' } }, x: 650, y: 20 },
+        { id: 'n4', kind: 'variable', key: 'vendedor', expr: 'valor.value', x: 650, y: 130 },
         { id: 'n5', kind: 'timer', intervalSeconds: 60, x: 30, y: 300 },
         { id: 'n6', kind: 'widget', ref: 'kpi-faturamento', x: 320, y: 300 },
       ],

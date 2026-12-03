@@ -173,3 +173,23 @@ test('portas não sobrepõem o cabeçalho do nó', async ({ page }) => {
   }));
   expect(invasoes).toEqual([]);
 });
+
+// O grafo do protótipo roda com o evento real do ranking ({ field, value }): o primeiro clique escolhe o
+// vendedor; clicar de novo no vendedor escolhido abre o detalhe.
+test('grafo do protótipo: primeiro clique escolhe o vendedor, o segundo abre o detalhe', async ({ page }) => {
+  const lista = avisos(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/editor/index.html?painel=blueprint');
+  await expect(page.getByTestId('kpi-faturamento')).toContainText('R$');
+  await page.getByRole('button', { name: 'Pré-visualizar' }).click();
+  const ranking = page.getByTestId('editor-preview').getByTestId('ranking-vendedores');
+  const ana = ranking.getByRole('row', { name: /Ana Prado/ });
+  await ana.click();
+  const consoleDoBlueprint = page.getByTestId('blueprint-console');
+  await expect(consoleDoBlueprint).toContainText('n4 · set ← {"field":"vendedor","value":"Ana Prado"}');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await ana.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(consoleDoBlueprint).toContainText('n3 · open');
+  expect(lista).toEqual([]);
+});
