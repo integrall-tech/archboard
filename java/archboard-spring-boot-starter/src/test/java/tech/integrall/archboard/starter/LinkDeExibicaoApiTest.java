@@ -75,6 +75,15 @@ class LinkDeExibicaoApiTest {
                             .content("{\"widgetId\": \"w1\", \"dataset\": \"fixo.x\"}"))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.rows[0].total").value(10));
 
+            // Parâmetros do visualizador no telão (ADR-024, adendo de 03/12/2026): os do tenant do link.
+            mvc.perform(como(put(BASE + "/settings/blueprint.max-steps").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"value\": 50}"), "t1", "root", "DASH_ADMIN")).andExpect(status().isOk());
+            mvc.perform(get(BASE + "/display/settings").header("Authorization", "Display " + token))
+                    .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                    .andExpect(jsonPath("$['blueprint.max-steps']").value(50))
+                    .andExpect(jsonPath("$['blueprint.enabled']").value(true))
+                    .andExpect(jsonPath("$['editor.undo-steps']").doesNotExist());
+
             // Outra publicação pelo mesmo token: 403.
             mvc.perform(post(BASE + "/display/data").header("Authorization", "Display " + token).contentType(MediaType.APPLICATION_JSON)
                             .content("{\"releaseId\": \"outra\", \"widgetId\": \"w1\", \"dataset\": \"fixo.x\"}"))
@@ -96,6 +105,10 @@ class LinkDeExibicaoApiTest {
             mvc.perform(get(BASE + "/display/release").header("Authorization", "Bearer abc")).andExpect(status().isUnauthorized());
             mvc.perform(get(BASE + "/display/release").header("Authorization", "Display nao-existe"))
                     .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("display.link.invalid"));
+            mvc.perform(get(BASE + "/display/settings")).andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value("display.link.invalid"));
+            mvc.perform(get(BASE + "/display/settings").header("Authorization", "Display nao-existe"))
+                    .andExpect(status().isUnauthorized());
         });
     }
 

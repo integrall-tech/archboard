@@ -32,14 +32,24 @@ public class DisplayController {
     private final DataService data;
     private final tech.integrall.archboard.core.dados.stream.StreamService streams;
     private final java.util.concurrent.ScheduledExecutorService agenda;
+    private final tech.integrall.archboard.core.configuracao.TenantSettings settings;
 
     public DisplayController(DisplayLinkService links, DataService data,
                              tech.integrall.archboard.core.dados.stream.StreamService streams,
-                             java.util.concurrent.ScheduledExecutorService agenda) {
+                             java.util.concurrent.ScheduledExecutorService agenda,
+                             tech.integrall.archboard.core.configuracao.TenantSettings settings) {
         this.links = links;
         this.data = data;
         this.streams = streams;
         this.agenda = agenda;
+        this.settings = settings;
+    }
+
+    /** Parâmetros do visualizador para o telão (ADR-024, adendo de 03/12/2026): os do tenant do link. */
+    @GetMapping("/display/settings")
+    public ResponseEntity<Map<String, JsonNode>> settings(@RequestHeader(value = "Authorization", required = false) String authorization) {
+        DisplaySession sessao = sessao(authorization);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(settings.effectiveForDisplay(sessao.scope().tenantId()));
     }
 
     /** Tempo real no telão pelo link (ADR-024, adendo): a publicação e o escopo são os do link. */

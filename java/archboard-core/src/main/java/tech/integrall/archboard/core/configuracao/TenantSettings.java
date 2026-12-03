@@ -124,10 +124,12 @@ public final class TenantSettings {
         return views;
     }
 
-    /** Chaves fora do grupo do editor que o editor também usa (ADR-023). */
+    /** Chaves fora do grupo do editor que o editor também usa (ADR-023 e adendo de 03/12/2026). */
     private static final List<SettingKey<?>> EDITOR_EXTRA = List.of(SettingsCatalog.DATA_MIN_REFRESH,
-            SettingsCatalog.EXPORT_IMAGE_ENABLED, SettingsCatalog.PUBLISH_SELF_PUBLISH, SettingsCatalog.BLUEPRINT_ENABLED,
-            SettingsCatalog.ASSISTANT_ENABLED);
+            SettingsCatalog.EXPORT_IMAGE_ENABLED, SettingsCatalog.PUBLISH_SELF_PUBLISH, SettingsCatalog.PUBLISH_SLOTS,
+            SettingsCatalog.BLUEPRINT_ENABLED, SettingsCatalog.BLUEPRINT_NAVIGATE_ROUTES,
+            SettingsCatalog.BLUEPRINT_MAX_EXPRESSION_DEPTH, SettingsCatalog.BLUEPRINT_MAX_EXPRESSION_OPS,
+            SettingsCatalog.BLUEPRINT_MAX_LIST_SIZE, SettingsCatalog.ASSISTANT_ENABLED);
 
     /**
      * Valores efetivos que o editor usa (ADR-023, {@code GET /settings/effective}): as chaves de tenant do
@@ -139,12 +141,17 @@ public final class TenantSettings {
         if (!permissions.can(scope, Action.EDIT, ResourceRef.collection(ResourceType.DASHBOARD))) {
             throw new PermissionDeniedException(Action.EDIT.name(), ResourceType.SETTINGS.name());
         }
-        return effective(scope, key -> SettingsCatalog.GROUP_EDITOR.equals(key.group()) || EDITOR_EXTRA.contains(key));
+        return effective(scope.tenantId(), key -> SettingsCatalog.GROUP_EDITOR.equals(key.group()) || EDITOR_EXTRA.contains(key));
     }
 
-    /** Chaves que o visualizador usa (ADR-023, adendo): exportar como imagem e cache no aparelho. */
+    /**
+     * Chaves que o visualizador usa (ADR-023, adendos): exportar como imagem, cache no aparelho e a execução do
+     * blueprint (ligado, passos por disparo e limites das expressões).
+     */
     private static final List<SettingKey<?>> VIEWER = List.of(SettingsCatalog.EXPORT_IMAGE_ENABLED,
-            SettingsCatalog.MOBILE_OFFLINE_CACHE);
+            SettingsCatalog.MOBILE_OFFLINE_CACHE, SettingsCatalog.BLUEPRINT_ENABLED, SettingsCatalog.BLUEPRINT_MAX_STEPS,
+            SettingsCatalog.BLUEPRINT_MAX_EXPRESSION_DEPTH, SettingsCatalog.BLUEPRINT_MAX_EXPRESSION_OPS,
+            SettingsCatalog.BLUEPRINT_MAX_LIST_SIZE);
 
     /**
      * Valores efetivos que o visualizador usa (ADR-023, adendo; {@code GET /settings/viewer}), com as mesmas
@@ -155,14 +162,23 @@ public final class TenantSettings {
         if (!permissions.can(scope, Action.VIEW, ResourceRef.collection(ResourceType.RELEASE))) {
             throw new PermissionDeniedException(Action.VIEW.name(), ResourceType.SETTINGS.name());
         }
-        return effective(scope, VIEWER::contains);
+        return effective(scope.tenantId(), VIEWER::contains);
     }
 
-    private Map<String, JsonNode> effective(Scope scope, java.util.function.Predicate<SettingKey<?>> wanted) {
+    /**
+     * Os mesmos valores de {@link #effectiveForViewer} para o telão aberto por link (ADR-024, adendo de
+     * 03/12/2026; {@code GET /display/settings}). Sem conferência de permissão: quem chama já validou o token de
+     * exibição, e o tenant é o do link.
+     */
+    public Map<String, JsonNode> effectiveForDisplay(String tenantId) {
+        return effective(tenantId, VIEWER::contains);
+    }
+
+    private Map<String, JsonNode> effective(String tenantId, java.util.function.Predicate<SettingKey<?>> wanted) {
         Map<String, JsonNode> values = new LinkedHashMap<>();
         for (SettingKey<?> key : SettingsCatalog.all()) {
             if (wanted.test(key) && key.level() == SettingLevel.TENANT && !key.secret()) {
-                Object value = get(scope.tenantId(), key);
+                Object value = get(tenantId, key);
                 // Valor no tipo JSON da chave: número, booleano, lista, mapa ou texto (duração como "5s").
                 values.put(key.key(), value == null ? null : SettingValues.toJson(key, value));
             }
