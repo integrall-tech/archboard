@@ -24,7 +24,7 @@ class SettingsCatalogTest {
                 "layout.grid.breakpoints", "layout.canvas.presets", "layout.canvas.snap", "editor.undo-steps",
                 "editor.autosave", "widgets.enabled-types", "widgets.iframe-allowed-origins",
                 "theme.default-scheme", "theme.palettes", "maps.geojson",
-                "blueprint.enabled", "blueprint.max-steps", "blueprint.max-expression-depth",
+                "blueprint.enabled", "blueprint.max-steps", "blueprint.max-expression-depth", "blueprint.max-expression-ops", "blueprint.max-list-size",
                 "blueprint.navigate-routes", "assistant.enabled", "assistant.provider", "assistant.model",
                 "assistant.max-tokens-per-message", "assistant.max-tool-calls", "assistant.send-data-samples",
                 "publish.self-publish", "publish.slots", "display.token-max-days", "export.image.enabled",

@@ -756,5 +756,7 @@
   "widget.ao-vivo.conectado": "En vivo",
   "widget.ao-vivo.reconectando": "Reconectando al tiempo real",
   "widget.ao-vivo.amostrado": "En vivo, con muestreo: llegan más mensajes que el límite",
-  "widget.stream-unsupported": "Este widget no muestra datos en tiempo real."
+  "widget.stream-unsupported": "Este widget no muestra datos en tiempo real.",
+  "parametros.chave.blueprint.max-expression-ops": "Operaciones por expresión",
+  "parametros.chave.blueprint.max-list-size": "Tamaño de lista en las expresiones"
 }
