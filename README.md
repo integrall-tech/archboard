@@ -126,7 +126,7 @@ O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONST
 | 3 | `add-grid-designer` | Designer em grade, filtros, versões, publicação, tela de parâmetros | Concluído (React 0.2.2) |
 | 4 | `add-free-canvas` | Canvas livre, telão, link de exibição | Concluído (Java e React 0.3.0) |
 | 5 | `add-http-and-stream-datasets` | Datasets HTTP, WebSocket e MQTT | Concluído (Java e React 0.4.0) |
-| 6 | `add-blueprint` | Interações por blueprint e linguagem de expressões | — |
+| 6 | `add-blueprint` | Interações por blueprint e linguagem de expressões | Em andamento |
 | 7 | `add-design-assistant` | Assistente de IA no designer | — |
 | 8 | `add-templates-packages-server` | Templates, pacotes e modo serviço | — |
 | 9 | `add-flutter-renderer` | Visualizador nativo em Flutter | — |

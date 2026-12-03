@@ -23,6 +23,21 @@ Os nós de condição e transformação SHALL usar a linguagem de expressões re
 - **WHEN** o autor escreve uma expressão que referencia `window` ou `document`
 - **THEN** o editor marca a expressão como inválida e o núcleo recusa salvar o painel
 
+#### Scenario: Propriedade interna do JavaScript
+
+- **WHEN** uma expressão tenta ler `valor.constructor` ou `valor["__proto__"]`
+- **THEN** a validação recusa a expressão
+
+#### Scenario: Predicado de lista
+
+- **WHEN** um nó `transform` tem a expressão `contar(filtrar(valor.itens, x => x.total > 100))` e recebe três itens, dois acima de 100
+- **THEN** o resultado é 2
+
+#### Scenario: Limite de operações
+
+- **WHEN** uma expressão percorre uma lista maior que `blueprint.max-list-size`
+- **THEN** a avaliação para com erro registrado no console, e o painel continua utilizável
+
 ### Requirement: Mesma semântica no navegador e no servidor
 
 Os interpretadores TypeScript e Java SHALL produzir o mesmo resultado para todos os casos da suíte de conformidade.
@@ -63,3 +78,37 @@ O nó `navigate` SHALL aceitar como destino apenas painéis publicados e rotas d
 
 - **WHEN** o autor informa um endereço externo como destino
 - **THEN** o editor recusa o valor
+
+### Requirement: Nós de efeito no visualizador
+
+O visualizador SHALL aplicar os nós `visibility`, `popup`, `navigate` e `stream` sem reorganizar a grade, sem navegar por conta própria e sem abrir canal de tempo real fora de um widget do painel.
+
+#### Scenario: Ocultar sem reorganizar
+
+- **WHEN** um nó `visibility` oculta um widget no meio da grade
+- **THEN** o widget some e os outros continuam no mesmo lugar
+
+#### Scenario: Popup de grupo
+
+- **WHEN** o evento de um widget chega à entrada `open` de um `popup` que aponta para um grupo marcado com `popupOnly`
+- **THEN** o grupo, que não aparece no layout, abre por cima do painel e emite `closed` ao fechar
+
+#### Scenario: Navegação pelo hospedeiro
+
+- **WHEN** um nó `navigate` dispara para uma rota de `blueprint.navigate-routes`
+- **THEN** o visualizador emite `onNavigate` com a rota e os parâmetros calculados, e quem navega é o hospedeiro
+
+#### Scenario: Mensagem de tempo real
+
+- **WHEN** um nó `stream` aponta para um widget com dataset de tempo real e chega uma mensagem
+- **THEN** o nó emite `message` com a linha em `valor`, pelo mesmo canal do widget
+
+### Requirement: Ação de recarregar
+
+Todo widget com dataset SHALL oferecer no blueprint a ação `recarregar`, sem declará-la na definição.
+
+#### Scenario: Temporizador recarrega um cartão
+
+- **WHEN** o `tick` de um `timer` chega à ação `recarregar` de um cartão de KPI
+- **THEN** o visualizador busca de novo os dados daquele widget
+

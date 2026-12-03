@@ -81,6 +81,8 @@ Este é o catálogo dos parâmetros do ArchBoard, por nível. Os valores padrão
 | `blueprint.enabled` | booleano | `true` | Liga o blueprint |
 | `blueprint.max-steps` | inteiro | `200` | Passos por disparo |
 | `blueprint.max-expression-depth` | inteiro | `32` | Profundidade de expressão |
+| `blueprint.max-expression-ops` | inteiro | `10000` | Operações por avaliação de expressão (ADR-008, adendo) |
+| `blueprint.max-list-size` | inteiro | `1000` | Tamanho de lista criada ou percorrida por uma expressão (ADR-008, adendo) |
 | `blueprint.navigate-routes` | lista | vazia | Rotas do hospedeiro aceitas pelo nó de navegação |
 | `assistant.enabled` | booleano | `true` | Liga o assistente |
 | `assistant.provider` | texto | o da instalação | Provedor de modelo |
