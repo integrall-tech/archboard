@@ -595,9 +595,9 @@ setInterval(() => { live += 1 + (live % 3); $$('[data-live]').forEach(n => n.tex
 /* ---------- blueprint ---------- */
 const BP = [
   { id: 'n1', k: 'widget', t: 'Ranking de vendedores', s: 'evento: selecionar', x: 30, y: 60, d: 'Emite o vendedor da linha selecionada.' },
-  { id: 'n2', k: 'condition', t: 'Condição', s: 'valor.total > 100000', x: 320, y: 60, d: 'Desvia por uma comparação escrita na linguagem de expressões restrita.' },
+  { id: 'n2', k: 'condition', t: 'Condição', s: 'valor.value == variaveis.vendedor', x: 320, y: 60, d: 'O ranking emite o vendedor da linha em valor.value. Clicar de novo no vendedor já escolhido abre o detalhe; o primeiro clique só o escolhe.' },
   { id: 'n3', k: 'popup', t: 'Popup', s: 'Detalhe do vendedor', x: 650, y: 20, d: 'Abre o grupo "Detalhe do vendedor" em sobreposição.' },
-  { id: 'n4', k: 'variable', t: 'Variável global', s: 'vendedor = valor.vendedor', x: 650, y: 130, d: 'Grava a variável vendedor; os widgets ligados a ela recarregam.' },
+  { id: 'n4', k: 'variable', t: 'Variável global', s: 'vendedor = valor.value', x: 650, y: 130, d: 'Grava a variável vendedor; os widgets ligados a ela recarregam.' },
   { id: 'n5', k: 'timer', t: 'Temporizador', s: 'a cada 60 s', x: 30, y: 300, d: 'Dispara em intervalo fixo.' },
   { id: 'n6', k: 'widget', t: 'Faturamento', s: 'ação: recarregar', x: 320, y: 300, d: 'Recarrega os dados do cartão de KPI.' }
 ];
@@ -609,7 +609,7 @@ function drawBp() {
   const nodes = BP.map(n => `<g class="node ${n.id === bpSel ? 'sel' : ''}" data-n="${n.id}" data-testid="node-${n.id}" tabindex="0"><rect x="${n.x}" y="${n.y}" width="230" height="64" rx="8"/><text class="k" x="${n.x + 12}" y="${n.y + 20}">${n.k}</text><text x="${n.x + 12}" y="${n.y + 38}" font-weight="600">${n.t}</text><text class="k" x="${n.x + 12}" y="${n.y + 54}">${n.s}</text></g>`).join('');
   $('#bp-svg').innerHTML = `<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink-2)"/></marker></defs>${edges}${nodes}`;
   const n = by(bpSel);
-  $('#bp-props').innerHTML = `<h3>${n.t} · ${n.id}</h3><dl class="kv"><dt>Tipo</dt><dd class="num">${n.k}</dd><dt>Configuração</dt><dd class="num">${n.s}</dd></dl><p>${n.d}</p>${n.k === 'condition' ? '<div class="field"><label for="bp-ex">Expressão</label><input id="bp-ex" class="num" value="valor.total > 100000"></div><span class="chip ok">Expressão válida</span><p style="color:var(--ink-2);font-size:12px">Sem JavaScript: só comparações, aritmética e funções de texto, número e data.</p>' : ''}<h3>Validação do grafo</h3><ul class="vlist"><li>Todas as portas existem</li><li>Nenhum ciclo sem temporizador</li><li>6 nós, 4 ligações</li></ul><a class="btn sm" href="#designer">Voltar ao designer</a>`;
+  $('#bp-props').innerHTML = `<h3>${n.t} · ${n.id}</h3><dl class="kv"><dt>Tipo</dt><dd class="num">${n.k}</dd><dt>Configuração</dt><dd class="num">${n.s}</dd></dl><p>${n.d}</p>${n.k === 'condition' ? '<div class="field"><label for="bp-ex">Expressão</label><input id="bp-ex" class="num" value="valor.value == variaveis.vendedor"></div><span class="chip ok">Expressão válida</span><p style="color:var(--ink-2);font-size:12px">Sem JavaScript: só comparações, aritmética e funções de texto, número e data.</p>' : ''}<h3>Validação do grafo</h3><ul class="vlist"><li>Todas as portas existem</li><li>Nenhum ciclo sem temporizador</li><li>6 nós, 4 ligações</li></ul><a class="btn sm" href="#designer">Voltar ao designer</a>`;
 }
 $('#bp-svg').addEventListener('click', e => { const g = e.target.closest('[data-n]'); if (g) { bpSel = g.dataset.n; drawBp(); } });
 

@@ -13,7 +13,7 @@ O mesmo núcleo é entregue de duas formas:
 
 O frontend é o pacote React `archboard-react`, com Mantine, ECharts e TanStack Table. Os apps usam o visualizador nativo `archboard_flutter`.
 
-> **Situação:** em desenvolvimento. Seis dos nove pacotes estão concluídos: núcleo, visualizador e widgets, editor em grade, canvas livre com telão e link de exibição, datasets HTTP e de tempo real, e interações por blueprint. A parte Java está no Maven Central (`tech.integrall.archboard`) e o pacote React no npm (`@archbase/archboard-react`).
+> **Situação:** em desenvolvimento. Sete dos nove pacotes estão concluídos: núcleo, visualizador e widgets, editor em grade, canvas livre com telão e link de exibição, datasets HTTP e de tempo real, interações por blueprint, e assistente de IA no designer. A parte Java está no Maven Central (`tech.integrall.archboard`) e o pacote React no npm (`@archbase/archboard-react`).
 
 ## Telas
 
@@ -38,6 +38,10 @@ As capturas vêm das páginas de demonstração do pacote React (`npm run exempl
 **Editor de blueprint:** interações como grafo de nós ligados por portas, com expressões numa linguagem restrita, sem JavaScript. À direita, a expressão validada enquanto se digita e as ligações do nó, também pelo teclado.
 
 ![Editor de blueprint](docs/telas/editor-blueprint.png)
+
+**Assistente de IA no designer:** o autor descreve o que o painel precisa mostrar; o assistente propõe as alterações num rascunho por cima do painel, marcado como novo, alterado ou removido, e nada entra sem o autor aceitar. Aceitar é um passo de desfazer.
+
+![Assistente de IA](docs/telas/editor-assistente.png)
 
 **Painéis, datasets e parâmetros do tenant**
 
@@ -65,6 +69,7 @@ As capturas vêm das páginas de demonstração do pacote React (`npm run exempl
 | `archboard-jpa` | Persistência no schema `archboard` (PostgreSQL 15+) | Publicado |
 | `archboard-rest` | API `/api/archboard/v1` | Publicado |
 | `archboard-mqtt` | Conector MQTT dos datasets de tempo real, opcional (ADR-025) | Publicado |
+| `archboard-assistant` | Implementação padrão do assistente de IA, por API compatível com a da OpenAI (OpenRouter), opcional (ADR-026) | Novo, a publicar |
 | `archboard-spring-boot-starter` | Autoconfiguração do modo embarcado | Publicado |
 | `archboard-archbase` | Adaptadores para o Archbase (Java 25) | Publicado |
 | `archboard-server` | Aplicação do modo serviço | Planejado |
@@ -130,8 +135,8 @@ O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONST
 | 3 | `add-grid-designer` | Designer em grade, filtros, versões, publicação, tela de parâmetros | Concluído (React 0.2.2) |
 | 4 | `add-free-canvas` | Canvas livre, telão, link de exibição | Concluído (Java e React 0.3.0) |
 | 5 | `add-http-and-stream-datasets` | Datasets HTTP, WebSocket e MQTT | Concluído (Java e React 0.4.0) |
-| 6 | `add-blueprint` | Interações por blueprint e linguagem de expressões | Concluído |
-| 7 | `add-design-assistant` | Assistente de IA no designer | — |
+| 6 | `add-blueprint` | Interações por blueprint e linguagem de expressões | Concluído (Java e React 0.5.0) |
+| 7 | `add-design-assistant` | Assistente de IA no designer | Concluído |
 | 8 | `add-templates-packages-server` | Templates, pacotes e modo serviço | — |
 | 9 | `add-flutter-renderer` | Visualizador nativo em Flutter | — |
 

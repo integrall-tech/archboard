@@ -1003,4 +1003,142 @@ describe('DashboardEditor', () => {
       expect(within(screen.getByTestId('blueprint-props')).getByRole('alert').textContent).toContain('Nós órfãos: 1');
     });
   });
+
+  // add-design-assistant, grupo 4: gaveta, camada de rascunho, aceitar como um passo de desfazer, ajustar, descartar,
+  // pergunta e pedido sobre a seleção.
+  describe('assistente', () => {
+    type Chamada = { metodo: string; url: string; corpo?: unknown };
+    const sse = (eventos: [string, unknown][]) => new Response(new ReadableStream<Uint8Array>({
+      start(c) {
+        const enc = new TextEncoder();
+        for (const [nome, dado] of eventos) c.enqueue(enc.encode(`event:${nome}\ndata:${JSON.stringify(dado)}\n\n`));
+        c.close();
+      },
+    }), { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+    const json = (st: number, b?: unknown) => new Response(b === undefined ? null : JSON.stringify(b), { status: st, headers: { 'Content-Type': 'application/json' } });
+
+    /** O servidor do editor, mais a API do assistente com as respostas na ordem dada. */
+    function comAssistente(respostas: [string, unknown][][]) {
+      const s = servidor();
+      const assistente: Chamada[] = [];
+      let n = 0;
+      const fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
+        const u = String(url);
+        if (!u.includes('/assistant/')) return s.fetch(url, init);
+        const metodo = init?.method ?? 'GET';
+        const corpo = init?.body ? JSON.parse(String(init.body)) : undefined;
+        assistente.push({ metodo, url: u, corpo });
+        if (u.includes('/assistant/sessions?dashboardId=')) return json(204);
+        if (u.endsWith('/assistant/sessions')) return json(201, { id: 's1', dashboardId: 'd1' });
+        if (u.endsWith('/messages')) return sse(respostas[n++] ?? [['done', { tokens: 0, toolCalls: 0 }]]);
+        if (u.endsWith('/decision')) return json(200, { draftId: 'r1', summary: 'x', patch: { summary: 'x', ops: [] }, decision: corpo.decision, createdAt: 'x', decidedAt: 'x' });
+        return json(404, { code: 'resource.not-found' });
+      }) as typeof globalThis.fetch;
+      return { ...s, fetch, assistente };
+    }
+
+    const medidor = {
+      summary: 'Medidor da meta e título novo',
+      ops: [
+        { op: 'addWidget', widget: { id: 'novo-1', type: 'gauge', typeVersion: 1, placement: { lg: { x: 12, y: 0, w: 6, h: 6 } } } },
+        { op: 'updateWidget', id: 'w1', set: { 'props.title': 'Receita' } },
+      ],
+    };
+    const comRascunho: [string, unknown][] = [
+      ['text', { delta: 'Encontrei metas.supervisor. ' }],
+      ['tool', { name: 'proposePatch', status: 'started' }],
+      ['tool', { name: 'proposePatch', status: 'finished' }],
+      ['draft', { draftId: 'r1', summary: medidor.summary, patch: medidor }],
+      ['text', { delta: 'Proponho um medidor.' }],
+      ['done', { tokens: 900, toolCalls: 2 }],
+    ];
+
+    const pedir = async (texto: string) => {
+      const campo = within(screen.getByTestId('assistant')).getByLabelText('Pedido ao assistente');
+      fireEvent.change(campo, { target: { value: texto } });
+      fireEvent.click(screen.getByTestId('assistant-send'));
+      await esperar(120);
+    };
+    const ids = (s: ReturnType<typeof comAssistente>) => (s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)?.corpo as Dashboard | undefined)
+      ?.widgets.map((w) => w.id);
+
+    // Cenário: Aceitar o rascunho — entra no painel e um único desfazer volta tudo.
+    it('pedido sobre a seleção vira rascunho por cima do painel; aceitar aplica num passo só de desfazer', async () => {
+      const s = comAssistente([comRascunho]);
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('widget-w1'));
+      fireEvent.click(screen.getByTestId('open-assistant'));
+      await esperar();
+      expect(screen.getByTestId('assistant')).toBeTruthy();
+      expect(screen.getByTestId('assistant-selection').textContent).toContain('w1');
+      await pedir('Adicione um medidor com a meta');
+
+      // Sessão criada com o catálogo do designer; a mensagem leva a seleção.
+      const criar = s.assistente.find((c) => c.url.endsWith('/assistant/sessions'))!;
+      const catalogo = (criar.corpo as { widgetTypes: { type: string; aiDescription: string }[] }).widgetTypes;
+      expect(catalogo.find((w) => w.type === 'gauge')?.aiDescription).toBeTruthy();
+      const mensagem = s.assistente.find((c) => c.url.endsWith('/messages'))!;
+      expect(mensagem.corpo).toEqual({ text: 'Adicione um medidor com a meta', selection: ['w1'] });
+
+      const gaveta = screen.getByTestId('assistant');
+      // Texto antes e depois das ferramentas: duas falas do assistente, com a ferramenta e o rascunho no meio.
+      expect([...gaveta.querySelectorAll('[data-role="assistant"]')].map((e) => e.textContent))
+        .toEqual(['Encontrei metas.supervisor. ', 'Proponho um medidor.']);
+      expect(gaveta.querySelector('[data-role="tool"]')!.getAttribute('data-status')).toBe('finished');
+      expect(within(gaveta).getByTestId('assistant-draft').textContent).toContain('Medidor da meta e título novo');
+      // Camada de rascunho: o novo e o alterado marcados; nada gravado ainda.
+      expect(document.querySelector('[data-cell="novo-1"]')!.getAttribute('data-draft')).toBe('added');
+      expect(document.querySelector('[data-cell="w1"]')!.getAttribute('data-draft')).toBe('changed');
+      await esperar();
+      expect(ids(s) ?? ['w1', 'w2']).toEqual(['w1', 'w2']);
+
+      fireEvent.click(within(gaveta).getByTestId('draft-accept'));
+      await esperar();
+      expect(document.querySelector('[data-cell][data-draft]')).toBeNull();
+      expect(ids(s)).toEqual(['w1', 'w2', 'gauge-1']);
+      expect(gaveta.textContent).toContain('Aplicado. A alteração entrou como um passo de desfazer.');
+      expect(s.assistente.at(-1)).toMatchObject({ url: '/api/assistant/sessions/s1/drafts/r1/decision', corpo: { decision: 'accepted' } });
+
+      fireEvent.click(screen.getByTestId('undo'));
+      await esperar();
+      expect(ids(s)).toEqual(['w1', 'w2']);
+    });
+
+    // Cenário: Descartar — o painel fica como estava antes do pedido.
+    it('descartar deixa o painel como estava e registra a decisão', async () => {
+      const s = comAssistente([comRascunho]);
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('open-assistant'));
+      await esperar();
+      await pedir('Adicione um medidor');
+      fireEvent.click(screen.getByTestId('draft-discard'));
+      await esperar();
+      expect(document.querySelector('[data-cell="novo-1"]')).toBeNull();
+      expect(s.chamadas.filter((c) => c.metodo === 'PUT')).toHaveLength(0);
+      expect(s.assistente.at(-1)?.corpo).toEqual({ decision: 'discarded' });
+      expect(screen.getByTestId('assistant').textContent).toContain('Descartado. O painel ficou como estava.');
+    });
+
+    it('ajustar manda o rascunho em discussão; pergunta e erro aparecem na gaveta', async () => {
+      const s = comAssistente([comRascunho,
+        [['question', { text: 'Qual período a meta cobre?' }], ['done', { tokens: 100, toolCalls: 1 }]],
+        [['error', { code: 'assistant.budget.exceeded' }]]]);
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('open-assistant'));
+      await esperar();
+      await pedir('Adicione um medidor');
+      fireEvent.click(screen.getByTestId('draft-adjust'));
+      await pedir('Use metade da largura');
+      const ajuste = s.assistente.filter((c) => c.url.endsWith('/messages'))[1]!;
+      expect(ajuste.corpo).toEqual({ text: 'Use metade da largura', draftId: 'r1' });
+      expect(screen.getByTestId('assistant-question').textContent).toBe('Qual período a meta cobre?');
+      await pedir('Novembro');
+      expect(within(screen.getByTestId('assistant')).getByRole('alert').textContent)
+        .toContain('A resposta passou do limite desta mensagem.');
+    });
+  });
 });
+

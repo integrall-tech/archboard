@@ -27,7 +27,12 @@ Este é o catálogo dos parâmetros do ArchBoard, por nível. Os valores padrão
 | `packages.max-size` | tamanho | `50MB` | Tamanho máximo do pacote importado |
 | `security.block-private-hosts` | booleano | `true` | Bloqueia endereços privados e de metadados nas conexões HTTP, WebSocket e MQTT (ADR-025) |
 | `http.max-response-size` | tamanho | `5MB` | Tamanho máximo da resposta de um dataset `http` |
-| `assistant.available` | booleano | `true` | Se a IA existe na instalação |
+| `assistant.available` | booleano | `true` | Se a IA existe na instalação. Com ela ligada, o assistente funciona para o tenant com bean `DesignAssistant` do hospedeiro, ou com o módulo `archboard-assistant` e uma chave: a conexão `llm` do tenant (`assistant.connection`) ou `assistant.api-key` (ADR-026 e adendo) |
+| `assistant.api-key` | texto, por variável de ambiente | — | Chave do provedor de modelo da implementação padrão, para os tenants sem conexão `llm` própria; secreta, nunca sai do servidor (ADR-026 e adendo) |
+| `assistant.base-url` | texto | `https://openrouter.ai/api/v1` | Endereço da API compatível com a da OpenAI, por exemplo um proxy da empresa (ADR-026) |
+| `assistant.default-provider` | texto | `openrouter` | Provedor oferecido aos tenants (ADR-026) |
+| `assistant.default-model` | texto | `anthropic/claude-haiku-5.5` | Modelo padrão da instalação (ADR-026) |
+| `assistant.models` | lista | `anthropic/claude-haiku-5.5, google/gemini-2.5-flash-lite` | Modelos que o tenant pode escolher em `assistant.model` quando usa a chave da instalação; com conexão própria, vale qualquer modelo do provedor (ADR-026 e adendo) |
 | `audit.retention-days` | inteiro | `365` | Retenção da auditoria |
 | `settings.provider` | `table` ou `custom` | `table` | Origem dos parâmetros de tenant |
 | `settings.cache-ttl` | duração | `30s` | Cache dos parâmetros de tenant |
@@ -86,10 +91,12 @@ Este é o catálogo dos parâmetros do ArchBoard, por nível. Os valores padrão
 | `blueprint.navigate-routes` | lista | vazia | Rotas do hospedeiro aceitas pelo nó de navegação |
 | `assistant.enabled` | booleano | `true` | Liga o assistente |
 | `assistant.provider` | texto | o da instalação | Provedor de modelo |
+| `assistant.connection` | texto | vazio | Conexão `llm` do tenant com a chave do provedor; vazio usa `assistant.api-key` da instalação (ADR-026, adendo) |
 | `assistant.model` | texto | o da instalação | Modelo |
 | `assistant.max-tokens-per-message` | inteiro | `20000` | Orçamento de tokens |
 | `assistant.max-tool-calls` | inteiro | `12` | Chamadas de ferramenta por mensagem |
 | `assistant.send-data-samples` | booleano | `false` | Permite enviar amostras de dados ao modelo |
+| `assistant.max-sample-rows` | inteiro | `5` | Linhas por dataset enviadas como amostra, quando o envio está ligado; mínimo 1, e acima de 20 vale 20, o teto da prévia de dataset que lê as amostras (ADR-009, adendo) |
 
 ### Publicação, pacotes e app
 

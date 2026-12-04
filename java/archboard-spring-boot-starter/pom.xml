@@ -38,6 +38,12 @@
             <artifactId>archboard-mqtt</artifactId>
             <optional>true</optional>
         </dependency>
+        <!-- Opcional: o hospedeiro que quer o assistente padrão acrescenta archboard-assistant (ADR-026). -->
+        <dependency>
+            <groupId>tech.integrall.archboard</groupId>
+            <artifactId>archboard-assistant</artifactId>
+            <optional>true</optional>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-autoconfigure</artifactId>

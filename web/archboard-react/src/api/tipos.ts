@@ -127,7 +127,8 @@ export interface DatasetDocument {
 
 /** Conexão SQL do tenant. A senha entra e nunca sai: `hasSecret` diz se há uma gravada. */
 /** Tipo de conexão (ADR-025). */
-export type ConnectionKind = 'jdbc' | 'http' | 'websocket' | 'mqtt';
+/** `llm`: chave do provedor de modelo do assistente (ADR-026, adendo); não serve a dataset. */
+export type ConnectionKind = 'jdbc' | 'http' | 'websocket' | 'mqtt' | 'llm';
 
 /** Conexão como a API devolve: o segredo nunca vem, só se está definido. */
 export interface ConnectionInfo {
@@ -202,4 +203,67 @@ export interface ConnectionRequest {
   secretName?: string;
   /** Senha ou valor do cabeçalho secreto: só entra, nunca sai. */
   secret?: string;
+}
+
+// ------------------------------------------------------------------ assistente (add-design-assistant; RFC-004, seção 2)
+
+/** Operação de patch proposta pelo assistente (RFC-004, seção 2.2). */
+export type AssistantPatchOp =
+  | { op: 'addWidget'; widget: Record<string, unknown> }
+  | { op: 'updateWidget'; id: string; set: Record<string, unknown> }
+  | { op: 'moveWidget'; id: string; placement: Record<string, unknown> }
+  | { op: 'removeWidget'; id: string }
+  | { op: 'addVariable'; variable: Record<string, unknown> }
+  | { op: 'addFilter'; filter: Record<string, unknown> }
+  | { op: 'setTheme'; theme: Record<string, unknown> }
+  | { op: 'setLayout'; layout: Record<string, unknown> };
+
+export interface AssistantPatch {
+  summary: string;
+  ops: AssistantPatchOp[];
+}
+
+/** Tipo de widget como o assistente o vê: o frontend manda o catálogo ao criar a sessão. */
+export interface AssistantWidgetType {
+  type: string;
+  typeVersion: number;
+  category: string;
+  /** No idioma do usuário. */
+  aiDescription: string;
+  dataContract?: Record<string, unknown>;
+  configSchema?: Record<string, unknown>;
+  defaultSize?: Record<string, unknown>;
+}
+
+/** Eventos SSE da resposta do assistente (RFC-004, seção 2.3). */
+export type AssistantEvent =
+  | { type: 'text'; delta: string }
+  | { type: 'tool'; name: string; status: 'started' | 'finished' | 'failed' }
+  | { type: 'draft'; draftId: string; summary: string; patch: AssistantPatch }
+  | { type: 'question'; text: string }
+  | { type: 'done'; tokens: number; toolCalls: number }
+  | { type: 'error'; code: string };
+
+export interface AssistantDraftView {
+  draftId: string;
+  summary: string | null;
+  patch: AssistantPatch;
+  decision: 'accepted' | 'discarded' | null;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+export interface AssistantSessionView {
+  id: string;
+  dashboardId: string;
+  messages: { role: 'user' | 'assistant'; text: string; createdAt: string }[];
+  drafts: AssistantDraftView[];
+}
+
+export interface AssistantMessageBody {
+  text: string;
+  /** Widgets selecionados no designer. */
+  selection?: string[];
+  /** Rascunho em discussão ("ajustar"). */
+  draftId?: string;
 }

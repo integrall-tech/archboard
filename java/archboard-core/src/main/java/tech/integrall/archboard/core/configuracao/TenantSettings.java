@@ -34,9 +34,17 @@ public final class TenantSettings {
     private final AuditSink audit;
     private final Clock clock;
     private final List<SettingChangeListener> listeners;
+    private final List<SettingValidator> validators;
 
     public TenantSettings(SettingsProvider provider, InstallationSettings installation, PermissionEvaluator permissions,
                           AuditSink audit, Clock clock, List<SettingChangeListener> listeners) {
+        this(provider, installation, permissions, audit, clock, listeners, List.of());
+    }
+
+    /** @param validators regras conferidas antes de gravar um parâmetro ({@link SettingValidator}) */
+    public TenantSettings(SettingsProvider provider, InstallationSettings installation, PermissionEvaluator permissions,
+                          AuditSink audit, Clock clock, List<SettingChangeListener> listeners, List<SettingValidator> validators) {
+        this.validators = List.copyOf(validators);
         this.provider = Objects.requireNonNull(provider, "provider");
         this.installation = Objects.requireNonNull(installation, "installation");
         this.permissions = Objects.requireNonNull(permissions, "permissions");
@@ -79,6 +87,9 @@ public final class TenantSettings {
         }
         Object parsed = SettingValues.fromJson(key, value);
         installation.checkLimit(key, parsed);
+        for (SettingValidator v : validators) {
+            v.check(scope.tenantId(), key, parsed);
+        }
 
         Object previous = get(scope.tenantId(), key);
         provider.set(scope.tenantId(), key, parsed, scope);
@@ -179,6 +190,10 @@ public final class TenantSettings {
         for (SettingKey<?> key : SettingsCatalog.all()) {
             if (wanted.test(key) && key.level() == SettingLevel.TENANT && !key.secret()) {
                 Object value = get(tenantId, key);
+                // O botão do assistente só aparece com o assistente disponível na instalação (ADR-026, item 5).
+                if (key == SettingsCatalog.ASSISTANT_ENABLED && !installation.get(SettingsCatalog.ASSISTANT_AVAILABLE)) {
+                    value = false;
+                }
                 // Valor no tipo JSON da chave: número, booleano, lista, mapa ou texto (duração como "5s").
                 values.put(key.key(), value == null ? null : SettingValues.toJson(key, value));
             }

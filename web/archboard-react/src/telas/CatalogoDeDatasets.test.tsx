@@ -5,6 +5,11 @@ import { ArchBoardProvider } from '../provider/ArchBoardProvider';
 import { DatasetCatalog } from './CatalogoDeDatasets';
 
 const esperar = (ms = 30) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+/**
+ * A tela pronta: a tabela só aparece depois de carregar os datasets e as conexões. Esperar por ela, e não por um
+ * tempo fixo, evita falhar quando a máquina está ocupada (por exemplo, com o Chromium dos E2E rodando junto).
+ */
+const pronto = () => screen.findByTestId('datasets-table', undefined, { timeout: 5000 });
 
 const porDia = {
   key: 'vendas.por-dia', name: 'Faturamento por dia', type: 'sql', origin: 'TENANT', tenantRule: 'required', byAttribute: true, attribute: 'vendedorId',
@@ -51,7 +56,7 @@ function montar(fetch: typeof globalThis.fetch) {
 describe('catálogo de datasets', () => {
   it('lista com tipo, escopo e cache; o detalhe mostra parâmetros, saída e limites', async () => {
     montar(servidor().fetch);
-    await esperar();
+    await pronto();
     const tabela = screen.getByTestId('datasets-table');
     expect([...tabela.querySelectorAll('[data-dataset]')].map((l) => l.getAttribute('data-dataset'))).toEqual(['metas.equipe', 'vendas.por-dia']);
     expect(tabela.querySelector('[data-dataset="vendas.por-dia"]')!.textContent).toContain('Por tenant · por vendedorId');
@@ -66,14 +71,14 @@ describe('catálogo de datasets', () => {
 
   it('dataset da plataforma não se edita no tenant', async () => {
     montar(servidor().fetch);
-    await esperar();
+    await pronto();
     fireEvent.click(within(screen.getByTestId('datasets-table')).getByRole('button', { name: 'metas.equipe' }));
     expect(within(screen.getByTestId('dataset-detail')).queryByRole('button', { name: 'Editar' })).toBeNull();
   });
 
   it('sem gerir datasets: sem conexões, sem novo e sem editar', async () => {
     montar(servidor({ gestor: false }).fetch);
-    await esperar();
+    await pronto();
     expect(screen.queryByRole('tab', { name: 'Conexões' })).toBeNull();
     expect(screen.queryByTestId('new-dataset')).toBeNull();
     expect(within(screen.getByTestId('dataset-detail')).queryByRole('button', { name: 'Editar' })).toBeNull();
@@ -82,7 +87,7 @@ describe('catálogo de datasets', () => {
   it('novo dataset SQL: monta o documento da RFC-002 e grava', async () => {
     const s = servidor();
     montar(s.fetch);
-    await esperar();
+    await pronto();
     fireEvent.click(screen.getByTestId('new-dataset'));
     const form = screen.getByTestId('dataset-form');
     fireEvent.change(within(form).getByLabelText(/^Chave/), { target: { value: 'vendas.ranking' } });
@@ -126,7 +131,7 @@ describe('catálogo de datasets', () => {
   it('novo dataset HTTP: método, caminho com variáveis, cabeçalhos, resultPath e campos', async () => {
     const s = servidor();
     montar(s.fetch);
-    await esperar();
+    await pronto();
     fireEvent.click(screen.getByTestId('new-dataset'));
     const form = screen.getByTestId('dataset-form');
     fireEvent.change(within(form).getByLabelText(/^Chave/), { target: { value: 'erp.metas' } });
@@ -157,7 +162,7 @@ describe('catálogo de datasets', () => {
   it('novo dataset de tempo real: tópico, append com janela, campo do tenant e sem parâmetros', async () => {
     const s = servidor();
     montar(s.fetch);
-    await esperar();
+    await pronto();
     fireEvent.click(screen.getByTestId('new-dataset'));
     const form = screen.getByTestId('dataset-form');
     fireEvent.change(within(form).getByLabelText(/^Chave/), { target: { value: 'pedidos.ao-vivo' } });
@@ -182,7 +187,7 @@ describe('catálogo de datasets', () => {
     const s = servidor({ recusar: { status: 422, body: { code: 'dataset.invalid', status: 422, detail: 'A definição do dataset tem campos inválidos.',
       violations: [{ path: '$.definition.sql', code: 'dataset.sql.not-a-query' }] } } });
     montar(s.fetch);
-    await esperar();
+    await pronto();
     fireEvent.click(within(screen.getByTestId('datasets-table')).getByRole('button', { name: 'vendas.por-dia' }));
     fireEvent.click(screen.getByTestId('edit-dataset'));
     const form = screen.getByTestId('dataset-form');
@@ -200,7 +205,7 @@ describe('catálogo de datasets', () => {
 
   it('linhas fixas: JSON inválido bloqueia a gravação', async () => {
     montar(servidor().fetch);
-    await esperar();
+    await pronto();
     fireEvent.click(screen.getByTestId('new-dataset'));
     const form = screen.getByTestId('dataset-form');
     fireEvent.change(within(form).getByLabelText(/^Chave/), { target: { value: 'x' } });
@@ -218,7 +223,7 @@ describe('catálogo de datasets', () => {
 describe('conexões', () => {
   const abrir = async (s: ReturnType<typeof servidor>) => {
     montar(s.fetch);
-    await esperar();
+    await pronto();
     fireEvent.click(screen.getByRole('tab', { name: 'Conexões' }));
   };
 
@@ -279,6 +284,27 @@ describe('conexões', () => {
     await esperar();
     expect(s.chamadas.find((c) => c.metodo === 'PUT')!.corpo).toEqual({ key: 'erp.api', kind: 'http',
       url: 'https://api.aurora.com.br/v1', secretName: 'Authorization', secret: 'Bearer abc' });
+  });
+
+  // add-design-assistant, 4.6: conexão llm com a chave do provedor do assistente (ADR-026, adendo).
+  it('conexão llm: só a URL do provedor e a chave, que é obrigatória', async () => {
+    const s = servidor();
+    await abrir(s);
+    fireEvent.click(screen.getByTestId('new-connection'));
+    const form = screen.getByTestId('connection-form');
+    fireEvent.click(within(form).getByText('Modelo de IA'));
+    // A chave da conexão é campo de texto; a chave do provedor é de senha.
+    fireEvent.change(within(form).getByRole('textbox', { name: /^Chave/ }), { target: { value: 'ia.openrouter' } });
+    expect((within(form).getByLabelText(/^URL base da API do provedor/) as HTMLInputElement).value).toBe('https://openrouter.ai/api/v1');
+    expect(within(form).queryByLabelText(/^Usuário/)).toBeNull();
+    expect(within(form).queryByLabelText(/^Cabeçalho secreto/)).toBeNull();
+    expect(form.textContent).toContain('Serve só ao assistente');
+    expect((screen.getByTestId('save-connection') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(within(form).getByLabelText(/^Chave do provedor/), { target: { value: 'sk-or-123' } });
+    fireEvent.click(screen.getByTestId('save-connection'));
+    await esperar();
+    expect(s.chamadas.find((c) => c.metodo === 'PUT')!.corpo).toEqual({ key: 'ia.openrouter', kind: 'llm',
+      url: 'https://openrouter.ai/api/v1', secret: 'sk-or-123' });
   });
 
   it('conexão MQTT: esquema do broker conferido; usuário opcional', async () => {

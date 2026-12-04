@@ -61,6 +61,7 @@ O navegador pede dados por chave de dataset. O núcleo valida, injeta o escopo e
 ```
 
 - A conexão (`kind: http`) dá a URL base e o cabeçalho secreto. O host nunca vem do dataset.
+- Conexão `kind: llm` guarda só a chave do provedor de modelo do assistente (ADR-026, adendo) e não serve a dataset: apontar um dataset para ela é recusado.
 - `method`: `GET` ou `POST`. `body` só com `POST`, em JSON.
 - Variáveis, com os mesmos nomes do dataset `sql`: `{{param}}` (e `{{param.inicio}}` / `{{param.fim}}` de período), com os parâmetros do dataset, e `{{tenantId}}`, `{{userId}}` e `{{scope.<atributo>}}` (o atributo declarado em `scope.attribute`), preenchidas só pelo servidor. No caminho e na query, os valores são codificados para URL; no corpo, um texto que é só `{{x}}` vira o valor com o tipo dele. Dataset com `scope.tenant = required` precisa usar `{{tenantId}}`, e com `scope.user = by-attribute`, `{{scope.<atributo>}}`; o núcleo confere ao salvar.
 - `resultPath` e `fields` usam um subconjunto de JSONPath implementado no núcleo: `$`, `.campo`, `['campo']`, `[n]` e `[*]`. `resultPath` aponta a lista de itens (ou um objeto, que vira uma linha); cada campo de `fields` é relativo ao item.

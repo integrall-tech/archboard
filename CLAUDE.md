@@ -7,7 +7,7 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
 ## Fontes, nesta ordem
 
 1. `CONSTITUTION.md`: princípios e invariantes. Nada pode violá-los.
-2. `docs/adr/`: ADR-001 a ADR-025, aceitos.
+2. `docs/adr/`: ADR-001 a ADR-026, aceitos.
 3. `docs/rfc/`: RFC-001 (arquitetura), RFC-002 (dados e segurança), RFC-005 (catálogo de configuração). RFC-003 e RFC-004 nas fases de frontend, interações e IA.
 4. `openspec/project.md`: convenções e ordem dos nove change packages.
 5. `docs/prototipo/contrato-de-telas.md` e `prototype/index.html`: o protótipo é contrato de tela.
@@ -20,7 +20,7 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
 - **Invariantes de segurança sem parâmetro:** isolamento por tenant; escopo vindo do servidor; navegador sem SQL, URL ou credencial; segredos que não saem do servidor; painéis sem JavaScript de autor; IA que só propõe; datasets sem escrita no banco de origem.
 - **Dependências por módulo:**
   - `archboard-core`: só JDK 17 e Jackson (ADR-003, ADR-016). Sem Spring, sem Archbase.
-  - `archboard-jpa`, `archboard-rest` e `archboard-mqtt`: sem Archbase. O cliente MQTT fica só no `archboard-mqtt` (ADR-025).
+  - `archboard-jpa`, `archboard-rest`, `archboard-mqtt` e `archboard-assistant`: sem Archbase. O cliente MQTT fica só no `archboard-mqtt` (ADR-025); o cliente do provedor de modelo, só no `archboard-assistant`, com JDK e Jackson (ADR-026).
   - Archbase só em `archboard-archbase` (Java 25, exigência do Archbase 3.x). Nesse módulo, seguir as skills de `.claude` do `archbase-java-boilerplate`.
   - Spring Boot 4.1.1 e Jackson 3, a linha do Archbase 3.4.4 usado pelo VendaX. Os demais módulos compilam com `--release 17`.
 - **Regra de negócio fica no núcleo.** Starter e servidor só configuram.
@@ -56,4 +56,4 @@ archboard/
 
 ## Pacote em andamento
 
-Nenhum. O próximo é `add-design-assistant` (ordem 7 em `openspec/project.md`): assistente de IA no designer; começar só com a aprovação do decisor. Concluídos e arquivados em `openspec/changes/archive/`, com as specs em `openspec/specs/`: `add-core-foundation`; `add-viewer-and-widgets` e `add-grid-designer`, mais os ajustes de ícones e de lista; `add-free-canvas` (Java e React `0.3.0`); `add-http-and-stream-datasets` (datasets `http` e `stream`, conexões com tipo, módulo `archboard-mqtt`, ADR-025), publicado como Java e React `0.4.0`; `add-blueprint` (grafo de interações, linguagem de expressões restrita com interpretadores TypeScript e Java e suíte de conformidade comum, ADR-008 e adendo), ainda não publicado. Não começar a IA, o Flutter nem os outros pacotes fora da ordem.
+Nenhum. O próximo é `add-templates-packages-server` (ordem 8 em `openspec/project.md`): templates, pacotes e modo serviço; começar só com a aprovação do decisor. Concluídos e arquivados em `openspec/changes/archive/`, com as specs em `openspec/specs/`: `add-core-foundation`; `add-viewer-and-widgets` e `add-grid-designer`, mais os ajustes de ícones e de lista; `add-free-canvas` (Java e React `0.3.0`); `add-http-and-stream-datasets` (datasets `http` e `stream`, conexões com tipo, módulo `archboard-mqtt`, ADR-025), publicado como Java e React `0.4.0`; `add-blueprint` (grafo de interações, linguagem de expressões restrita com interpretadores TypeScript e Java e suíte de conformidade comum, ADR-008 e adendo), publicado como Java e React `0.5.0`; `add-design-assistant` (assistente de IA no designer: interface `DesignAssistant` no núcleo, implementação padrão no módulo `archboard-assistant` sobre o OpenRouter, chave numa conexão `llm` do tenant ou na instalação, ADR-009 e adendo, ADR-026 e adendo), ainda não publicado. Não começar o Flutter nem os outros pacotes fora da ordem.

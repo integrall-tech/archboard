@@ -24,8 +24,15 @@ import tools.jackson.databind.JsonNode;
 public class SettingsController {
 
     private final TenantSettings settings;
+    /** Sem assistente na instalação, o editor recebe {@code assistant.enabled} falso (ADR-026, item 5). */
+    private final tech.integrall.archboard.core.assistente.AssistantService assistants;
 
     public SettingsController(TenantSettings settings) {
+        this(settings, null);
+    }
+
+    public SettingsController(TenantSettings settings, tech.integrall.archboard.core.assistente.AssistantService assistants) {
+        this.assistants = assistants;
         this.settings = settings;
     }
 
@@ -37,7 +44,11 @@ public class SettingsController {
     /** Valores efetivos que o editor usa, para quem edita painéis (ADR-023). */
     @GetMapping("/effective")
     public java.util.Map<String, JsonNode> effective(Scope scope) {
-        return settings.effectiveForEditor(scope);
+        java.util.Map<String, JsonNode> values = new java.util.LinkedHashMap<>(settings.effectiveForEditor(scope));
+        if (assistants != null) {
+            assistants.applyAvailability(scope.tenantId(), values);
+        }
+        return values;
     }
 
     /** Valores efetivos que o visualizador usa, para quem vê painéis (ADR-023, adendo). */

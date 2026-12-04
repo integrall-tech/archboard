@@ -31,9 +31,9 @@ function comBlueprint(): unknown {
     blueprint: {
       nodes: [
         { id: 'n1', kind: 'widget', ref: 'ranking-vendedores', x: 30, y: 60 },
-        { id: 'n2', kind: 'condition', expr: 'valor.total > 100000', x: 320, y: 60 },
-        { id: 'n3', kind: 'popup', target: { type: 'dashboard', slot: 'detalhe.vendedor', variables: { vendedor: 'valor.vendedor' } }, x: 650, y: 20 },
-        { id: 'n4', kind: 'variable', key: 'vendedor', expr: 'valor.vendedor', x: 650, y: 130 },
+        { id: 'n2', kind: 'condition', expr: 'valor.value == variaveis.vendedor', x: 320, y: 60 },
+        { id: 'n3', kind: 'popup', target: { type: 'dashboard', slot: 'detalhe.vendedor', variables: { vendedor: 'valor.value' } }, x: 650, y: 20 },
+        { id: 'n4', kind: 'variable', key: 'vendedor', expr: 'valor.value', x: 650, y: 130 },
         { id: 'n5', kind: 'timer', intervalSeconds: 60, x: 30, y: 300 },
         { id: 'n6', kind: 'widget', ref: 'kpi-faturamento', x: 320, y: 300 },
       ],
@@ -77,10 +77,42 @@ const json = (status: number, body: unknown, type = 'application/json') =>
 (window as unknown as { gravacoes: string[] }).gravacoes = [];
 (window as unknown as { publicacoes: unknown[] }).publicacoes = [];
 
+(window as unknown as { decisoes: unknown[] }).decisoes = [];
+function assistenteFalso(url: string, metodo: string, init?: RequestInit): Response {
+  if (url.includes('/assistant/sessions?dashboardId=')) return new Response(null, { status: 204 });
+  if (url.endsWith('/assistant/sessions') && metodo === 'POST') return json(201, { id: 's1', dashboardId: 'fase-1' });
+  if (url.endsWith('/messages')) {
+    const patch = { summary: 'Medidor da meta do mês', ops: [
+      { op: 'addWidget', widget: { id: 'novo-1', type: 'gauge', typeVersion: 1, props: { title: 'Meta do mês' },
+        placement: { lg: { x: 0, y: 46, w: 6, h: 7 } } } },
+    ] };
+    const eventos: [string, unknown][] = [
+      ['text', { delta: 'Encontrei o dataset metas.supervisor. ' }],
+      ['tool', { name: 'proposePatch', status: 'started' }],
+      ['tool', { name: 'proposePatch', status: 'finished' }],
+      ['draft', { draftId: 'r1', summary: patch.summary, patch }],
+      ['text', { delta: 'Proponho um medidor com o atingimento da meta.' }],
+      ['done', { tokens: 1200, toolCalls: 2 }],
+    ];
+    const corpo = eventos.map(([nome, dado]) => `event:${nome}\ndata:${JSON.stringify(dado)}\n\n`).join('');
+    return new Response(corpo, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+  }
+  if (url.endsWith('/decision')) {
+    const corpo = JSON.parse(String(init?.body));
+    (window as unknown as { decisoes: unknown[] }).decisoes.push(corpo);
+    return json(200, { draftId: 'r1', summary: 'Medidor da meta do mês', patch: { summary: 'x', ops: [] }, decision: corpo.decision,
+      createdAt: 'x', decidedAt: 'x' });
+  }
+  return json(404, { code: 'resource.not-found', status: 404 }, 'application/problem+json');
+}
+
 const fetchEditor: typeof fetch = async (input, init) => {
   const url = String(input);
   const metodo = init?.method ?? 'GET';
   if (url.endsWith('/settings/effective')) return json(200, { 'editor.autosave': '300ms', 'editor.undo-steps': 100, 'assistant.enabled': true, 'blueprint.enabled': true });
+  // Assistente (add-design-assistant, 5.4): sessão nova, uma resposta roteirizada em SSE com um rascunho, decisões
+  // guardadas para o teste conferir.
+  if (url.includes('/assistant/')) return assistenteFalso(url, metodo, init);
   if (url.endsWith('/dashboards/fase-1')) {
     if (metodo === 'PUT') {
       (window as unknown as { gravacoes: string[] }).gravacoes.push(String((init?.headers as Record<string, string>)['If-Match']));

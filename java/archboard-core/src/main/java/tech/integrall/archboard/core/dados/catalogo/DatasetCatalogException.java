@@ -12,6 +12,8 @@ public class DatasetCatalogException extends ArchBoardException {
     public static final String TYPE_NOT_ALLOWED = "dataset.type.not-allowed";
     /** Conexão inexistente no tenant. 400. */
     public static final String CONNECTION_UNKNOWN = "dataset.connection.unknown";
+    /** A conexão do dataset é de um tipo que não serve a dataset (a {@code llm}, do assistente). */
+    public static final String CONNECTION_KIND = "dataset.connection.kind";
 
     public DatasetCatalogException(String code, Map<String, Object> params) {
         super(code, params);
