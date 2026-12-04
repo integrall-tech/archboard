@@ -28,6 +28,10 @@ public final class AuditEventTypes {
     /** Painel criado a partir de um template, com os datasets ausentes. */
     public static final String TEMPLATE_APPLIED = "template.applied";
     public static final String TEMPLATE_DELETED = "template.deleted";
+    /** Pacote exportado, com os painéis, os datasets e o número de arquivos. */
+    public static final String PACKAGE_EXPORTED = "package.exported";
+    /** Pacote importado, com o que foi criado, substituído, copiado e ignorado. */
+    public static final String PACKAGE_IMPORTED = "package.imported";
 
     private AuditEventTypes() {
     }

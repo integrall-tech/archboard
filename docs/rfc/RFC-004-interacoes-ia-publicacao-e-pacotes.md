@@ -178,9 +178,11 @@ Níveis: templates do produto (entregues pelo hospedeiro por arquivo ou bean) e 
 
 ## 5. Pacotes
 
-Formato no ADR-012. Fluxo de importação:
+Formato no ADR-012. Exportação: `POST /packages/export` com `{"dashboardIds": [...]}` devolve o ZIP (`application/zip`, para baixar), com `manifest.json`, `dashboards/<id>.json` (rascunho na versão atual), `datasets/<chave>.json` (só os do tenant que os painéis usam) e `assets/<id>.<ext>` (os arquivos que os widgets `image` referenciam). Auditoria `package.exported`.
 
-1. `POST /packages/analyze` recebe o ZIP e devolve o relatório: painéis novos, painéis em conflito, datasets ausentes, recursos, migrações de formato que serão aplicadas.
+Fluxo de importação:
+
+1. `POST /packages/analyze` recebe o ZIP no corpo e devolve o relatório: painéis (`new` ou `conflict`, com o nome do existente), datasets do pacote (`create`, `exists` ou `not-allowed`, com a conexão e se ela falta no tenant), datasets usados que não existem nem vêm no pacote (`missingDatasets`), arquivos (`new`, `same` ou `renamed`) e quantos painéis serão migrados. Nada é gravado.
 2. O usuário escolhe, por painel, entre criar cópia, substituir ou ignorar.
 3. `POST /packages/import` grava tudo numa transação, pelo `PackageImportStore` (ADR-028): painéis novos com o id do pacote, conflitos resolvidos por cópia, substituição ou ignorar, arquivos reaproveitados pelo conteúdo ou com id novo e referências reescritas.
 
