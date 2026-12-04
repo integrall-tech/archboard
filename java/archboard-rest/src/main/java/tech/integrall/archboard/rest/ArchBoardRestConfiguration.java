@@ -68,6 +68,11 @@ public class ArchBoardRestConfiguration {
     }
 
     @Bean
+    PackageController archBoardPackageController(tech.integrall.archboard.core.pacotes.PackageService packages) {
+        return new PackageController(packages);
+    }
+
+    @Bean
     TemplateController archBoardTemplateController(tech.integrall.archboard.core.templates.TemplateService templates) {
         return new TemplateController(templates);
     }

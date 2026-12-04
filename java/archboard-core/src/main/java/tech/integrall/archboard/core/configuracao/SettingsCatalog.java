@@ -61,6 +61,12 @@ public final class SettingsCatalog {
             "database", "disk", "s3", "custom");
     public static final SettingKey<ByteSize> ASSETS_MAX_SIZE = size(INSTALLATION, G_INSTALACAO, "assets.max-size", "5MB");
     public static final SettingKey<ByteSize> PACKAGES_MAX_SIZE = size(INSTALLATION, G_INSTALACAO, "packages.max-size", "50MB");
+    /** Leitura segura do pacote (ADR-012, adendo de 04/12/2026, item 4). */
+    public static final SettingKey<Integer> PACKAGES_MAX_ENTRIES = integer(INSTALLATION, G_INSTALACAO, "packages.max-entries", 1000, 1, null);
+    public static final SettingKey<ByteSize> PACKAGES_MAX_UNCOMPRESSED_SIZE = size(INSTALLATION, G_INSTALACAO,
+            "packages.max-uncompressed-size", "200MB");
+    public static final SettingKey<Integer> PACKAGES_MAX_COMPRESSION_RATIO = integer(INSTALLATION, G_INSTALACAO,
+            "packages.max-compression-ratio", 100, 1, null);
     /** Tamanho máximo da resposta de um dataset {@code http} (ADR-025). */
     public static final SettingKey<ByteSize> HTTP_MAX_RESPONSE_SIZE = size(INSTALLATION, G_INSTALACAO, "http.max-response-size", "5MB");
     public static final SettingKey<Boolean> SECURITY_BLOCK_PRIVATE_HOSTS = bool(INSTALLATION, G_INSTALACAO,

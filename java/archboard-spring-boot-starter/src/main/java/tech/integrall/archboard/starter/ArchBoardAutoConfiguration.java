@@ -241,6 +241,18 @@ public class ArchBoardAutoConfiguration {
                 clock.getIfAvailable(Clock::systemUTC));
     }
 
+    /** Pacotes (RFC-004, seção 5; ADR-028): exportar e analisar. */
+    @Bean
+    @ConditionalOnMissingBean
+    tech.integrall.archboard.core.pacotes.PackageService archBoardPackageService(DashboardStore dashboardStore,
+            DashboardService dashboards, DatasetService datasets, ObjectProvider<ConnectionStore> connections,
+            ObjectProvider<tech.integrall.archboard.core.arquivos.AssetStore> assets, DashboardFormat format, TenantSettings settings,
+            InstallationSettings installation, AuditSink audit, ObjectProvider<Clock> clock) {
+        return new tech.integrall.archboard.core.pacotes.PackageService(dashboardStore, dashboards, datasets, connections.getIfAvailable(),
+                assets.getIfAvailable(() -> tech.integrall.archboard.core.arquivos.AssetStore.UNAVAILABLE), format, settings, installation,
+                audit, clock.getIfAvailable(Clock::systemUTC));
+    }
+
     /**
      * Templates (RFC-004, seção 4): os do produto vêm de um {@code TemplateProvider} do hospedeiro ou, sem ele, dos
      * arquivos {@code archboard/templates/*.json} do classpath; os do tenant, da loja (JPA por padrão).
