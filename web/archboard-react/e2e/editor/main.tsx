@@ -82,9 +82,33 @@ function assistenteFalso(url: string, metodo: string, init?: RequestInit): Respo
   if (url.includes('/assistant/sessions?dashboardId=')) return new Response(null, { status: 204 });
   if (url.endsWith('/assistant/sessions') && metodo === 'POST') return json(201, { id: 's1', dashboardId: 'fase-1' });
   if (url.endsWith('/messages')) {
+    const pedido = String(JSON.parse(String(init?.body)).text ?? '');
+    const sse = (eventos: [string, unknown][]) => new Response(eventos.map(([nome, dado]) => `event:${nome}\ndata:${JSON.stringify(dado)}\n\n`).join(''),
+      { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+    // Pedido vago: o agente pergunta (spec design-assistant; RFC-004, seção 2.1).
+    if (pedido.startsWith('Melhore')) {
+      return sse([['tool', { name: 'getDashboardContext', status: 'started' }], ['tool', { name: 'getDashboardContext', status: 'finished' }],
+        ['question', { text: 'O que você quer melhorar: os indicadores do topo, os gráficos ou a distribuição do layout?' }],
+        ['done', { tokens: 900, toolCalls: 2 }]]);
+    }
+    // Reorganizar: altera, remove e cria, para a camada de rascunho mostrar as três marcas.
+    if (pedido.startsWith('Reorganize')) {
+      const reorganizar = { summary: 'Faturamento vira receita bruta; pedidos sai do topo; meta do mês num medidor', ops: [
+        { op: 'updateWidget', id: 'kpi-faturamento', set: { 'props.title': 'Receita bruta' } },
+        { op: 'removeWidget', id: 'kpi-pedidos' },
+        { op: 'addWidget', widget: { id: 'novo-1', type: 'gauge', typeVersion: 1, props: { title: 'Meta do mês' },
+          placement: { lg: { x: 0, y: 46, w: 6, h: 7 } },
+          data: { dataset: 'metas.supervisor', params: { periodo: '{{periodo}}' }, mapping: { value: 'realizado', target: 'meta' } } } },
+      ] };
+      return sse([['text', { delta: 'Troquei o título do faturamento, tirei os pedidos do topo e trouxe o atingimento da meta para um medidor. ' }],
+        ['tool', { name: 'proposePatch', status: 'started' }], ['tool', { name: 'proposePatch', status: 'finished' }],
+        ['draft', { draftId: 'r2', summary: reorganizar.summary, patch: reorganizar }],
+        ['done', { tokens: 1800, toolCalls: 3 }]]);
+    }
     const patch = { summary: 'Medidor da meta do mês', ops: [
       { op: 'addWidget', widget: { id: 'novo-1', type: 'gauge', typeVersion: 1, props: { title: 'Meta do mês' },
-        placement: { lg: { x: 0, y: 46, w: 6, h: 7 } } } },
+        placement: { lg: { x: 0, y: 46, w: 6, h: 7 } },
+        data: { dataset: 'metas.supervisor', params: { periodo: '{{periodo}}' }, mapping: { value: 'realizado', target: 'meta' } } } },
     ] };
     const eventos: [string, unknown][] = [
       ['text', { delta: 'Encontrei o dataset metas.supervisor. ' }],

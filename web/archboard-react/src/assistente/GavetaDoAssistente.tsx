@@ -193,7 +193,9 @@ function Fala({ item, chrome, busy, onAccept, onDiscard, onAdjust }: { item: Ite
     case 'tool':
       return (
         <Text size="xs" c={chrome.dimmed} data-role="tool" data-status={item.status}>
-          {i18n.has(`assistente.ferramenta.${item.name}`) ? t(`assistente.ferramenta.${item.name}`) : item.name}
+          {/* Em andamento, no gerúndio; terminada, no particípio ("Proposta validada"). */}
+          {item.status === 'finished' && i18n.has(`assistente.ferramenta.feito.${item.name}`) ? t(`assistente.ferramenta.feito.${item.name}`)
+            : i18n.has(`assistente.ferramenta.${item.name}`) ? t(`assistente.ferramenta.${item.name}`) : item.name}
           {item.status === 'failed' ? ` · ${t('assistente.ferramenta.falhou')}` : ''}
         </Text>
       );

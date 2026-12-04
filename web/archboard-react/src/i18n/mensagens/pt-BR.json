@@ -509,7 +509,7 @@
   "telas.dataset.tempo": "Tempo máximo (s)",
   "telas.dataset.limites-dica": "Vazio usa o do tenant; vale sempre o menor entre o do dataset e o do tenant.",
   "telas.conexoes.titulo": "Conexões",
-  "telas.conexoes.lead": "Conexões dos datasets: banco (JDBC), API (HTTP) e tempo real (WebSocket e MQTT). O segredo entra no servidor e nunca volta: a tela só mostra que ele está gravado.",
+  "telas.conexoes.lead": "Conexões dos datasets: banco (JDBC), API (HTTP) e tempo real (WebSocket e MQTT); e a do modelo de IA do assistente. O segredo entra no servidor e nunca volta: a tela só mostra que ele está gravado.",
   "telas.conexoes.nova": "Nova conexão",
   "telas.conexoes.editar": "Editar {key}",
   "telas.conexoes.editar-de": "Editar a conexão {key}",
@@ -895,5 +895,16 @@
   "telas.conexoes.tipo.llm": "Modelo de IA",
   "telas.conexoes.endereco.llm": "URL base da API do provedor",
   "telas.conexoes.chave-do-provedor": "Chave do provedor",
-  "telas.conexoes.llm-dica": "Chave do provedor de modelo do assistente de IA. Serve só ao assistente: datasets não usam esta conexão. O host precisa estar em http.allowed-hosts, e o tenant aponta esta conexão em assistant.connection."
+  "telas.conexoes.llm-dica": "Chave do provedor de modelo do assistente de IA. Serve só ao assistente: datasets não usam esta conexão. O host precisa estar em http.allowed-hosts, e o tenant aponta esta conexão em assistant.connection.",
+  "assistente.ferramenta.feito.listWidgetTypes": "Tipos de widget consultados",
+  "assistente.ferramenta.feito.listDatasets": "Datasets consultados",
+  "assistente.ferramenta.feito.getDashboardContext": "Painel lido",
+  "assistente.ferramenta.feito.proposePatch": "Proposta validada",
+  "assistente.ferramenta.feito.renderDraft": "Rascunho mostrado",
+  "assistente.ferramenta.feito.askUser": "Pergunta feita",
+  "parametros.chave.assistant.connection": "Conexão do modelo de IA",
+  "parametros.chave.assistant.max-tokens-per-message": "Tokens por mensagem",
+  "parametros.chave.assistant.max-tool-calls": "Chamadas de ferramenta por mensagem",
+  "parametros.chave.assistant.send-data-samples": "Enviar amostras de dados ao modelo",
+  "parametros.chave.assistant.max-sample-rows": "Linhas de amostra por dataset"
 }
