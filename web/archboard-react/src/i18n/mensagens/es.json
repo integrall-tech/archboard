@@ -906,5 +906,16 @@
   "parametros.chave.assistant.max-tokens-per-message": "Tokens por mensaje",
   "parametros.chave.assistant.max-tool-calls": "Llamadas de herramienta por mensaje",
   "parametros.chave.assistant.send-data-samples": "Enviar muestras de datos al modelo",
-  "parametros.chave.assistant.max-sample-rows": "Filas de muestra por dataset"
+  "parametros.chave.assistant.max-sample-rows": "Filas de muestra por dataset",
+  "parametros.chave.data.require-readonly-user": "Exige usuario de solo lectura en la base de datos",
+  "parametros.chave.stream.max-subscriptions": "Suscripciones de tiempo real simultáneas",
+  "parametros.chave.stream.max-messages-per-second": "Mensajes de tiempo real por segundo",
+  "parametros.chave.widgets.iframe-allowed-origins": "Orígenes aceptados por el widget iframe",
+  "parametros.chave.blueprint.max-expression-depth": "Profundidad de las expresiones",
+  "parametros.chave.blueprint.navigate-routes": "Rutas del anfitrión aceptadas en la navegación",
+  "parametros.chave.display.token-max-days": "Validez máxima del enlace de pantalla (días)",
+  "parametros.chave.templates.product-enabled": "Muestra las plantillas del producto",
+  "parametros.chave.packages.import-enabled": "Permite importar paquetes",
+  "parametros.chave.packages.export-enabled": "Permite exportar paquetes",
+  "parametros.chave.mobile.unsupported-widget": "Widget sin versión nativa en la app"
 }
