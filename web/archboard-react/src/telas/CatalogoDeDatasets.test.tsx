@@ -286,6 +286,27 @@ describe('conexões', () => {
       url: 'https://api.aurora.com.br/v1', secretName: 'Authorization', secret: 'Bearer abc' });
   });
 
+  // add-design-assistant, 4.6: conexão llm com a chave do provedor do assistente (ADR-026, adendo).
+  it('conexão llm: só a URL do provedor e a chave, que é obrigatória', async () => {
+    const s = servidor();
+    await abrir(s);
+    fireEvent.click(screen.getByTestId('new-connection'));
+    const form = screen.getByTestId('connection-form');
+    fireEvent.click(within(form).getByText('Modelo de IA'));
+    // A chave da conexão é campo de texto; a chave do provedor é de senha.
+    fireEvent.change(within(form).getByRole('textbox', { name: /^Chave/ }), { target: { value: 'ia.openrouter' } });
+    expect((within(form).getByLabelText(/^URL base da API do provedor/) as HTMLInputElement).value).toBe('https://openrouter.ai/api/v1');
+    expect(within(form).queryByLabelText(/^Usuário/)).toBeNull();
+    expect(within(form).queryByLabelText(/^Cabeçalho secreto/)).toBeNull();
+    expect(form.textContent).toContain('Serve só ao assistente');
+    expect((screen.getByTestId('save-connection') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(within(form).getByLabelText(/^Chave do provedor/), { target: { value: 'sk-or-123' } });
+    fireEvent.click(screen.getByTestId('save-connection'));
+    await esperar();
+    expect(s.chamadas.find((c) => c.metodo === 'PUT')!.corpo).toEqual({ key: 'ia.openrouter', kind: 'llm',
+      url: 'https://openrouter.ai/api/v1', secret: 'sk-or-123' });
+  });
+
   it('conexão MQTT: esquema do broker conferido; usuário opcional', async () => {
     const s = servidor();
     await abrir(s);
