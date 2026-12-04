@@ -320,3 +320,32 @@ export interface TemplateInfo {
   createdAt?: string | null;
   createdBy?: string | null;
 }
+
+/** Relatório da análise de um pacote (RFC-004, seção 5), antes de gravar. */
+export interface PackageReport {
+  formatVersion: number;
+  editorVersion: string;
+  exportedAt?: string | null;
+  /** `new` ou `conflict` (já existe no tenant com esse id). */
+  dashboards: { id: string; name: string; schemaVersion: number; status: 'new' | 'conflict'; existingName?: string | null }[];
+  /** `create`, `exists` (não é sobrescrito) ou `not-allowed` (quem importa não cria datasets). */
+  datasets: { key: string; status: 'create' | 'exists' | 'not-allowed'; connection?: string | null; connectionMissing: boolean }[];
+  /** Usados pelos painéis, sem existir no tenant nem vir no pacote. */
+  missingDatasets: string[];
+  /** `new`, `same` (mesmo conteúdo já no tenant) ou `renamed` (ganha id novo). */
+  assets: { id: string; mediaType: string; size: number; status: 'new' | 'same' | 'renamed' }[];
+  migrations: number;
+}
+
+export type PackageChoice = 'copy' | 'replace' | 'skip';
+
+export interface PackageImportResult {
+  created: string[];
+  replaced: string[];
+  /** Id do pacote para o id da cópia. */
+  copies: Record<string, string>;
+  skipped: string[];
+  datasetsCreated: string[];
+  assetsCreated: string[];
+  renamedAssets: Record<string, string>;
+}

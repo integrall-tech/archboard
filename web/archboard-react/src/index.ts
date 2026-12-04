@@ -42,7 +42,7 @@ export type { DashboardDraft, EditorSettings } from './api/tipos';
 export { DashboardList, newGridDashboard } from './telas/ListaDePaineis';
 export type { DashboardListProps } from './telas/ListaDePaineis';
 export type { DashboardSummary, DisplayLinkInfo, DisplayLinkRequest, CreatedDisplayLink, AssetInfo,
-  TemplateSummary, AppliedTemplate, SaveTemplateRequest, TemplateInfo } from './api/tipos';
+  TemplateSummary, AppliedTemplate, SaveTemplateRequest, TemplateInfo, PackageReport, PackageChoice, PackageImportResult } from './api/tipos';
 export { DatasetCatalog } from './telas/CatalogoDeDatasets';
 export { TemplateGallery } from './telas/GaleriaDeTemplates';
 export type { TemplateGalleryProps } from './telas/GaleriaDeTemplates';
