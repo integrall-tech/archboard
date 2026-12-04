@@ -43,6 +43,24 @@ As capturas vêm das páginas de demonstração do pacote React (`npm run exempl
 
 ![Assistente de IA](docs/telas/editor-assistente.png)
 
+Pedido vago vira pergunta: o assistente pede o dado que falta antes de propor.
+
+![Assistente pergunta](docs/telas/assistente-pergunta.png)
+
+No rascunho, o que muda fica marcado: novo, alterado ou removido. O painel só muda quando o autor aceita.
+
+![Rascunho com alterações](docs/telas/assistente-rascunho.png)
+
+Aceito, o rascunho entra no painel como um passo de desfazer.
+
+![Rascunho aceito](docs/telas/assistente-aceito.png)
+
+**Chave do modelo de IA:** cada tenant pode ter a própria, numa conexão "Modelo de IA" cifrada no servidor, e escolher conexão, modelo e orçamento nos parâmetros.
+
+![Conexão do modelo de IA](docs/telas/conexao-modelo-de-ia.png)
+
+![Parâmetros do assistente](docs/telas/parametros-assistente.png)
+
 **Painéis, datasets e parâmetros do tenant**
 
 ![Lista de painéis](docs/telas/lista-de-paineis.png)

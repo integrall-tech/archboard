@@ -509,7 +509,7 @@
   "telas.dataset.tempo": "Timeout (s)",
   "telas.dataset.limites-dica": "Empty uses the tenant's; the smaller of dataset and tenant always applies.",
   "telas.conexoes.titulo": "Connections",
-  "telas.conexoes.lead": "Dataset connections: database (JDBC), API (HTTP) and real time (WebSocket and MQTT). The secret goes to the server and never comes back: the screen only shows that it is stored.",
+  "telas.conexoes.lead": "Dataset connections: database (JDBC), API (HTTP) and real time (WebSocket and MQTT); and the AI model connection of the assistant. The secret goes to the server and never comes back: the screen only shows that it is stored.",
   "telas.conexoes.nova": "New connection",
   "telas.conexoes.editar": "Edit {key}",
   "telas.conexoes.editar-de": "Edit connection {key}",
@@ -895,5 +895,16 @@
   "telas.conexoes.tipo.llm": "AI model",
   "telas.conexoes.endereco.llm": "Provider API base URL",
   "telas.conexoes.chave-do-provedor": "Provider key",
-  "telas.conexoes.llm-dica": "Model provider key for the AI assistant. It only serves the assistant: datasets do not use this connection. The host must be in http.allowed-hosts, and the tenant points to this connection in assistant.connection."
+  "telas.conexoes.llm-dica": "Model provider key for the AI assistant. It only serves the assistant: datasets do not use this connection. The host must be in http.allowed-hosts, and the tenant points to this connection in assistant.connection.",
+  "assistente.ferramenta.feito.listWidgetTypes": "Widget types checked",
+  "assistente.ferramenta.feito.listDatasets": "Datasets checked",
+  "assistente.ferramenta.feito.getDashboardContext": "Dashboard read",
+  "assistente.ferramenta.feito.proposePatch": "Proposal validated",
+  "assistente.ferramenta.feito.renderDraft": "Draft shown",
+  "assistente.ferramenta.feito.askUser": "Question asked",
+  "parametros.chave.assistant.connection": "AI model connection",
+  "parametros.chave.assistant.max-tokens-per-message": "Tokens per message",
+  "parametros.chave.assistant.max-tool-calls": "Tool calls per message",
+  "parametros.chave.assistant.send-data-samples": "Send data samples to the model",
+  "parametros.chave.assistant.max-sample-rows": "Sample rows per dataset"
 }

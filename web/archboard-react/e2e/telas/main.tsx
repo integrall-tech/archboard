@@ -30,6 +30,9 @@ const conexoes = fixtures.conexoes.map((c) => ({
   secretName: c.tipo === 'http' || c.tipo === 'websocket' ? 'Authorization' : null, hasSecret: c.segredo,
   dialect: c.tipo === 'jdbc' ? 'POSTGRESQL' : null, updatedAt: '2026-11-20T10:00:00-03:00', updatedBy: 'Marina Reis',
 }));
+// Conexão do assistente de IA (add-design-assistant, ADR-026, adendo), além das do protótipo.
+conexoes.push({ key: 'ia.openrouter', kind: 'llm', url: 'https://openrouter.ai/api/v1', username: null, secretName: null, hasSecret: true,
+  dialect: null, updatedAt: '2026-12-03T18:00:00-03:00', updatedBy: 'Marina Reis' });
 // Parâmetros do protótipo no formato de GET /settings (valores de lista e booleano em texto JSON).
 const grupos: Record<string, string> = { Dados: 'dados', 'Editor e layout': 'editor', 'Interações e IA': 'interacoes', 'Publicação': 'publicacao' };
 const parametros = fixtures.parametros.flatMap((g) => g.itens.map((i) => {
@@ -44,6 +47,17 @@ const parametros = fixtures.parametros.flatMap((g) => g.itens.map((i) => {
     value: valor(i.valor), origin: i.valor === i.padrao ? 'CATALOG' : 'TENANT',
   };
 }));
+// Parâmetros do assistente de IA (RFC-005), além dos do protótipo.
+const ia = (key: string, type: string, defaultValue: unknown, value: unknown, minimum: number | null = null) => ({
+  key, group: 'interacoes', type, defaultValue, minimum, allowed: [], limit: null, limitKey: null, limitKind: null, value,
+  origin: value === defaultValue ? 'CATALOG' : 'TENANT' });
+parametros.push(
+  ia('assistant.connection', 'TEXT', null, 'ia.openrouter'),
+  ia('assistant.model', 'TEXT', null, 'anthropic/claude-haiku-5.5'),
+  ia('assistant.max-tokens-per-message', 'INTEGER', 20000, 20000, 1),
+  ia('assistant.max-tool-calls', 'INTEGER', 12, 12, 1),
+  ia('assistant.max-sample-rows', 'INTEGER', 5, 5, 1),
+);
 const gravados: unknown[] = [];
 (window as unknown as { gravados: unknown[] }).gravados = gravados;
 const abertos: string[] = [];
