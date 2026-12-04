@@ -39,7 +39,7 @@ final class PostgresDeTeste {
     /** Esvazia as tabelas do ArchBoard entre testes. */
     static void limpar() {
         persistence().runInTransaction(em -> em.createNativeQuery(
-                "truncate table archboard.assistant_draft, archboard.assistant_message, archboard.assistant_session, archboard.connection, archboard.dataset, archboard.platform_dataset, archboard.tenant_setting, archboard.audit_event, archboard.release_target, archboard.dashboard_release,"
+                "truncate table archboard.asset, archboard.assistant_draft, archboard.assistant_message, archboard.assistant_session, archboard.connection, archboard.dataset, archboard.platform_dataset, archboard.tenant_setting, archboard.audit_event, archboard.release_target, archboard.dashboard_release,"
                         + " archboard.dashboard_version, archboard.dashboard cascade")
                 .executeUpdate());
     }

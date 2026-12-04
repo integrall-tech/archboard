@@ -67,7 +67,8 @@ class MensagensTest {
                 tech.integrall.archboard.core.dados.conexao.ConnectionException.class,
                 tech.integrall.archboard.core.seguranca.SecretUnavailableException.class,
                 tech.integrall.archboard.core.dados.sql.SqlRejectedException.class,
-                tech.integrall.archboard.core.assistente.AssistantException.class);
+                tech.integrall.archboard.core.assistente.AssistantException.class,
+                tech.integrall.archboard.core.arquivos.AssetException.class);
         for (Class<?> c : comCodigos) {
             for (java.lang.reflect.Field f : c.getFields()) {
                 if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) && f.getType() == String.class) {

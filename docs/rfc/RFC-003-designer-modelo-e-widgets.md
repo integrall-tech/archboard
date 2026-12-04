@@ -110,7 +110,7 @@ O `iframe` só aceita origens da lista permitida do tenant.
 
 - **`image`:** só arquivos do `/assets` do tenant, por id. URL externa não é aceita.
 - **`iframe`:** a origem é conferida contra `widgets.iframe-allowed-origins` no núcleo, ao salvar e ao publicar, e de novo no visualizador. O elemento sempre leva `sandbox`, e nunca `allow-scripts` junto com `allow-same-origin`, para o conteúdo não escapar do isolamento.
-- **Repositório de arquivos (`AssetStore`, `/assets`):** por tenant, com suíte de contrato. A implementação desta versão é a em disco ou no banco do ArchBoard; `assets.store = s3` fica para quando houver pedido, porque traria o SDK da AWS. Tipos aceitos: PNG, JPEG, WebP, WOFF2, WOFF e TTF, conferidos pelo conteúdo; SVG não é aceito, porque pode carregar script. Tamanho máximo: `assets.max-size`.
+- **Repositório de arquivos (`AssetStore`, `/assets`):** por tenant, com suíte de contrato. A implementação desta versão grava no banco do ArchBoard (`assets.store = database`, padrão), ou usa a loja do hospedeiro (`custom`). `disk` e `s3` ficam para quando houver pedido (o S3 traria o SDK da AWS) e, até lá, impedem a subida. API: `POST /assets?name=` com o arquivo no corpo, `GET /assets`, `GET /assets/{id}` (com `nosniff` e CSP isolado), `GET /assets/{id}/info` e `DELETE /assets/{id}`. Quem edita painéis envia e apaga; quem vê publicações lê. Tipos aceitos: PNG, JPEG, WebP, WOFF2, WOFF e TTF, conferidos pelo conteúdo; SVG não é aceito, porque pode carregar script. Tamanho máximo: `assets.max-size`.
 
 ### 4.1 Propriedades e dados dos widgets (detalhado em 30/11/2026, pacote `add-viewer-and-widgets`)
 

@@ -68,6 +68,11 @@ public class ArchBoardRestConfiguration {
     }
 
     @Bean
+    AssetController archBoardAssetController(tech.integrall.archboard.core.arquivos.AssetService assets) {
+        return new AssetController(assets);
+    }
+
+    @Bean
     DisplayLinkController archBoardDisplayLinkController(tech.integrall.archboard.core.painel.exibicao.DisplayLinkService links) {
         return new DisplayLinkController(links);
     }

@@ -22,7 +22,7 @@ Este é o catálogo dos parâmetros do ArchBoard, por nível. Os valores padrão
 | `data.timeout-ceiling` | duração | `60s` | Teto de tempo de consulta |
 | `data.min-refresh-floor` | duração | `10s` | Piso do intervalo de atualização |
 | `cache.store` | `memory`, `redis` ou `custom` | `memory` | Onde fica o cache |
-| `assets.store` | `disk`, `s3` ou `custom` | `disk` | Onde ficam imagens e fontes |
+| `assets.store` | `database`, `disk`, `s3` ou `custom` | `database` | Onde ficam imagens e fontes: `database` no banco do ArchBoard; `custom` é loja do hospedeiro. `disk` e `s3` ainda não existem e impedem a subida (RFC-003, seção 4) |
 | `assets.max-size` | tamanho | `5MB` | Tamanho máximo por arquivo |
 | `packages.max-size` | tamanho | `50MB` | Tamanho máximo do pacote importado |
 | `packages.max-entries` | inteiro | `1000` | Entradas no ZIP do pacote (ADR-012, adendo) |
