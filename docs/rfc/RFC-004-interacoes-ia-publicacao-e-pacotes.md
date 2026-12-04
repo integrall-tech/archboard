@@ -168,12 +168,13 @@ Um template é um painel sem tenant. Datasets aparecem por chave. Ao aplicar, o 
 
 Níveis: templates do produto (entregues pelo hospedeiro por arquivo ou bean) e templates do tenant.
 
-- **Produto:** arquivos `archboard/templates/*.json` no classpath, ou um bean `TemplateProvider` do hospedeiro; só aparecem com `templates.product-enabled`.
-- **Tenant:** tabela própria (migração `V8`), sem dados nem segredo; o painel é gravado como está, com nome, categoria e miniatura.
+- **Produto:** arquivos `archboard/templates/*.json` no classpath, ou um bean `TemplateProvider` do hospedeiro; só aparecem com `templates.product-enabled`. Formato do arquivo: `{"format": "archboard-template", "formatVersion": 1, "id": "gestor-comercial", "name": "...", "category": "...", "dashboard": {...}}`; o id vira `product:<id>`, e a miniatura opcional é o `.png` de mesmo nome ao lado. Arquivo fora do formato, painel inválido ou id repetido impedem a subida (`template.file.invalid`). Template do produto não se apaga (`template.read-only`).
+- **Tenant:** tabela própria `dashboard_template` (migração `V9`; a `V8` é a do repositório de arquivos), sem dados nem segredo; o painel é gravado sem `id`, com nome, categoria e miniatura.
 - **Miniatura:** gerada no navegador pela exportação PNG que o editor já tem, ao salvar o template, e guardada com ele.
 - **Aplicar:** cria um painel novo a partir do template. Widget com dataset ausente mantém a referência e fica sem dados; o relatório nomeia as chaves presentes e as ausentes. A publicação continua recusando dataset inexistente.
 - **Permissões:** quem pode editar painéis aplica template e salva painel como template; só `DASH_ADMIN` apaga template do tenant.
 - **Formato:** o template guarda o `schemaVersion` do painel e passa pela mesma migração na leitura (ADR-012).
+- **API:** `GET /templates` (galeria: fonte, nome, categoria, modo, número de widgets, datasets e os ausentes no tenant, se tem miniatura); `GET /templates/{id}` (com o documento migrado); `GET /templates/{id}/thumbnail`; `POST /templates/{id}/apply` com `{"name"}` opcional (201, painel novo e `presentDatasets`/`missingDatasets`); `POST /templates` com `{"dashboardId", "name", "category", "thumbnail"}` (miniatura em base64, PNG, JPEG ou WebP, até `assets.max-size`; o painel é o rascunho gravado); `DELETE /templates/{id}`. Auditoria: `template.saved`, `template.applied` e `template.deleted`.
 
 ## 5. Pacotes
 
