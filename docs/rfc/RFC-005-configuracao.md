@@ -82,7 +82,7 @@ Este é o catálogo dos parâmetros do ArchBoard, por nível. Os valores padrão
 | `editor.undo-steps` | inteiro | `100` | Passos de desfazer |
 | `editor.autosave` | duração | `5s` | Espera antes do salvamento automático |
 | `widgets.enabled-types` | lista | `*` | Tipos de widget disponíveis na biblioteca |
-| `widgets.iframe-allowed-origins` | lista | vazia | Origens aceitas pelo widget `iframe` |
+| `widgets.iframe-allowed-origins` | lista | vazia | Origens aceitas pelo widget `iframe`: cada item é `https://host[:porta]`, sem caminho; outro formato é recusado ao gravar. Vai também aos parâmetros do visualizador |
 | `embed.allowed-origins` | lista | vazia | Origens que podem incorporar os painéis do tenant em iframe (`frame-ancestors`, ADR-027) |
 | `theme.default-scheme` | `light`, `dark` ou `inherit` | `inherit` | Esquema de painéis novos |
 | `theme.palettes` | lista | paleta padrão | Paletas categóricas do tenant |

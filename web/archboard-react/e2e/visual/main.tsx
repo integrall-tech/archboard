@@ -21,10 +21,12 @@ function imagemDeAmostra(): Promise<Blob> {
   return new Promise((r) => c.toBlob((b) => r(b!), 'image/png'));
 }
 
-/** Só o repositório de arquivos responde; o resto não existe nesta página. */
-const fetchDeAmostra = (async (input: RequestInfo | URL, init?: RequestInit) => (String(input).includes('/assets/')
-  ? new Response(await imagemDeAmostra(), { status: 200, headers: { 'Content-Type': 'image/png' } })
-  : fetch(input, init))) as typeof fetch;
+/** Só o repositório de arquivos e os parâmetros do visualizador (sem origens de iframe) respondem. */
+const fetchDeAmostra = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  if (String(input).includes('/assets/')) return new Response(await imagemDeAmostra(), { status: 200, headers: { 'Content-Type': 'image/png' } });
+  if (String(input).endsWith('/settings/viewer')) return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+  return fetch(input, init);
+}) as typeof fetch;
 
 function Amostras() {
   const theme = resolveTheme({ scheme: esquema }, esquema, useMantineTheme());

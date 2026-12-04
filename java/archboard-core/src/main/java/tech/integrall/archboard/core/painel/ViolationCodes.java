@@ -37,6 +37,11 @@ public final class ViolationCodes {
     public static final String PARENT_TOO_DEEP = "widget.parent.too-deep";
     /** Em {@code tabs} ou {@code carousel}, slot ausente ou fora das chaves declaradas. Parâmetros {@code value} e {@code allowed}. */
     public static final String PARENT_SLOT = "widget.parent.slot-unknown";
+    /**
+     * {@code iframe} com {@code props.url} que não é {@code https} ou com origem fora de
+     * {@code widgets.iframe-allowed-origins}. Parâmetros {@code value}, {@code allowed} e {@code setting} (RFC-003, seção 4).
+     */
+    public static final String IFRAME_ORIGIN = "widget.iframe.origin";
 
     private ViolationCodes() {
     }
