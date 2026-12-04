@@ -69,7 +69,7 @@ As capturas vêm das páginas de demonstração do pacote React (`npm run exempl
 | `archboard-jpa` | Persistência no schema `archboard` (PostgreSQL 15+) | Publicado |
 | `archboard-rest` | API `/api/archboard/v1` | Publicado |
 | `archboard-mqtt` | Conector MQTT dos datasets de tempo real, opcional (ADR-025) | Publicado |
-| `archboard-assistant` | Implementação padrão do assistente de IA, por API compatível com a da OpenAI (OpenRouter), opcional (ADR-026) | Novo, a publicar |
+| `archboard-assistant` | Implementação padrão do assistente de IA, por API compatível com a da OpenAI (OpenRouter), opcional (ADR-026) | Publicado |
 | `archboard-spring-boot-starter` | Autoconfiguração do modo embarcado | Publicado |
 | `archboard-archbase` | Adaptadores para o Archbase (Java 25) | Publicado |
 | `archboard-server` | Aplicação do modo serviço | Planejado |
@@ -136,7 +136,7 @@ O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONST
 | 4 | `add-free-canvas` | Canvas livre, telão, link de exibição | Concluído (Java e React 0.3.0) |
 | 5 | `add-http-and-stream-datasets` | Datasets HTTP, WebSocket e MQTT | Concluído (Java e React 0.4.0) |
 | 6 | `add-blueprint` | Interações por blueprint e linguagem de expressões | Concluído (Java e React 0.5.0) |
-| 7 | `add-design-assistant` | Assistente de IA no designer | Concluído |
+| 7 | `add-design-assistant` | Assistente de IA no designer | Concluído (Java e React 0.6.0) |
 | 8 | `add-templates-packages-server` | Templates, pacotes e modo serviço | — |
 | 9 | `add-flutter-renderer` | Visualizador nativo em Flutter | — |
 
