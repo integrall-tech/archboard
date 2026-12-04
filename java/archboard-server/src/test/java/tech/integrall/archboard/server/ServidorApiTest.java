@@ -60,6 +60,19 @@ class ServidorApiTest {
                 .withBean(ConnectionRegistry.class, () -> (t, k) -> Optional.empty());
     }
 
+    // A aplicação web lê o provedor OIDC antes do login (ADR-027, item 3): sem token e sem segredo.
+    @Test
+    void configuracaoDaAplicacaoSemToken() {
+        runner().withBean(ConfiguracaoDaAplicacao.class)
+                .withPropertyValues("archboard.server.oidc.issuer=https://login.exemplo.com/realms/integrall",
+                        "archboard.server.oidc.client-id=archboard-web")
+                .run(ctx -> MockMvcBuilders.webAppContextSetup(ctx).build().perform(get("/config.json"))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.apiBaseUrl").value("/api/archboard/v1"))
+                        .andExpect(jsonPath("$.oidc.issuer").value("https://login.exemplo.com/realms/integrall"))
+                        .andExpect(jsonPath("$.oidc.clientId").value("archboard-web")));
+    }
+
     @Test
     void tokenValidoEntraEInvalidoE401() {
         runner().run(ctx -> {
