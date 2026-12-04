@@ -312,4 +312,67 @@ class AssistantServiceTest {
         assertThat(datasets.get().get(0).path("sample")).hasSize(1);
         assertThat(datasets.get().get(0).path("sample").get(0).path("realizado").asInt()).isEqualTo(81_000);
     }
+
+    // ADR-026, adendo: chave da conexão llm do tenant, com prioridade sobre a da instalação.
+    @Test
+    void conexaoLlmDoTenantTemPrioridadeSobreAChaveDaInstalacao() {
+        var cifra = new tech.integrall.archboard.core.seguranca.AesGcmSecretCipher(
+                "k1:" + java.util.Base64.getEncoder().encodeToString(new byte[32]));
+        var conexoes = new tech.integrall.archboard.core.dados.InMemoryConnectionStore();
+        List<String> chamadas = new ArrayList<>();
+        List<String> resolvidos = new ArrayList<>();
+        AtomicReference<String> modelo = new AtomicReference<>();
+        DesignAssistantFactory fabrica = (url, chave) -> {
+            chamadas.add(url + "|" + chave);
+            return (request, tools, events) -> modelo.set(request.model());
+        };
+        Map<String, String> raw = new HashMap<>(Map.of("settings.cache-ttl", "0s", "assistant.api-key", "sk-or-instalacao",
+                "security.block-private-hosts", "false"));
+        TenantSettings cfg = new TenantSettings(new DefaultSettingsProvider(parametros, InstallationSettings.from(raw), relogio),
+                InstallationSettings.from(raw), permissoes, auditoria, relogio, List.of(), List.of(new AssistantConnectionValidator(conexoes)));
+        var saida = new tech.integrall.archboard.core.dados.saida.OutboundPolicy(cfg, host -> {
+            resolvidos.add(host);
+            return List.of(java.net.InetAddress.getByAddress(host, new byte[] {104, 18, 2, 3}));
+        });
+        DatasetService catalogo = new DatasetService(new InMemoryDatasetStore(), List.of(metas), (t, k) -> Optional.empty(),
+                permissoes, cfg, auditoria, relogio);
+        DashboardService paineis = new DashboardService(new InMemoryDashboardStore(), permissoes, auditoria, new DashboardFormat(),
+                cfg, relogio, List.of(catalogo));
+        AssistantService servico = new AssistantService(null, fabrica, conexoes, cifra, saida, sessoes, paineis, new DashboardFormat(),
+                catalogo, null, cfg, permissoes, auditoria, relogio);
+        String painel = paineis.create(autor, PatchValidatorTest.painel("grid").toString()).id();
+        AssistantSessionStore.Session s = servico.create(autor, painel, catalogo());
+
+        // Sem conexão: a chave da instalação, na URL da instalação, e o modelo da lista.
+        a(servico, s.id());
+        assertThat(chamadas).containsExactly("https://openrouter.ai/api/v1|sk-or-instalacao");
+        assertThat(modelo.get()).isEqualTo("anthropic/claude-haiku-5.5");
+
+        // Conexão de outro tipo é recusada ao gravar o parâmetro.
+        conexoes.save("tenant-a", new tech.integrall.archboard.core.dados.conexao.StoredConnection("erp.api",
+                tech.integrall.archboard.core.dados.conexao.ConnectionKind.HTTP, "https://erp.exemplo.com", null, "Authorization",
+                cifra.encrypt("tenant-a", "x"), relogio.instant(), "root"));
+        assertThatThrownBy(() -> cfg.set(admin, "assistant.connection", JSON.getNodeFactory().stringNode("erp.api")))
+                .isInstanceOfSatisfying(tech.integrall.archboard.core.configuracao.SettingException.class,
+                        e -> assertThat(e.code()).isEqualTo(AssistantConnectionValidator.INVALID));
+
+        // Com conexão llm do tenant: a chave dela, decifrada, na URL dela; DNS conferido; modelo livre.
+        conexoes.save("tenant-a", new tech.integrall.archboard.core.dados.conexao.StoredConnection("ia.openrouter",
+                tech.integrall.archboard.core.dados.conexao.ConnectionKind.LLM, "https://openrouter.ai/api/v1", null, null,
+                cifra.encrypt("tenant-a", "sk-or-do-tenant"), relogio.instant(), "root"));
+        cfg.set(admin, "http.allowed-hosts", JSON.valueToTree(List.of("openrouter.ai")));
+        cfg.set(admin, "assistant.connection", JSON.getNodeFactory().stringNode("ia.openrouter"));
+        cfg.set(admin, "assistant.model", JSON.getNodeFactory().stringNode("openai/gpt-qualquer"));
+        a(servico, s.id());
+        assertThat(chamadas.get(1)).isEqualTo("https://openrouter.ai/api/v1|sk-or-do-tenant");
+        assertThat(resolvidos).contains("openrouter.ai");
+        assertThat(modelo.get()).isEqualTo("openai/gpt-qualquer");
+        // A chave não aparece em nenhum evento de auditoria.
+        assertThat(auditoria.events().toString()).doesNotContain("sk-or-do-tenant").doesNotContain("sk-or-instalacao");
+    }
+
+    private void a(AssistantService servico, String sessao) {
+        servico.prepare(autor, sessao, "oi", List.of(), null, "pt-BR").run(e -> { }, () -> false);
+    }
 }
+

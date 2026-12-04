@@ -55,9 +55,21 @@ public final class DatasetService implements PublicationRule {
     private final TenantSettings settings;
     private final AuditSink audit;
     private final Clock clock;
+    private final tech.integrall.archboard.core.dados.conexao.ConnectionStore connectionStore;
 
     public DatasetService(DatasetStore store, List<DatasetProvider> providers, ConnectionRegistry connections,
                           PermissionEvaluator permissions, TenantSettings settings, AuditSink audit, Clock clock) {
+        this(store, providers, connections, permissions, settings, audit, clock, null);
+    }
+
+    /**
+     * @param connectionStore conexões do tenant, para recusar dataset numa conexão que não serve a dataset (a
+     *                        {@code llm}, ADR-026, adendo); {@code null} não confere
+     */
+    public DatasetService(DatasetStore store, List<DatasetProvider> providers, ConnectionRegistry connections,
+                          PermissionEvaluator permissions, TenantSettings settings, AuditSink audit, Clock clock,
+                          tech.integrall.archboard.core.dados.conexao.ConnectionStore connectionStore) {
+        this.connectionStore = connectionStore;
         this.store = Objects.requireNonNull(store, "store");
         this.providers = providers.stream().collect(Collectors.toUnmodifiableMap(DatasetProvider::key, Function.identity()));
         this.connections = Objects.requireNonNull(connections, "connections");
@@ -114,6 +126,13 @@ public final class DatasetService implements PublicationRule {
                 && permissions.can(scope, Action.MANAGE_DATASETS, ResourceRef.collection(ResourceType.DATASET)));
         if (!allowed) {
             throw new PermissionDeniedException(Action.MANAGE_DATASETS.name(), ResourceType.DATASET.name());
+        }
+        if (connectionStore != null && document != null && document.path("connection").isString()) {
+            String key = document.path("connection").asString();
+            connectionStore.find(scope.tenantId(), key).filter(c -> !c.kind().forDatasets()).ifPresent(c -> {
+                throw new DatasetCatalogException(DatasetCatalogException.CONNECTION_KIND,
+                        Map.of("connection", key, "kind", c.kind().value()));
+            });
         }
         DatasetDefinition def = DatasetDefinitions.parse(document, false, dialectFor(scope.tenantId(), document));
         List<String> types = settings.get(scope.tenantId(), SettingsCatalog.DATASETS_ALLOWED_TYPES);
