@@ -132,6 +132,16 @@
   "widget.ia.rich-text": "Texto fixo com títulos, listas, negrito, itálico e links https (Markdown restrito).",
   "widget.ia.date-time": "Relógio com a data e a hora atuais do navegador.",
   "widget.ia.marquee": "Texto que passa da direita para a esquerda, para avisos em telões; pode ser pausado.",
+  "widget.tipo.image": "Imagem",
+  "widget.ia.image": "Imagem do repositório de arquivos do tenant (logotipo, foto, ilustração), escolhida pelo autor; não aceita URL externa.",
+  "widget.imagem.vazia": "Nenhuma imagem escolhida",
+  "widget.imagem.erro": "Não foi possível carregar a imagem",
+  "widget.imagem.contain": "Caber inteira",
+  "widget.imagem.cover": "Preencher, cortando",
+  "widget.imagem.fill": "Esticar",
+  "widget.config.arquivo": "Arquivo",
+  "widget.config.texto-alternativo": "Texto alternativo",
+  "widget.config.ajuste": "Ajuste",
   "widget.papel.region": "Região",
   "widget.config.recorte": "Recorte",
   "widget.mapa.uf": "Unidades da Federação",
@@ -917,5 +927,9 @@
   "parametros.chave.templates.product-enabled": "Mostra os templates do produto",
   "parametros.chave.packages.import-enabled": "Permite importar pacotes",
   "parametros.chave.packages.export-enabled": "Permite exportar pacotes",
-  "parametros.chave.mobile.unsupported-widget": "Widget sem versão nativa no app"
+  "parametros.chave.mobile.unsupported-widget": "Widget sem versão nativa no app",
+  "editor.arquivo.carregando": "Carregando arquivos…",
+  "editor.arquivo.escolher": "Escolha um arquivo",
+  "editor.arquivo.nenhum": "Nenhum arquivo",
+  "editor.arquivo.enviar": "Enviar imagem"
 }

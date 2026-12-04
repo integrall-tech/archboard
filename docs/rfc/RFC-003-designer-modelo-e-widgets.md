@@ -164,6 +164,7 @@ O `iframe` só aceita origens da lista permitida do tenant.
 | `rich-text` | `content`: Markdown restrito (títulos, negrito, itálico, listas, parágrafos e links `https:`), desenhado como elementos React. HTML aparece como texto; outros esquemas de link não viram link. Nenhum JavaScript de autor |
 | `date-time` | `display`: `date`, `time` ou `datetime` (padrão); `seconds` (padrão `false`). Fuso e idioma do navegador e do provider |
 | `marquee` | `text`; `speed` em px/s (padrão 60). Parado, com o texto inteiro visível por quebra de linha, com `prefers-reduced-motion` |
+| `image` | `asset`: id de um arquivo do repositório do tenant (PNG, JPEG ou WebP), escolhido no editor por lista ou envio; `alt`: texto alternativo (sem ele, a imagem é decorativa); `fit`: `contain` (padrão), `cover` ou `fill`. O arquivo vem pelo cliente da API, com o token, e é mostrado por URL `blob:` local, liberada ao sair; URL externa nunca é usada. No telão por link, vem de `GET /display/assets/{id}`, que só serve arquivos referenciados por um `image` da publicação do link. Se a página do hospedeiro tiver CSP, o `img-src` precisa aceitar `blob:` |
 
 **Telão** (detalhado em 01/12/2026, pacote `add-free-canvas`). Sem dados; disponíveis nos dois modos, numa categoria própria da biblioteca (ADR-004).
 

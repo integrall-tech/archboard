@@ -56,14 +56,19 @@ public class AssetController {
     @GetMapping("/assets/{id}")
     public ResponseEntity<byte[]> content(Scope scope, @PathVariable("id") String id) {
         StoredAsset a = assets.info(scope, id);
+        return conteudo(a, assets.content(scope, id), CacheControl.noCache().cachePrivate());
+    }
+
+    /** Resposta com o arquivo, com os cabeçalhos que impedem o navegador de reinterpretá-lo ou executá-lo. */
+    static ResponseEntity<byte[]> conteudo(StoredAsset a, byte[] bytes, CacheControl cache) {
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(a.mediaType()))
-                .cacheControl(CacheControl.noCache().cachePrivate())
+                .cacheControl(cache)
                 .eTag("\"" + a.sha256() + "\"")
                 .header("X-Content-Type-Options", "nosniff")
                 .header("Content-Security-Policy", "default-src 'none'; sandbox")
                 .header("Content-Disposition", "inline")
-                .body(assets.content(scope, id));
+                .body(bytes);
     }
 
     @DeleteMapping("/assets/{id}")

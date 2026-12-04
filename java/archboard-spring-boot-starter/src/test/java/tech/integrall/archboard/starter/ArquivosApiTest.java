@@ -62,6 +62,35 @@ class ArquivosApiTest {
         });
     }
 
+    // Telão por link (ADR-024): só a imagem que a publicação mostra sai com o token do link.
+    @Test
+    void telaoPorLinkLeSoAsImagensDaPublicacao() {
+        comApi(mvc -> {
+            String pub = "DASH_PUBLISHER";
+            String logo = JsonPath.read(mvc.perform(como(post(BASE + "/assets").param("name", "logo.png"), "t1", "ana", pub)
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM).content(PNG)).andReturn().getResponse().getContentAsString(), "$.id");
+            String outro = JsonPath.read(mvc.perform(como(post(BASE + "/assets").param("name", "outro.png"), "t1", "ana", pub)
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM).content(PNG)).andReturn().getResponse().getContentAsString(), "$.id");
+            String doc = "{\"schemaVersion\": 1, \"name\": \"Telão\","
+                    + " \"layout\": {\"mode\": \"grid\", \"columns\": 24, \"rowHeight\": 16, \"gap\": 8, \"breakpoints\": {}},"
+                    + " \"widgets\": [{\"id\": \"w1\", \"type\": \"image\", \"typeVersion\": 1,"
+                    + " \"placement\": {\"lg\": {\"x\": 0, \"y\": 0, \"w\": 6, \"h\": 3}}, \"props\": {\"asset\": \"" + logo + "\"}}]}";
+            String id = JsonPath.read(mvc.perform(como(post(BASE + "/dashboards"), "t1", "ana", pub).content(doc))
+                    .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+            String release = JsonPath.read(mvc.perform(como(post(BASE + "/dashboards/" + id + "/releases"), "t1", "ana", pub).content("{}"))
+                    .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+            String token = JsonPath.read(mvc.perform(como(post(BASE + "/dashboards/" + id + "/releases/" + release + "/display-links"),
+                    "t1", "ana", pub).content("{\"name\": \"TV\", \"validityDays\": 1}")).andReturn().getResponse().getContentAsString(), "$.token");
+
+            mvc.perform(get(BASE + "/display/assets/" + logo).header("Authorization", "Display " + token))
+                    .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                    .andExpect(header().string("X-Content-Type-Options", "nosniff")).andExpect(content().bytes(PNG));
+            mvc.perform(get(BASE + "/display/assets/" + outro).header("Authorization", "Display " + token))
+                    .andExpect(status().isNotFound());
+            mvc.perform(get(BASE + "/display/assets/" + logo)).andExpect(status().isUnauthorized());
+        });
+    }
+
     // Spec packaging, cenário "SVG recusado".
     @Test
     void svgRecusadoCom415() {
