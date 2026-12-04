@@ -53,8 +53,12 @@ public final class SettingsCatalog {
             "data.min-refresh-floor", "10s", "1s", null);
     public static final SettingKey<String> CACHE_STORE = choice(INSTALLATION, G_INSTALACAO, "cache.store", "memory",
             "memory", "redis", "custom");
-    public static final SettingKey<String> ASSETS_STORE = choice(INSTALLATION, G_INSTALACAO, "assets.store", "disk",
-            "disk", "s3", "custom");
+    /**
+     * Onde ficam imagens e fontes: {@code database} (padrão, no banco do ArchBoard) ou {@code custom} (loja do
+     * hospedeiro). {@code disk} e {@code s3} ainda não existem e recusam a subida (RFC-003, seção 4).
+     */
+    public static final SettingKey<String> ASSETS_STORE = choice(INSTALLATION, G_INSTALACAO, "assets.store", "database",
+            "database", "disk", "s3", "custom");
     public static final SettingKey<ByteSize> ASSETS_MAX_SIZE = size(INSTALLATION, G_INSTALACAO, "assets.max-size", "5MB");
     public static final SettingKey<ByteSize> PACKAGES_MAX_SIZE = size(INSTALLATION, G_INSTALACAO, "packages.max-size", "50MB");
     /** Tamanho máximo da resposta de um dataset {@code http} (ADR-025). */

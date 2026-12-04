@@ -20,6 +20,9 @@ public final class AuditEventTypes {
     public static final String ASSISTANT_DRAFT_PROPOSED = "assistant.draft.proposed";
     /** Decisão do autor sobre um rascunho do assistente: aceito ou descartado. */
     public static final String ASSISTANT_DRAFT_DECIDED = "assistant.draft.decided";
+    /** Arquivo gravado no repositório do tenant (imagem ou fonte), com tipo, tamanho e resumo. */
+    public static final String ASSET_UPLOADED = "asset.uploaded";
+    public static final String ASSET_DELETED = "asset.deleted";
 
     private AuditEventTypes() {
     }
