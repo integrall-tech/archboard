@@ -144,7 +144,7 @@ archboard:
 
 ## 7. Modo serviço
 
-Uma imagem Docker com API, aplicação web e migrações. Identidade por JWT de emissor configurado, com as claims `tenant`, `sub`, `roles` e `scope`. Um produto que não é Java embute o visualizador pelo pacote React ou por iframe com token de curta duração.
+Uma imagem Docker com API, aplicação web e migrações. Identidade por JWT de emissor configurado, com as claims `tenant`, `sub`, `roles` e `scope`. Um produto que não é Java embute o visualizador pelo pacote React ou por iframe com token de curta duração. Detalhes no ADR-027: validação por JWKS dos emissores configurados, login OIDC com PKCE na aplicação web, imagem `ghcr.io/integrall-tech/archboard-server`, token de incorporação em `POST /embed/tokens` com `frame-ancestors` pelas origens do tenant.
 
 ## 8. Banco de dados
 

@@ -108,6 +108,10 @@ Regras:
 
 O `iframe` só aceita origens da lista permitida do tenant.
 
+- **`image`:** só arquivos do `/assets` do tenant, por id. URL externa não é aceita.
+- **`iframe`:** a origem é conferida contra `widgets.iframe-allowed-origins` no núcleo, ao salvar e ao publicar, e de novo no visualizador. O elemento sempre leva `sandbox`, e nunca `allow-scripts` junto com `allow-same-origin`, para o conteúdo não escapar do isolamento.
+- **Repositório de arquivos (`AssetStore`, `/assets`):** por tenant, com suíte de contrato. A implementação desta versão é a em disco ou no banco do ArchBoard; `assets.store = s3` fica para quando houver pedido, porque traria o SDK da AWS. Tipos aceitos: PNG, JPEG, WebP, WOFF2, WOFF e TTF, conferidos pelo conteúdo; SVG não é aceito, porque pode carregar script. Tamanho máximo: `assets.max-size`.
+
 ### 4.1 Propriedades e dados dos widgets (detalhado em 30/11/2026, pacote `add-viewer-and-widgets`)
 
 **Convenções comuns**

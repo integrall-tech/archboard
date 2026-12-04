@@ -56,3 +56,7 @@ O primeiro uso é o `@xyflow/react` 13.0.3 (MIT), editor de nós do blueprint es
 | Manter só MIT, Apache e BSD | Impede JPA, Spring MVC e JUnit; inviabiliza o ADR-003 |
 | Admitir EPL em geral | Abre demais; a necessidade é restrita a APIs Jakarta, testes e exemplos |
 | TestNG (Apache-2.0) no lugar de JUnit | Diverge do padrão dos produtos da casa e do suporte de teste do Spring Boot |
+
+## Adendo de 04/12/2026 — Runtime Java na imagem do modo serviço
+
+A imagem Docker do `archboard-server` (ADR-027) leva o JRE da `eclipse-temurin`, distribuído sob GPLv2 com Classpath Exception. É o mesmo runtime que já executa o projeto em qualquer instalação, e a Classpath Exception permite rodar código de qualquer licença sobre ele. Fica admitido como **exceção de plataforma**, só para o runtime Java dentro da imagem. A regra para dependências do código não muda: GPL, AGPL, SSPL e source-available continuam proibidas, inclusive transitivas. Decisão do decisor em 04/12/2026.
