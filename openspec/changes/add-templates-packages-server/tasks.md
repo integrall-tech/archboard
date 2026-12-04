@@ -41,5 +41,5 @@ Em quatro fases, nesta ordem, cada uma com o próprio ciclo de PRs: A (arquivos 
 - [x] E.1 Ida e volta: exportar de um tenant e importar em outro
 - [x] E.2 Pacotes maliciosos: caminho fora da raiz, compressão excessiva, tipo de arquivo proibido (SVG)
 - [ ] E.3 Importação de pacote com `formatVersion` anterior
-- [ ] E.4 Suíte de API contra a aplicação de exemplo embarcada e contra o `archboard-server`
-- [ ] E.5 E2E do modo serviço com token de dois tenants
+- [x] E.4 Suíte de API contra a aplicação de exemplo embarcada e contra o `archboard-server`
+- [x] E.5 E2E do modo serviço com token de dois tenants
