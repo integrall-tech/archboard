@@ -28,3 +28,11 @@ O ADR-005 decide que o `archboard-server` entrega API, aplicação web própria 
 - Dependências novas no `archboard-server`: Spring Security OAuth2 Resource Server e Spring Boot Actuator (Apache-2.0, com a árvore conferida no `THIRD_PARTY.md`); no frontend da aplicação web, `oidc-client-ts` (Apache-2.0).
 - O hospedeiro que não é Java incorpora pelo iframe sem conhecer a API; quem é Java continua no modo embarcado.
 - `embed.signing-key` e as chaves dos emissores são segredos da instalação, configurados pelo operador.
+
+## Adendo de 04/12/2026 — Detalhes da D.1
+
+1. **Emissores e público.** `server.jwt.issuers` é a lista das URLs dos emissores, e o JWKS de cada um vem da descoberta OIDC (`/.well-known/openid-configuration`). O público aceito fica num parâmetro próprio, `server.jwt.audience`. O catálogo da RFC-005 não tem tipo para lista de objetos, e a descoberta evita configurar a URL do JWKS à mão.
+2. **Biblioteca.** A validação usa o `spring-security-oauth2-jose` (Apache-2.0), da mesma família do `spring-security-oauth2-resource-server`, sem a cadeia de filtros do Spring Security: o escopo continua vindo do `ScopeResolver` do núcleo, como no modo embarcado.
+3. **Claim `scope`.** Só um objeto vira atributos de escopo; o `scope` texto do OAuth (por exemplo, `openid profile`) é ignorado.
+4. **Logging.** O servidor usa Log4j 2 (Apache-2.0) no lugar do Logback, que é EPL/LGPL e iria na imagem (ADR-017). O Tomcat entra pela exceção 4 do ADR-017 (adendo de 04/12/2026).
+

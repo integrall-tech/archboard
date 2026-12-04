@@ -60,3 +60,11 @@ O primeiro uso é o `@xyflow/react` 13.0.3 (MIT), editor de nós do blueprint es
 ## Adendo de 04/12/2026 — Runtime Java na imagem do modo serviço
 
 A imagem Docker do `archboard-server` (ADR-027) leva o JRE da `eclipse-temurin`, distribuído sob GPLv2 com Classpath Exception. É o mesmo runtime que já executa o projeto em qualquer instalação, e a Classpath Exception permite rodar código de qualquer licença sobre ele. Fica admitido como **exceção de plataforma**, só para o runtime Java dentro da imagem. A regra para dependências do código não muda: GPL, AGPL, SSPL e source-available continuam proibidas, inclusive transitivas. Decisão do decisor em 04/12/2026.
+
+## Adendo de 04/12/2026 — Schemas XML embutidos no Tomcat (exceção 4)
+
+O `tomcat-embed-core`, servidor web padrão do Spring Boot e o mesmo que o VendaX usa, é Apache-2.0. O jar dele, porém, embute 58 arquivos de esquema XML (XSD e DTD) de descritores de implantação, em `jakarta/servlet/resources`. Pelo LICENSE do próprio jar, os do Java EE são CDDL-1.0 e os do Jakarta EE, EPL-2.0. [confirmado no `META-INF/LICENSE` do `tomcat-embed-core` 11.0.24, 04/12/2026]
+
+Como o `archboard-server` vai na imagem Docker (ADR-027), esses arquivos são distribuídos. Fica admitida a **exceção 4**: os schemas XML embutidos no `tomcat-embed-core`, sob CDDL-1.0 e EPL-2.0, distribuídos sem modificação dentro do jar do Tomcat. São arquivos de dados para validar descritores, e não código ligado ao ArchBoard. A exceção não vale para nenhuma outra dependência sob CDDL ou EPL fora das exceções 1 a 3. Decisão do decisor em 04/12/2026.
+
+Alternativas consideradas: trocar o Tomcat pelo Jetty (EPL-2.0 ou Apache-2.0, a conferir se também embute schemas e diferente do servidor do VendaX) e retirar os schemas do jar na montagem da imagem (frágil, e altera um artefato de terceiros).

@@ -28,7 +28,8 @@ Este é o catálogo dos parâmetros do ArchBoard, por nível. Os valores padrão
 | `packages.max-entries` | inteiro | `1000` | Entradas no ZIP do pacote (ADR-012, adendo) |
 | `packages.max-uncompressed-size` | tamanho | `200MB` | Tamanho do pacote descompactado (ADR-012, adendo) |
 | `packages.max-compression-ratio` | inteiro | `100` | Taxa de compressão máxima por entrada do pacote (ADR-012, adendo) |
-| `server.jwt.issuers` | lista | vazia | Emissores aceitos pelo `archboard-server`: emissor, URL do JWKS e público (ADR-027) |
+| `server.jwt.issuers` | lista | vazia | URLs dos emissores de JWT aceitos pelo `archboard-server`; as chaves vêm do JWKS da descoberta OIDC de cada um (ADR-027). Vazia: nenhum token é aceito |
+| `server.jwt.audience` | texto | — | Público (`aud`) que o token precisa trazer; sem valor, o público não é conferido (ADR-027) |
 | `server.oidc.issuer` | texto | — | Provedor OIDC do login da aplicação web do modo serviço (ADR-027) |
 | `server.oidc.client-id` | texto | — | Cliente público da aplicação web no provedor OIDC (ADR-027) |
 | `embed.signing-key` | texto, por variável de ambiente | — | Chave que assina os tokens de incorporação; secreta (ADR-027) |
