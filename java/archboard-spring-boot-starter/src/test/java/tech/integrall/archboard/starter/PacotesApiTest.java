@@ -57,6 +57,16 @@ class PacotesApiTest {
             mvc.perform(como(post(BASE + "/packages/analyze"), "t1", "root", "DASH_ADMIN")
                             .contentType(MediaType.APPLICATION_OCTET_STREAM).content(zip))
                     .andExpect(jsonPath("$.dashboards[0].status").value("conflict"));
+            // Importar: no t2, criado com o mesmo id; no t1, conflito exige escolha e a cópia ganha id novo.
+            mvc.perform(como(post(BASE + "/packages/import"), "t2", "raiz", "DASH_ADMIN")
+                            .contentType(MediaType.APPLICATION_OCTET_STREAM).content(zip))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.created[0]").value(id));
+            mvc.perform(como(post(BASE + "/packages/import"), "t1", "root", "DASH_ADMIN")
+                            .contentType(MediaType.APPLICATION_OCTET_STREAM).content(zip))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("package.choice.invalid"));
+            mvc.perform(como(post(BASE + "/packages/import").param("choice", id + ":copy"), "t1", "root", "DASH_ADMIN")
+                            .contentType(MediaType.APPLICATION_OCTET_STREAM).content(zip))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.copies['" + id + "']").exists());
             mvc.perform(como(post(BASE + "/packages/export"), "t1", "ana", "DASH_AUTHOR").content("{\"dashboardIds\": [\"" + id + "\"]}"))
                     .andExpect(status().isForbidden());
         });

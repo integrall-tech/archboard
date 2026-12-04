@@ -25,7 +25,7 @@ Em quatro fases, nesta ordem, cada uma com o próprio ciclo de PRs: A (arquivos 
 - [x] C.1 Exportação: manifesto, rascunho dos painéis, definições de dataset do tenant sem segredo, arquivos referenciados
 - [x] C.2 Leitura segura do ZIP: tamanho, entradas, tamanho descompactado, taxa de compressão, caminhos e tipos de arquivo
 - [x] C.3 `POST /packages/analyze` com relatório de novos, conflitos, datasets ausentes e migrações
-- [ ] C.4 `POST /packages/import` transacional pelo `PackageImportStore` (ADR-028), com o ZIP de novo e a escolha por painel; ids preservados; arquivos reaproveitados pelo conteúdo ou com id novo
+- [x] C.4 `POST /packages/import` transacional pelo `PackageImportStore` (ADR-028), com o ZIP de novo e a escolha por painel; ids preservados; arquivos reaproveitados pelo conteúdo ou com id novo
 - [ ] C.5 Tela de importação com relatório (`open-import`, `import-report`)
 
 ## D. Modo serviço
@@ -38,8 +38,8 @@ Em quatro fases, nesta ordem, cada uma com o próprio ciclo de PRs: A (arquivos 
 
 ## E. Testes
 
-- [ ] E.1 Ida e volta: exportar de um tenant e importar em outro
-- [ ] E.2 Pacotes maliciosos: caminho fora da raiz, compressão excessiva, tipo de arquivo proibido (SVG)
+- [x] E.1 Ida e volta: exportar de um tenant e importar em outro
+- [x] E.2 Pacotes maliciosos: caminho fora da raiz, compressão excessiva, tipo de arquivo proibido (SVG)
 - [ ] E.3 Importação de pacote com `formatVersion` anterior
 - [ ] E.4 Suíte de API contra a aplicação de exemplo embarcada e contra o `archboard-server`
 - [ ] E.5 E2E do modo serviço com token de dois tenants

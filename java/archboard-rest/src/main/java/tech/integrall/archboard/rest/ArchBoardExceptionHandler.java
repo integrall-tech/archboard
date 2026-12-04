@@ -122,6 +122,7 @@ public class ArchBoardExceptionHandler {
             Map.entry("package.format.unsupported", HttpStatus.BAD_REQUEST),
             Map.entry("package.disabled", HttpStatus.FORBIDDEN),
             Map.entry("package.import.unavailable", HttpStatus.NOT_IMPLEMENTED),
+            Map.entry("package.choice.invalid", HttpStatus.BAD_REQUEST),
             Map.entry("template.store.unavailable", HttpStatus.NOT_IMPLEMENTED),
             Map.entry("template.name.invalid", HttpStatus.BAD_REQUEST),
             Map.entry("template.thumbnail.invalid", HttpStatus.BAD_REQUEST),
