@@ -66,6 +66,19 @@ const templates = fixtures.templates.map((t, i) => {
     thumbnail: false };
 });
 
+// Relatório de pacote do protótipo (fixtures.pacote).
+const pacote = fixtures.pacote;
+const relatorioDoPacote = {
+  formatVersion: 1, editorVersion: '0.7.0', exportedAt: '2026-12-04T10:00:00Z',
+  dashboards: [
+    ...pacote.novos.map((nome, i) => ({ id: `novo-${i + 1}`, name: nome, schemaVersion: 1, status: 'new', existingName: null })),
+    ...pacote.conflitos.map((nome, i) => ({ id: `conflito-${i + 1}`, name: nome, schemaVersion: 1, status: 'conflict', existingName: nome })),
+  ],
+  datasets: [], missingDatasets: pacote.datasetsAusentes, assets: [], migrations: pacote.migracoes,
+};
+const importacoes: string[] = [];
+(window as unknown as { importacoes: string[] }).importacoes = importacoes;
+
 const gravados: unknown[] = [];
 (window as unknown as { gravados: unknown[] }).gravados = gravados;
 const abertos: string[] = [];
@@ -89,6 +102,11 @@ const fetchTelas: typeof fetch = async (input, init) => {
     return json(200, { ...parametros.find((x) => x.key === key), value: typeof v === 'string' || typeof v === 'number' ? v : JSON.stringify(v), origin: 'TENANT' });
   }
   if (url.endsWith('/templates') && metodo === 'GET') return json(200, templates);
+  if (url.endsWith('/packages/analyze')) return json(200, relatorioDoPacote);
+  if (url.includes('/packages/import')) {
+    importacoes.push(url.slice(url.indexOf('/packages/import')));
+    return json(200, { created: ['novo-1'], replaced: [], copies: { 'conflito-1': 'copia-1' }, skipped: [], datasetsCreated: [], assetsCreated: [], renamedAssets: {} });
+  }
   if (url.endsWith('/apply') && metodo === 'POST') {
     const t = templates.find((x) => url.includes(`/templates/${encodeURIComponent(x.id)}/`))!;
     return json(201, { dashboard: { id: 'do-template', name: t.name, revision: 'r1' }, presentDatasets: ['vendas.total'], missingDatasets: t.missingDatasets });

@@ -26,7 +26,7 @@ Em quatro fases, nesta ordem, cada uma com o próprio ciclo de PRs: A (arquivos 
 - [x] C.2 Leitura segura do ZIP: tamanho, entradas, tamanho descompactado, taxa de compressão, caminhos e tipos de arquivo
 - [x] C.3 `POST /packages/analyze` com relatório de novos, conflitos, datasets ausentes e migrações
 - [x] C.4 `POST /packages/import` transacional pelo `PackageImportStore` (ADR-028), com o ZIP de novo e a escolha por painel; ids preservados; arquivos reaproveitados pelo conteúdo ou com id novo
-- [ ] C.5 Tela de importação com relatório (`open-import`, `import-report`)
+- [x] C.5 Tela de importação com relatório (`open-import`, `import-report`)
 
 ## D. Modo serviço
 

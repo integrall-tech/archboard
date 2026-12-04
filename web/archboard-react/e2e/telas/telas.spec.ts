@@ -127,3 +127,28 @@ test('templates: cartões, datasets ausentes, aplicar com relatório e acessibil
   await expect.poll(() => page.evaluate(() => (window as unknown as { abertos: string[] }).abertos)).toEqual(['do-template']);
   expect(avisos).toEqual([]);
 });
+
+// Contrato de telas, `open-import` e `import-report`, com fixtures.pacote do protótipo (RFC-004, seção 5).
+test('pacotes: análise com relatório, escolha no conflito, importação e acessibilidade', async ({ page }) => {
+  const avisos: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') avisos.push(m.text()); });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/telas/index.html?tela=templates');
+  await expect(page.locator('[data-screen="templates"]')).toHaveAttribute('data-state', 'ready');
+  await expect(page.getByTestId('open-import')).toBeVisible();
+  await page.locator('input[type="file"]').setInputFiles({ name: 'paineis-homologacao.zip', mimeType: 'application/zip', buffer: Buffer.from('PK') });
+  const relatorio = page.getByTestId('import-report');
+  await expect(relatorio).toBeVisible();
+  await expect(relatorio).toContainText('paineis-homologacao.zip');
+  await expect(relatorio.locator('[data-import-dashboard="novo-1"]')).toContainText('Cobertura de clientes');
+  await expect(relatorio.locator('[data-import-dashboard="conflito-1"]')).toContainText('Conflito com "Vendas do mês"');
+  await expect(relatorio.getByTestId('import-missing')).toContainText('clientes.cobertura');
+  await expect(relatorio.getByTestId('import-migrations')).toHaveText('0 migração(ões) de formato');
+  await expect(page.locator('.mantine-Modal-content')).toHaveCSS('opacity', '1');
+  expect(await axe(page)).toEqual([]);
+  await relatorio.getByTestId('import-confirm').click();
+  await expect(page.getByTestId('import-result')).toContainText('2 painel(éis) criado(s)');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { importacoes: string[] }).importacoes))
+    .toEqual(['/packages/import?choice=conflito-1%3Acopy']);
+  expect(avisos).toEqual([]);
+});

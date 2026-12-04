@@ -6,7 +6,7 @@ import type {
   ConnectionInfo, DashboardDraft, DashboardSummary, DatasetDocument, DashboardVersionInfo, DataRequest, DataResponse, DatasetInfo, EditorSettings, Release, ReleaseSummary,
   ReleaseTarget, SettingInfo, TargetKind, TargetOption, DisplayLinkInfo, DisplayLinkRequest, CreatedDisplayLink, ConnectionRequest,
   AssistantDraftView, AssistantEvent, AssistantMessageBody, AssistantSessionView, AssistantWidgetType, AssetInfo,
-  TemplateSummary, AppliedTemplate, SaveTemplateRequest, TemplateInfo,
+  TemplateSummary, AppliedTemplate, SaveTemplateRequest, TemplateInfo, PackageReport, PackageChoice, PackageImportResult,
 } from './tipos';
 
 /** Token do hospedeiro: fixo ou obtido a cada chamada (renovação fica com o hospedeiro). */
@@ -115,6 +115,12 @@ export interface ApiClient {
   saveTemplate(body: SaveTemplateRequest, options?: RequestOptions): Promise<TemplateInfo>;
   /** Só quem administra o tenant; template do produto vem como `template.read-only`. */
   deleteTemplate(id: string, options?: RequestOptions): Promise<void>;
+  /** Exporta os rascunhos dos painéis como pacote ZIP (só quem administra o tenant). */
+  exportPackage(dashboardIds: string[], options?: RequestOptions): Promise<{ fileName: string; content: Blob }>;
+  /** Analisa o pacote sem gravar nada. */
+  analyzePackage(file: Blob, options?: RequestOptions): Promise<PackageReport>;
+  /** Envia o pacote de novo, com a escolha de cada painel; grava tudo ou nada (ADR-028). */
+  importPackage(file: Blob, choices: Record<string, PackageChoice>, options?: RequestOptions): Promise<PackageImportResult>;
 }
 
 /** Canal de tempo real de um widget, ou a prévia de um dataset `stream`. */
@@ -222,7 +228,7 @@ function makeCall(options: ApiClientOptions, baseUrl: string): Call {
   return call;
 }
 
-type Raw = (method: 'GET' | 'POST', path: string, body: Blob | undefined, ro?: RequestOptions) => Promise<Response>;
+type Raw = (method: 'GET' | 'POST', path: string, body: Blob | string | undefined, ro?: RequestOptions) => Promise<Response>;
 
 /** Requisição com corpo ou resposta binária (arquivos); erro vira ArchBoardProblem, como em `makeCall`. */
 function makeRaw(options: ApiClientOptions, baseUrl: string): Raw {
@@ -232,7 +238,7 @@ function makeRaw(options: ApiClientOptions, baseUrl: string): Raw {
     if (options.locale) headers['Accept-Language'] = options.locale;
     const token = typeof options.token === 'function' ? await options.token() : options.token;
     if (token) headers.Authorization = `${options.scheme ?? 'Bearer'} ${token}`;
-    if (body !== undefined) headers['Content-Type'] = 'application/octet-stream';
+    if (body !== undefined) headers['Content-Type'] = typeof body === 'string' ? 'application/json' : 'application/octet-stream';
     let response: Response;
     try {
       response = await doFetch(baseUrl + path, { method, headers, body, signal: ro.signal });
@@ -322,6 +328,18 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     applyTemplate: (id, name, ro) => call<AppliedTemplate>('POST', `/templates/${encodeURIComponent(id)}/apply`, name ? { name } : {}, ro),
     saveTemplate: (body, ro) => call<TemplateInfo>('POST', '/templates', body, ro),
     deleteTemplate: async (id, ro) => { await call<unknown>('DELETE', `/templates/${encodeURIComponent(id)}`, undefined, ro); },
+    exportPackage: async (dashboardIds, ro) => {
+      const r = await raw('POST', '/packages/export', JSON.stringify({ dashboardIds }), ro);
+      const nome = /filename="?([^";]+)"?/.exec(r.headers.get('Content-Disposition') ?? '')?.[1] ?? 'archboard-paineis.zip';
+      return { fileName: nome, content: await r.blob() };
+    },
+    analyzePackage: async (file, ro) => (await (await raw('POST', '/packages/analyze', file, ro)).json()) as PackageReport,
+    importPackage: async (file, choices, ro) => {
+      const q = new URLSearchParams();
+      for (const [id, c] of Object.entries(choices)) q.append('choice', `${id}:${c}`);
+      const s = q.toString();
+      return (await (await raw('POST', `/packages/import${s ? `?${s}` : ''}`, file, ro)).json()) as PackageImportResult;
+    },
   };
 }
 

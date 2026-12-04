@@ -9,10 +9,13 @@ import { problemMessage } from '../api/cliente';
 import type { AppliedTemplate, TemplateSummary } from '../api/tipos';
 import { useStrongColor } from '../editor/cores';
 import { useChrome } from './useChrome';
+import { SecaoDePacotes } from './Pacotes';
 
 export interface TemplateGalleryProps {
   /** Abrir o painel criado (no editor do hospedeiro). */
   onOpen: (dashboardId: string) => void;
+  /** Mostra a seção de pacotes (importar e exportar), como no protótipo; padrão, sim. */
+  packages?: boolean;
 }
 
 type Load = { status: 'loading' } | { status: 'error'; error: unknown } | { status: 'ready'; list: TemplateSummary[] };
@@ -38,7 +41,7 @@ function Miniatura({ template }: { template: TemplateSummary }) {
   );
 }
 
-export function TemplateGallery({ onOpen }: TemplateGalleryProps) {
+export function TemplateGallery({ onOpen, packages = true }: TemplateGalleryProps) {
   const { api, i18n } = useArchBoard();
   const t = i18n.t;
   const chrome = useChrome();
@@ -118,6 +121,7 @@ export function TemplateGallery({ onOpen }: TemplateGalleryProps) {
       <Text size="sm" style={{ color: chrome.dimmed }}>{t('telas.templates.lead')}</Text>
       {error !== null && <Text size="sm" role="alert">{problemMessage(error, t)}</Text>}
       {body}
+      {packages && <SecaoDePacotes />}
       <Dialogo opened={applied !== null} onClose={() => setApplied(null)} title={t('telas.templates.relatorio')}>
         {applied && (
           <Stack gap="sm" data-testid="template-report">
