@@ -6,7 +6,7 @@ import type {
   ConnectionInfo, DashboardDraft, DashboardSummary, DatasetDocument, DashboardVersionInfo, DataRequest, DataResponse, DatasetInfo, EditorSettings, Release, ReleaseSummary,
   ReleaseTarget, SettingInfo, TargetKind, TargetOption, DisplayLinkInfo, DisplayLinkRequest, CreatedDisplayLink, ConnectionRequest,
   AssistantDraftView, AssistantEvent, AssistantMessageBody, AssistantSessionView, AssistantWidgetType, AssetInfo,
-  TemplateSummary, AppliedTemplate, SaveTemplateRequest, TemplateInfo, PackageReport, PackageChoice, PackageImportResult,
+  TemplateSummary, AppliedTemplate, SaveTemplateRequest, TemplateInfo, PackageReport, PackageChoice, PackageImportResult, MeInfo,
 } from './tipos';
 
 /** Token do hospedeiro: fixo ou obtido a cada chamada (renovação fica com o hospedeiro). */
@@ -121,6 +121,8 @@ export interface ApiClient {
   analyzePackage(file: Blob, options?: RequestOptions): Promise<PackageReport>;
   /** Envia o pacote de novo, com a escolha de cada painel; grava tudo ou nada (ADR-028). */
   importPackage(file: Blob, choices: Record<string, PackageChoice>, options?: RequestOptions): Promise<PackageImportResult>;
+  /** O escopo de quem chama: tenant, usuário, papéis e atributos, como o servidor os resolveu. */
+  getMe(options?: RequestOptions): Promise<MeInfo>;
 }
 
 /** Canal de tempo real de um widget, ou a prévia de um dataset `stream`. */
@@ -340,6 +342,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       const s = q.toString();
       return (await (await raw('POST', `/packages/import${s ? `?${s}` : ''}`, file, ro)).json()) as PackageImportResult;
     },
+    getMe: (ro) => call<MeInfo>('GET', '/me', undefined, ro),
   };
 }
 

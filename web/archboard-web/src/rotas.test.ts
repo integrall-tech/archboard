@@ -7,6 +7,7 @@ describe('rotas por fragmento', () => {
     expect(lerRota('#/editor/p%201')).toEqual({ tela: 'editor', id: 'p 1' });
     expect(lerRota('#/publicacao/r1')).toEqual({ tela: 'publicacao', id: 'r1' });
     expect(lerRota('#/templates')).toEqual({ tela: 'templates' });
+    expect(lerRota('#/usuarios')).toEqual({ tela: 'usuarios' });
     expect(lerRota('#/editor')).toEqual({ tela: 'paineis' });
     expect(lerRota('#/qualquer')).toEqual({ tela: 'paineis' });
     expect(hrefDe({ tela: 'editor', id: 'p 1' })).toBe('#/editor/p%201');

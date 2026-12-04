@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AppShell, Button, Center, Group, Loader, NavLink, Stack, Text, Title } from '@mantine/core';
 import {
-  ArchBoardProvider, DashboardEditor, DashboardList, DashboardViewer, DatasetCatalog, TemplateGallery, TenantSettings, useTranslator,
+  ArchBoardProvider, DashboardEditor, DashboardList, DashboardViewer, DatasetCatalog, TemplateGallery, TenantSettings, UserRoles, useTranslator,
 } from '@archbase/archboard-react';
 import type { User } from 'oidc-client-ts';
 import { carregarConfiguracao, criarSessao, entrar, type ConfiguracaoDoServidor, type Sessao } from './autenticacao';
@@ -109,6 +109,7 @@ function Casca({ usuario, onSair }: { usuario: User; onSair: () => void }) {
         {rota.tela === 'templates' && <TemplateGallery onOpen={(id) => ir({ tela: 'editor', id })} />}
         {rota.tela === 'datasets' && <DatasetCatalog />}
         {rota.tela === 'parametros' && <TenantSettings />}
+        {rota.tela === 'usuarios' && <UserRoles />}
         {rota.tela === 'publicacao' && <DashboardViewer releaseId={rota.id} />}
       </AppShell.Main>
     </AppShell>

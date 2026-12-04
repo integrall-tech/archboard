@@ -152,3 +152,17 @@ test('pacotes: análise com relatório, escolha no conflito, importação e aces
     .toEqual(['/packages/import?choice=conflito-1%3Acopy']);
   expect(avisos).toEqual([]);
 });
+
+// "Usuários e papéis", só leitura (ADR-027, item 6).
+test('usuários e papéis: escopo resolvido e papéis reconhecidos, com acessibilidade', async ({ page }) => {
+  const avisos: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') avisos.push(m.text()); });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/telas/index.html?tela=usuarios');
+  await expect(page.locator('[data-screen="users-roles"]')).toHaveAttribute('data-state', 'ready');
+  await expect(page.getByTestId('me')).toContainText('ana.souza');
+  await expect(page.locator('[data-role="DASH_PUBLISHER"]')).toContainText('Sim');
+  await expect(page.locator('[data-role="PLATFORM_ADMIN"]')).toContainText('—');
+  expect(await axe(page)).toEqual([]);
+  expect(avisos).toEqual([]);
+});
