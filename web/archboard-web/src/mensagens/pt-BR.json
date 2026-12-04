@@ -9,5 +9,6 @@
   "app.menu.templates": "Templates e pacotes",
   "app.menu.datasets": "Datasets e conexões",
   "app.menu.parametros": "Parâmetros",
-  "app.menu.usuarios": "Usuários e papéis"
+  "app.menu.usuarios": "Usuários e papéis",
+  "app.embed.sem-token": "Este endereço de incorporação está incompleto. Peça um novo ao sistema que mostra o painel."
 }

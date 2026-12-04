@@ -42,6 +42,18 @@ public final class JwtScopeResolver implements ScopeResolver {
     private final String audience;
     private final Function<String, JwtDecoder> decoderFactory;
     private final Map<String, JwtDecoder> decoders = new ConcurrentHashMap<>();
+    private EmbedTokens embed;
+    private AcessoDeIncorporacao embedAccess;
+
+    /**
+     * Aceita também os tokens de incorporação (emissor {@link EmbedTokens#ISSUER}), só nas rotas que
+     * {@link AcessoDeIncorporacao} abre (adendo da D.5 ao ADR-027).
+     */
+    public JwtScopeResolver withEmbed(EmbedTokens tokens, AcessoDeIncorporacao access) {
+        this.embed = tokens;
+        this.embedAccess = access;
+        return this;
+    }
 
     /** Com a descoberta OIDC de cada emissor (busca o JWKS na primeira vez que o emissor aparece). */
     public JwtScopeResolver(List<String> issuers, String audience) {
@@ -64,6 +76,11 @@ public final class JwtScopeResolver implements ScopeResolver {
         String token = auth.substring(BEARER.length()).strip();
         // O emissor escolhe as chaves; a assinatura é conferida em seguida com as dele.
         String iss = unverifiedIssuer(token);
+        if (EmbedTokens.ISSUER.equals(iss) && embed != null) {
+            EmbedTokens.Claims c = embed.verify(token);
+            embedAccess.check(request, c);
+            return c.scope();
+        }
         if (iss == null || !issuers.contains(iss)) {
             throw new UnauthenticatedException();
         }

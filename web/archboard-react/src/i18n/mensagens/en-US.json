@@ -930,6 +930,7 @@
   "parametros.chave.stream.max-subscriptions": "Simultaneous real-time subscriptions",
   "parametros.chave.stream.max-messages-per-second": "Real-time messages per second",
   "parametros.chave.widgets.iframe-allowed-origins": "Origins allowed in the iframe widget",
+  "parametros.chave.embed.allowed-origins": "Origins that can embed the dashboards in an iframe",
   "parametros.chave.blueprint.max-expression-depth": "Expression depth",
   "parametros.chave.blueprint.navigate-routes": "Host routes allowed in navigation",
   "parametros.chave.display.token-max-days": "Maximum display link validity (days)",

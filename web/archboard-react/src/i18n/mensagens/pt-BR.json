@@ -930,6 +930,7 @@
   "parametros.chave.stream.max-subscriptions": "Assinaturas de tempo real simultâneas",
   "parametros.chave.stream.max-messages-per-second": "Mensagens de tempo real por segundo",
   "parametros.chave.widgets.iframe-allowed-origins": "Origens aceitas pelo widget iframe",
+  "parametros.chave.embed.allowed-origins": "Origens que podem incorporar os painéis em iframe",
   "parametros.chave.blueprint.max-expression-depth": "Profundidade das expressões",
   "parametros.chave.blueprint.navigate-routes": "Rotas do hospedeiro aceitas na navegação",
   "parametros.chave.display.token-max-days": "Validade máxima do link de telão (dias)",

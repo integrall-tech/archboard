@@ -20,6 +20,8 @@ Todo parâmetro do catálogo da RFC-005 vale como variável (`archboard.server.j
 | `ARCHBOARD_SERVER_OIDC_ISSUER` | `https://login.exemplo.com/realms/integrall` | Provedor do login da aplicação web |
 | `ARCHBOARD_SERVER_OIDC_CLIENT_ID` | `archboard-web` | Cliente público da aplicação web |
 | `ARCHBOARD_SECRETS_MASTER_KEY` | — | Chave que cifra as senhas das conexões (segredo; sem ela, não há conexões com senha) |
+| `ARCHBOARD_EMBED_SIGNING_KEY` | — | Chave que assina os tokens de incorporação, 32 bytes ou mais (segredo; sem ela, não há incorporação) |
+| `ARCHBOARD_EMBED_TOKEN_TTL` | `10m` | Validade do token de incorporação |
 | `ARCHBOARD_ASSISTANT_API_KEY` | — | Chave da instalação para o assistente de IA (opcional; o tenant pode usar a própria, ADR-026) |
 | `PORT` | `8080` | Porta HTTP |
 
@@ -58,6 +60,26 @@ volumes:
 - A imagem tem `HEALTHCHECK` próprio, roda com usuário sem privilégios (`archboard`) e não grava nada no disco: os dados ficam no Postgres.
 - Atrás de um proxy reverso com TLS: o servidor não termina TLS. Encaminhe `X-Forwarded-Proto` e `X-Forwarded-Host`.
 - Telão por link: `https://bi.exemplo.com/telao.html#t=<token>`, sem login (ADR-024).
+
+## Incorporação por iframe
+
+Para um produto que não é Java mostrar um painel (ADR-027, item 5):
+
+1. O administrador do tenant cadastra as origens do produto em **Parâmetros → `embed.allowed-origins`** (por exemplo, `https://vendax.exemplo.com`). Sem origem, a página não abre em iframe.
+2. O **back-end do produto** troca o JWT do usuário por um token curto:
+
+   ```http
+   POST /api/archboard/v1/embed/tokens
+   Authorization: Bearer <JWT do usuário>
+   Content-Type: application/json
+
+   {"releaseId": "..."}        ou        {"slot": "home.gestor"}
+   ```
+
+   A resposta traz `token`, `releaseId`, `expiresAt` e `url`.
+3. O produto põe o endereço no iframe: `<iframe src="https://bi.exemplo.com{url}">`. O token vai no fragmento e não chega aos logs.
+
+O token só abre a leitura daquela publicação e vence em `embed.token-ttl` (10 minutos por padrão): peça outro a cada abertura da tela.
 
 ## Montar a imagem localmente
 

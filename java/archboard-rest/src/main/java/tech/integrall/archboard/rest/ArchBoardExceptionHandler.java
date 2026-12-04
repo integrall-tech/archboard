@@ -123,6 +123,10 @@ public class ArchBoardExceptionHandler {
             Map.entry("package.disabled", HttpStatus.FORBIDDEN),
             Map.entry("package.import.unavailable", HttpStatus.NOT_IMPLEMENTED),
             Map.entry("package.choice.invalid", HttpStatus.BAD_REQUEST),
+            // Incorporação por iframe (ADR-027, item 5): fora do alvo é 403; sem chave de assinatura, 501.
+            Map.entry("embed.out-of-target", HttpStatus.FORBIDDEN),
+            Map.entry("embed.unavailable", HttpStatus.NOT_IMPLEMENTED),
+            Map.entry("embed.target.invalid", HttpStatus.BAD_REQUEST),
             Map.entry("template.store.unavailable", HttpStatus.NOT_IMPLEMENTED),
             Map.entry("template.name.invalid", HttpStatus.BAD_REQUEST),
             Map.entry("template.thumbnail.invalid", HttpStatus.BAD_REQUEST),
