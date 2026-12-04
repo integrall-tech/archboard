@@ -349,3 +349,16 @@ export interface PackageImportResult {
   assetsCreated: string[];
   renamedAssets: Record<string, string>;
 }
+
+/** O escopo de quem chama, como o servidor o resolveu (`GET /me`). */
+export interface MeInfo {
+  tenantId: string;
+  userId: string;
+  /** Papéis do ArchBoard que o usuário tem. */
+  roles: string[];
+  /** Papéis do token que o ArchBoard não usa. */
+  unrecognizedRoles: string[];
+  attributes: Record<string, unknown>;
+  /** Todos os papéis que o ArchBoard reconhece. */
+  recognizedRoles: string[];
+}

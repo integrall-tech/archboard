@@ -44,3 +44,8 @@ O ADR-005 decide que o `archboard-server` entrega API, aplicação web própria 
 4. **Rotas por fragmento** (`#/paineis`, `#/editor/<id>`, `#/publicacao/<id>`, `#/templates`, `#/datasets`, `#/parametros`): o servidor só serve arquivos estáticos (`ARCHBOARD_WEB_DIR`), sem regra de reescrita.
 5. **Telão por link** em `telao.html#t=<token>` (ADR-024), sem o login OIDC; é o endereço que o editor dá ao criar um link de exibição.
 
+## Adendo de 04/12/2026 — Detalhes da D.3
+
+1. **Usuários e papéis** (`UserRoles`, exportado pelo pacote React): só leitura, com o escopo de quem usa, como o servidor o resolveu (`GET /me`, nos dois modos, pela mesma API), os papéis do token que o ArchBoard não usa e os seis papéis reconhecidos com o que cada um permite.
+2. **As outras telas de administração já existem no pacote** e entram no menu da aplicação: conexões (com as de modelo de IA) em "Datasets e conexões"; hosts permitidos (`http.allowed-hosts`), assistente de IA e limites em "Parâmetros".
+

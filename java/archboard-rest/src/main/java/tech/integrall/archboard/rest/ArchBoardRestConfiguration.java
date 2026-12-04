@@ -68,6 +68,11 @@ public class ArchBoardRestConfiguration {
     }
 
     @Bean
+    MeController archBoardMeController() {
+        return new MeController();
+    }
+
+    @Bean
     PackageController archBoardPackageController(tech.integrall.archboard.core.pacotes.PackageService packages) {
         return new PackageController(packages);
     }

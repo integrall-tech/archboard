@@ -42,12 +42,13 @@ export type { DashboardDraft, EditorSettings } from './api/tipos';
 export { DashboardList, newGridDashboard } from './telas/ListaDePaineis';
 export type { DashboardListProps } from './telas/ListaDePaineis';
 export type { DashboardSummary, DisplayLinkInfo, DisplayLinkRequest, CreatedDisplayLink, AssetInfo,
-  TemplateSummary, AppliedTemplate, SaveTemplateRequest, TemplateInfo, PackageReport, PackageChoice, PackageImportResult } from './api/tipos';
+  TemplateSummary, AppliedTemplate, SaveTemplateRequest, TemplateInfo, PackageReport, PackageChoice, PackageImportResult, MeInfo } from './api/tipos';
 export { DatasetCatalog } from './telas/CatalogoDeDatasets';
 export { TemplateGallery } from './telas/GaleriaDeTemplates';
 export type { TemplateGalleryProps } from './telas/GaleriaDeTemplates';
 export type { DatasetInfo, DatasetDocument, ConnectionInfo, ConnectionKind, ConnectionRequest } from './api/tipos';
 export { TenantSettings } from './telas/ParametrosDoTenant';
+export { UserRoles } from './telas/UsuariosEPapeis';
 export type { SettingInfo, SettingType } from './api/tipos';
 export { DEFAULT_ICONS } from './icones/nomes';
 export type { ArchBoardIconName, ArchBoardIcons } from './icones/nomes';

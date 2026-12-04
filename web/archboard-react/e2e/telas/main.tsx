@@ -4,7 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MantineProvider } from '@mantine/core';
 import '@mantine/core/styles.css';
-import { ArchBoardProvider, DashboardList, DatasetCatalog, TemplateGallery, TenantSettings } from '../../src';
+import { ArchBoardProvider, DashboardList, DatasetCatalog, TemplateGallery, TenantSettings, UserRoles } from '../../src';
 import fixtures from '../../../../prototype/fixtures.json';
 import { datasetsDoPrototipo } from '../datasets-prototipo';
 
@@ -101,6 +101,10 @@ const fetchTelas: typeof fetch = async (input, init) => {
     gravados.push({ key, value: v });
     return json(200, { ...parametros.find((x) => x.key === key), value: typeof v === 'string' || typeof v === 'number' ? v : JSON.stringify(v), origin: 'TENANT' });
   }
+  if (url.endsWith('/me')) {
+    return json(200, { tenantId: 'distribuidora-norte', userId: 'ana.souza', roles: ['DASH_AUTHOR', 'DASH_PUBLISHER'], unrecognizedRoles: ['erp-vendas'],
+      attributes: { filial: 'Londrina' }, recognizedRoles: ['DASH_VIEWER', 'DASH_AUTHOR', 'DASH_PUBLISHER', 'DATASET_ADMIN', 'DASH_ADMIN', 'PLATFORM_ADMIN'] });
+  }
   if (url.endsWith('/templates') && metodo === 'GET') return json(200, templates);
   if (url.endsWith('/packages/analyze')) return json(200, relatorioDoPacote);
   if (url.includes('/packages/import')) {
@@ -130,6 +134,7 @@ createRoot(document.getElementById('raiz')!).render(
       <ArchBoardProvider baseUrl="/api/archboard/v1" fetch={fetchTelas}>
         {tela === 'paineis' && <DashboardList onOpen={(id) => abertos.push(id)} onTemplates={() => abertos.push('templates')} />}
         {tela === 'templates' && <TemplateGallery onOpen={(id) => abertos.push(id)} />}
+        {tela === 'usuarios' && <UserRoles />}
         {tela === 'datasets' && <DatasetCatalog />}
         {tela === 'parametros' && <TenantSettings />}
       </ArchBoardProvider>

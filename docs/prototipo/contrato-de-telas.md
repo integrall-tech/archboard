@@ -23,6 +23,7 @@ O protótipo `prototype/index.html` é o contrato de tela do editor e do visuali
 | `viewer` | `#visualizador` | add-viewer-and-widgets | `viewer-filters`, `viewer-grid`, `widget-{id}` |
 | `display` | `#telao` | add-free-canvas | `display-stage`, `widget-{id}` |
 | `tenant-settings` | `#parametros` | add-grid-designer | `settings-groups`, `setting-{chave}` |
+| `users-roles` | — (sem tela no protótipo; ADR-027, item 6) | add-templates-packages-server | `me`, `roles-table` |
 
 Regiões sobrepostas, presentes em mais de uma tela:
 

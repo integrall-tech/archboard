@@ -8,5 +8,6 @@
   "app.menu.paineis": "Painéis",
   "app.menu.templates": "Templates e pacotes",
   "app.menu.datasets": "Datasets e conexões",
-  "app.menu.parametros": "Parâmetros"
+  "app.menu.parametros": "Parâmetros",
+  "app.menu.usuarios": "Usuários e papéis"
 }
