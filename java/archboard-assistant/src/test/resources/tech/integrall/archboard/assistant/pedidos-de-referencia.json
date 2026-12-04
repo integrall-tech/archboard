@@ -1,0 +1,114 @@
+{
+  "descricao": "Pedidos de referência do assistente (add-design-assistant, 5.1; ADR-009, adendo, item 10). Cada caso tem o pedido, o resultado esperado e o roteiro do modelo simulado. No CI, o roteiro passa pelo laço e pelas ferramentas reais; localmente, com OPENROUTER_API_KEY e o perfil avaliacao-ia, o mesmo pedido vai ao modelo real, sem roteiro, e o resultado é conferido do mesmo jeito.",
+  "painel": {
+    "schemaVersion": 1, "name": "Vendas do mês",
+    "layout": {"mode": "grid", "columns": 24, "rowHeight": 16, "gap": 8, "breakpoints": {}},
+    "variables": [{"key": "periodo", "type": "dateRange", "default": "thisMonth"}],
+    "widgets": [
+      {"id": "w1", "type": "kpi-card", "typeVersion": 1, "placement": {"lg": {"x": 0, "y": 0, "w": 6, "h": 6}},
+       "props": {"title": "Faturamento"}, "data": {"dataset": "vendas.total", "mapping": {"value": "total"}}},
+      {"id": "w2", "type": "kpi-card", "typeVersion": 1, "placement": {"lg": {"x": 6, "y": 0, "w": 6, "h": 6}},
+       "props": {"title": "Pedidos"}, "data": {"dataset": "vendas.total", "mapping": {"value": "pedidos"}}}
+    ]
+  },
+  "catalogo": [
+    {"type": "kpi-card", "typeVersion": 1, "category": "indicator", "aiDescription": "Um número de destaque com variação; use para um total ou uma média.",
+     "dataContract": {"roles": [{"key": "value", "type": "measure", "required": true}]}, "defaultSize": {"grid": {"w": 6, "h": 6}}},
+    {"type": "gauge", "typeVersion": 1, "category": "indicator", "aiDescription": "Atingimento de uma meta: realizado contra o objetivo.",
+     "dataContract": {"roles": [{"key": "value", "type": "measure", "required": true}, {"key": "target", "type": "measure", "required": true}]},
+     "defaultSize": {"grid": {"w": 6, "h": 7}}},
+    {"type": "line", "typeVersion": 1, "category": "chart", "aiDescription": "Evolução ao longo do tempo.",
+     "dataContract": {"roles": [{"key": "category", "type": "time", "required": true}, {"key": "value", "type": "measure", "required": true}]},
+     "defaultSize": {"grid": {"w": 12, "h": 10}}},
+    {"type": "ranking", "typeVersion": 1, "category": "table", "aiDescription": "Lista ordenada dos maiores, como vendedores ou produtos.",
+     "dataContract": {"roles": [{"key": "category", "type": "dimension", "required": true}, {"key": "value", "type": "measure", "required": true}]},
+     "defaultSize": {"grid": {"w": 6, "h": 10}}}
+  ],
+  "datasets": [
+    {"key": "vendas.total", "name": "Totais de venda", "type": "static", "scope": {"tenant": "required"},
+     "output": [{"field": "total", "type": "number", "role": "measure", "unit": "BRL"}, {"field": "pedidos", "type": "number", "role": "measure"}],
+     "definition": {"rows": [{"total": 1284300, "pedidos": 3412}]}},
+    {"key": "vendas.por-dia", "name": "Faturamento por dia", "type": "static", "scope": {"tenant": "required"},
+     "output": [{"field": "dia", "type": "date", "role": "time"}, {"field": "valor", "type": "number", "role": "measure", "unit": "BRL"}],
+     "definition": {"rows": [{"dia": "2026-11-15", "valor": 41200}]}},
+    {"key": "vendas.por-vendedor", "name": "Vendas por vendedor", "type": "static", "scope": {"tenant": "required"},
+     "output": [{"field": "vendedor", "type": "string", "role": "dimension"}, {"field": "total", "type": "number", "role": "measure", "unit": "BRL"}],
+     "definition": {"rows": [{"vendedor": "Ana Prado", "total": 184320}]}},
+    {"key": "metas.supervisor", "name": "Metas por supervisor", "type": "static", "scope": {"tenant": "required"},
+     "output": [{"field": "realizado", "type": "number", "role": "measure", "unit": "BRL"}, {"field": "meta", "type": "number", "role": "measure", "unit": "BRL"}],
+     "definition": {"rows": [{"realizado": 81000, "meta": 100000}]}}
+  ],
+  "casos": [
+    {
+      "nome": "medidor da meta",
+      "pedido": "Adicione um medidor com o atingimento da meta do mês.",
+      "esperado": {"cria": [{"type": "gauge", "dataset": "metas.supervisor"}]},
+      "roteiro": [
+        {"chamadas": [{"name": "listDatasets"}, {"name": "listWidgetTypes"}]},
+        {"chamadas": [{"name": "proposePatch", "arguments": {"summary": "Medidor da meta do mês", "ops": [{"op": "addWidget", "widget": {"type": "gauge", "typeVersion": 1,
+          "placement": {"lg": {"x": 12, "y": 0, "w": 6, "h": 7}}, "props": {"title": "Meta do mês"},
+          "data": {"dataset": "metas.supervisor", "mapping": {"value": "realizado", "target": "meta"}}}}]}}]},
+        {"chamadas": [{"name": "renderDraft", "draftId": "$ultimo"}]},
+        {"texto": "Proponho um medidor com o realizado contra a meta."}
+      ]
+    },
+    {
+      "nome": "ranking corrigido depois de patch recusado",
+      "pedido": "Mostre os cinco maiores vendedores.",
+      "esperado": {"cria": [{"type": "ranking", "dataset": "vendas.por-vendedor"}], "recusaAntes": "assistant.patch.dataset"},
+      "roteiro": [
+        {"chamadas": [{"name": "proposePatch", "arguments": {"summary": "Ranking de vendedores", "ops": [{"op": "addWidget", "widget": {"type": "ranking", "typeVersion": 1,
+          "placement": {"lg": {"x": 12, "y": 0, "w": 6, "h": 10}}, "data": {"dataset": "vendedores.ranking"}}}]}}]},
+        {"chamadas": [{"name": "listDatasets"}]},
+        {"chamadas": [{"name": "proposePatch", "arguments": {"summary": "Ranking de vendedores", "ops": [{"op": "addWidget", "widget": {"type": "ranking", "typeVersion": 1,
+          "placement": {"lg": {"x": 12, "y": 0, "w": 6, "h": 10}}, "props": {"limit": 5},
+          "data": {"dataset": "vendas.por-vendedor", "mapping": {"category": "vendedor", "value": "total"}}}}]}}]},
+        {"chamadas": [{"name": "renderDraft", "draftId": "$ultimo"}]},
+        {"texto": "Proponho o ranking dos cinco maiores vendedores."}
+      ]
+    },
+    {
+      "nome": "evolução diária",
+      "pedido": "Quero ver o faturamento dia a dia num gráfico de linha.",
+      "esperado": {"cria": [{"type": "line", "dataset": "vendas.por-dia"}]},
+      "roteiro": [
+        {"chamadas": [{"name": "proposePatch", "arguments": {"summary": "Faturamento por dia", "ops": [{"op": "addWidget", "widget": {"type": "line", "typeVersion": 1,
+          "placement": {"lg": {"x": 0, "y": 6, "w": 12, "h": 10}},
+          "data": {"dataset": "vendas.por-dia", "mapping": {"category": "dia", "value": "valor"}}}}]}}]},
+        {"chamadas": [{"name": "renderDraft", "draftId": "$ultimo"}]},
+        {"texto": "Pronto: um gráfico de linha com o faturamento por dia."}
+      ]
+    },
+    {
+      "nome": "indicador sem dataset",
+      "pedido": "Coloque um cartão com a margem de lucro.",
+      "esperado": {"cria": [{"type": "kpi-card", "dataset": null}]},
+      "roteiro": [
+        {"chamadas": [{"name": "listDatasets"}]},
+        {"chamadas": [{"name": "proposePatch", "arguments": {"summary": "Cartão de margem, sem dados", "ops": [{"op": "addWidget", "widget": {"type": "kpi-card", "typeVersion": 1,
+          "placement": {"lg": {"x": 12, "y": 0, "w": 6, "h": 6}}, "props": {"title": "Margem de lucro"}}}]}}]},
+        {"chamadas": [{"name": "renderDraft", "draftId": "$ultimo"}]},
+        {"texto": "Não há dataset de margem no catálogo: falta um dataset com custo ou margem. Deixei o cartão sem dados."}
+      ]
+    },
+    {
+      "nome": "título do cartão",
+      "pedido": "Troque o título do cartão de faturamento para Receita bruta.",
+      "esperado": {"altera": [{"id": "w1", "props.title": "Receita bruta"}]},
+      "roteiro": [
+        {"chamadas": [{"name": "getDashboardContext"}]},
+        {"chamadas": [{"name": "proposePatch", "arguments": {"summary": "Título do cartão", "ops": [{"op": "updateWidget", "id": "w1", "set": {"props.title": "Receita bruta"}}]}}]},
+        {"chamadas": [{"name": "renderDraft", "draftId": "$ultimo"}]},
+        {"texto": "Troquei o título."}
+      ]
+    },
+    {
+      "nome": "pedido vago",
+      "pedido": "Melhore isso.",
+      "esperado": {"pergunta": true},
+      "roteiro": [
+        {"chamadas": [{"name": "askUser", "arguments": {"question": "O que você quer melhorar: os indicadores, os gráficos ou o layout?"}}]}
+      ]
+    }
+  ]
+}

@@ -118,3 +118,19 @@ A implementação padrão passa na mesma suíte. [confirmado: `DefaultDesignAssi
 ```
 
 O test-jar do `archboard-core` é publicado junto com o jar principal (classificador `tests`). [confirmado: `archboard-core-0.5.0-tests.jar` no Maven Central; a suíte do assistente entra nele a partir da 0.6.0]
+
+## 3. Pedidos de referência
+
+O conjunto fica em `java/archboard-assistant/src/test/resources/tech/integrall/archboard/assistant/pedidos-de-referencia.json`. Cada caso tem o pedido, o resultado esperado (widget criado com tipo e dataset, campo alterado, pergunta ao autor) e o roteiro do modelo simulado.
+
+- **No CI**, a cada build: o roteiro passa pelo laço, pelas ferramentas e pela validação reais, sem chave nem custo (`PedidosDeReferenciaTest`).
+- **Com o modelo real**, só localmente (ADR-009, adendo, item 10), quando o prompt (`sistema.md`) ou o modelo mudar. A chave fica no ambiente local e nunca no GitHub:
+
+```bash
+cd java
+OPENROUTER_API_KEY=... mvn -pl archboard-assistant -am test -Pavaliacao-ia
+# Outro modelo: OPENROUTER_MODEL=google/gemini-2.5-flash-lite
+```
+
+O relatório no fim da execução mostra, por caso, se passou, os tokens e as ferramentas usadas, e o que falhou. Sem `OPENROUTER_API_KEY`, o teste é ignorado. [confirmado: `AvaliacaoComModeloRealTest`]
+

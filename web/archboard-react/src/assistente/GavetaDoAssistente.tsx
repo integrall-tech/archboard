@@ -10,6 +10,7 @@ import type { EditorStore } from '../editor/store';
 import type { ThemeTokens } from '../contrato/widget';
 import { enabledTypes } from '../editor/novoWidget';
 import { finalizePatch, patchCommand, widgetCatalog } from './patch';
+import { useStrongColor } from '../editor/cores';
 
 /** Rascunho que o editor mostra na camada de rascunho. */
 export interface DraftShown {
@@ -43,6 +44,7 @@ export interface GavetaDoAssistenteProps {
 export function GavetaDoAssistente({ opened, onClose, dashboardId, store, chrome, enabledTypesSetting, onDraft }: GavetaDoAssistenteProps) {
   const { api, i18n, widgets: registry } = useArchBoard();
   const t = i18n.t;
+  const strong = useStrongColor();
   const [items, setItems] = useState<Item[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -168,7 +170,7 @@ export function GavetaDoAssistente({ opened, onClose, dashboardId, store, chrome
               aria-label={t('assistente.pedido')} placeholder={adjusting ? t('assistente.ajustando') : t('assistente.pedido')} />
             {busy
               ? <Button variant="default" onClick={() => abort.current?.abort()} data-testid="assistant-cancel">{t('assistente.parar')}</Button>
-              : <Button type="submit" disabled={!text.trim()} data-testid="assistant-send">{t('assistente.enviar')}</Button>}
+              : <Button type="submit" color={strong} autoContrast disabled={!text.trim()} data-testid="assistant-send">{t('assistente.enviar')}</Button>}
           </Group>
         </form>
       </Box>
@@ -180,6 +182,8 @@ function Fala({ item, chrome, busy, onAccept, onDiscard, onAdjust }: { item: Ite
   onAccept: (id: string) => void; onDiscard: (id: string) => void; onAdjust: (id: string) => void }) {
   const { i18n } = useArchBoard();
   const t = i18n.t;
+  // Cor forte do pacote, com contraste AA no texto do botão (como os outros botões principais do editor).
+  const strong = useStrongColor();
   const bolha = (bg: string | undefined) => ({ background: bg, borderRadius: 8, padding: '6px 10px' });
   switch (item.k) {
     case 'user':
@@ -210,7 +214,7 @@ function Fala({ item, chrome, busy, onAccept, onDiscard, onAdjust }: { item: Ite
           <Text size="sm">{item.summary}</Text>
           {item.state === 'pending' && (
             <Group gap={6} mt={6}>
-              <Button size="compact-sm" onClick={() => onAccept(item.draftId)} data-testid="draft-accept">{t('assistente.aceitar')}</Button>
+              <Button size="compact-sm" color={strong} autoContrast onClick={() => onAccept(item.draftId)} data-testid="draft-accept">{t('assistente.aceitar')}</Button>
               <Button size="compact-sm" variant="default" disabled={busy} onClick={() => onAdjust(item.draftId)} data-testid="draft-adjust">{t('assistente.ajustar')}</Button>
               <Button size="compact-sm" variant="default" onClick={() => onDiscard(item.draftId)} data-testid="draft-discard">{t('assistente.descartar')}</Button>
             </Group>
