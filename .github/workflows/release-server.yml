@@ -1,0 +1,146 @@
+# Release da imagem do modo serviço (ADR-027, item 4; ADR-019). Disparado por tag server-v<semver> criada na
+# main (ex.: server-v0.7.0). Publica ghcr.io/integrall-tech/archboard-server:<versão> e :latest.
+#
+# Roda os testes Java, as licenças, o build do pacote React e da aplicação web, monta a imagem com
+# java/archboard-server/scripts/montar-imagem.sh e confere a saúde dela com um Postgres antes de publicar.
+# Uma versão já publicada é recusada: a tag da imagem não é reescrita.
+#
+# Ensaio (workflow_dispatch com a versão): roda tudo, inclusive a verificação de saúde, e não publica nada.
+# Fazer um ensaio antes da primeira tag. Autenticação no ghcr pelo GITHUB_TOKEN do próprio repositório.
+name: Release do servidor
+
+on:
+  push:
+    tags:
+      - 'server-v*'
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: 'Versão do ensaio (ex.: 0.7.0). Não publica.'
+        required: true
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  IMAGEM: ghcr.io/integrall-tech/archboard-server
+
+jobs:
+  imagem:
+    name: Imagem do archboard-server
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Ensaio ou publicação
+        id: modo
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "VERSION=${{ inputs.versao }}" >> $GITHUB_OUTPUT
+            echo "PUBLICAR=nao" >> $GITHUB_OUTPUT
+            echo "Ensaio da versão ${{ inputs.versao }}: nada será publicado."
+          else
+            echo "VERSION=${GITHUB_REF_NAME#server-v}" >> $GITHUB_OUTPUT
+            echo "PUBLICAR=sim" >> $GITHUB_OUTPUT
+          fi
+
+      # A tag tem de estar na main: é o fluxo feature -> develop -> main.
+      - name: Tag na main
+        if: github.event_name == 'push'
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error title=Tag fora da main::$GITHUB_REF_NAME não aponta para um commit da main."
+            exit 1
+          fi
+
+      - name: Versão em semver
+        run: |
+          echo "${{ steps.modo.outputs.VERSION }}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' \
+            || { echo "::error title=Versão inválida::${{ steps.modo.outputs.VERSION }}"; exit 1; }
+
+      - name: Login no ghcr
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Recusar se a versão já está publicada
+        run: |
+          V="${{ steps.modo.outputs.VERSION }}"
+          if docker manifest inspect "$IMAGEM:$V" >/dev/null 2>&1; then
+            echo "::error title=Versão já publicada::$IMAGEM:$V já existe. Publique outra versão (tag nova)."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Versão dos módulos a partir da tag
+        working-directory: java
+        run: mvn -B versions:set -DnewVersion="${{ steps.modo.outputs.VERSION }}" -DgenerateBackupPoms=false -DprocessAllModules=true
+      - name: Testes e licenças Java
+        run: |
+          mvn -B -f java/pom.xml install
+          mvn -B -f java/pom.xml -Plicencas verify -DskipTests
+          mvn -B -f java/pom.xml org.codehaus.mojo:license-maven-plugin:2.10.0:aggregate-add-third-party -Dlicense.force=true -Dlicense.excludedScopes=system,provided
+          python3 -I scripts/verificar-third-party.py java/target/generated-sources/license/THIRD-PARTY.txt
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            web/archboard-react/package-lock.json
+            web/archboard-web/package-lock.json
+      - name: Pacote React e aplicação web
+        run: |
+          (cd web/archboard-react && npm ci --ignore-scripts && npm run build)
+          cd web/archboard-web && npm ci --ignore-scripts && npm run licencas && npm run typecheck && npm test && npm run build
+
+      - name: Montar a imagem
+        working-directory: java/archboard-server
+        run: sh scripts/montar-imagem.sh "$IMAGEM:${{ steps.modo.outputs.VERSION }}" "$IMAGEM:latest"
+
+      # A imagem sobe com um Postgres e responde saúde UP, a aplicação web e 401 na API sem token.
+      - name: Verificar a imagem
+        run: |
+          V="${{ steps.modo.outputs.VERSION }}"
+          docker network create ab
+          docker run -d --name pg --network ab -e POSTGRES_USER=archboard -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=archboard postgres:17-alpine
+          sleep 8
+          docker run -d --name srv --network ab -p 8080:8080 -e ARCHBOARD_DATASOURCE_URL=jdbc:postgresql://pg:5432/archboard \
+            -e ARCHBOARD_DATASOURCE_USERNAME=archboard -e ARCHBOARD_DATASOURCE_PASSWORD=ci "$IMAGEM:$V"
+          for i in $(seq 1 40); do
+            curl -sf localhost:8080/actuator/health | grep -q '"UP"' && break
+            sleep 3
+          done
+          curl -sf localhost:8080/actuator/health | grep -q '"UP"' || { docker logs srv; exit 1; }
+          curl -sf localhost:8080/ | grep -q '<div id="raiz">'
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/archboard/v1/dashboards)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/actuator/env)" = 404
+
+      - name: Publicar
+        if: steps.modo.outputs.PUBLICAR == 'sim'
+        run: |
+          docker push "$IMAGEM:${{ steps.modo.outputs.VERSION }}"
+          docker push "$IMAGEM:latest"
+
+      - name: Notas do release
+        if: steps.modo.outputs.PUBLICAR == 'sim'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V="${{ steps.modo.outputs.VERSION }}"
+          cat > notas.md <<NOTAS
+          Imagem do modo serviço: \`$IMAGEM:$V\`.
+
+          \`\`\`bash
+          docker pull $IMAGEM:$V
+          \`\`\`
+
+          Implantação: [docs/referencia/modo-servico.md](https://github.com/integrall-tech/archboard/blob/main/docs/referencia/modo-servico.md).
+          NOTAS
+          gh release create "$GITHUB_REF_NAME" --title "archboard-server $V" --notes-file notas.md
