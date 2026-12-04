@@ -44,7 +44,11 @@ public final class TenantSettings {
     /** @param validators regras conferidas antes de gravar um parâmetro ({@link SettingValidator}) */
     public TenantSettings(SettingsProvider provider, InstallationSettings installation, PermissionEvaluator permissions,
                           AuditSink audit, Clock clock, List<SettingChangeListener> listeners, List<SettingValidator> validators) {
-        this.validators = List.copyOf(validators);
+        // Regras do próprio núcleo vêm antes das do hospedeiro e valem sempre.
+        List<SettingValidator> todas = new java.util.ArrayList<>();
+        todas.add(tech.integrall.archboard.core.painel.IframeOrigins.VALIDATOR);
+        todas.addAll(validators);
+        this.validators = List.copyOf(todas);
         this.provider = Objects.requireNonNull(provider, "provider");
         this.installation = Objects.requireNonNull(installation, "installation");
         this.permissions = Objects.requireNonNull(permissions, "permissions");
@@ -162,7 +166,7 @@ public final class TenantSettings {
     private static final List<SettingKey<?>> VIEWER = List.of(SettingsCatalog.EXPORT_IMAGE_ENABLED,
             SettingsCatalog.MOBILE_OFFLINE_CACHE, SettingsCatalog.BLUEPRINT_ENABLED, SettingsCatalog.BLUEPRINT_MAX_STEPS,
             SettingsCatalog.BLUEPRINT_MAX_EXPRESSION_DEPTH, SettingsCatalog.BLUEPRINT_MAX_EXPRESSION_OPS,
-            SettingsCatalog.BLUEPRINT_MAX_LIST_SIZE);
+            SettingsCatalog.BLUEPRINT_MAX_LIST_SIZE, SettingsCatalog.WIDGETS_IFRAME_ALLOWED_ORIGINS);
 
     /**
      * Valores efetivos que o visualizador usa (ADR-023, adendo; {@code GET /settings/viewer}), com as mesmas

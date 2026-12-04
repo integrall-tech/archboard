@@ -44,6 +44,8 @@ export const AMOSTRAS: Record<string, Amostra> = {
   'date-time': { props: { display: 'datetime' } },
   // O arquivo vem do fetch da página de amostras (main.tsx), desenhado em canvas.
   image: { props: { asset: 'amostra', alt: 'Amostra', fit: 'contain' } },
+  // Sem origens permitidas na página de amostras: o estado bloqueado, sem rede.
+  iframe: { props: { url: 'https://relatorios.exemplo.com.br/painel' } },
   marquee: { props: { text: 'Promoção de bebidas até sexta · Frios com 10% de desconto' } },
   // Telão (add-free-canvas): sem dados.
   'panel-title': { props: { title: 'Distribuidora Aurora · vendas ao vivo', subtitle: 'Novembro de 2026', clock: true } },

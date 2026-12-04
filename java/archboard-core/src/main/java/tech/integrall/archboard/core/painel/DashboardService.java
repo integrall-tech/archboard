@@ -299,6 +299,8 @@ public final class DashboardService {
                         settings.get(scope.tenantId(), SettingsCatalog.BLUEPRINT_NAVIGATE_ROUTES),
                         settings.get(scope.tenantId(), SettingsCatalog.PUBLISH_SLOTS)),
                 publicacao));
+        // iframe só com origem permitida (RFC-003, seção 4), ao salvar e ao publicar.
+        violations.addAll(IframeOrigins.check(dashboard, settings.get(scope.tenantId(), SettingsCatalog.WIDGETS_IFRAME_ALLOWED_ORIGINS)));
         java.time.Duration minRefresh = settings.get(scope.tenantId(), SettingsCatalog.DATA_MIN_REFRESH);
         Integer interval = dashboard.getRefresh() == null ? null : dashboard.getRefresh().getIntervalSeconds();
         if (interval != null && interval < minRefresh.toSeconds()) {

@@ -10,9 +10,10 @@ import { ranking } from '../widgets/tabelas/Ranking';
 import { pivotTable } from '../widgets/tabelas/Pivot';
 import { dateTime, marquee, richText } from '../widgets/conteudo/conteudo';
 import { image } from '../widgets/conteudo/Imagem';
+import { iframe } from '../widgets/conteudo/Iframe';
 import { choroplethBr } from '../widgets/mapa/Choropleth';
 import { controlWidgets } from '../widgets/controles/controles';
 import { structureWidgets } from '../widgets/estrutura/estrutura';
 import { telaoWidgets } from '../widgets/telao/telao';
 
-export const builtinWidgets: readonly AnyWidgetDefinition[] = Object.freeze([kpiCard, counter, gauge, ringProgress, ...chartWidgets, dataTable, ranking, pivotTable, richText, image, dateTime, marquee, choroplethBr, ...controlWidgets, ...structureWidgets, ...telaoWidgets]);
+export const builtinWidgets: readonly AnyWidgetDefinition[] = Object.freeze([kpiCard, counter, gauge, ringProgress, ...chartWidgets, dataTable, ranking, pivotTable, richText, image, dateTime, marquee, iframe, choroplethBr, ...controlWidgets, ...structureWidgets, ...telaoWidgets]);

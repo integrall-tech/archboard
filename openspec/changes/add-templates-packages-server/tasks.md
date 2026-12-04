@@ -10,7 +10,7 @@ Em quatro fases, nesta ordem, cada uma com o próprio ciclo de PRs: A (arquivos 
 
 - [x] A.1 `AssetStore` e API `/assets` por tenant (imagens e fontes, sem SVG, conferidas pelo conteúdo), com a suíte de contrato da interface
 - [x] A.2 Widget `image` só com arquivos do `/assets` (RFC-003, seção 4.1)
-- [ ] A.3 Widget `iframe`: origem conferida contra `widgets.iframe-allowed-origins` no núcleo, ao salvar e ao publicar, e de novo no visualizador; `sandbox` sem `allow-scripts` com `allow-same-origin`
+- [x] A.3 Widget `iframe`: origem conferida contra `widgets.iframe-allowed-origins` no núcleo, ao salvar e ao publicar, e de novo no visualizador; `sandbox` sem `allow-scripts` com `allow-same-origin`
 
 ## B. Templates
 
