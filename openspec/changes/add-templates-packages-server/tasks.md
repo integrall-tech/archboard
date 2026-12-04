@@ -14,10 +14,10 @@ Em quatro fases, nesta ordem, cada uma com o próprio ciclo de PRs: A (arquivos 
 
 ## B. Templates
 
-- [ ] B.1 Modelo de template sem tenant, com miniatura e categoria (migração `V8`)
-- [ ] B.2 Carga de templates de produto por arquivo (`archboard/templates/*.json`) ou bean `TemplateProvider` do hospedeiro
-- [ ] B.3 Salvar painel como template do tenant, com miniatura gerada no navegador
-- [ ] B.4 Aplicar template com relatório de datasets presentes e ausentes
+- [x] B.1 Modelo de template sem tenant, com miniatura e categoria (migração `V9`)
+- [x] B.2 Carga de templates de produto por arquivo (`archboard/templates/*.json`) ou bean `TemplateProvider` do hospedeiro
+- [ ] B.3 Salvar painel como template do tenant, com miniatura gerada no navegador (API pronta no PR da B.1; falta o editor)
+- [x] B.4 Aplicar template com relatório de datasets presentes e ausentes
 - [ ] B.5 Galeria de templates no designer e na lista de painéis (tela `templates` do contrato)
 
 ## C. Pacotes

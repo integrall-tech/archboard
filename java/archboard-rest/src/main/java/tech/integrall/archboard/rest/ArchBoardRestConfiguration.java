@@ -68,6 +68,11 @@ public class ArchBoardRestConfiguration {
     }
 
     @Bean
+    TemplateController archBoardTemplateController(tech.integrall.archboard.core.templates.TemplateService templates) {
+        return new TemplateController(templates);
+    }
+
+    @Bean
     AssetController archBoardAssetController(tech.integrall.archboard.core.arquivos.AssetService assets) {
         return new AssetController(assets);
     }

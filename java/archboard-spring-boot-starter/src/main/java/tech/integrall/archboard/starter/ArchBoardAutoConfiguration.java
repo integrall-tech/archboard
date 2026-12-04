@@ -241,6 +241,24 @@ public class ArchBoardAutoConfiguration {
                 clock.getIfAvailable(Clock::systemUTC));
     }
 
+    /**
+     * Templates (RFC-004, seção 4): os do produto vêm de um {@code TemplateProvider} do hospedeiro ou, sem ele, dos
+     * arquivos {@code archboard/templates/*.json} do classpath; os do tenant, da loja (JPA por padrão).
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    tech.integrall.archboard.core.templates.TemplateService archBoardTemplateService(
+            ObjectProvider<tech.integrall.archboard.core.templates.TemplateStore> store,
+            ObjectProvider<tech.integrall.archboard.core.templates.TemplateProvider> product, DashboardService dashboards,
+            DatasetService datasets, DashboardFormat format, PermissionEvaluator permissions, TenantSettings settings, AuditSink audit,
+            ObjectProvider<Clock> clock, org.springframework.context.ApplicationContext context) {
+        tech.integrall.archboard.core.templates.TemplateProvider produto = product.getIfAvailable(
+                () -> new ClasspathTemplateProvider(context.getClassLoader(), format));
+        return new tech.integrall.archboard.core.templates.TemplateService(
+                store.getIfAvailable(() -> tech.integrall.archboard.core.templates.TemplateStore.UNAVAILABLE), produto, dashboards,
+                datasets, format, permissions, settings, audit, clock.getIfAvailable(Clock::systemUTC));
+    }
+
     // ---------------------------------------------------------------------------------------------
     // Assistente de IA (ADR-009, ADR-026)
 
@@ -370,6 +388,12 @@ public class ArchBoardAutoConfiguration {
         @ConditionalOnMissingBean
         DashboardStore archBoardDashboardStore(ArchBoardPersistence persistence) {
             return new JpaDashboardStore(persistence);
+        }
+
+        @Bean
+        @ConditionalOnMissingBean
+        tech.integrall.archboard.core.templates.TemplateStore archBoardTemplateStore(ArchBoardPersistence persistence) {
+            return new tech.integrall.archboard.jpa.JpaTemplateStore(persistence);
         }
 
         /** Só com {@code assets.store = database}; com {@code custom}, a loja é do hospedeiro. */

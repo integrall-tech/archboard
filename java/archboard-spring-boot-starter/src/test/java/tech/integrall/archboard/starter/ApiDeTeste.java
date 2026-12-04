@@ -45,6 +45,7 @@ final class ApiDeTeste {
                 .withBean(ConnectionStore.class, InMemoryConnectionStore::new)
                 .withBean(tech.integrall.archboard.core.painel.exibicao.DisplayLinkStore.class,
                         tech.integrall.archboard.core.painel.exibicao.InMemoryDisplayLinkStore::new)
+                .withBean(tech.integrall.archboard.core.templates.TemplateStore.class, tech.integrall.archboard.core.templates.InMemoryTemplateStore::new)
                 .withBean(tech.integrall.archboard.core.arquivos.AssetStore.class, tech.integrall.archboard.core.arquivos.InMemoryAssetStore::new)
                 .withBean(ConnectionRegistry.class, () -> (t, k) -> Optional.empty());
     }

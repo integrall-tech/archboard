@@ -319,7 +319,7 @@ public final class DashboardService {
     }
 
     /** Chaves dos datasets usados pelos widgets, sem repetição e em ordem. */
-    static List<String> datasetsOf(Dashboard dashboard) {
+    public static List<String> datasetsOf(Dashboard dashboard) {
         TreeSet<String> keys = new TreeSet<>();
         if (dashboard.getWidgets() != null) {
             for (Widget widget : dashboard.getWidgets()) {

@@ -23,6 +23,11 @@ public final class AuditEventTypes {
     /** Arquivo gravado no repositório do tenant (imagem ou fonte), com tipo, tamanho e resumo. */
     public static final String ASSET_UPLOADED = "asset.uploaded";
     public static final String ASSET_DELETED = "asset.deleted";
+    /** Painel salvo como template do tenant. */
+    public static final String TEMPLATE_SAVED = "template.saved";
+    /** Painel criado a partir de um template, com os datasets ausentes. */
+    public static final String TEMPLATE_APPLIED = "template.applied";
+    public static final String TEMPLATE_DELETED = "template.deleted";
 
     private AuditEventTypes() {
     }
