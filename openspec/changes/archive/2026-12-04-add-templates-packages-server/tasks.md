@@ -40,6 +40,6 @@ Em quatro fases, nesta ordem, cada uma com o próprio ciclo de PRs: A (arquivos 
 
 - [x] E.1 Ida e volta: exportar de um tenant e importar em outro
 - [x] E.2 Pacotes maliciosos: caminho fora da raiz, compressão excessiva, tipo de arquivo proibido (SVG)
-- [ ] E.3 Importação de pacote com `formatVersion` anterior
+- [x] E.3 Importação de pacote com `formatVersion` anterior: adiada (proposta no PR de arquivamento, aprovada no merge dele). Hoje só existe o `formatVersion` 1, e não há pacote anterior para testar; o teste de ida com um pacote da versão anterior entra junto com a primeira mudança de formato, como o ADR-012, item 3, já exige de toda migração. A recusa de versão mais nova está coberta (cenário "Pacote mais novo").
 - [x] E.4 Suíte de API contra a aplicação de exemplo embarcada e contra o `archboard-server`
 - [x] E.5 E2E do modo serviço com token de dois tenants
