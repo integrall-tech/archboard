@@ -1,35 +1,45 @@
 # Tasks: add-templates-packages-server
 
-## 1. Templates
+Em quatro fases, nesta ordem, cada uma com o próprio ciclo de PRs: A (arquivos e widgets), B (templates), C (pacotes) e D (modo serviço). Templates e pacotes dependem dos arquivos.
 
-- [ ] 1.1 Modelo de template sem tenant, com miniatura e categoria
-- [ ] 1.2 Carga de templates de produto por arquivo ou bean do hospedeiro
-- [ ] 1.3 Salvar painel como template do tenant
-- [ ] 1.4 Aplicar template com relatório de datasets presentes e ausentes
-- [ ] 1.5 Galeria de templates no designer e na lista de painéis
+## 0. Especificação
 
-## 2. Pacotes
+- [x] 0.1 ADR-027 (modo serviço: JWT, login OIDC, imagem, incorporação), adendos aos ADR-012 (pacotes) e ADR-017 (runtime Java na imagem), RFC-001, RFC-003, RFC-004 e RFC-005 detalhados
 
-- [ ] 2.1 Exportação: manifesto, painéis, definições de dataset sem segredo, recursos
-- [ ] 2.2 Leitura segura do ZIP: tamanho máximo, caminhos, taxa de compressão, tipos de arquivo
-- [ ] 2.3 `POST /packages/analyze` com relatório de novos, conflitos, datasets ausentes e migrações
-- [ ] 2.4 `POST /packages/import` transacional, com escolha por painel
-- [ ] 2.5 Tela de importação com relatório
+## A. Arquivos e widgets
 
-## 3. Modo serviço
+- [ ] A.1 `AssetStore` e API `/assets` por tenant (imagens e fontes, sem SVG, conferidas pelo conteúdo), com a suíte de contrato da interface
+- [ ] A.2 Widget `image` só com arquivos do `/assets` (RFC-003, seção 4.1)
+- [ ] A.3 Widget `iframe`: origem conferida contra `widgets.iframe-allowed-origins` no núcleo, ao salvar e ao publicar, e de novo no visualizador; `sandbox` sem `allow-scripts` com `allow-same-origin`
 
-- [ ] 3.1 Módulo `archboard-server` com `ScopeResolver` por JWT e emissores configuráveis
-- [ ] 3.2 Aplicação web própria usando só o que `archboard-react` exporta
-- [ ] 3.3 Telas de administração: usuários e papéis vindos do token, conexões, hosts permitidos, IA, limites
-- [ ] 3.4 Imagem Docker, verificação de saúde e documentação de implantação
-- [ ] 3.5 Incorporação por iframe com token de curta duração e lista de origens permitidas
-- [ ] 3.6 `AssetStore` e API `/assets` por tenant (imagens e fontes), com a suíte de contrato da interface
-- [ ] 3.7 Widget `image` só com arquivos do `/assets` (RFC-003, seção 4.1)
-- [ ] 3.8 Widget `iframe`: origem conferida contra `widgets.iframe-allowed-origins` no núcleo, ao salvar e ao publicar, e de novo no visualizador
+## B. Templates
 
-## 4. Testes
+- [ ] B.1 Modelo de template sem tenant, com miniatura e categoria (migração `V8`)
+- [ ] B.2 Carga de templates de produto por arquivo (`archboard/templates/*.json`) ou bean `TemplateProvider` do hospedeiro
+- [ ] B.3 Salvar painel como template do tenant, com miniatura gerada no navegador
+- [ ] B.4 Aplicar template com relatório de datasets presentes e ausentes
+- [ ] B.5 Galeria de templates no designer e na lista de painéis (tela `templates` do contrato)
 
-- [ ] 4.1 Ida e volta: exportar de um tenant e importar em outro
-- [ ] 4.2 Pacotes maliciosos: caminho fora da raiz, compressão excessiva, tipo de arquivo proibido
-- [ ] 4.3 Importação de pacote com `formatVersion` anterior
-- [ ] 4.4 E2E do modo serviço com token de dois tenants
+## C. Pacotes
+
+- [ ] C.1 Exportação: manifesto, rascunho dos painéis, definições de dataset do tenant sem segredo, arquivos referenciados
+- [ ] C.2 Leitura segura do ZIP: tamanho, entradas, tamanho descompactado, taxa de compressão, caminhos e tipos de arquivo
+- [ ] C.3 `POST /packages/analyze` com relatório de novos, conflitos, datasets ausentes e migrações
+- [ ] C.4 `POST /packages/import` transacional, com o ZIP de novo e a escolha por painel
+- [ ] C.5 Tela de importação com relatório (`open-import`, `import-report`)
+
+## D. Modo serviço
+
+- [ ] D.1 Módulo `archboard-server` com `ScopeResolver` por JWT (JWKS dos emissores configurados)
+- [ ] D.2 Aplicação web própria usando só o que `archboard-react` exporta, com login OIDC e PKCE
+- [ ] D.3 Telas de administração: usuários e papéis do token (só leitura), conexões, hosts permitidos, IA, limites
+- [ ] D.4 Imagem Docker `ghcr.io/integrall-tech/archboard-server`, verificação de saúde e documentação de implantação
+- [ ] D.5 Incorporação por iframe: `POST /embed/tokens`, página `/embed` e `frame-ancestors` por `embed.allowed-origins`
+
+## E. Testes
+
+- [ ] E.1 Ida e volta: exportar de um tenant e importar em outro
+- [ ] E.2 Pacotes maliciosos: caminho fora da raiz, compressão excessiva, tipo de arquivo proibido (SVG)
+- [ ] E.3 Importação de pacote com `formatVersion` anterior
+- [ ] E.4 Suíte de API contra a aplicação de exemplo embarcada e contra o `archboard-server`
+- [ ] E.5 E2E do modo serviço com token de dois tenants

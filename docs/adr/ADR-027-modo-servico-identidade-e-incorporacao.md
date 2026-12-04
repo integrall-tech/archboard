@@ -1,0 +1,30 @@
+# ADR-027 — Modo serviço: identidade, login, imagem e incorporação
+
+- **Status:** Aceito
+- **Data:** 2026-12-04
+- **Decisor:** Edson Martins
+
+## Contexto
+
+O ADR-005 decide que o `archboard-server` entrega API, aplicação web própria e migrações, com identidade por JWT de emissor configurado e sem senha de usuário. A RFC-001 (seção 7) fixa as claims `tenant`, `sub`, `roles` e `scope` e pede incorporação por iframe com token de curta duração. Faltava decidir como o JWT é validado, como a aplicação web obtém o token, como a imagem é publicada e como funciona a incorporação. [confirmado]
+
+## Decisão
+
+1. **Validação do JWT.** O `archboard-server` valida o token com o `spring-security-oauth2-resource-server` (Apache-2.0), com chaves públicas obtidas por JWKS. Os emissores aceitos (emissor, URL do JWKS, público) ficam na configuração da instalação (`server.jwt.issuers`). Emissor fora da lista, assinatura inválida ou token vencido respondem 401.
+2. **Claims.** `tenant` (tenant), `sub` (usuário), `roles` (papéis) e `scope` (atributos de escopo, objeto) viram o `Scope` do núcleo pelo `ScopeResolver` do servidor. Os nomes das claims são os da RFC-001; claim ausente responde 401.
+3. **Login na aplicação web.** OIDC com PKCE no navegador, contra o provedor configurado (`server.oidc.*`), com a biblioteca `oidc-client-ts` (Apache-2.0). O token vai no cabeçalho `Authorization` de cada chamada, como no modo embarcado. O servidor não guarda senha nem sessão.
+4. **Imagem Docker.** Publicada como `ghcr.io/integrall-tech/archboard-server`, por tag `server-v*` (ADR-019), sobre a imagem `eclipse-temurin` com JRE. Verificação de saúde pelo `/actuator/health` do Spring Boot Actuator (Apache-2.0), só com a parte de saúde exposta. O runtime Java na imagem é exceção de plataforma no adendo ao ADR-017.
+5. **Incorporação por iframe.**
+   - O produto chamador troca o próprio JWT por um token de incorporação em `POST /embed/tokens`, para uma publicação ou um slot, com validade de `embed.token-ttl` (padrão 10 minutos).
+   - O token é assinado pelo servidor com `embed.signing-key` (segredo da instalação) e carrega tenant, usuário, papéis, escopo e o alvo; não dá acesso a mais nada.
+   - A página `/embed` do servidor abre o visualizador com esse token.
+   - O cabeçalho `Content-Security-Policy: frame-ancestors` lista as origens de `embed.allowed-origins` do tenant; sem origem cadastrada, a página não abre em iframe.
+6. **Telas de administração.** A aplicação web reaproveita as telas do pacote React (lista de painéis, designer, visualizador, datasets, conexões, parâmetros). "Usuários e papéis" é uma tela só de leitura com o que veio no token e os papéis reconhecidos, porque o servidor não cadastra usuários.
+7. **Mesma API nos dois modos.** A suíte de testes de API roda contra a aplicação de exemplo embarcada e contra o `archboard-server`, com os mesmos testes.
+
+## Consequências
+
+- Um artefato novo: a imagem `ghcr.io/integrall-tech/archboard-server`, e o módulo Maven `archboard-server` (aplicação, não biblioteca: não vai ao Maven Central).
+- Dependências novas no `archboard-server`: Spring Security OAuth2 Resource Server e Spring Boot Actuator (Apache-2.0, com a árvore conferida no `THIRD_PARTY.md`); no frontend da aplicação web, `oidc-client-ts` (Apache-2.0).
+- O hospedeiro que não é Java incorpora pelo iframe sem conhecer a API; quem é Java continua no modo embarcado.
+- `embed.signing-key` e as chaves dos emissores são segredos da instalação, configurados pelo operador.

@@ -168,6 +168,13 @@ Um template é um painel sem tenant. Datasets aparecem por chave. Ao aplicar, o 
 
 Níveis: templates do produto (entregues pelo hospedeiro por arquivo ou bean) e templates do tenant.
 
+- **Produto:** arquivos `archboard/templates/*.json` no classpath, ou um bean `TemplateProvider` do hospedeiro; só aparecem com `templates.product-enabled`.
+- **Tenant:** tabela própria (migração `V8`), sem dados nem segredo; o painel é gravado como está, com nome, categoria e miniatura.
+- **Miniatura:** gerada no navegador pela exportação PNG que o editor já tem, ao salvar o template, e guardada com ele.
+- **Aplicar:** cria um painel novo a partir do template. Widget com dataset ausente mantém a referência e fica sem dados; o relatório nomeia as chaves presentes e as ausentes. A publicação continua recusando dataset inexistente.
+- **Permissões:** quem pode editar painéis aplica template e salva painel como template; só `DASH_ADMIN` apaga template do tenant.
+- **Formato:** o template guarda o `schemaVersion` do painel e passa pela mesma migração na leitura (ADR-012).
+
 ## 5. Pacotes
 
 Formato no ADR-012. Fluxo de importação:
@@ -176,4 +183,4 @@ Formato no ADR-012. Fluxo de importação:
 2. O usuário escolhe, por painel, entre criar cópia, substituir ou ignorar.
 3. `POST /packages/import` grava tudo numa transação.
 
-Limites: tamanho máximo do ZIP, proteção contra caminhos fora da raiz e contra descompressão excessiva, tipos de arquivo de recurso restritos a imagens e fontes.
+Limites: tamanho máximo do ZIP, proteção contra caminhos fora da raiz e contra descompressão excessiva, tipos de arquivo de recurso restritos a imagens e fontes. Detalhes no adendo de 04/12/2026 ao ADR-012: conteúdo exportado, importação sem estado no servidor (o ZIP volta no `import`), datasets criados só se ausentes, limites da leitura, tipos aceitos sem SVG e permissão de `DASH_ADMIN`.

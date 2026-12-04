@@ -67,3 +67,44 @@ O modo serviço SHALL expor a mesma API `/api/archboard/v1` do modo embarcado, e
 
 - **WHEN** a suíte de testes de API roda contra a aplicação de exemplo embarcada e contra o `archboard-server`
 - **THEN** os mesmos testes passam nos dois
+
+### Requirement: Arquivos só de tipos seguros
+
+O repositório de arquivos SHALL aceitar só imagens PNG, JPEG e WebP e fontes WOFF2, WOFF e TTF, conferidas pelo conteúdo, e MUST NOT aceitar SVG.
+
+#### Scenario: SVG recusado
+
+- **WHEN** alguém envia um arquivo SVG ao `/assets`, ou um pacote traz um SVG em `assets/`
+- **THEN** o arquivo é recusado, e no pacote a análise recusa o pacote inteiro
+
+### Requirement: Widget iframe isolado
+
+O widget `iframe` SHALL abrir só origens de `widgets.iframe-allowed-origins`, conferidas ao salvar, ao publicar e no visualizador, sempre com `sandbox`, e MUST NOT combinar `allow-scripts` com `allow-same-origin`.
+
+#### Scenario: Origem fora da lista
+
+- **WHEN** um painel tem um `iframe` apontando para uma origem fora da lista do tenant
+- **THEN** a gravação do painel é recusada, e um painel antigo com essa origem mostra o widget bloqueado no visualizador
+
+### Requirement: Importação sem estado no servidor
+
+O sistema SHALL analisar e importar o pacote sem guardar nada entre as duas chamadas: a importação recebe o ZIP de novo, com a escolha por painel.
+
+#### Scenario: Pacote alterado entre análise e importação
+
+- **WHEN** a importação recebe um ZIP diferente do analisado
+- **THEN** a importação analisa de novo e decide sobre o ZIP recebido
+
+### Requirement: Incorporação por iframe com token curto
+
+O `archboard-server` SHALL trocar o JWT do produto chamador por um token de incorporação de curta duração, válido só para uma publicação ou slot, e SHALL servir a página de incorporação só para as origens de `embed.allowed-origins`.
+
+#### Scenario: Token de incorporação vencido
+
+- **WHEN** a página de incorporação abre com um token vencido
+- **THEN** o servidor responde 401 e o visualizador não carrega dados
+
+#### Scenario: Origem não cadastrada
+
+- **WHEN** uma página de outra origem tenta incorporar o painel
+- **THEN** o navegador recusa pelo `frame-ancestors`, que só lista as origens do tenant
