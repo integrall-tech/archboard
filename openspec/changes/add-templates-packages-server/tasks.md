@@ -30,7 +30,7 @@ Em quatro fases, nesta ordem, cada uma com o próprio ciclo de PRs: A (arquivos 
 
 ## D. Modo serviço
 
-- [ ] D.1 Módulo `archboard-server` com `ScopeResolver` por JWT (JWKS dos emissores configurados)
+- [x] D.1 Módulo `archboard-server` com `ScopeResolver` por JWT (JWKS dos emissores configurados)
 - [ ] D.2 Aplicação web própria usando só o que `archboard-react` exporta, com login OIDC e PKCE
 - [ ] D.3 Telas de administração: usuários e papéis do token (só leitura), conexões, hosts permitidos, IA, limites
 - [ ] D.4 Imagem Docker `ghcr.io/integrall-tech/archboard-server`, verificação de saúde e documentação de implantação

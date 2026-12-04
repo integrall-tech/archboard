@@ -1,0 +1,11 @@
+# Modo serviço (ADR-027). Tudo do ArchBoard vem do catálogo da RFC-005, prefixo archboard.; aqui ficam só os padrões
+# da aplicação. Banco, emissores e chaves vêm de variáveis de ambiente (ARCHBOARD_SERVER_JWT_ISSUERS etc.).
+spring:
+  application:
+    name: archboard-server
+  datasource:
+    url: ${ARCHBOARD_DATASOURCE_URL:jdbc:postgresql://localhost:5432/archboard}
+    username: ${ARCHBOARD_DATASOURCE_USERNAME:archboard}
+    password: ${ARCHBOARD_DATASOURCE_PASSWORD:}
+server:
+  port: ${PORT:8080}

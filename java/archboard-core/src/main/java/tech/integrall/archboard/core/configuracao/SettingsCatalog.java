@@ -84,6 +84,14 @@ public final class SettingsCatalog {
     /** Modelos que o tenant pode escolher em {@code assistant.model} (ADR-026). */
     public static final SettingKey<List<String>> ASSISTANT_MODELS = list(INSTALLATION, G_INSTALACAO, "assistant.models",
             List.of("anthropic/claude-haiku-5.5", "google/gemini-2.5-flash-lite"), Set.of());
+    /**
+     * Modo serviço (ADR-027, item 1): emissores de JWT aceitos pelo {@code archboard-server}, por URL. As chaves vêm do
+     * JWKS que a descoberta OIDC do emissor publica. Vazio: nenhum token é aceito.
+     */
+    public static final SettingKey<List<String>> SERVER_JWT_ISSUERS = list(INSTALLATION, G_INSTALACAO, "server.jwt.issuers",
+            List.of(), Set.of());
+    /** Público ({@code aud}) que o token precisa trazer; vazio, o público não é conferido. */
+    public static final SettingKey<String> SERVER_JWT_AUDIENCE = text(INSTALLATION, G_INSTALACAO, "server.jwt.audience", null);
     public static final SettingKey<Integer> AUDIT_RETENTION_DAYS = integer(INSTALLATION, G_INSTALACAO,
             "audit.retention-days", 365, 1, null);
     public static final SettingKey<String> SETTINGS_PROVIDER = choice(INSTALLATION, G_INSTALACAO, "settings.provider",
