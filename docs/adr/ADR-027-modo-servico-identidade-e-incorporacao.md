@@ -36,3 +36,11 @@ O ADR-005 decide que o `archboard-server` entrega API, aplicação web própria 
 3. **Claim `scope`.** Só um objeto vira atributos de escopo; o `scope` texto do OAuth (por exemplo, `openid profile`) é ignorado.
 4. **Logging.** O servidor usa Log4j 2 (Apache-2.0) no lugar do Logback, que é EPL/LGPL e iria na imagem (ADR-017). O Tomcat entra pela exceção 4 do ADR-017 (adendo de 04/12/2026).
 
+## Adendo de 04/12/2026 — Detalhes da D.2
+
+1. **Aplicação web** em `web/archboard-web`: não é publicada e vai na imagem. Consome `@archbase/archboard-react` pelo `dist`, como um hospedeiro, e por isso só enxerga o que o pacote exporta. Os textos dela ficam em pacotes de idioma próprios (pt-BR, en-US, es), somados aos do pacote pela propriedade `messages` do provider.
+2. **`GET /config.json`**, sem token: o prefixo da API e o provedor OIDC (`server.oidc.issuer`, `server.oidc.client-id`). Não leva segredo nem dado de tenant.
+3. **Login:** código com PKCE, cliente público, sessão na aba (`sessionStorage`) e renovação silenciosa. A rota pedida (fragmento) volta depois do login, e o código sai da barra de endereço.
+4. **Rotas por fragmento** (`#/paineis`, `#/editor/<id>`, `#/publicacao/<id>`, `#/templates`, `#/datasets`, `#/parametros`): o servidor só serve arquivos estáticos (`ARCHBOARD_WEB_DIR`), sem regra de reescrita.
+5. **Telão por link** em `telao.html#t=<token>` (ADR-024), sem o login OIDC; é o endereço que o editor dá ao criar um link de exibição.
+

@@ -92,6 +92,10 @@ public final class SettingsCatalog {
             List.of(), Set.of());
     /** Público ({@code aud}) que o token precisa trazer; vazio, o público não é conferido. */
     public static final SettingKey<String> SERVER_JWT_AUDIENCE = text(INSTALLATION, G_INSTALACAO, "server.jwt.audience", null);
+    /** Provedor OIDC do login da aplicação web do modo serviço (ADR-027, item 3). */
+    public static final SettingKey<String> SERVER_OIDC_ISSUER = text(INSTALLATION, G_INSTALACAO, "server.oidc.issuer", null);
+    /** Cliente público (sem segredo; PKCE) da aplicação web no provedor OIDC. */
+    public static final SettingKey<String> SERVER_OIDC_CLIENT_ID = text(INSTALLATION, G_INSTALACAO, "server.oidc.client-id", null);
     public static final SettingKey<Integer> AUDIT_RETENTION_DAYS = integer(INSTALLATION, G_INSTALACAO,
             "audit.retention-days", 365, 1, null);
     public static final SettingKey<String> SETTINGS_PROVIDER = choice(INSTALLATION, G_INSTALACAO, "settings.provider",

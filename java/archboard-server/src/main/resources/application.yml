@@ -7,5 +7,10 @@ spring:
     url: ${ARCHBOARD_DATASOURCE_URL:jdbc:postgresql://localhost:5432/archboard}
     username: ${ARCHBOARD_DATASOURCE_USERNAME:archboard}
     password: ${ARCHBOARD_DATASOURCE_PASSWORD:}
+  # Aplicação web (D.2): os arquivos do build de web/archboard-web, copiados para a imagem (D.4).
+  # Fora da imagem, ARCHBOARD_WEB_DIR aponta para web/archboard-web/dist.
+  web:
+    resources:
+      static-locations: classpath:/static/,file:${ARCHBOARD_WEB_DIR:/app/web}/
 server:
   port: ${PORT:8080}

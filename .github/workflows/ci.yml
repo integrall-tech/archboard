@@ -87,6 +87,34 @@ jobs:
           path: web/archboard-react/test-results
           retention-days: 7
 
+  web:
+    name: Aplicação web do modo serviço
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            web/archboard-react/package-lock.json
+            web/archboard-web/package-lock.json
+      # A aplicação usa o pacote pelo dist, como um hospedeiro (ADR-027, item 6).
+      - name: Pacote React (dist)
+        working-directory: web/archboard-react
+        run: npm ci --ignore-scripts && npm run build
+      - working-directory: web/archboard-web
+        run: npm ci --ignore-scripts
+      - name: Licenças (ADR-010, ADR-017, ADR-018)
+        working-directory: web/archboard-web
+        run: npm run licencas
+      - working-directory: web/archboard-web
+        run: npm run typecheck
+      - working-directory: web/archboard-web
+        run: npm test
+      - working-directory: web/archboard-web
+        run: npm run build
+
   visual:
     name: Teste visual
     runs-on: ubuntu-latest
