@@ -9,5 +9,6 @@
   "app.menu.templates": "Templates and packages",
   "app.menu.datasets": "Datasets and connections",
   "app.menu.parametros": "Settings",
-  "app.menu.usuarios": "Users and roles"
+  "app.menu.usuarios": "Users and roles",
+  "app.embed.sem-token": "This embedding address is incomplete. Ask the system showing the dashboard for a new one."
 }

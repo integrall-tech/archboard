@@ -6,7 +6,7 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   resolve: { dedupe: ['react', 'react-dom', '@mantine/core', '@mantine/hooks'] },
-  build: { outDir: 'dist', emptyOutDir: true, rollupOptions: { input: { main: 'index.html', telao: 'telao.html' } } },
+  build: { outDir: 'dist', emptyOutDir: true, rollupOptions: { input: { main: 'index.html', telao: 'telao.html', embed: 'embed.html' } } },
   server: { proxy: { '/api': 'http://localhost:8080', '/config.json': 'http://localhost:8080' } },
   test: { environment: 'happy-dom', globals: true },
 });

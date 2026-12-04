@@ -9,5 +9,6 @@
   "app.menu.templates": "Plantillas y paquetes",
   "app.menu.datasets": "Datasets y conexiones",
   "app.menu.parametros": "Parámetros",
-  "app.menu.usuarios": "Usuarios y roles"
+  "app.menu.usuarios": "Usuarios y roles",
+  "app.embed.sem-token": "Esta dirección de incrustación está incompleta. Pida una nueva al sistema que muestra el panel."
 }

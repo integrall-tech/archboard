@@ -23,9 +23,13 @@ public final class IframeOrigins {
     /** Tipo do widget. */
     public static final String TYPE = "iframe";
 
-    /** Regra do parâmetro: cada item é uma origem {@code https://host[:porta]}, sem caminho. */
+    /**
+     * Regra dos parâmetros de origem ({@code widgets.iframe-allowed-origins} e {@code embed.allowed-origins}): cada item
+     * é uma origem {@code https://host[:porta]}, sem caminho.
+     */
     public static final SettingValidator VALIDATOR = (tenantId, key, value) -> {
-        if (key != SettingsCatalog.WIDGETS_IFRAME_ALLOWED_ORIGINS || !(value instanceof List<?> list)) {
+        if ((key != SettingsCatalog.WIDGETS_IFRAME_ALLOWED_ORIGINS && key != SettingsCatalog.EMBED_ALLOWED_ORIGINS)
+                || !(value instanceof List<?> list)) {
             return;
         }
         for (Object item : list) {

@@ -14,7 +14,7 @@ class SettingsCatalogTest {
                 "schema", "api-path", "locales", "default-locale", "stream.transport", "stream.grace-period",
                 "data.max-rows-ceiling", "data.timeout-ceiling", "data.min-refresh-floor", "cache.store",
                 "assets.store", "assets.max-size", "packages.max-size", "packages.max-entries", "packages.max-uncompressed-size",
-                "packages.max-compression-ratio", "server.jwt.issuers", "server.jwt.audience", "server.oidc.issuer", "server.oidc.client-id", "security.block-private-hosts",
+                "packages.max-compression-ratio", "server.jwt.issuers", "server.jwt.audience", "server.oidc.issuer", "server.oidc.client-id", "embed.token-ttl", "embed.allowed-origins", "security.block-private-hosts",
                 "assistant.available", "audit.retention-days", "settings.provider", "settings.cache-ttl",
                 "secrets.cipher", "secrets.master-key", "data.pool.max-size", "data.pool.idle-timeout",
                 "data.max-list-size", "http.max-response-size",
@@ -64,9 +64,9 @@ class SettingsCatalogTest {
 
     @Test
     void soAChaveMestraEAChaveDoProvedorSaoSegredo() {
-        // A chave do provedor de modelo é segredo da instalação (ADR-026, item 4).
+        // A chave do provedor de modelo (ADR-026, item 4) e a que assina a incorporação (ADR-027, item 5) também.
         assertThat(SettingsCatalog.all()).filteredOn(SettingKey::secret).extracting(SettingKey::key)
-                .containsExactlyInAnyOrder("secrets.master-key", "assistant.api-key");
+                .containsExactlyInAnyOrder("secrets.master-key", "assistant.api-key", "embed.signing-key");
         assertThat(Set.of(SettingLevel.values())).hasSize(2);
     }
 }

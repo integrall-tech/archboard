@@ -92,6 +92,11 @@ public final class SettingsCatalog {
             List.of(), Set.of());
     /** Público ({@code aud}) que o token precisa trazer; vazio, o público não é conferido. */
     public static final SettingKey<String> SERVER_JWT_AUDIENCE = text(INSTALLATION, G_INSTALACAO, "server.jwt.audience", null);
+    /** Chave que assina os tokens de incorporação (ADR-027, item 5); segredo, por variável de ambiente, 32 bytes ou mais. */
+    public static final SettingKey<String> EMBED_SIGNING_KEY = register(new SettingKey<>("embed.signing-key",
+            INSTALLATION, SettingType.TEXT, G_INSTALACAO, null, null, Set.of(), null, true));
+    /** Validade do token de incorporação (ADR-027, item 5). */
+    public static final SettingKey<Duration> EMBED_TOKEN_TTL = duration(INSTALLATION, G_INSTALACAO, "embed.token-ttl", "10m", "1m", null);
     /** Provedor OIDC do login da aplicação web do modo serviço (ADR-027, item 3). */
     public static final SettingKey<String> SERVER_OIDC_ISSUER = text(INSTALLATION, G_INSTALACAO, "server.oidc.issuer", null);
     /** Cliente público (sem segredo; PKCE) da aplicação web no provedor OIDC. */
@@ -157,6 +162,9 @@ public final class SettingsCatalog {
             List.of("*"), Set.of());
     public static final SettingKey<List<String>> WIDGETS_IFRAME_ALLOWED_ORIGINS = list(TENANT, G_EDITOR,
             "widgets.iframe-allowed-origins", List.of(), Set.of());
+    /** Origens que podem incorporar os painéis do tenant em iframe ({@code frame-ancestors}, ADR-027, item 5). */
+    public static final SettingKey<List<String>> EMBED_ALLOWED_ORIGINS = list(TENANT, G_PUBLICACAO, "embed.allowed-origins",
+            List.of(), Set.of());
     public static final SettingKey<String> THEME_DEFAULT_SCHEME = choice(TENANT, G_EDITOR, "theme.default-scheme", "inherit",
             "light", "dark", "inherit");
     /** "Paleta padrão" na RFC-005; o identificador {@code default} é o do esquema do painel. */
