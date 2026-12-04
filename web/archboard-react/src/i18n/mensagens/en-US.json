@@ -906,5 +906,16 @@
   "parametros.chave.assistant.max-tokens-per-message": "Tokens per message",
   "parametros.chave.assistant.max-tool-calls": "Tool calls per message",
   "parametros.chave.assistant.send-data-samples": "Send data samples to the model",
-  "parametros.chave.assistant.max-sample-rows": "Sample rows per dataset"
+  "parametros.chave.assistant.max-sample-rows": "Sample rows per dataset",
+  "parametros.chave.data.require-readonly-user": "Require a read-only database user",
+  "parametros.chave.stream.max-subscriptions": "Simultaneous real-time subscriptions",
+  "parametros.chave.stream.max-messages-per-second": "Real-time messages per second",
+  "parametros.chave.widgets.iframe-allowed-origins": "Origins allowed in the iframe widget",
+  "parametros.chave.blueprint.max-expression-depth": "Expression depth",
+  "parametros.chave.blueprint.navigate-routes": "Host routes allowed in navigation",
+  "parametros.chave.display.token-max-days": "Maximum display link validity (days)",
+  "parametros.chave.templates.product-enabled": "Show the product templates",
+  "parametros.chave.packages.import-enabled": "Allow importing packages",
+  "parametros.chave.packages.export-enabled": "Allow exporting packages",
+  "parametros.chave.mobile.unsupported-widget": "Widget without a native version in the app"
 }
