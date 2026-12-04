@@ -147,6 +147,43 @@ describe('versões, publicações e destinos', () => {
   });
 });
 
+describe('arquivos do tenant (RFC-003, seção 4)', () => {
+  it('lista, envia pelo corpo, lê como Blob e apaga; recusa vira problema', async () => {
+    const pedidos: { url: string; method: string; ct: string | null }[] = [];
+    const fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      pedidos.push({ url: String(url), method: init?.method ?? 'GET', ct: new Headers(init?.headers).get('Content-Type') });
+      if (String(url).endsWith('/assets/svg')) {
+        return new Response('{"code":"asset.type.not-allowed","title":"t"}', { status: 415, headers: { 'Content-Type': 'application/problem+json' } });
+      }
+      if (String(url).endsWith('/assets/a1') && init?.method === 'GET') return new Response(new Uint8Array([1, 2, 3]), { status: 200 });
+      if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+      return new Response('{"id":"a1"}', { status: init?.method === 'POST' ? 201 : 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof globalThis.fetch;
+    const api = createApiClient({ baseUrl: '/api', token: 'tk', fetch });
+    await api.listAssets();
+    expect((await api.uploadAsset(new Blob([new Uint8Array([1])]), 'meu logo.png')).id).toBe('a1');
+    expect(new Uint8Array(await (await api.getAssetContent('a1')).arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+    await api.deleteAsset('a1');
+    await expect(api.getAssetContent('svg')).rejects.toMatchObject({ code: 'asset.type.not-allowed', status: 415 });
+    expect(pedidos.map((p) => `${p.method} ${p.url} ${p.ct ?? ''}`.trim())).toEqual([
+      'GET /api/assets', 'POST /api/assets?name=meu+logo.png application/octet-stream', 'GET /api/assets/a1', 'DELETE /api/assets/a1',
+      'GET /api/assets/svg']);
+  });
+
+  it('no cliente do telão, a imagem vem de /display/assets com Authorization: Display', async () => {
+    const pedidos: { url: string; auth: string | null }[] = [];
+    const fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      pedidos.push({ url: String(url), auth: new Headers(init?.headers).get('Authorization') });
+      return new Response(new Uint8Array([1]), { status: 200 });
+    }) as typeof globalThis.fetch;
+    const api = createApiClient({ baseUrl: '/api', token: 'usuario', fetch }).forDisplay('tk');
+    await api.getAssetContent('a1');
+    expect(pedidos).toEqual([{ url: '/api/display/assets/a1', auth: 'Display tk' }]);
+    await expect(api.listAssets()).rejects.toMatchObject({ code: 'client.display-unsupported' });
+    await expect(api.uploadAsset(new Blob([]), 'x')).rejects.toMatchObject({ code: 'client.display-unsupported' });
+  });
+});
+
 describe('cliente da exibição por link (ADR-024)', () => {
   it('publicação e dados com Authorization: Display; o resto é recusado sem ir ao servidor', async () => {
     const pedidos: { url: string; auth: string | null }[] = [];

@@ -42,6 +42,8 @@ export const AMOSTRAS: Record<string, Amostra> = {
     rows: fixtures.porFamilia.flatMap((p) => fixtures.filiais.filter((f) => f.id !== 'todas').map((f) => ({ familia: p.familia, filial: f.nome, valor: p.valor * f.fator }))) },
   'rich-text': { props: { title: 'Avisos', content: '### Metas de novembro\nVendas **acima** da _meta_ em duas equipes.\n\n- Norte: 86%\n- Sul: 95%\n\nVeja [o manual](https://exemplo.com.br/manual).' } },
   'date-time': { props: { display: 'datetime' } },
+  // O arquivo vem do fetch da página de amostras (main.tsx), desenhado em canvas.
+  image: { props: { asset: 'amostra', alt: 'Amostra', fit: 'contain' } },
   marquee: { props: { text: 'Promoção de bebidas até sexta · Frios com 10% de desconto' } },
   // Telão (add-free-canvas): sem dados.
   'panel-title': { props: { title: 'Distribuidora Aurora · vendas ao vivo', subtitle: 'Novembro de 2026', clock: true } },

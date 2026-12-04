@@ -132,6 +132,16 @@
   "widget.ia.rich-text": "Texto fijo con títulos, listas, negrita, cursiva y enlaces https (Markdown restringido).",
   "widget.ia.date-time": "Reloj con la fecha y la hora actuales del navegador.",
   "widget.ia.marquee": "Texto que se desplaza de derecha a izquierda, para avisos en pantallas; se puede pausar.",
+  "widget.tipo.image": "Imagen",
+  "widget.ia.image": "Imagen del repositorio de archivos del tenant (logotipo, foto, ilustración), elegida por el autor; no acepta URL externa.",
+  "widget.imagem.vazia": "Ninguna imagen elegida",
+  "widget.imagem.erro": "No se pudo cargar la imagen",
+  "widget.imagem.contain": "Mostrar entera",
+  "widget.imagem.cover": "Rellenar, recortando",
+  "widget.imagem.fill": "Estirar",
+  "widget.config.arquivo": "Archivo",
+  "widget.config.texto-alternativo": "Texto alternativo",
+  "widget.config.ajuste": "Ajuste",
   "widget.papel.region": "Región",
   "widget.config.recorte": "Recorte",
   "widget.mapa.uf": "Estados",
@@ -917,5 +927,9 @@
   "parametros.chave.templates.product-enabled": "Muestra las plantillas del producto",
   "parametros.chave.packages.import-enabled": "Permite importar paquetes",
   "parametros.chave.packages.export-enabled": "Permite exportar paquetes",
-  "parametros.chave.mobile.unsupported-widget": "Widget sin versión nativa en la app"
+  "parametros.chave.mobile.unsupported-widget": "Widget sin versión nativa en la app",
+  "editor.arquivo.carregando": "Cargando archivos…",
+  "editor.arquivo.escolher": "Elija un archivo",
+  "editor.arquivo.nenhum": "Ningún archivo",
+  "editor.arquivo.enviar": "Subir imagen"
 }

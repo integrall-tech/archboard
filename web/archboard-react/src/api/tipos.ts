@@ -267,3 +267,16 @@ export interface AssistantMessageBody {
   /** Rascunho em discussão ("ajustar"). */
   draftId?: string;
 }
+
+/** Arquivo do repositório do tenant (RFC-003, seção 4), sem o conteúdo. */
+export interface AssetInfo {
+  id: string;
+  /** Nome original, só para mostrar. */
+  name: string;
+  /** Tipo conferido pelo conteúdo no servidor: image/png, image/jpeg, image/webp, font/woff2, font/woff, font/ttf. */
+  mediaType: string;
+  size: number;
+  sha256: string;
+  createdAt: string;
+  createdBy?: string | null;
+}

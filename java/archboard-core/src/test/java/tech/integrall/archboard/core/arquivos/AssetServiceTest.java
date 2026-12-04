@@ -89,6 +89,21 @@ class AssetServiceTest {
         assertThat(servico("5MB").upload(autor, "logo.png", new java.io.ByteArrayInputStream(PNG)).size()).isEqualTo(PNG.length);
     }
 
+    // Telão por link: escopo sem papéis, só os arquivos que a publicação mostra.
+    @Test
+    void telaoSoLeOQueAPublicacaoReferencia() {
+        AssetService s = servico("5MB");
+        StoredAsset logo = s.upload(autor, "logo.png", PNG);
+        StoredAsset outro = s.upload(autor, "outro.png", PNG);
+        String doc = "{\"widgets\": [{\"id\": \"w1\", \"type\": \"image\", \"props\": {\"asset\": \"" + logo.id() + "\"}},"
+                + " {\"id\": \"w2\", \"type\": \"rich-text\", \"props\": {\"asset\": \"" + outro.id() + "\"}}]}";
+        Scope link = new Scope("t1", "display:l1", Set.of(), Map.of());
+        assertThat(s.contentForDisplay(link, doc, logo.id())).isEqualTo(PNG);
+        assertThatThrownBy(() -> s.contentForDisplay(link, doc, outro.id())).isInstanceOf(NotFoundException.class);
+        Scope linkDeOutroTenant = new Scope("t2", "display:l2", Set.of(), Map.of());
+        assertThatThrownBy(() -> s.contentForDisplay(linkDeOutroTenant, doc, logo.id())).isInstanceOf(NotFoundException.class);
+    }
+
     @Test
     void soQuemEditaEnviaEApaga() {
         AssetService s = servico("5MB");

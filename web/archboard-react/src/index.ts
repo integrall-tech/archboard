@@ -41,7 +41,7 @@ export type { DashboardDraft, EditorSettings } from './api/tipos';
 
 export { DashboardList, newGridDashboard } from './telas/ListaDePaineis';
 export type { DashboardListProps } from './telas/ListaDePaineis';
-export type { DashboardSummary, DisplayLinkInfo, DisplayLinkRequest, CreatedDisplayLink } from './api/tipos';
+export type { DashboardSummary, DisplayLinkInfo, DisplayLinkRequest, CreatedDisplayLink, AssetInfo } from './api/tipos';
 export { DatasetCatalog } from './telas/CatalogoDeDatasets';
 export type { DatasetInfo, DatasetDocument, ConnectionInfo, ConnectionKind, ConnectionRequest } from './api/tipos';
 export { TenantSettings } from './telas/ParametrosDoTenant';

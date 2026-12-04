@@ -5,7 +5,7 @@ import { lerSse, type StreamEvent } from './sse';
 import type {
   ConnectionInfo, DashboardDraft, DashboardSummary, DatasetDocument, DashboardVersionInfo, DataRequest, DataResponse, DatasetInfo, EditorSettings, Release, ReleaseSummary,
   ReleaseTarget, SettingInfo, TargetKind, TargetOption, DisplayLinkInfo, DisplayLinkRequest, CreatedDisplayLink, ConnectionRequest,
-  AssistantDraftView, AssistantEvent, AssistantMessageBody, AssistantSessionView, AssistantWidgetType,
+  AssistantDraftView, AssistantEvent, AssistantMessageBody, AssistantSessionView, AssistantWidgetType, AssetInfo,
 } from './tipos';
 
 /** Token do hospedeiro: fixo ou obtido a cada chamada (renovação fica com o hospedeiro). */
@@ -98,6 +98,13 @@ export interface ApiClient {
   sendAssistantMessage(sessionId: string, body: AssistantMessageBody, onEvent: (e: AssistantEvent) => void, options?: RequestOptions): Promise<void>;
   /** Registra a decisão do autor sobre o rascunho. */
   decideAssistantDraft(sessionId: string, draftId: string, decision: 'accepted' | 'discarded', options?: RequestOptions): Promise<AssistantDraftView>;
+  /** Arquivos do tenant (imagens e fontes), do mais recente ao mais antigo. */
+  listAssets(options?: RequestOptions): Promise<AssetInfo[]>;
+  /** Envia um arquivo; tipo não aceito (inclusive SVG) vem como `asset.type.not-allowed`, grande demais como `asset.too-large`. */
+  uploadAsset(file: Blob, name: string, options?: RequestOptions): Promise<AssetInfo>;
+  /** Conteúdo do arquivo; no cliente do telão por link, só os arquivos que a publicação mostra. */
+  getAssetContent(id: string, options?: RequestOptions): Promise<Blob>;
+  deleteAsset(id: string, options?: RequestOptions): Promise<void>;
 }
 
 /** Canal de tempo real de um widget, ou a prévia de um dataset `stream`. */
@@ -205,9 +212,40 @@ function makeCall(options: ApiClientOptions, baseUrl: string): Call {
   return call;
 }
 
+type Raw = (method: 'GET' | 'POST', path: string, body: Blob | undefined, ro?: RequestOptions) => Promise<Response>;
+
+/** Requisição com corpo ou resposta binária (arquivos); erro vira ArchBoardProblem, como em `makeCall`. */
+function makeRaw(options: ApiClientOptions, baseUrl: string): Raw {
+  const doFetch = options.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));
+  return async (method, path, body, ro = {}) => {
+    const headers: Record<string, string> = { Accept: `*/*, ${PROBLEM_JSON}` };
+    if (options.locale) headers['Accept-Language'] = options.locale;
+    const token = typeof options.token === 'function' ? await options.token() : options.token;
+    if (token) headers.Authorization = `${options.scheme ?? 'Bearer'} ${token}`;
+    if (body !== undefined) headers['Content-Type'] = 'application/octet-stream';
+    let response: Response;
+    try {
+      response = await doFetch(baseUrl + path, { method, headers, body, signal: ro.signal });
+    } catch (cause) {
+      if (ro.signal?.aborted) throw cause;
+      throw new ArchBoardProblem({ status: 0, code: CLIENT_ERROR.NETWORK, cause });
+    }
+    if (!response.ok) {
+      const text = await response.text();
+      let parsed: unknown;
+      try { parsed = text ? JSON.parse(text) : undefined; } catch { parsed = undefined; }
+      throw parsed !== null && typeof parsed === 'object' && 'code' in (parsed as object)
+        ? ArchBoardProblem.fromBody(response.status, parsed)
+        : new ArchBoardProblem({ status: response.status, code: CLIENT_ERROR.HTTP, extensions: { status: response.status } });
+    }
+    return response;
+  };
+}
+
 export function createApiClient(options: ApiClientOptions): ApiClient {
   const baseUrl = options.baseUrl.replace(/\/+$/, '');
   const call = makeCall(options, baseUrl);
+  const raw = makeRaw(options, baseUrl);
   return {
     baseUrl,
     getRelease: (id, ro) => call<Release>('GET', `/releases/${encodeURIComponent(id)}`, undefined, ro),
@@ -262,6 +300,13 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     decideAssistantDraft: (sessionId, draftId, decision, ro) =>
       call<AssistantDraftView>('POST', `/assistant/sessions/${encodeURIComponent(sessionId)}/drafts/${encodeURIComponent(draftId)}/decision`,
         { decision }, ro),
+    listAssets: (ro) => call<AssetInfo[]>('GET', '/assets', undefined, ro),
+    uploadAsset: async (file, name, ro) => {
+      const r = await raw('POST', `/assets?${new URLSearchParams({ name }).toString()}`, file, ro);
+      return (await r.json()) as AssetInfo;
+    },
+    getAssetContent: async (id, ro) => (await raw('GET', `/assets/${encodeURIComponent(id)}`, undefined, ro)).blob(),
+    deleteAsset: async (id, ro) => { await call<unknown>('DELETE', `/assets/${encodeURIComponent(id)}`, undefined, ro); },
   };
 }
 
@@ -288,6 +333,9 @@ function createDisplayClient(options: ApiClientOptions, token: string): ApiClien
     openStream: (target, onEvent, ro) => (target.preview ? recusar()
       : abrirCanal({ ...options, token, scheme: 'Display' }, base.baseUrl,
         `/display/streams/${encodeURIComponent(target.dataset)}?${new URLSearchParams({ widgetId: target.widgetId }).toString()}`, onEvent, ro)),
+    // Imagens do telão: só as que a publicação do link mostra (RFC-003, seção 4.1).
+    getAssetContent: async (id, ro) =>
+      (await makeRaw({ ...options, token, scheme: 'Display' }, base.baseUrl)('GET', `/display/assets/${encodeURIComponent(id)}`, undefined, ro)).blob(),
     forDisplay: (t) => createDisplayClient(options, t),
   };
 }

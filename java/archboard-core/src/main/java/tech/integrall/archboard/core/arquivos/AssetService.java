@@ -24,6 +24,8 @@ import tech.integrall.archboard.core.permissao.Action;
 import tech.integrall.archboard.core.permissao.PermissionEvaluator;
 import tech.integrall.archboard.core.permissao.ResourceRef;
 import tech.integrall.archboard.core.permissao.ResourceType;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Repositório de arquivos do tenant (add-templates-packages-server, A.1; RFC-003, seção 4). Quem edita painéis envia
@@ -33,6 +35,9 @@ import tech.integrall.archboard.core.permissao.ResourceType;
 public final class AssetService {
 
     private static final String RESOURCE = "asset";
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+    /** Tipo do widget que mostra arquivos do repositório (RFC-003, seção 4.1). */
+    public static final String IMAGE_WIDGET = "image";
     /** Caracteres do nome mostrado. */
     public static final int MAX_NAME = 200;
 
@@ -115,6 +120,38 @@ public final class AssetService {
     public byte[] content(Scope scope, String id) {
         requireView(scope);
         return store.content(scope.tenantId(), id).orElseThrow(() -> new NotFoundException(RESOURCE, id));
+    }
+
+    /**
+     * O conteúdo para o telão por link (ADR-024): o escopo do link não tem papéis, então a regra é outra. Só sai o
+     * arquivo que algum widget {@code image} da publicação do link referencia; o token não abre o repositório.
+     *
+     * @param documentJson documento da publicação do link
+     */
+    public StoredAsset infoForDisplay(Scope scope, String documentJson, String id) {
+        if (!referencedImages(documentJson).contains(id)) {
+            throw new NotFoundException(RESOURCE, id);
+        }
+        return store.find(scope.tenantId(), id).orElseThrow(() -> new NotFoundException(RESOURCE, id));
+    }
+
+    /** Conteúdo de {@link #infoForDisplay}. */
+    public byte[] contentForDisplay(Scope scope, String documentJson, String id) {
+        infoForDisplay(scope, documentJson, id);
+        return store.content(scope.tenantId(), id).orElseThrow(() -> new NotFoundException(RESOURCE, id));
+    }
+
+    /** Ids de arquivo que os widgets {@code image} do documento referenciam ({@code props.asset}). */
+    public static java.util.Set<String> referencedImages(String documentJson) {
+        java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+        JsonNode widgets = JSON.readTree(documentJson).path("widgets");
+        for (JsonNode w : widgets) {
+            JsonNode asset = w.path("props").path("asset");
+            if (IMAGE_WIDGET.equals(w.path("type").asString(null)) && asset.isString()) {
+                ids.add(asset.asString());
+            }
+        }
+        return ids;
     }
 
     public void delete(Scope scope, String id) {

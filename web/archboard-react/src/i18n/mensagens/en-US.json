@@ -132,6 +132,16 @@
   "widget.ia.rich-text": "Static text with headings, lists, bold, italics and https links (restricted Markdown).",
   "widget.ia.date-time": "Clock with the browser's current date and time.",
   "widget.ia.marquee": "Text scrolling from right to left, for notices on wall displays; can be paused.",
+  "widget.tipo.image": "Image",
+  "widget.ia.image": "Image from the tenant's file repository (logo, photo, illustration), chosen by the author; external URLs are not accepted.",
+  "widget.imagem.vazia": "No image chosen",
+  "widget.imagem.erro": "The image could not be loaded",
+  "widget.imagem.contain": "Fit whole image",
+  "widget.imagem.cover": "Fill, cropping",
+  "widget.imagem.fill": "Stretch",
+  "widget.config.arquivo": "File",
+  "widget.config.texto-alternativo": "Alternative text",
+  "widget.config.ajuste": "Fit",
   "widget.papel.region": "Region",
   "widget.config.recorte": "Boundaries",
   "widget.mapa.uf": "States",
@@ -917,5 +927,9 @@
   "parametros.chave.templates.product-enabled": "Show the product templates",
   "parametros.chave.packages.import-enabled": "Allow importing packages",
   "parametros.chave.packages.export-enabled": "Allow exporting packages",
-  "parametros.chave.mobile.unsupported-widget": "Widget without a native version in the app"
+  "parametros.chave.mobile.unsupported-widget": "Widget without a native version in the app",
+  "editor.arquivo.carregando": "Loading files…",
+  "editor.arquivo.escolher": "Choose a file",
+  "editor.arquivo.nenhum": "No files",
+  "editor.arquivo.enviar": "Upload image"
 }
