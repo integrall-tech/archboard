@@ -14,3 +14,14 @@ spring:
       static-locations: classpath:/static/,file:${ARCHBOARD_WEB_DIR:/app/web}/
 server:
   port: ${PORT:8080}
+# Saúde (ADR-027, item 4): só /actuator/health, sem detalhes; liveness e readiness para orquestradores.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true

@@ -68,3 +68,8 @@ O `tomcat-embed-core`, servidor web padrão do Spring Boot e o mesmo que o Venda
 Como o `archboard-server` vai na imagem Docker (ADR-027), esses arquivos são distribuídos. Fica admitida a **exceção 4**: os schemas XML embutidos no `tomcat-embed-core`, sob CDDL-1.0 e EPL-2.0, distribuídos sem modificação dentro do jar do Tomcat. São arquivos de dados para validar descritores, e não código ligado ao ArchBoard. A exceção não vale para nenhuma outra dependência sob CDDL ou EPL fora das exceções 1 a 3. Decisão do decisor em 04/12/2026.
 
 Alternativas consideradas: trocar o Tomcat pelo Jetty (EPL-2.0 ou Apache-2.0, a conferir se também embute schemas e diferente do servidor do VendaX) e retirar os schemas do jar na montagem da imagem (frágil, e altera um artefato de terceiros).
+
+## Adendo de 04/12/2026 — Sistema base da imagem do modo serviço
+
+A imagem `eclipse-temurin:21-jre-noble` leva, além do JRE, o sistema base do Ubuntu 24.04 (bash, coreutils, glibc e outros pacotes sob GPL, LGPL e licenças variadas). Como o JRE, é **plataforma**: são programas e bibliotecas do sistema operacional, executados como processos separados ou ligados pelo próprio JRE, e não dependências do código do ArchBoard. A exceção de plataforma do adendo de 04/12/2026 ("Runtime Java na imagem do modo serviço") passa a cobrir também o sistema base da imagem `eclipse-temurin`, sem modificação. A regra para dependências do código continua a mesma. [proposto ao decisor em 04/12/2026]
+

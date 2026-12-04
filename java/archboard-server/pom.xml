@@ -53,6 +53,17 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-log4j2</artifactId>
         </dependency>
+        <!-- Verificação de saúde da imagem (ADR-027, item 4): só /actuator/health. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter-logging</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
         <!-- Validação do JWT por JWKS (ADR-027, item 1): só o decodificador JOSE do Spring Security, sem a cadeia de filtros. -->
         <dependency>
             <groupId>org.springframework.security</groupId>
@@ -94,6 +105,8 @@
     </dependencies>
 
     <build>
+        <!-- Nome fixo: o Dockerfile copia target/archboard-server.jar. -->
+        <finalName>archboard-server</finalName>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

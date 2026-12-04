@@ -102,6 +102,16 @@ Além das dependências da biblioteca, listadas acima. O servidor usa Log4j 2 no
 | `org.springframework:spring-jdbc` | 7.0.9 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
 | `org.springframework:spring-tx` | 7.0.9 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
 | `org.yaml:snakeyaml` | 2.6 | Apache-2.0 | — | compile (transitiva) | server | `<licenses>` do POM (Apache-2.0); o jar não traz LICENSE, 2026-12-04 [confirmado no POM] |
+| `io.micrometer:micrometer-core` | 1.17.1 | Apache-2.0; embute trechos do Netty, do Commons Lang, do Moshi e do Spring (Apache-2.0) | — | compile (transitiva) | server | `META-INF/LICENSE` e `META-INF/NOTICE` do jar, 2026-12-04 [confirmado] |
+| `io.micrometer:micrometer-jakarta9` | 1.17.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE` do jar, 2026-12-04 [confirmado] |
+| `org.hdrhistogram:HdrHistogram` | 2.2.2 | BSD-2-Clause, opção usada; ou domínio público (CC0) | — | runtime (transitiva) | server | `META-INF/LICENSE.txt` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-actuator` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE.txt` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-actuator-autoconfigure` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE.txt` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-health` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE.txt` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-micrometer-metrics` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE.txt` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-micrometer-observation` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE.txt` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-starter-actuator` | 4.1.1 | Apache-2.0 | — | compile | server | `META-INF/LICENSE.txt` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-starter-micrometer-metrics` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE.txt` do jar, 2026-12-04 [confirmado] |
 
 ### Teste
 
