@@ -55,7 +55,13 @@ public final class AssistantService {
     private static final String RESOURCE_DRAFT = "assistant.draft";
     private static final String RESOURCE_DASHBOARD = "dashboard";
 
+    /** Implementação do hospedeiro: tem preferência sobre a padrão (ADR-026, adendo, item 3). */
     private final DesignAssistant assistant;
+    /** Implementação padrão por chave (módulo {@code archboard-assistant}); {@code null} sem o módulo. */
+    private final DesignAssistantFactory factory;
+    private final tech.integrall.archboard.core.dados.conexao.ConnectionStore connections;
+    private final tech.integrall.archboard.core.seguranca.SecretCipher cipher;
+    private final tech.integrall.archboard.core.dados.saida.OutboundPolicy outbound;
     private final AssistantSessionStore store;
     private final DashboardService dashboards;
     private final DashboardFormat format;
@@ -75,7 +81,30 @@ public final class AssistantService {
     public AssistantService(DesignAssistant assistant, AssistantSessionStore store, DashboardService dashboards,
                             DashboardFormat format, DatasetService datasets, DataService data, TenantSettings settings,
                             PermissionEvaluator permissions, AuditSink audit, Clock clock) {
+        this(assistant, null, null, null, null, store, dashboards, format, datasets, data, settings, permissions, audit, clock);
+    }
+
+    /**
+     * Com a escolha por tenant (ADR-026, adendo): o assistente do hospedeiro; senão, a implementação padrão com a
+     * chave da conexão {@code llm} do tenant ({@code assistant.connection}); senão, com {@code assistant.api-key}.
+     *
+     * @param factory     implementação padrão por chave; {@code null} sem o módulo {@code archboard-assistant}
+     * @param connections conexões do tenant, para a conexão {@code llm}
+     * @param cipher      decifra a chave da conexão
+     * @param outbound    política de saída, conferida a cada mensagem com conexão do tenant
+     */
+    public AssistantService(DesignAssistant assistant, DesignAssistantFactory factory,
+                            tech.integrall.archboard.core.dados.conexao.ConnectionStore connections,
+                            tech.integrall.archboard.core.seguranca.SecretCipher cipher,
+                            tech.integrall.archboard.core.dados.saida.OutboundPolicy outbound,
+                            AssistantSessionStore store, DashboardService dashboards,
+                            DashboardFormat format, DatasetService datasets, DataService data, TenantSettings settings,
+                            PermissionEvaluator permissions, AuditSink audit, Clock clock) {
         this.assistant = store == null ? null : assistant;
+        this.factory = store == null ? null : factory;
+        this.connections = connections;
+        this.cipher = cipher;
+        this.outbound = outbound;
         this.store = store;
         this.dashboards = Objects.requireNonNull(dashboards, "dashboards");
         this.format = Objects.requireNonNull(format, "format");
@@ -89,16 +118,31 @@ public final class AssistantService {
     }
 
     /**
-     * Há assistente na instalação: implementação presente e {@code assistant.available} ligado (ADR-026, item 5).
-     * Sem ele, o editor não mostra o botão: {@link #applyAvailability} ajusta {@code assistant.enabled} efetivo.
+     * Há assistente para o tenant (ADR-026, item 5, e adendo, item 3): {@code assistant.available} ligado e uma
+     * implementação, do hospedeiro ou a padrão com chave (conexão {@code llm} do tenant ou da instalação). Sem ele, o
+     * editor não mostra o botão: {@link #applyAvailability} ajusta {@code assistant.enabled} efetivo.
      */
-    public boolean available() {
-        return assistant != null && settings.installation().get(SettingsCatalog.ASSISTANT_AVAILABLE);
+    public boolean available(String tenantId) {
+        if (store == null || !settings.installation().get(SettingsCatalog.ASSISTANT_AVAILABLE)) {
+            return false;
+        }
+        if (assistant != null) {
+            return true;
+        }
+        if (factory == null) {
+            return false;
+        }
+        String conn = settings.get(tenantId, SettingsCatalog.ASSISTANT_CONNECTION);
+        if (conn != null && !conn.isBlank()) {
+            return tenantConnection(tenantId, conn).isPresent();
+        }
+        String key = settings.installation().get(SettingsCatalog.ASSISTANT_API_KEY);
+        return key != null && !key.isBlank();
     }
 
     /** Ajusta os valores efetivos do editor ({@code /settings/effective}): sem assistente, {@code assistant.enabled} é falso. */
-    public void applyAvailability(java.util.Map<String, JsonNode> effective) {
-        if (!available() && effective.containsKey(SettingsCatalog.ASSISTANT_ENABLED.key())) {
+    public void applyAvailability(String tenantId, java.util.Map<String, JsonNode> effective) {
+        if (!available(tenantId) && effective.containsKey(SettingsCatalog.ASSISTANT_ENABLED.key())) {
             effective.put(SettingsCatalog.ASSISTANT_ENABLED.key(), JSON.getNodeFactory().booleanNode(false));
         }
     }
@@ -155,7 +199,38 @@ public final class AssistantService {
                     .map(d -> JSON.readTree(d.patchJson()))
                     .orElseThrow(() -> new NotFoundException(RESOURCE_DRAFT, draftId));
         }
-        return new Prepared(scope, session, text, sel, currentDraft, locale);
+        Chosen chosen = choose(scope.tenantId());
+        return new Prepared(scope, session, text, sel, currentDraft, locale, chosen);
+    }
+
+    /** O assistente desta mensagem e se a chave é do próprio tenant (que então escolhe o modelo livremente). */
+    private record Chosen(DesignAssistant assistant, boolean ownConnection) {
+    }
+
+    /** Escolhe o assistente da mensagem; com conexão do tenant, decifra a chave e confere a política de saída. */
+    private Chosen choose(String tenantId) {
+        if (assistant != null) {
+            return new Chosen(assistant, false);
+        }
+        String conn = settings.get(tenantId, SettingsCatalog.ASSISTANT_CONNECTION);
+        if (conn != null && !conn.isBlank()) {
+            var c = tenantConnection(tenantId, conn)
+                    .orElseThrow(() -> new AssistantException(AssistantException.UNAVAILABLE, Map.of()));
+            // DNS resolvido de novo antes de cada saída (ADR-025, item 4).
+            outbound.check(tenantId, java.net.URI.create(c.url()));
+            return new Chosen(factory.create(c.url(), cipher.decrypt(tenantId, c.secret())), true);
+        }
+        return new Chosen(factory.create(settings.installation().get(SettingsCatalog.ASSISTANT_BASE_URL),
+                settings.installation().get(SettingsCatalog.ASSISTANT_API_KEY)), false);
+    }
+
+    /** A conexão {@code llm} do tenant, com segredo. */
+    private java.util.Optional<tech.integrall.archboard.core.dados.conexao.StoredConnection> tenantConnection(String tenantId, String key) {
+        if (connections == null || cipher == null || outbound == null) {
+            return java.util.Optional.empty();
+        }
+        return connections.find(tenantId, key)
+                .filter(c -> c.kind() == tech.integrall.archboard.core.dados.conexao.ConnectionKind.LLM && c.secret() != null);
     }
 
     /** Uma mensagem conferida, pronta para rodar no canal SSE. */
@@ -166,9 +241,11 @@ public final class AssistantService {
         private final List<String> selection;
         private final JsonNode currentDraft;
         private final String locale;
+        private final Chosen chosen;
 
         private Prepared(Scope scope, AssistantSessionStore.Session session, String text, List<String> selection,
-                         JsonNode currentDraft, String locale) {
+                         JsonNode currentDraft, String locale, Chosen chosen) {
+            this.chosen = chosen;
             this.scope = scope;
             this.session = session;
             this.text = text;
@@ -202,7 +279,8 @@ public final class AssistantService {
             AssistantToolbox tools = null;
             try {
                 tools = toolbox(sink);
-                assistant.respond(new AssistantRequest(session.id(), locale, model(tenant), history, text, cancelled), tools, sink);
+                chosen.assistant().respond(new AssistantRequest(session.id(), locale, model(tenant, chosen.ownConnection()), history, text,
+                        cancelled), tools, sink);
                 end = new AssistantEvent.Done(tools.tokens(), tools.toolCalls());
             } catch (AssistantBudgetExceededException e) {
                 end = new AssistantEvent.Error(AssistantBudgetExceededException.CODE);
@@ -224,8 +302,8 @@ public final class AssistantService {
             details.put("draftId", d.draftId());
             details.put("summary", d.summary() == null ? "" : d.summary());
             details.put("operations", d.patch().path("ops").size());
-            if (assistant.promptVersion() != null) {
-                details.put("promptVersion", assistant.promptVersion());
+            if (chosen.assistant().promptVersion() != null) {
+                details.put("promptVersion", chosen.assistant().promptVersion());
             }
             record(AuditEventTypes.ASSISTANT_DRAFT_PROPOSED, details);
         }
@@ -301,7 +379,7 @@ public final class AssistantService {
 
     /** Instalação com assistente, tenant com ele ligado e permissão de editar o painel (que precisa existir). */
     private void requireUsable(Scope scope, String dashboardId) {
-        if (!available()) {
+        if (!available(scope.tenantId())) {
             throw new AssistantException(AssistantException.UNAVAILABLE, Map.of());
         }
         if (!settings.get(scope.tenantId(), SettingsCatalog.ASSISTANT_ENABLED)) {
@@ -315,7 +393,7 @@ public final class AssistantService {
 
     /** A sessão é de quem a criou: a de outro usuário responde como inexistente. */
     private AssistantSessionStore.Session own(Scope scope, String sessionId) {
-        if (!available()) {
+        if (!available(scope.tenantId())) {
             throw new AssistantException(AssistantException.UNAVAILABLE, Map.of());
         }
         return store.find(scope.tenantId(), sessionId)
@@ -323,9 +401,15 @@ public final class AssistantService {
                 .orElseThrow(() -> new NotFoundException(RESOURCE_SESSION, sessionId));
     }
 
-    /** {@code assistant.model} do tenant, se a instalação oferece; senão, o padrão da instalação. */
-    private String model(String tenantId) {
+    /**
+     * {@code assistant.model} do tenant: com chave própria, qualquer modelo do provedor; com a da instalação, só os
+     * de {@code assistant.models}. Sem escolha válida, o padrão da instalação (ADR-026, adendo, item 6).
+     */
+    private String model(String tenantId, boolean ownConnection) {
         String chosen = settings.get(tenantId, SettingsCatalog.ASSISTANT_MODEL);
+        if (ownConnection && chosen != null && !chosen.isBlank()) {
+            return chosen;
+        }
         List<String> offered = settings.installation().get(SettingsCatalog.ASSISTANT_MODELS);
         return chosen != null && offered.contains(chosen) ? chosen
                 : settings.installation().get(SettingsCatalog.ASSISTANT_DEFAULT_MODEL);

@@ -162,6 +162,8 @@ public final class SettingsCatalog {
     /** "O da instalação" na RFC-005: sem padrão no catálogo; a instalação define por {@code tenant-defaults}. */
     public static final SettingKey<String> ASSISTANT_PROVIDER = text(TENANT, G_INTERACOES, "assistant.provider", null);
     public static final SettingKey<String> ASSISTANT_MODEL = text(TENANT, G_INTERACOES, "assistant.model", null);
+    /** Conexão {@code llm} do tenant com a chave do provedor; vazio usa {@code assistant.api-key} (ADR-026, adendo). */
+    public static final SettingKey<String> ASSISTANT_CONNECTION = text(TENANT, G_INTERACOES, "assistant.connection", null);
     public static final SettingKey<Integer> ASSISTANT_MAX_TOKENS_PER_MESSAGE = integer(TENANT, G_INTERACOES,
             "assistant.max-tokens-per-message", 20000, 1, null);
     public static final SettingKey<Integer> ASSISTANT_MAX_TOOL_CALLS = integer(TENANT, G_INTERACOES,

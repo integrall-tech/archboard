@@ -9,7 +9,9 @@ public enum ConnectionKind {
     JDBC("jdbc", Set.of()),
     HTTP("http", Set.of("http", "https")),
     WEBSOCKET("websocket", Set.of("ws", "wss")),
-    MQTT("mqtt", Set.of("tcp", "ssl", "mqtt", "mqtts"));
+    MQTT("mqtt", Set.of("tcp", "ssl", "mqtt", "mqtts")),
+    /** Chave do provedor de modelo do assistente (ADR-026, adendo); não serve a dataset. */
+    LLM("llm", Set.of("https"));
 
     private final String value;
     private final Set<String> schemes;
@@ -36,6 +38,11 @@ public enum ConnectionKind {
     /** Leva cabeçalho secreto (nome e valor) em vez de usuário e senha. */
     public boolean secretHeader() {
         return this == HTTP || this == WEBSOCKET;
+    }
+
+    /** Conexão que um dataset pode usar: todas menos a {@code llm}, que é só do assistente. */
+    public boolean forDatasets() {
+        return this != LLM;
     }
 
     public static Optional<ConnectionKind> of(String value) {
