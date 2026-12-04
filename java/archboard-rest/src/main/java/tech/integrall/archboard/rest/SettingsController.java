@@ -46,7 +46,7 @@ public class SettingsController {
     public java.util.Map<String, JsonNode> effective(Scope scope) {
         java.util.Map<String, JsonNode> values = new java.util.LinkedHashMap<>(settings.effectiveForEditor(scope));
         if (assistants != null) {
-            assistants.applyAvailability(values);
+            assistants.applyAvailability(scope.tenantId(), values);
         }
         return values;
     }

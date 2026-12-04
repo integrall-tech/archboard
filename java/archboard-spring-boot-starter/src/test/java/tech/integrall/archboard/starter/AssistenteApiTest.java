@@ -170,12 +170,60 @@ class AssistenteApiTest {
         ApiDeTeste.runner().withPropertyValues("archboard.assistant.api-key=sk-or-teste")
                 .withBean(AssistantSessionStore.class, InMemoryAssistantSessionStore::new)
                 .withBean(DesignAssistant.class, () -> MEDIDOR).run(ctx -> {
-                    var padrao = ctx.getBean(ArchBoardAutoConfiguration.AssistentePadrao.class);
-                    assertThat(padrao.assistant()).isInstanceOf(tech.integrall.archboard.assistant.DefaultDesignAssistant.class);
+                    assertThat(ctx.getBean(tech.integrall.archboard.core.assistente.DesignAssistantFactory.class))
+                            .isInstanceOf(tech.integrall.archboard.assistant.DefaultDesignAssistantFactory.class);
                     var servico = ctx.getBean(tech.integrall.archboard.core.assistente.AssistantService.class);
                     java.lang.reflect.Field f = servico.getClass().getDeclaredField("assistant");
                     f.setAccessible(true);
                     assertThat(f.get(servico)).isSameAs(MEDIDOR);
                 });
+    }
+
+    // ADR-026, adendo: chave do provedor numa conexão llm do tenant. Cenários: Tenant com chave própria; Conexão de
+    // outro tipo; Dataset numa conexão llm.
+    @Test
+    void chaveNumaConexaoLlmDoTenant() {
+        String mestra = java.util.Base64.getEncoder().encodeToString(new byte[32]);
+        comApi(ApiDeTeste.runner().withPropertyValues("archboard.secrets.master-key=k1:" + mestra,
+                "archboard.security.block-private-hosts=false"), mvc -> {
+            mvc.perform(como(put(BASE + "/settings/http.allowed-hosts"), "t1", "tito", "DASH_ADMIN")
+                    .content("{\"value\": [\"127.0.0.1\"]}")).andExpect(status().isOk());
+            // Sem chave na instalação e sem conexão: indisponível.
+            mvc.perform(como(get(BASE + "/settings/effective"), "t1", "ana", AUTOR))
+                    .andExpect(jsonPath("$['assistant.enabled']").value(false));
+
+            mvc.perform(como(put(BASE + "/connections/ia.openrouter"), "t1", "root", "PLATFORM_ADMIN")
+                            .content("{\"kind\": \"llm\", \"url\": \"https://127.0.0.1:1/api/v1\", \"secret\": \"sk-or-do-tenant\"}"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("llm"));
+            mvc.perform(como(put(BASE + "/connections/erp.api"), "t1", "root", "PLATFORM_ADMIN")
+                            .content("{\"kind\": \"http\", \"url\": \"https://127.0.0.1:1/v1\", \"secretName\": \"Authorization\","
+                                    + " \"secret\": \"Bearer x\"}"))
+                    .andExpect(status().isOk());
+            String conexoes = mvc.perform(como(get(BASE + "/connections"), "t1", "root", "PLATFORM_ADMIN"))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(conexoes).contains("ia.openrouter").doesNotContain("sk-or-do-tenant");
+
+            // Conexão de outro tipo: recusada ao gravar o parâmetro.
+            mvc.perform(como(put(BASE + "/settings/assistant.connection"), "t1", "tito", "DASH_ADMIN")
+                            .content("{\"value\": \"erp.api\"}"))
+                    .andExpect(status().is4xxClientError()).andExpect(jsonPath("$.code").value("assistant.connection.invalid"));
+            mvc.perform(como(put(BASE + "/settings/assistant.connection"), "t1", "tito", "DASH_ADMIN")
+                            .content("{\"value\": \"ia.openrouter\"}"))
+                    .andExpect(status().isOk());
+            // Tenant com chave própria: o botão aparece; outro tenant, sem conexão, continua sem.
+            mvc.perform(como(get(BASE + "/settings/effective"), "t1", "ana", AUTOR))
+                    .andExpect(jsonPath("$['assistant.enabled']").value(true));
+            mvc.perform(como(get(BASE + "/settings/effective"), "t2", "ana", AUTOR))
+                    .andExpect(jsonPath("$['assistant.enabled']").value(false));
+            String todos = mvc.perform(como(get(BASE + "/settings"), "t1", "tito", "DASH_ADMIN"))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(todos).doesNotContain("sk-or-do-tenant");
+
+            // Dataset numa conexão llm: recusado.
+            mvc.perform(como(put(BASE + "/datasets/ia.dados"), "t1", "root", "PLATFORM_ADMIN")
+                            .content("{\"name\": \"X\", \"type\": \"http\", \"connection\": \"ia.openrouter\","
+                                    + " \"scope\": {\"tenant\": \"required\"}, \"definition\": {\"path\": \"/x\"}}"))
+                    .andExpect(status().is4xxClientError()).andExpect(jsonPath("$.code").value("dataset.connection.kind"));
+        });
     }
 }

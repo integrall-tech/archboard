@@ -103,9 +103,16 @@ public class ArchBoardAutoConfiguration {
     @ConditionalOnMissingBean
     TenantSettings archBoardTenantSettings(SettingsProvider provider, InstallationSettings installation,
                                            PermissionEvaluator permissions, AuditSink audit,
-                                           ObjectProvider<SettingChangeListener> listeners, ObjectProvider<Clock> clock) {
+                                           ObjectProvider<SettingChangeListener> listeners, ObjectProvider<Clock> clock,
+                                           ObjectProvider<ConnectionStore> connectionStore) {
+        // assistant.connection só aponta para conexão llm do tenant (ADR-026, adendo, item 7).
+        java.util.List<tech.integrall.archboard.core.configuracao.SettingValidator> validators = new java.util.ArrayList<>();
+        ConnectionStore cs = connectionStore.getIfAvailable();
+        if (cs != null) {
+            validators.add(new tech.integrall.archboard.core.assistente.AssistantConnectionValidator(cs));
+        }
         return new TenantSettings(provider, installation, permissions, audit, clock.getIfAvailable(Clock::systemUTC),
-                listeners.orderedStream().toList());
+                listeners.orderedStream().toList(), validators);
     }
 
     @Bean
@@ -154,9 +161,11 @@ public class ArchBoardAutoConfiguration {
     @ConditionalOnMissingBean
     DatasetService archBoardDatasetService(DatasetStore store, ObjectProvider<DatasetProvider> providers,
                                            ConnectionRegistry connections, PermissionEvaluator permissions,
-                                           TenantSettings settings, AuditSink audit, ObjectProvider<Clock> clock) {
+                                           TenantSettings settings, AuditSink audit, ObjectProvider<Clock> clock,
+                                           ObjectProvider<ConnectionStore> connectionStore) {
+        // Dataset numa conexão llm é recusado (ADR-026, adendo, item 7).
         return new DatasetService(store, providers.orderedStream().toList(), connections, permissions, settings, audit,
-                clock.getIfAvailable(Clock::systemUTC));
+                clock.getIfAvailable(Clock::systemUTC), connectionStore.getIfAvailable());
     }
 
     /** Política das chamadas de saída: hosts permitidos e endereços privados (ADR-025). DNS do JDK por padrão. */
@@ -221,22 +230,17 @@ public class ArchBoardAutoConfiguration {
     @ConditionalOnMissingBean
     tech.integrall.archboard.core.assistente.AssistantService archBoardAssistantService(
             ObjectProvider<tech.integrall.archboard.core.assistente.DesignAssistant> assistant,
-            ObjectProvider<AssistentePadrao> padrao,
+            ObjectProvider<tech.integrall.archboard.core.assistente.DesignAssistantFactory> factory,
+            ObjectProvider<ConnectionStore> connectionStore, ObjectProvider<SecretCipher> cipher,
+            ObjectProvider<tech.integrall.archboard.core.dados.saida.OutboundPolicy> outbound,
             ObjectProvider<tech.integrall.archboard.core.assistente.AssistantSessionStore> store, DashboardService dashboards,
             DashboardFormat format, DatasetService datasets, DataService data, TenantSettings settings,
             PermissionEvaluator permissions, AuditSink audit, ObjectProvider<Clock> clock) {
-        // O do hospedeiro tem preferência; sem ele, o do módulo archboard-assistant, se houver chave (ADR-026, item 1).
-        tech.integrall.archboard.core.assistente.DesignAssistant escolhido = assistant.getIfUnique();
-        if (escolhido == null) {
-            AssistentePadrao p = padrao.getIfAvailable();
-            escolhido = p == null ? null : p.assistant();
-        }
-        return new tech.integrall.archboard.core.assistente.AssistantService(escolhido, store.getIfAvailable(),
+        // O do hospedeiro tem preferência; sem ele, o do módulo archboard-assistant, com a chave da conexão llm do
+        // tenant ou a da instalação, escolhida a cada mensagem (ADR-026, adendo, item 3).
+        return new tech.integrall.archboard.core.assistente.AssistantService(assistant.getIfUnique(), factory.getIfAvailable(),
+                connectionStore.getIfAvailable(), cipher.getIfAvailable(), outbound.getIfAvailable(), store.getIfAvailable(),
                 dashboards, format, datasets, data, settings, permissions, audit, clock.getIfAvailable(Clock::systemUTC));
-    }
-
-    /** Implementação padrão do módulo {@code archboard-assistant}; {@code assistant} é nulo sem {@code assistant.api-key}. */
-    public record AssistentePadrao(tech.integrall.archboard.core.assistente.DesignAssistant assistant) {
     }
 
     /** Com o módulo {@code archboard-assistant} no classpath: provedor por API compatível com a da OpenAI (ADR-026). */
@@ -245,14 +249,9 @@ public class ArchBoardAutoConfiguration {
     static class AssistenteDoModulo {
 
         @Bean
-        AssistentePadrao archBoardAssistentePadrao(InstallationSettings installation) {
-            String key = installation.get(SettingsCatalog.ASSISTANT_API_KEY);
-            if (key == null || key.isBlank()) {
-                return new AssistentePadrao(null);
-            }
-            return new AssistentePadrao(new tech.integrall.archboard.assistant.DefaultDesignAssistant(
-                    new tech.integrall.archboard.assistant.OpenAiCompatibleProvider(
-                            installation.get(SettingsCatalog.ASSISTANT_BASE_URL), key)));
+        @ConditionalOnMissingBean
+        tech.integrall.archboard.core.assistente.DesignAssistantFactory archBoardDesignAssistantFactory() {
+            return new tech.integrall.archboard.assistant.DefaultDesignAssistantFactory();
         }
     }
 

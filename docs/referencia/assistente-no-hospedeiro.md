@@ -30,7 +30,23 @@ Configure a instalação (RFC-005). A chave vem de variável de ambiente e nunca
 | `archboard.assistant.default-model` | `anthropic/claude-haiku-5.5` (padrão) |
 | `archboard.assistant.models` | modelos que o tenant pode escolher em `assistant.model` |
 
-Sem `api-key`, o módulo não liga o assistente. Com a chave, o starter usa a implementação padrão, a menos que o hospedeiro registre o próprio bean `DesignAssistant`, que tem preferência. [confirmado: `AssistenteApiTest`]
+### Chave por tenant: conexão `llm`
+
+Em vez da chave da instalação, cada tenant pode ter a própria (ADR-026, adendo):
+
+1. Na tela de Conexões, quem gere conexões cria uma conexão do tipo `llm`, com a URL base do provedor (por exemplo `https://openrouter.ai/api/v1`) e a chave como segredo. O segredo é cifrado e nunca volta na API.
+2. O host da URL precisa estar em `http.allowed-hosts` do tenant.
+3. Em Parâmetros, `assistant.connection` recebe a chave da conexão. Apontar para conexão de outro tipo, inexistente ou sem segredo é recusado.
+
+Com conexão própria, o tenant escolhe qualquer modelo do provedor em `assistant.model`. Com a chave da instalação, só os de `assistant.models`. Dataset que aponta para uma conexão `llm` é recusado.
+
+### Ordem de escolha
+
+1. O bean `DesignAssistant` do hospedeiro.
+2. A conexão `llm` do tenant (`assistant.connection`).
+3. `archboard.assistant.api-key` da instalação.
+
+Sem nenhum dos três, o assistente fica indisponível para o tenant. [confirmado: `AssistenteApiTest`, `AssistantServiceTest`]
 
 O módulo depende só do `archboard-core`, do JDK e do Jackson. O prompt de sistema fica em `sistema.md`, dentro do módulo, e o hash dele entra na auditoria de cada rascunho (`promptVersion`).
 

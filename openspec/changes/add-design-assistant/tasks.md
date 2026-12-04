@@ -25,7 +25,7 @@
 - [x] 3.1 Módulo `archboard-assistant`: implementação padrão com `ModelProvider` e o provedor OpenRouter (API compatível com a da OpenAI) por `java.net.http`; prompt versionado
 - [x] 3.2 Suíte de contrato do `DesignAssistant` com modelo simulado, no test-jar do `archboard-core`
 - [x] 3.3 Guia para o hospedeiro implementar a interface sobre o próprio runtime de agentes
-- [ ] 3.4 Conexão `llm` (migração `V7`), `assistant.connection` com prioridade sobre a chave da instalação, disponibilidade por tenant e provedor montado pela conexão (ADR-026, adendo)
+- [x] 3.4 Conexão `llm` (migração `V7`), `assistant.connection` com prioridade sobre a chave da instalação, disponibilidade por tenant e provedor montado pela conexão (ADR-026, adendo)
 
 ## 4. Designer
 
