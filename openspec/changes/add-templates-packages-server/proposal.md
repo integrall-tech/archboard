@@ -16,6 +16,6 @@ Para levar painéis entre ambientes e tenants, e para o produto rodar sozinho, f
 ## Impact
 
 - Specs novas: `packaging`.
-- Referências: ADR-005, ADR-012 e adendo de 04/12/2026, ADR-017 e adendo de 04/12/2026, ADR-027; RFC-001 (seção 7), RFC-003 (seção 4.1), RFC-004 (seções 4 e 5), RFC-005.
+- Referências: ADR-005, ADR-012 e adendo de 04/12/2026, ADR-017 e adendo de 04/12/2026, ADR-027, ADR-028; RFC-001 (seção 7), RFC-003 (seção 4.1), RFC-004 (seções 4 e 5), RFC-005.
 - Artefatos novos: módulo `archboard-server` (aplicação, fora do Maven Central) e a imagem `ghcr.io/integrall-tech/archboard-server`.
 - Contrato de tela: telas `templates` e `import-report` do protótipo.

@@ -108,3 +108,22 @@ O `archboard-server` SHALL trocar o JWT do produto chamador por um token de inco
 
 - **WHEN** uma página de outra origem tenta incorporar o painel
 - **THEN** o navegador recusa pelo `frame-ancestors`, que só lista as origens do tenant
+
+### Requirement: Importação atômica com ids preservados
+
+O sistema SHALL gravar a importação por uma única operação do `PackageImportStore`, tudo ou nada, e SHALL preservar o id dos painéis novos, para que a reimportação apareça como conflito (ADR-028).
+
+#### Scenario: Reimportação do mesmo pacote
+
+- **WHEN** um pacote já importado é analisado de novo no mesmo tenant
+- **THEN** os painéis aparecem como conflito, e não como novos
+
+#### Scenario: Arquivo com o mesmo id e outro conteúdo
+
+- **WHEN** o pacote traz um arquivo cujo id já existe no tenant com outro conteúdo
+- **THEN** o arquivo é gravado com id novo e os widgets `image` do pacote passam a apontar para ele
+
+#### Scenario: Instalação sem PackageImportStore
+
+- **WHEN** o hospedeiro usa lojas próprias e não fornece `PackageImportStore`
+- **THEN** a importação responde `package.import.unavailable` e a análise continua disponível
