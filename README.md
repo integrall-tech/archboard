@@ -155,7 +155,7 @@ O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONST
 | 5 | `add-http-and-stream-datasets` | Datasets HTTP, WebSocket e MQTT | Concluído (Java e React 0.4.0) |
 | 6 | `add-blueprint` | Interações por blueprint e linguagem de expressões | Concluído (Java e React 0.5.0) |
 | 7 | `add-design-assistant` | Assistente de IA no designer | Concluído (Java e React 0.6.0) |
-| 8 | `add-templates-packages-server` | Templates, pacotes e modo serviço | Em andamento |
+| 8 | `add-templates-packages-server` | Templates, pacotes e modo serviço | Concluído; a publicar (0.7.0 e imagem) |
 | 9 | `add-flutter-renderer` | Visualizador nativo em Flutter | — |
 
 ### Decisões principais
