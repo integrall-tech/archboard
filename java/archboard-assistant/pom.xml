@@ -17,7 +17,20 @@
     <properties>
         <!-- Publicado no Maven Central (ADR-019). -->
         <archboard.publish.skip>false</archboard.publish.skip>
+        <archboard.avaliacao.excluir>avaliacao-ia</archboard.avaliacao.excluir>
+        <archboard.avaliacao.incluir></archboard.avaliacao.incluir>
     </properties>
+
+    <profiles>
+        <!-- OPENROUTER_API_KEY=... mvn -pl archboard-assistant -am test -Pavaliacao-ia -->
+        <profile>
+            <id>avaliacao-ia</id>
+            <properties>
+                <archboard.avaliacao.excluir></archboard.avaliacao.excluir>
+                <archboard.avaliacao.incluir>avaliacao-ia</archboard.avaliacao.incluir>
+            </properties>
+        </profile>
+    </profiles>
 
     <dependencies>
         <dependency>
@@ -34,6 +47,15 @@
 
     <build>
         <plugins>
+            <!-- Avaliação com o modelo real (tag avaliacao-ia) só no perfil avaliacao-ia, localmente (ADR-009, adendo, item 10). -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludedGroups>${archboard.avaliacao.excluir}</excludedGroups>
+                    <groups>${archboard.avaliacao.incluir}</groups>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-enforcer-plugin</artifactId>

@@ -38,7 +38,7 @@
 
 ## 5. Testes
 
-- [ ] 5.1 Conjunto de pedidos de referência com painel esperado: no CI com modelo simulado; com o modelo real só localmente, por comando documentado
-- [ ] 5.2 Patch inválido é recusado e o agente recebe o erro
-- [ ] 5.3 Verificação de que nenhuma linha de dados vai ao modelo com a opção desligada
-- [ ] 5.4 E2E do fluxo pedido → rascunho → aceitar → desfazer
+- [x] 5.1 Conjunto de pedidos de referência com painel esperado: no CI com modelo simulado; com o modelo real só localmente, por comando documentado
+- [x] 5.2 Patch inválido é recusado e o agente recebe o erro
+- [x] 5.3 Verificação de que nenhuma linha de dados vai ao modelo com a opção desligada
+- [x] 5.4 E2E do fluxo pedido → rascunho → aceitar → desfazer
