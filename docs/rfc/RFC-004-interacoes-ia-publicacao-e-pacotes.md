@@ -184,6 +184,6 @@ Fluxo de importação:
 
 1. `POST /packages/analyze` recebe o ZIP no corpo e devolve o relatório: painéis (`new` ou `conflict`, com o nome do existente), datasets do pacote (`create`, `exists` ou `not-allowed`, com a conexão e se ela falta no tenant), datasets usados que não existem nem vêm no pacote (`missingDatasets`), arquivos (`new`, `same` ou `renamed`) e quantos painéis serão migrados. Nada é gravado.
 2. O usuário escolhe, por painel, entre criar cópia, substituir ou ignorar.
-3. `POST /packages/import` grava tudo numa transação.
+3. `POST /packages/import` grava tudo numa transação, pelo `PackageImportStore` (ADR-028): painéis novos com o id do pacote, conflitos resolvidos por cópia, substituição ou ignorar, arquivos reaproveitados pelo conteúdo ou com id novo e referências reescritas.
 
 Limites: tamanho máximo do ZIP, proteção contra caminhos fora da raiz e contra descompressão excessiva, tipos de arquivo de recurso restritos a imagens e fontes. Detalhes no adendo de 04/12/2026 ao ADR-012: conteúdo exportado, importação sem estado no servidor (o ZIP volta no `import`), datasets criados só se ausentes, limites da leitura, tipos aceitos sem SVG e permissão de `DASH_ADMIN`.
