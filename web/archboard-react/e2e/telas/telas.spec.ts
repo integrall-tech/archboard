@@ -100,3 +100,30 @@ test('datasets: o detalhe rola por dentro e a página não se alonga', async ({ 
   await page.getByTestId('save-dataset').scrollIntoViewIfNeeded();
   await expect(page.getByTestId('save-dataset')).toBeInViewport();
 });
+
+// Contrato de telas, `templates`: cartões com os dados do protótipo e o relatório ao aplicar (RFC-004, seção 4).
+test('templates: cartões, datasets ausentes, aplicar com relatório e acessibilidade', async ({ page }) => {
+  const avisos: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') avisos.push(m.text()); });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/telas/index.html?tela=templates');
+  await expect(page.locator('[data-screen="templates"]')).toHaveAttribute('data-state', 'ready');
+  const cards = page.getByTestId('template-cards').getByTestId('template-card');
+  await expect(cards).toHaveCount(4);
+  await expect(cards.nth(0)).toContainText('Visão do gestor comercial');
+  await expect(cards.nth(0)).toContainText('Todos os datasets presentes');
+  await expect(cards.nth(1)).toContainText('1 dataset(s) ausente(s)');
+  await expect(cards.nth(2)).toContainText('Canvas livre · 7 widgets');
+  await expect(cards.nth(3)).toContainText('2 dataset(s) ausente(s)');
+  expect(await axe(page)).toEqual([]);
+
+  await page.getByRole('button', { name: 'Aplicar o template Diretoria semanal' }).click();
+  const relatorio = page.getByTestId('template-report');
+  await expect(relatorio).toBeVisible();
+  await expect(relatorio.getByTestId('template-missing')).toContainText('ausente.4.2');
+  await expect(page.locator('.mantine-Modal-content')).toHaveCSS('opacity', '1');
+  expect(await axe(page)).toEqual([]);
+  await page.getByTestId('template-open').click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { abertos: string[] }).abertos)).toEqual(['do-template']);
+  expect(avisos).toEqual([]);
+});

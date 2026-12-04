@@ -32,6 +32,9 @@ Regiões sobrepostas, presentes em mais de uma tela:
 | `assistant` | Gaveta do assistente de IA | add-design-assistant |
 | `draft-accept`, `draft-discard` | Decisão sobre o rascunho da IA | add-design-assistant |
 | `import-report` | Relatório de análise de pacote | add-templates-packages-server |
+| `template-card`, `template-apply`, `template-report`, `template-open` | Cartão da galeria, aplicar, relatório de datasets presentes e ausentes, abrir o painel criado | add-templates-packages-server |
+| `open-templates` | Botão da lista de painéis que abre a galeria (com `onTemplates` do hospedeiro) | add-templates-packages-server |
+| `save-template`, `save-template-dialog` | Salvar o painel como template do tenant, no editor | add-templates-packages-server |
 
 ## Conteúdo dos widgets
 

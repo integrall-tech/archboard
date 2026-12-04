@@ -280,3 +280,43 @@ export interface AssetInfo {
   createdAt: string;
   createdBy?: string | null;
 }
+
+/** Template na galeria (RFC-004, seção 4), com os datasets que faltam no tenant de quem vê. */
+export interface TemplateSummary {
+  id: string;
+  /** `product` (do hospedeiro, só leitura) ou `tenant`. */
+  source: 'product' | 'tenant';
+  name: string;
+  category?: string | null;
+  mode: string;
+  widgetCount: number;
+  datasets: string[];
+  missingDatasets: string[];
+  /** Se há miniatura em `getTemplateThumbnail`. */
+  thumbnail: boolean;
+}
+
+/** Painel criado a partir de um template, com o relatório de datasets. */
+export interface AppliedTemplate {
+  dashboard: DashboardDraft;
+  presentDatasets: string[];
+  missingDatasets: string[];
+}
+
+export interface SaveTemplateRequest {
+  /** O rascunho gravado do painel vira o template. */
+  dashboardId: string;
+  name: string;
+  category?: string;
+  /** PNG, JPEG ou WebP em base64, sem o prefixo `data:`. */
+  thumbnail?: string;
+}
+
+export interface TemplateInfo {
+  id: string;
+  source: 'product' | 'tenant';
+  name: string;
+  category?: string | null;
+  createdAt?: string | null;
+  createdBy?: string | null;
+}
