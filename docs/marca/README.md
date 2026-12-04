@@ -27,7 +27,8 @@ Conjunto de 20 ícones coloridos (PNG 128 × 128, fundo transparente), no azul d
 | `exportar-imagem` | Exportar PNG (editor e visualizador) |
 | `historico` | Histórico |
 | `publicar` | Publicar |
-| `bloquear`, `camadas`, `dispositivos`, `duplicar`, `editar`, `excluir`, `grafico`, `novo`, `pasta`, `selecionar`, `varinha-magica` | Ainda sem uso |
+| `pasta` | Salvar como template |
+| `bloquear`, `camadas`, `dispositivos`, `duplicar`, `editar`, `excluir`, `grafico`, `novo`, `selecionar`, `varinha-magica` | Ainda sem uso |
 
 Os botões da barra mostram só o ícone (36 px, ícone de 24 px), com dica no ponteiro e no foco do teclado; o nome da ação é o rótulo acessível (`aria-label`), e o ícone é decorativo (`alt=""`). O hospedeiro troca qualquer ícone da barra pela propriedade `icons` do `ArchBoardProvider` (RFC-003, seção 5.1).
 

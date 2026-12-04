@@ -15,6 +15,8 @@ import { useChrome } from './useChrome';
 export interface DashboardListProps {
   /** Abrir um painel (no editor do hospedeiro). Também chamado depois de criar ou duplicar. */
   onOpen: (dashboardId: string) => void;
+  /** Abrir a galeria de templates (no hospedeiro); sem ela, o botão não aparece. */
+  onTemplates?: () => void;
 }
 
 /** Modos que o editor deste pacote edita: grade e canvas livre (ADR-004). */
@@ -54,7 +56,7 @@ export function newCanvasDashboard(name: string, tela: { width: number; height: 
   } as Dashboard;
 }
 
-export function DashboardList({ onOpen }: DashboardListProps) {
+export function DashboardList({ onOpen, onTemplates }: DashboardListProps) {
   const { api, i18n } = useArchBoard();
   const t = i18n.t;
   const chrome = useChrome();
@@ -163,9 +165,12 @@ export function DashboardList({ onOpen }: DashboardListProps) {
       <Group justify="space-between">
         <TextInput size="xs" w={280} type="search" aria-label={t('telas.paineis.buscar')} placeholder={t('telas.paineis.buscar')}
           value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
-        <Button size="xs" color={strong} autoContrast data-testid="new-dashboard" disabled={load.status !== 'ready'} onClick={() => setCreating(true)}>
-          {t('telas.paineis.novo')}
-        </Button>
+        <Group gap="xs">
+          {onTemplates && <Button size="xs" variant="default" data-testid="open-templates" onClick={onTemplates}>{t('telas.paineis.templates')}</Button>}
+          <Button size="xs" color={strong} autoContrast data-testid="new-dashboard" disabled={load.status !== 'ready'} onClick={() => setCreating(true)}>
+            {t('telas.paineis.novo')}
+          </Button>
+        </Group>
       </Group>
       {error !== null && <Text size="sm" role="alert">{problemMessage(error, t)}</Text>}
       <div style={{ overflowX: 'auto', border: `1px solid ${chrome.border}`, borderRadius: 8 }}>{body}</div>

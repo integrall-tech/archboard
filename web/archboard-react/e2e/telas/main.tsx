@@ -4,7 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MantineProvider } from '@mantine/core';
 import '@mantine/core/styles.css';
-import { ArchBoardProvider, DashboardList, DatasetCatalog, TenantSettings } from '../../src';
+import { ArchBoardProvider, DashboardList, DatasetCatalog, TemplateGallery, TenantSettings } from '../../src';
 import fixtures from '../../../../prototype/fixtures.json';
 import { datasetsDoPrototipo } from '../datasets-prototipo';
 
@@ -58,6 +58,14 @@ parametros.push(
   ia('assistant.max-tool-calls', 'INTEGER', 12, 12, 1),
   ia('assistant.max-sample-rows', 'INTEGER', 5, 5, 1),
 );
+// Templates do protótipo: "faltam" vira chaves de dataset ausentes.
+const templates = fixtures.templates.map((t, i) => {
+  const ausentes = Array.from({ length: t.faltam }, (_, n) => `ausente.${i + 1}.${n + 1}`);
+  return { id: i === 0 ? 'product:gestor-comercial' : `t${i + 1}`, source: i === 0 ? 'product' : 'tenant', name: t.nome, category: null,
+    mode: t.modo === 'Grade' ? 'grid' : 'canvas', widgetCount: t.widgets, datasets: ['vendas.total', ...ausentes], missingDatasets: ausentes,
+    thumbnail: false };
+});
+
 const gravados: unknown[] = [];
 (window as unknown as { gravados: unknown[] }).gravados = gravados;
 const abertos: string[] = [];
@@ -80,6 +88,11 @@ const fetchTelas: typeof fetch = async (input, init) => {
     gravados.push({ key, value: v });
     return json(200, { ...parametros.find((x) => x.key === key), value: typeof v === 'string' || typeof v === 'number' ? v : JSON.stringify(v), origin: 'TENANT' });
   }
+  if (url.endsWith('/templates') && metodo === 'GET') return json(200, templates);
+  if (url.endsWith('/apply') && metodo === 'POST') {
+    const t = templates.find((x) => url.includes(`/templates/${encodeURIComponent(x.id)}/`))!;
+    return json(201, { dashboard: { id: 'do-template', name: t.name, revision: 'r1' }, presentDatasets: ['vendas.total'], missingDatasets: t.missingDatasets });
+  }
   if (url.endsWith('/datasets') && metodo === 'GET') return json(200, datasets);
   if (url.endsWith('/connections') && metodo === 'GET') return json(200, conexoes);
   if (metodo === 'PUT') {
@@ -97,7 +110,8 @@ createRoot(document.getElementById('raiz')!).render(
   <StrictMode>
     <MantineProvider>
       <ArchBoardProvider baseUrl="/api/archboard/v1" fetch={fetchTelas}>
-        {tela === 'paineis' && <DashboardList onOpen={(id) => abertos.push(id)} />}
+        {tela === 'paineis' && <DashboardList onOpen={(id) => abertos.push(id)} onTemplates={() => abertos.push('templates')} />}
+        {tela === 'templates' && <TemplateGallery onOpen={(id) => abertos.push(id)} />}
         {tela === 'datasets' && <DatasetCatalog />}
         {tela === 'parametros' && <TenantSettings />}
       </ArchBoardProvider>

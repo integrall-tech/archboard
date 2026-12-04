@@ -35,6 +35,7 @@ import { DEFAULT_ICONS } from '../icones/nomes';
 import { BotaoExportar } from '../exportar/BotaoExportar';
 import { useStrongColor } from './cores';
 import { Historico } from './Historico';
+import { SalvarComoTemplate } from './SalvarComoTemplate';
 import { Publicacao } from './Publicacao';
 import { AbaDados } from './AbaDados';
 import { useDatasets } from './useDatasets';
@@ -154,6 +155,7 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
   const [help, setHelp] = useState(false);
   const [filtros, setFiltros] = useState(false);
   const [historico, setHistorico] = useState(false);
+  const [comoTemplate, setComoTemplate] = useState(false);
   // Aba do painel direito: a mesma ao trocar de widget selecionado.
   const [abaDireita, setAbaDireita] = useState<AbaDoWidget>('style');
   const exportRef = useRef<HTMLDivElement>(null);
@@ -366,7 +368,7 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
         onBlueprint={() => { setBlueprint((b) => !b); setPreview(false); store.select([]); }}
         settings={settings} onExit={onExit && (async () => { await saveNow(); onExit(); })} onHelp={() => setHelp(true)}
         onFilters={() => setFiltros(true)} filterCount={(doc.filters ?? []).length}
-        onHistory={() => setHistorico(true)} onPublish={() => setPublicar(true)}
+        onHistory={() => setHistorico(true)} onPublish={() => setPublicar(true)} onSaveTemplate={() => setComoTemplate(true)}
         exportButton={settings['export.image.enabled'] !== false
           ? <BotaoExportar target={exportRef} name={doc.name} background={theme.tokens.body} before={async () => {
               // Sem a moldura de seleção na imagem; espera o React redesenhar.
@@ -374,6 +376,13 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
               await new Promise((r) => requestAnimationFrame(() => r(undefined)));
             }} />
           : null} />
+      <SalvarComoTemplate opened={comoTemplate} onClose={() => setComoTemplate(false)} dashboardId={draft.id} name={doc.name}
+        target={exportRef} background={theme.tokens.body} before={async () => {
+          // O template parte do rascunho gravado; a miniatura, da tela sem a moldura de seleção.
+          await saved();
+          store.select([]);
+          await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+        }} />
       <Historico opened={historico} onClose={() => setHistorico(false)} dashboardId={draft.id} activeReleaseId={activeReleaseId}
         chrome={chrome} saveNow={saved} onRestored={restored} onReverted={(d) => setActiveReleaseId(d.activeReleaseId)} displayUrl={displayUrl} />
       <Publicacao opened={publicar} onClose={() => setPublicar(false)} doc={doc} dashboardId={draft.id} chrome={chrome} saveNow={saved}
@@ -500,6 +509,8 @@ interface CabecalhoProps {
   filterCount: number;
   onHistory: () => void;
   onPublish: () => void;
+  /** Salvar como template do tenant (RFC-004, seção 4). */
+  onSaveTemplate: () => void;
   /** "Exportar PNG", quando `export.image.enabled` está ligado. */
   exportButton: ReactNode;
   /** Gaveta do assistente aberta. */
@@ -507,7 +518,7 @@ interface CabecalhoProps {
   onAssistant: () => void;
 }
 
-function Cabecalho({ store, state, preview, onPreview, blueprint, onBlueprint, settings, onExit, onHelp, onFilters, filterCount, onHistory, onPublish, exportButton, assistant, onAssistant }: CabecalhoProps) {
+function Cabecalho({ store, state, preview, onPreview, blueprint, onBlueprint, settings, onExit, onHelp, onFilters, filterCount, onHistory, onPublish, onSaveTemplate, exportButton, assistant, onAssistant }: CabecalhoProps) {
   const strong = useStrongColor();
   const { i18n } = useArchBoard();
   const t = i18n.t;
@@ -566,6 +577,7 @@ function Cabecalho({ store, state, preview, onPreview, blueprint, onBlueprint, s
       <BotaoIcone icone="preview" padrao={DEFAULT_ICONS.preview} rotulo={t('editor.pre-visualizar')} aria-pressed={preview} variant={preview ? 'light' : 'default'}
         color={preview ? strong : undefined} style={preview ? { borderColor: `var(--mantine-color-${strong.replace('.', '-')})` } : undefined} onClick={onPreview} />
       {exportButton}
+      <BotaoIcone icone="saveTemplate" padrao={DEFAULT_ICONS.saveTemplate} rotulo={t('editor.template.botao')} data-testid="save-template" onClick={onSaveTemplate} />
       <BotaoIcone icone="history" padrao={DEFAULT_ICONS.history} rotulo={t('editor.historico.botao')} data-testid="open-history" onClick={onHistory} />
       {/* Ação principal: borda na cor primária. */}
       <BotaoIcone icone="publish" padrao={DEFAULT_ICONS.publish} rotulo={t('editor.publicar')} data-testid="open-publish" onClick={onPublish}

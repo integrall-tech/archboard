@@ -6,6 +6,7 @@ import type {
   ConnectionInfo, DashboardDraft, DashboardSummary, DatasetDocument, DashboardVersionInfo, DataRequest, DataResponse, DatasetInfo, EditorSettings, Release, ReleaseSummary,
   ReleaseTarget, SettingInfo, TargetKind, TargetOption, DisplayLinkInfo, DisplayLinkRequest, CreatedDisplayLink, ConnectionRequest,
   AssistantDraftView, AssistantEvent, AssistantMessageBody, AssistantSessionView, AssistantWidgetType, AssetInfo,
+  TemplateSummary, AppliedTemplate, SaveTemplateRequest, TemplateInfo,
 } from './tipos';
 
 /** Token do hospedeiro: fixo ou obtido a cada chamada (renovação fica com o hospedeiro). */
@@ -105,6 +106,15 @@ export interface ApiClient {
   /** Conteúdo do arquivo; no cliente do telão por link, só os arquivos que a publicação mostra. */
   getAssetContent(id: string, options?: RequestOptions): Promise<Blob>;
   deleteAsset(id: string, options?: RequestOptions): Promise<void>;
+  /** Galeria de templates: os do produto e os do tenant (RFC-004, seção 4). */
+  listTemplates(options?: RequestOptions): Promise<TemplateSummary[]>;
+  getTemplateThumbnail(id: string, options?: RequestOptions): Promise<Blob>;
+  /** Cria um painel novo a partir do template; devolve o painel e o relatório de datasets. */
+  applyTemplate(id: string, name?: string, options?: RequestOptions): Promise<AppliedTemplate>;
+  /** Salva o rascunho gravado de um painel como template do tenant. */
+  saveTemplate(body: SaveTemplateRequest, options?: RequestOptions): Promise<TemplateInfo>;
+  /** Só quem administra o tenant; template do produto vem como `template.read-only`. */
+  deleteTemplate(id: string, options?: RequestOptions): Promise<void>;
 }
 
 /** Canal de tempo real de um widget, ou a prévia de um dataset `stream`. */
@@ -307,6 +317,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     },
     getAssetContent: async (id, ro) => (await raw('GET', `/assets/${encodeURIComponent(id)}`, undefined, ro)).blob(),
     deleteAsset: async (id, ro) => { await call<unknown>('DELETE', `/assets/${encodeURIComponent(id)}`, undefined, ro); },
+    listTemplates: (ro) => call<TemplateSummary[]>('GET', '/templates', undefined, ro),
+    getTemplateThumbnail: async (id, ro) => (await raw('GET', `/templates/${encodeURIComponent(id)}/thumbnail`, undefined, ro)).blob(),
+    applyTemplate: (id, name, ro) => call<AppliedTemplate>('POST', `/templates/${encodeURIComponent(id)}/apply`, name ? { name } : {}, ro),
+    saveTemplate: (body, ro) => call<TemplateInfo>('POST', '/templates', body, ro),
+    deleteTemplate: async (id, ro) => { await call<unknown>('DELETE', `/templates/${encodeURIComponent(id)}`, undefined, ro); },
   };
 }
 
