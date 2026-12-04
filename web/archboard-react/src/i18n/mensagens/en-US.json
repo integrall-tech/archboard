@@ -891,5 +891,9 @@
   "assistente.marca.added": "New",
   "assistente.marca.changed": "Changed",
   "assistente.marca.removed": "Removed",
-  "editor.comando.assistente": "Apply the assistant draft"
+  "editor.comando.assistente": "Apply the assistant draft",
+  "telas.conexoes.tipo.llm": "AI model",
+  "telas.conexoes.endereco.llm": "Provider API base URL",
+  "telas.conexoes.chave-do-provedor": "Provider key",
+  "telas.conexoes.llm-dica": "Model provider key for the AI assistant. It only serves the assistant: datasets do not use this connection. The host must be in http.allowed-hosts, and the tenant points to this connection in assistant.connection."
 }

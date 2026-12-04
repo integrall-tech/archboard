@@ -127,7 +127,8 @@ export interface DatasetDocument {
 
 /** Conexão SQL do tenant. A senha entra e nunca sai: `hasSecret` diz se há uma gravada. */
 /** Tipo de conexão (ADR-025). */
-export type ConnectionKind = 'jdbc' | 'http' | 'websocket' | 'mqtt';
+/** `llm`: chave do provedor de modelo do assistente (ADR-026, adendo); não serve a dataset. */
+export type ConnectionKind = 'jdbc' | 'http' | 'websocket' | 'mqtt' | 'llm';
 
 /** Conexão como a API devolve: o segredo nunca vem, só se está definido. */
 export interface ConnectionInfo {

@@ -34,7 +34,7 @@
 - [x] 4.3 Ações aceitar, ajustar e descartar; aceitar como um passo de desfazer
 - [x] 4.4 Pergunta do agente respondida na própria gaveta
 - [x] 4.5 Pedido a partir da seleção atual
-- [ ] 4.6 Formulário da conexão `llm` na tela de Conexões
+- [x] 4.6 Formulário da conexão `llm` na tela de Conexões
 
 ## 5. Testes
 

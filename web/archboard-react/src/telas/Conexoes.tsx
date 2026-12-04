@@ -92,6 +92,8 @@ function FormConexao({ initial, onSave, onCancel }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const cabecalho = kind === 'http' || kind === 'websocket';
+  // Conexão do assistente (ADR-026, adendo): só a URL do provedor e a chave.
+  const llm = kind === 'llm';
   // O segredo vai no campo próprio, para ser cifrado: o núcleo recusa a URL que o carrega.
   const urlError = /password=|:\/\/[^/@]+:[^/@]+@/i.test(url) ? t('telas.conexoes.segredo-na-url') : null;
   const esquemaOk = kind === 'jdbc' ? url.startsWith('jdbc:') : ESQUEMAS[kind].some((s) => url.startsWith(`${s}://`));
@@ -115,24 +117,26 @@ function FormConexao({ initial, onSave, onCancel }: {
       <Stack gap={2}>
         <Text size="xs" fw={500} id="tipo-de-conexao">{t('telas.conexoes.coluna.tipo')}</Text>
         <SegmentedControl size="xs" value={kind} onChange={(v) => trocarTipo(v as ConnectionKind)} aria-labelledby="tipo-de-conexao" data-testid="connection-kind"
-          data={(['jdbc', 'http', 'websocket', 'mqtt'] as const).map((k) => ({ value: k, label: t(`telas.conexoes.tipo.${k}`) }))} />
+          data={(['jdbc', 'http', 'websocket', 'mqtt', 'llm'] as const).map((k) => ({ value: k, label: t(`telas.conexoes.tipo.${k}`) }))} />
       </Stack>
       <TextInput size="xs" label={t(`telas.conexoes.endereco.${kind}`)} required value={url} error={urlError}
         onChange={(e) => setUrl(e.currentTarget.value.trim())} />
       <Group grow>
-        {cabecalho
+        {llm ? null : cabecalho
           ? <TextInput size="xs" label={t('telas.conexoes.cabecalho')} value={secretName} onChange={(e) => setSecretName(e.currentTarget.value.trim())} />
           : <TextInput size="xs" label={t('telas.conexoes.coluna.usuario')} required={kind === 'jdbc'} value={username} onChange={(e) => setUsername(e.currentTarget.value)} />}
-        <PasswordInput size="xs" label={t(cabecalho ? 'telas.conexoes.valor-do-cabecalho' : 'telas.conexoes.senha')} autoComplete="new-password" value={secret}
+        <PasswordInput size="xs" label={t(llm ? 'telas.conexoes.chave-do-provedor' : cabecalho ? 'telas.conexoes.valor-do-cabecalho' : 'telas.conexoes.senha')}
+          required={llm && !(initial?.hasSecret && initial.kind === 'llm')} autoComplete="new-password" value={secret}
           description={initial?.hasSecret && initial.kind === kind ? t('telas.conexoes.segredo-manter') : undefined} onChange={(e) => setSecret(e.currentTarget.value)}
           visibilityToggleButtonProps={{ 'aria-label': t('telas.conexoes.mostrar-segredo') }} />
       </Group>
-      <Text size="xs" c="dimmed">{t(kind === 'jdbc' ? 'telas.conexoes.teste-dica' : 'telas.conexoes.saida-dica')}</Text>
+      <Text size="xs" c="dimmed">{t(kind === 'jdbc' ? 'telas.conexoes.teste-dica' : llm ? 'telas.conexoes.llm-dica' : 'telas.conexoes.saida-dica')}</Text>
       <Erro error={error} />
       <Group justify="flex-end">
         <Button size="xs" variant="default" onClick={onCancel}>{t('editor.cancelar')}</Button>
         <Button size="xs" color={strong} autoContrast loading={busy} data-testid="save-connection"
-          disabled={!key || !esquemaOk || (kind === 'jdbc' && !username) || (cabecalho && !!secret && !secretName) || urlError !== null}
+          disabled={!key || !esquemaOk || (kind === 'jdbc' && !username) || (cabecalho && !!secret && !secretName) || urlError !== null
+            || (llm && !secret && !(initial?.hasSecret && initial.kind === 'llm'))}
           onClick={async () => {
             setBusy(true);
             setError(null);
@@ -148,6 +152,7 @@ const ESQUEMAS: Record<Exclude<ConnectionKind, 'jdbc'>, string[]> = {
   http: ['https', 'http'],
   websocket: ['wss', 'ws'],
   mqtt: ['ssl', 'mqtts', 'tcp', 'mqtt'],
+  llm: ['https'],
 };
 
 /** Começo do endereço sugerido para cada tipo. */
@@ -156,4 +161,5 @@ const EXEMPLO: Record<ConnectionKind, string> = {
   http: 'https://',
   websocket: 'wss://',
   mqtt: 'ssl://',
+  llm: 'https://openrouter.ai/api/v1',
 };

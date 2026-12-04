@@ -891,5 +891,9 @@
   "assistente.marca.added": "Novo",
   "assistente.marca.changed": "Alterado",
   "assistente.marca.removed": "Removido",
-  "editor.comando.assistente": "Aplicar o rascunho do assistente"
+  "editor.comando.assistente": "Aplicar o rascunho do assistente",
+  "telas.conexoes.tipo.llm": "Modelo de IA",
+  "telas.conexoes.endereco.llm": "URL base da API do provedor",
+  "telas.conexoes.chave-do-provedor": "Chave do provedor",
+  "telas.conexoes.llm-dica": "Chave do provedor de modelo do assistente de IA. Serve só ao assistente: datasets não usam esta conexão. O host precisa estar em http.allowed-hosts, e o tenant aponta esta conexão em assistant.connection."
 }
