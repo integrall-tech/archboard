@@ -72,6 +72,16 @@ class ContratosNoPostgresTest {
     }
 
     @Nested
+    class ImportacaoDePacotes extends tech.integrall.archboard.core.contrato.PackageImportStoreContract {
+        @Override
+        protected Stores emptyStores() {
+            PostgresDeTeste.limpar();
+            ArchBoardPersistence p = PostgresDeTeste.persistence();
+            return new Stores(new JpaPackageImportStore(p), new JpaDashboardStore(p), new JpaDatasetStore(p), new JpaAssetStore(p));
+        }
+    }
+
+    @Nested
     class Templates extends tech.integrall.archboard.core.contrato.TemplateStoreContract {
         @Override
         protected tech.integrall.archboard.core.templates.TemplateStore emptyStore() {

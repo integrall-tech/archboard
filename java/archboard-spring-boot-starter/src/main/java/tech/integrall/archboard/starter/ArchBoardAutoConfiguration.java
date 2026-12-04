@@ -246,11 +246,13 @@ public class ArchBoardAutoConfiguration {
     @ConditionalOnMissingBean
     tech.integrall.archboard.core.pacotes.PackageService archBoardPackageService(DashboardStore dashboardStore,
             DashboardService dashboards, DatasetService datasets, ObjectProvider<ConnectionStore> connections,
-            ObjectProvider<tech.integrall.archboard.core.arquivos.AssetStore> assets, DashboardFormat format, TenantSettings settings,
+            ObjectProvider<tech.integrall.archboard.core.arquivos.AssetStore> assets,
+            ObjectProvider<tech.integrall.archboard.core.pacotes.PackageImportStore> imports, DashboardFormat format, TenantSettings settings,
             InstallationSettings installation, AuditSink audit, ObjectProvider<Clock> clock) {
+        // Sem PackageImportStore (hospedeiro com lojas próprias), a importação responde 501 (ADR-028, item 3).
         return new tech.integrall.archboard.core.pacotes.PackageService(dashboardStore, dashboards, datasets, connections.getIfAvailable(),
-                assets.getIfAvailable(() -> tech.integrall.archboard.core.arquivos.AssetStore.UNAVAILABLE), format, settings, installation,
-                audit, clock.getIfAvailable(Clock::systemUTC));
+                assets.getIfAvailable(() -> tech.integrall.archboard.core.arquivos.AssetStore.UNAVAILABLE), imports.getIfAvailable(), format,
+                settings, installation, audit, clock.getIfAvailable(Clock::systemUTC));
     }
 
     /**
@@ -400,6 +402,13 @@ public class ArchBoardAutoConfiguration {
         @ConditionalOnMissingBean
         DashboardStore archBoardDashboardStore(ArchBoardPersistence persistence) {
             return new JpaDashboardStore(persistence);
+        }
+
+        /** Importação de pacotes numa transação do banco do ArchBoard (ADR-028). */
+        @Bean
+        @ConditionalOnMissingBean
+        tech.integrall.archboard.core.pacotes.PackageImportStore archBoardPackageImportStore(ArchBoardPersistence persistence) {
+            return new tech.integrall.archboard.jpa.JpaPackageImportStore(persistence);
         }
 
         @Bean

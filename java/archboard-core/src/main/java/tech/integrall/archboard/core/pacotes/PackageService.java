@@ -55,16 +55,21 @@ public final class PackageService {
     private final DatasetService datasets;
     private final ConnectionStore connections;
     private final AssetStore assets;
+    private final PackageImportStore importStore;
     private final DashboardFormat format;
     private final TenantSettings settings;
     private final InstallationSettings installation;
     private final AuditSink audit;
     private final Clock clock;
 
-    /** @param connections pode ser {@code null}: sem loja de conexões, o relatório não confere a conexão dos datasets */
+    /**
+     * @param connections pode ser {@code null}: sem loja de conexões, o relatório não confere a conexão dos datasets
+     * @param importStore pode ser {@code null}: a importação responde {@code package.import.unavailable} (ADR-028, item 3)
+     */
     public PackageService(DashboardStore dashboardStore, DashboardService dashboards, DatasetService datasets, ConnectionStore connections,
-                          AssetStore assets, DashboardFormat format, TenantSettings settings, InstallationSettings installation,
-                          AuditSink audit, Clock clock) {
+                          AssetStore assets, PackageImportStore importStore, DashboardFormat format, TenantSettings settings,
+                          InstallationSettings installation, AuditSink audit, Clock clock) {
+        this.importStore = importStore;
         this.dashboardStore = Objects.requireNonNull(dashboardStore, "dashboardStore");
         this.dashboards = Objects.requireNonNull(dashboards, "dashboards");
         this.datasets = Objects.requireNonNull(datasets, "datasets");
@@ -186,6 +191,120 @@ public final class PackageService {
         PackageReport report = new PackageReport(p.formatVersion(), p.editorVersion(), p.exportedAt(), itens, defs, ausentes, recursos,
                 migracoes);
         return new Analysis(p, lidos, report);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Importação (C.4, ADR-028)
+
+    /** Escolhas aceitas para um painel do pacote. */
+    public static final String COPY = "copy";
+    public static final String REPLACE = "replace";
+    public static final String SKIP = "skip";
+
+    /**
+     * Analisa de novo o ZIP recebido e grava, tudo ou nada, o que as escolhas decidem. Painel novo é criado com o id
+     * do pacote (ou ignorado com {@code skip}); painel em conflito exige {@code copy}, {@code replace} ou {@code skip}.
+     *
+     * @param choices id do painel no pacote para a escolha
+     */
+    public PackageImportResult importPackage(Scope scope, InputStream in, Map<String, String> choices) {
+        requireAdmin(scope, SettingsCatalog.PACKAGES_IMPORT_ENABLED);
+        if (importStore == null) {
+            throw new PackageException(PackageException.IMPORT_UNAVAILABLE, Map.of());
+        }
+        Analysis a = analyze(scope, read(in));
+        java.time.Instant agora = clock.instant();
+        String tenant = scope.tenantId();
+
+        // Arquivos: mesmo conteúdo é reaproveitado; mesmo id com outro conteúdo ganha id novo (ADR-028, item 5).
+        Map<String, String> renomeados = new LinkedHashMap<>();
+        List<PackageImportBatch.AssetWrite> novosArquivos = new ArrayList<>();
+        for (PackageReport.AssetItem item : a.report().assets()) {
+            PackageAsset pa = a.contents().assets().get(item.id());
+            if ("same".equals(item.status())) {
+                continue;
+            }
+            String id = "renamed".equals(item.status()) ? java.util.UUID.randomUUID().toString() : item.id();
+            if (!id.equals(item.id())) {
+                renomeados.put(item.id(), id);
+            }
+            String nome = pa.path().substring("assets/".length());
+            novosArquivos.add(new PackageImportBatch.AssetWrite(new StoredAsset(id, nome, pa.mediaType(), pa.content().length,
+                    sha256(pa.content()), agora, scope.userId()), pa.content()));
+        }
+
+        List<DashboardDraft> inserts = new ArrayList<>();
+        List<DashboardDraft> replacements = new ArrayList<>();
+        List<String> criados = new ArrayList<>();
+        List<String> substituidos = new ArrayList<>();
+        Map<String, String> copias = new LinkedHashMap<>();
+        List<String> ignorados = new ArrayList<>();
+        for (PackageReport.DashboardItem item : a.report().dashboards()) {
+            String escolha = choices == null ? null : choices.get(item.id());
+            boolean conflito = "conflict".equals(item.status());
+            if (SKIP.equals(escolha)) {
+                ignorados.add(item.id());
+                continue;
+            }
+            if (conflito ? !COPY.equals(escolha) && !REPLACE.equals(escolha) : escolha != null && !COPY.equals(escolha)) {
+                throw new PackageException(PackageException.CHOICE_INVALID, Map.of("dashboard", item.id(),
+                        "allowed", conflito ? List.of(COPY, REPLACE, SKIP) : List.of(COPY, SKIP)));
+            }
+            Dashboard d = a.dashboards().get(item.id());
+            trocarArquivos(d, renomeados);
+            dashboards.checkTenantRules(scope, d);
+            if (conflito && REPLACE.equals(escolha)) {
+                DashboardDraft atual = dashboardStore.find(tenant, item.id()).orElseThrow();
+                d.setId(item.id());
+                replacements.add(new DashboardDraft(item.id(), d.getName(), format.write(d), atual.createdAt(), atual.createdBy(), agora,
+                        scope.userId(), atual.activeReleaseId()));
+                substituidos.add(item.id());
+            } else {
+                String id = conflito || COPY.equals(escolha) ? java.util.UUID.randomUUID().toString() : item.id();
+                d.setId(id);
+                inserts.add(new DashboardDraft(id, d.getName(), format.write(d), agora, scope.userId(), agora, scope.userId(), null));
+                if (id.equals(item.id())) {
+                    criados.add(id);
+                } else {
+                    copias.put(item.id(), id);
+                }
+            }
+        }
+
+        List<PackageImportBatch.DatasetWrite> defs = new ArrayList<>();
+        for (PackageReport.DatasetItem item : a.report().datasets()) {
+            if ("create".equals(item.status())) {
+                var def = datasets.prepare(scope, a.contents().datasets().get(item.key()));
+                defs.add(new PackageImportBatch.DatasetWrite(def.key(), def.document().toString(), scope.userId(), agora));
+            }
+        }
+
+        importStore.importAll(tenant, new PackageImportBatch(inserts, replacements, defs, novosArquivos));
+        PackageImportResult r = new PackageImportResult(criados, substituidos, copias, ignorados,
+                defs.stream().map(PackageImportBatch.DatasetWrite::key).toList(),
+                novosArquivos.stream().map(w -> w.asset().id()).toList(), renomeados);
+        Map<String, Object> det = new LinkedHashMap<>();
+        det.put("created", r.created());
+        det.put("replaced", r.replaced());
+        det.put("copies", r.copies());
+        det.put("skipped", r.skipped());
+        det.put("datasetsCreated", r.datasetsCreated());
+        det.put("assetsCreated", r.assetsCreated().size());
+        record(scope, AuditEventTypes.PACKAGE_IMPORTED, det);
+        return r;
+    }
+
+    /** Aponta os widgets {@code image} para o id novo dos arquivos renomeados. */
+    private static void trocarArquivos(Dashboard d, Map<String, String> renomeados) {
+        if (renomeados.isEmpty() || d.getWidgets() == null) {
+            return;
+        }
+        for (var w : d.getWidgets()) {
+            if (AssetService.IMAGE_WIDGET.equals(w.getType()) && w.getProps() != null
+                    && w.getProps().get("asset") instanceof String id && renomeados.containsKey(id)) {
+                w.getProps().put("asset", renomeados.get(id));
+            }
+        }
     }
 
     // ---------------------------------------------------------------------------------------------

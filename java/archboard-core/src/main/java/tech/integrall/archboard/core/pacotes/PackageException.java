@@ -28,6 +28,8 @@ public final class PackageException extends ArchBoardException {
     public static final String IMPORT_UNAVAILABLE = "package.import.unavailable";
     /** Painel do pacote fora do esquema ou de versão mais nova; 422, com as violações e o arquivo em {@code entry}. */
     public static final String DASHBOARD_INVALID = "package.dashboard.invalid";
+    /** Escolha ausente ou fora de {@code copy}, {@code replace} e {@code skip} para um painel em conflito; 400. */
+    public static final String CHOICE_INVALID = "package.choice.invalid";
 
     public PackageException(String code, Map<String, Object> params) {
         super(code, params);

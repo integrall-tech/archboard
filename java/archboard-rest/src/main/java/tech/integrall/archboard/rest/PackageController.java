@@ -47,6 +47,25 @@ public class PackageController {
                 .body(p.content());
     }
 
+    /**
+     * O ZIP no corpo, de novo, e a escolha por painel na consulta: {@code ?choice=<id>:copy&choice=<id2>:replace}
+     * ({@code copy}, {@code replace} ou {@code skip}). Grava tudo ou nada (ADR-028).
+     */
+    @PostMapping("/packages/import")
+    public tech.integrall.archboard.core.pacotes.PackageImportResult importPackage(Scope scope,
+            @org.springframework.web.bind.annotation.RequestParam(value = "choice", required = false) List<String> choice,
+            HttpServletRequest request) throws IOException {
+        Map<String, String> escolhas = new java.util.LinkedHashMap<>();
+        for (String c : choice == null ? List.<String>of() : choice) {
+            int i = c.lastIndexOf(':');
+            if (i <= 0) {
+                throw new PackageException(PackageException.CHOICE_INVALID, Map.of("dashboard", c, "allowed", List.of("copy", "replace", "skip")));
+            }
+            escolhas.put(c.substring(0, i), c.substring(i + 1));
+        }
+        return packages.importPackage(scope, request.getInputStream(), escolhas);
+    }
+
     /** O ZIP no corpo; devolve o relatório sem gravar nada. */
     @PostMapping("/packages/analyze")
     public PackageReport analyze(Scope scope, HttpServletRequest request) throws IOException {

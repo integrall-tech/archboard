@@ -286,6 +286,11 @@ public final class DashboardService {
      * Regras de nível de painel que dependem do tenant (RFC-005, seção 4): o intervalo de atualização
      * respeita {@code data.min-refresh} e o modo de layout respeita {@code layout.modes-enabled}.
      */
+    /** As regras do tenant que valem ao salvar o rascunho, para quem grava painéis por outro caminho (pacotes, ADR-028). */
+    public void checkTenantRules(Scope scope, Dashboard dashboard) {
+        tenantRules(scope, dashboard, false);
+    }
+
     private void tenantRules(Scope scope, Dashboard dashboard, boolean publicacao) {
         List<Violation> violations = new java.util.ArrayList<>();
         // Blueprint (RFC-004, seção 1.3): nós, portas, expressões, ciclos e destinos; na publicação, também órfãos.

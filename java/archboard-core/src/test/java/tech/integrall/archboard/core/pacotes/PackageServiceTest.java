@@ -58,7 +58,8 @@ class PackageServiceTest {
             List.of(catalogo));
     final InMemoryAssetStore arquivos = new InMemoryAssetStore();
     final InMemoryConnectionStore conexoes = new InMemoryConnectionStore();
-    final PackageService servico = new PackageService(paineisStore, paineis, catalogo, conexoes, arquivos, new DashboardFormat(), cfg,
+    final InMemoryPackageImportStore importacao = new InMemoryPackageImportStore(paineisStore, datasetStore, arquivos);
+    final PackageService servico = new PackageService(paineisStore, paineis, catalogo, conexoes, arquivos, importacao, new DashboardFormat(), cfg,
             instalacao, auditoria, relogio);
 
     final Scope admin1 = new Scope("t1", "root", Set.of(Roles.DASH_ADMIN), Map.of());
@@ -191,6 +192,81 @@ class PackageServiceTest {
         cfg.set(admin1, "packages.import-enabled", JSON.valueToTree(false));
         assertThatThrownBy(() -> servico.analyze(admin1, new ByteArrayInputStream(new byte[0]))).isInstanceOfSatisfying(PackageException.class,
                 e -> assertThat(e.code()).isEqualTo(PackageException.DISABLED));
+    }
+
+    // Importação (C.4, ADR-028).
+
+    @Test
+    void importaEmOutroTenantComIdPreservadoEDepoisEhConflito() {
+        String id = prepararT1();
+        byte[] zip = servico.export(admin1, List.of(id)).content();
+        cfg.set(admin2, "datasets.authoring", JSON.valueToTree("tenant-admin"));
+        PackageImportResult r = servico.importPackage(admin2, new ByteArrayInputStream(zip), Map.of());
+        assertThat(r.created()).containsExactly(id);
+        assertThat(r.datasetsCreated()).containsExactly("vendas.total");
+        assertThat(r.assetsCreated()).containsExactly("logo");
+        assertThat(paineisStore.find("t2", id)).isPresent();
+        assertThat(arquivos.content("t2", "logo")).get().isEqualTo(PNG);
+        assertThat(auditoria.types()).contains(AuditEventTypes.PACKAGE_IMPORTED);
+        // Cenário "Reimportação do mesmo pacote".
+        assertThat(servico.analyze(admin2, new ByteArrayInputStream(zip)).dashboards().get(0).status()).isEqualTo("conflict");
+    }
+
+    // Cenário "Conflito de painel": cópia, substituir ou ignorar.
+    @Test
+    void conflitoExigeEscolhaECadaUmaFazOQueDiz() {
+        String id = prepararT1();
+        byte[] zip = servico.export(admin1, List.of(id)).content();
+        paineis.create(admin1, painel("logo").replace("Telão de vendas", "Outro"));
+        assertThatThrownBy(() -> servico.importPackage(admin1, new ByteArrayInputStream(zip), Map.of()))
+                .isInstanceOfSatisfying(PackageException.class, e -> assertThat(e.code()).isEqualTo(PackageException.CHOICE_INVALID));
+        int antes = paineisStore.list("t1").size();
+
+        PackageImportResult copia = servico.importPackage(admin1, new ByteArrayInputStream(zip), Map.of(id, "copy"));
+        String novo = copia.copies().get(id);
+        assertThat(novo).isNotEqualTo(id);
+        assertThat(paineisStore.list("t1")).hasSize(antes + 1);
+
+        PackageImportResult ignorar = servico.importPackage(admin1, new ByteArrayInputStream(zip), Map.of(id, "skip"));
+        assertThat(ignorar.skipped()).containsExactly(id);
+        assertThat(paineisStore.list("t1")).hasSize(antes + 1);
+
+        PackageImportResult substituir = servico.importPackage(admin1, new ByteArrayInputStream(zip), Map.of(id, "replace"));
+        assertThat(substituir.replaced()).containsExactly(id);
+        assertThat(paineisStore.find("t1", id)).get().satisfies(d -> {
+            assertThat(d.updatedBy()).isEqualTo("root");
+            assertThat(d.createdBy()).isEqualTo("root");
+        });
+    }
+
+    // Cenário "Arquivo com o mesmo id e outro conteúdo".
+    @Test
+    void arquivoRenomeadoEWidgetApontaParaONovo() {
+        String id = prepararT1();
+        byte[] zip = servico.export(admin1, List.of(id)).content();
+        byte[] outro = PNG.clone();
+        outro[11] = 99;
+        arquivos.save("t2", new StoredAsset("logo", "logo.png", "image/png", outro.length, PackageService.sha256(outro), relogio.instant(), "x"), outro);
+        PackageImportResult r = servico.importPackage(admin2, new ByteArrayInputStream(zip), Map.of());
+        String novoId = r.renamedAssets().get("logo");
+        assertThat(novoId).isNotNull().isNotEqualTo("logo");
+        assertThat(arquivos.content("t2", novoId)).get().isEqualTo(PNG);
+        assertThat(arquivos.content("t2", "logo")).get().isEqualTo(outro);
+        assertThat(paineisStore.find("t2", id).orElseThrow().documentJson()).contains(novoId).doesNotContain("\"logo\"");
+        // Sem autoria de datasets no t2: o dataset do pacote não é criado.
+        assertThat(r.datasetsCreated()).isEmpty();
+    }
+
+    // Cenário "Instalação sem PackageImportStore".
+    @Test
+    void semLojaDeImportacaoSoAnalisa() {
+        String id = prepararT1();
+        byte[] zip = servico.export(admin1, List.of(id)).content();
+        PackageService semLoja = new PackageService(paineisStore, paineis, catalogo, conexoes, arquivos, null, new DashboardFormat(), cfg,
+                instalacao, auditoria, relogio);
+        assertThat(semLoja.analyze(admin2, new ByteArrayInputStream(zip)).dashboards()).hasSize(1);
+        assertThatThrownBy(() -> semLoja.importPackage(admin2, new ByteArrayInputStream(zip), Map.of()))
+                .isInstanceOfSatisfying(PackageException.class, e -> assertThat(e.code()).isEqualTo(PackageException.IMPORT_UNAVAILABLE));
     }
 
     static byte[] zip(Map<String, String> entradas) throws IOException {

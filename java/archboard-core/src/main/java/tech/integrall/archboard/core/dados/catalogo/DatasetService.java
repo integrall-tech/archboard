@@ -120,6 +120,18 @@ public final class DatasetService implements PublicationRule {
      * O tipo precisa estar em {@code datasets.allowed-types}.
      */
     public DatasetDefinition save(Scope scope, JsonNode document) {
+        DatasetDefinition def = prepare(scope, document);
+        boolean existed = store.find(scope.tenantId(), def.key()).isPresent();
+        store.save(scope.tenantId(), def.key(), def.document().toString(), scope.userId(), clock.instant());
+        record(scope, existed ? "dataset.updated" : "dataset.created", def.key(), Map.of("type", def.type().value()));
+        return def;
+    }
+
+    /**
+     * Confere permissão, conexão, tipo e chave de um dataset do tenant, sem gravar (base de {@link #save} e da importação
+     * de pacotes, ADR-028).
+     */
+    public DatasetDefinition prepare(Scope scope, JsonNode document) {
         if (!canAuthor(scope)) {
             throw new PermissionDeniedException(Action.MANAGE_DATASETS.name(), ResourceType.DATASET.name());
         }
@@ -139,9 +151,6 @@ public final class DatasetService implements PublicationRule {
         if (store.findPlatform(def.key()).isPresent() || providers.containsKey(def.key())) {
             throw new DatasetCatalogException(DatasetCatalogException.KEY_TAKEN, Map.of("key", def.key()));
         }
-        boolean existed = store.find(scope.tenantId(), def.key()).isPresent();
-        store.save(scope.tenantId(), def.key(), def.document().toString(), scope.userId(), clock.instant());
-        record(scope, existed ? "dataset.updated" : "dataset.created", def.key(), Map.of("type", def.type().value()));
         return def;
     }
 
