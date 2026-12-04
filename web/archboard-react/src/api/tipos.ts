@@ -267,3 +267,98 @@ export interface AssistantMessageBody {
   /** Rascunho em discussão ("ajustar"). */
   draftId?: string;
 }
+
+/** Arquivo do repositório do tenant (RFC-003, seção 4), sem o conteúdo. */
+export interface AssetInfo {
+  id: string;
+  /** Nome original, só para mostrar. */
+  name: string;
+  /** Tipo conferido pelo conteúdo no servidor: image/png, image/jpeg, image/webp, font/woff2, font/woff, font/ttf. */
+  mediaType: string;
+  size: number;
+  sha256: string;
+  createdAt: string;
+  createdBy?: string | null;
+}
+
+/** Template na galeria (RFC-004, seção 4), com os datasets que faltam no tenant de quem vê. */
+export interface TemplateSummary {
+  id: string;
+  /** `product` (do hospedeiro, só leitura) ou `tenant`. */
+  source: 'product' | 'tenant';
+  name: string;
+  category?: string | null;
+  mode: string;
+  widgetCount: number;
+  datasets: string[];
+  missingDatasets: string[];
+  /** Se há miniatura em `getTemplateThumbnail`. */
+  thumbnail: boolean;
+}
+
+/** Painel criado a partir de um template, com o relatório de datasets. */
+export interface AppliedTemplate {
+  dashboard: DashboardDraft;
+  presentDatasets: string[];
+  missingDatasets: string[];
+}
+
+export interface SaveTemplateRequest {
+  /** O rascunho gravado do painel vira o template. */
+  dashboardId: string;
+  name: string;
+  category?: string;
+  /** PNG, JPEG ou WebP em base64, sem o prefixo `data:`. */
+  thumbnail?: string;
+}
+
+export interface TemplateInfo {
+  id: string;
+  source: 'product' | 'tenant';
+  name: string;
+  category?: string | null;
+  createdAt?: string | null;
+  createdBy?: string | null;
+}
+
+/** Relatório da análise de um pacote (RFC-004, seção 5), antes de gravar. */
+export interface PackageReport {
+  formatVersion: number;
+  editorVersion: string;
+  exportedAt?: string | null;
+  /** `new` ou `conflict` (já existe no tenant com esse id). */
+  dashboards: { id: string; name: string; schemaVersion: number; status: 'new' | 'conflict'; existingName?: string | null }[];
+  /** `create`, `exists` (não é sobrescrito) ou `not-allowed` (quem importa não cria datasets). */
+  datasets: { key: string; status: 'create' | 'exists' | 'not-allowed'; connection?: string | null; connectionMissing: boolean }[];
+  /** Usados pelos painéis, sem existir no tenant nem vir no pacote. */
+  missingDatasets: string[];
+  /** `new`, `same` (mesmo conteúdo já no tenant) ou `renamed` (ganha id novo). */
+  assets: { id: string; mediaType: string; size: number; status: 'new' | 'same' | 'renamed' }[];
+  migrations: number;
+}
+
+export type PackageChoice = 'copy' | 'replace' | 'skip';
+
+export interface PackageImportResult {
+  created: string[];
+  replaced: string[];
+  /** Id do pacote para o id da cópia. */
+  copies: Record<string, string>;
+  skipped: string[];
+  datasetsCreated: string[];
+  assetsCreated: string[];
+  renamedAssets: Record<string, string>;
+}
+
+/** O escopo de quem chama, como o servidor o resolveu (`GET /me`). */
+export interface MeInfo {
+  tenantId: string;
+  userId: string;
+  /** Papéis do ArchBoard que o usuário tem. */
+  roles: string[];
+  /** Papéis do token que o ArchBoard não usa. */
+  unrecognizedRoles: string[];
+  attributes: Record<string, unknown>;
+  /** Todos os papéis que o ArchBoard reconhece. */
+  recognizedRoles: string[];
+}

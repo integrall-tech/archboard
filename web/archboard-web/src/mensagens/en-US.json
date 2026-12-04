@@ -1,0 +1,14 @@
+{
+  "app.carregando": "Loading",
+  "app.erro.config": "The server configuration could not be read.",
+  "app.erro.oidc": "Login is not configured on this server (server.oidc.issuer and server.oidc.client-id).",
+  "app.erro.login": "Could not sign in. Try again.",
+  "app.sair": "Sign out",
+  "app.menu": "Menu",
+  "app.menu.paineis": "Dashboards",
+  "app.menu.templates": "Templates and packages",
+  "app.menu.datasets": "Datasets and connections",
+  "app.menu.parametros": "Settings",
+  "app.menu.usuarios": "Users and roles",
+  "app.embed.sem-token": "This embedding address is incomplete. Ask the system showing the dashboard for a new one."
+}

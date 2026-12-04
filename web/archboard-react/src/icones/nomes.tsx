@@ -4,10 +4,10 @@
 import type { ReactNode } from 'react';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { Icone } from './Icone';
-import { assistente, atualizar, exportarImagem, ferramentas, filtrar, hierarquia, historico, publicar, visualizar } from './imagens';
+import { assistente, atualizar, exportarImagem, ferramentas, filtrar, hierarquia, historico, pasta, publicar, visualizar } from './imagens';
 
 export type ArchBoardIconName =
-  | 'resetBreakpoint' | 'filters' | 'shortcuts' | 'assistant' | 'blueprint' | 'preview' | 'exportImage' | 'history' | 'publish'
+  | 'resetBreakpoint' | 'filters' | 'shortcuts' | 'assistant' | 'blueprint' | 'preview' | 'exportImage' | 'history' | 'publish' | 'saveTemplate'
   | 'componentsTab' | 'layersTab' | 'datasetsTab' | 'variablesTab';
 
 /** Nomes com padrão neste módulo; as abas têm o padrão no módulo do editor (icones/editor.tsx). */
@@ -29,6 +29,7 @@ export const DEFAULT_ICONS: Readonly<Record<NomeDaBarra, string>> = {
   exportImage: exportarImagem,
   history: historico,
   publish: publicar,
+  saveTemplate: pasta,
 };
 
 /** O ícone a desenhar: o do hospedeiro, se houver, ou o padrão; sempre na caixa do tamanho pedido. */

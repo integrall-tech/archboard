@@ -68,6 +68,26 @@ public class ArchBoardRestConfiguration {
     }
 
     @Bean
+    MeController archBoardMeController() {
+        return new MeController();
+    }
+
+    @Bean
+    PackageController archBoardPackageController(tech.integrall.archboard.core.pacotes.PackageService packages) {
+        return new PackageController(packages);
+    }
+
+    @Bean
+    TemplateController archBoardTemplateController(tech.integrall.archboard.core.templates.TemplateService templates) {
+        return new TemplateController(templates);
+    }
+
+    @Bean
+    AssetController archBoardAssetController(tech.integrall.archboard.core.arquivos.AssetService assets) {
+        return new AssetController(assets);
+    }
+
+    @Bean
     DisplayLinkController archBoardDisplayLinkController(tech.integrall.archboard.core.painel.exibicao.DisplayLinkService links) {
         return new DisplayLinkController(links);
     }
@@ -78,8 +98,9 @@ public class ArchBoardRestConfiguration {
                                                  tech.integrall.archboard.core.dados.stream.StreamService streams,
                                                  @org.springframework.beans.factory.annotation.Qualifier("archBoardStreamScheduler")
                                                  java.util.concurrent.ScheduledExecutorService agenda,
-                                                 TenantSettings settings) {
-        return new DisplayController(links, data, streams, agenda, settings);
+                                                 TenantSettings settings,
+                                                 tech.integrall.archboard.core.arquivos.AssetService assets) {
+        return new DisplayController(links, data, streams, agenda, settings, assets);
     }
 
     @Bean

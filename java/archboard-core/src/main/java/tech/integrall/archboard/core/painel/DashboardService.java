@@ -286,6 +286,11 @@ public final class DashboardService {
      * Regras de nível de painel que dependem do tenant (RFC-005, seção 4): o intervalo de atualização
      * respeita {@code data.min-refresh} e o modo de layout respeita {@code layout.modes-enabled}.
      */
+    /** As regras do tenant que valem ao salvar o rascunho, para quem grava painéis por outro caminho (pacotes, ADR-028). */
+    public void checkTenantRules(Scope scope, Dashboard dashboard) {
+        tenantRules(scope, dashboard, false);
+    }
+
     private void tenantRules(Scope scope, Dashboard dashboard, boolean publicacao) {
         List<Violation> violations = new java.util.ArrayList<>();
         // Blueprint (RFC-004, seção 1.3): nós, portas, expressões, ciclos e destinos; na publicação, também órfãos.
@@ -299,6 +304,8 @@ public final class DashboardService {
                         settings.get(scope.tenantId(), SettingsCatalog.BLUEPRINT_NAVIGATE_ROUTES),
                         settings.get(scope.tenantId(), SettingsCatalog.PUBLISH_SLOTS)),
                 publicacao));
+        // iframe só com origem permitida (RFC-003, seção 4), ao salvar e ao publicar.
+        violations.addAll(IframeOrigins.check(dashboard, settings.get(scope.tenantId(), SettingsCatalog.WIDGETS_IFRAME_ALLOWED_ORIGINS)));
         java.time.Duration minRefresh = settings.get(scope.tenantId(), SettingsCatalog.DATA_MIN_REFRESH);
         Integer interval = dashboard.getRefresh() == null ? null : dashboard.getRefresh().getIntervalSeconds();
         if (interval != null && interval < minRefresh.toSeconds()) {
@@ -317,7 +324,7 @@ public final class DashboardService {
     }
 
     /** Chaves dos datasets usados pelos widgets, sem repetição e em ordem. */
-    static List<String> datasetsOf(Dashboard dashboard) {
+    public static List<String> datasetsOf(Dashboard dashboard) {
         TreeSet<String> keys = new TreeSet<>();
         if (dashboard.getWidgets() != null) {
             for (Widget widget : dashboard.getWidgets()) {

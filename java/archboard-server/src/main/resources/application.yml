@@ -1,0 +1,27 @@
+# Modo serviço (ADR-027). Tudo do ArchBoard vem do catálogo da RFC-005, prefixo archboard.; aqui ficam só os padrões
+# da aplicação. Banco, emissores e chaves vêm de variáveis de ambiente (ARCHBOARD_SERVER_JWT_ISSUERS etc.).
+spring:
+  application:
+    name: archboard-server
+  datasource:
+    url: ${ARCHBOARD_DATASOURCE_URL:jdbc:postgresql://localhost:5432/archboard}
+    username: ${ARCHBOARD_DATASOURCE_USERNAME:archboard}
+    password: ${ARCHBOARD_DATASOURCE_PASSWORD:}
+  # Aplicação web (D.2): os arquivos do build de web/archboard-web, copiados para a imagem (D.4).
+  # Fora da imagem, ARCHBOARD_WEB_DIR aponta para web/archboard-web/dist.
+  web:
+    resources:
+      static-locations: classpath:/static/,file:${ARCHBOARD_WEB_DIR:/app/web}/
+server:
+  port: ${PORT:8080}
+# Saúde (ADR-027, item 4): só /actuator/health, sem detalhes; liveness e readiness para orquestradores.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true

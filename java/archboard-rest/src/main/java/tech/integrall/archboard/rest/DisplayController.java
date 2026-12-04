@@ -33,16 +33,29 @@ public class DisplayController {
     private final tech.integrall.archboard.core.dados.stream.StreamService streams;
     private final java.util.concurrent.ScheduledExecutorService agenda;
     private final tech.integrall.archboard.core.configuracao.TenantSettings settings;
+    private final tech.integrall.archboard.core.arquivos.AssetService assets;
 
     public DisplayController(DisplayLinkService links, DataService data,
                              tech.integrall.archboard.core.dados.stream.StreamService streams,
                              java.util.concurrent.ScheduledExecutorService agenda,
-                             tech.integrall.archboard.core.configuracao.TenantSettings settings) {
+                             tech.integrall.archboard.core.configuracao.TenantSettings settings,
+                             tech.integrall.archboard.core.arquivos.AssetService assets) {
         this.links = links;
         this.data = data;
         this.streams = streams;
         this.agenda = agenda;
         this.settings = settings;
+        this.assets = assets;
+    }
+
+    /** Imagem de um widget {@code image} da publicação do link (RFC-003, seção 4.1); outros arquivos, 404. */
+    @GetMapping("/display/assets/{id}")
+    public ResponseEntity<byte[]> asset(@RequestHeader(value = "Authorization", required = false) String authorization,
+                                        @org.springframework.web.bind.annotation.PathVariable("id") String id) {
+        DisplaySession sessao = sessao(authorization);
+        String doc = links.release(sessao).documentJson();
+        tech.integrall.archboard.core.arquivos.StoredAsset a = assets.infoForDisplay(sessao.scope(), doc, id);
+        return AssetController.conteudo(a, assets.contentForDisplay(sessao.scope(), doc, id), CacheControl.noStore());
     }
 
     /** Parâmetros do visualizador para o telão (ADR-024, adendo de 03/12/2026): os do tenant do link. */

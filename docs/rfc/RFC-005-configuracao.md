@@ -22,9 +22,18 @@ Este é o catálogo dos parâmetros do ArchBoard, por nível. Os valores padrão
 | `data.timeout-ceiling` | duração | `60s` | Teto de tempo de consulta |
 | `data.min-refresh-floor` | duração | `10s` | Piso do intervalo de atualização |
 | `cache.store` | `memory`, `redis` ou `custom` | `memory` | Onde fica o cache |
-| `assets.store` | `disk`, `s3` ou `custom` | `disk` | Onde ficam imagens e fontes |
+| `assets.store` | `database`, `disk`, `s3` ou `custom` | `database` | Onde ficam imagens e fontes: `database` no banco do ArchBoard; `custom` é loja do hospedeiro. `disk` e `s3` ainda não existem e impedem a subida (RFC-003, seção 4) |
 | `assets.max-size` | tamanho | `5MB` | Tamanho máximo por arquivo |
 | `packages.max-size` | tamanho | `50MB` | Tamanho máximo do pacote importado |
+| `packages.max-entries` | inteiro | `1000` | Entradas no ZIP do pacote (ADR-012, adendo) |
+| `packages.max-uncompressed-size` | tamanho | `200MB` | Tamanho do pacote descompactado (ADR-012, adendo) |
+| `packages.max-compression-ratio` | inteiro | `100` | Taxa de compressão máxima por entrada do pacote (ADR-012, adendo) |
+| `server.jwt.issuers` | lista | vazia | URLs dos emissores de JWT aceitos pelo `archboard-server`; as chaves vêm do JWKS da descoberta OIDC de cada um (ADR-027). Vazia: nenhum token é aceito |
+| `server.jwt.audience` | texto | — | Público (`aud`) que o token precisa trazer; sem valor, o público não é conferido (ADR-027) |
+| `server.oidc.issuer` | texto | — | Provedor OIDC do login da aplicação web do modo serviço (ADR-027) |
+| `server.oidc.client-id` | texto | — | Cliente público da aplicação web no provedor OIDC (ADR-027) |
+| `embed.signing-key` | texto, por variável de ambiente | — | Chave que assina os tokens de incorporação; secreta (ADR-027) |
+| `embed.token-ttl` | duração | `10m` | Validade do token de incorporação (ADR-027) |
 | `security.block-private-hosts` | booleano | `true` | Bloqueia endereços privados e de metadados nas conexões HTTP, WebSocket e MQTT (ADR-025) |
 | `http.max-response-size` | tamanho | `5MB` | Tamanho máximo da resposta de um dataset `http` |
 | `assistant.available` | booleano | `true` | Se a IA existe na instalação. Com ela ligada, o assistente funciona para o tenant com bean `DesignAssistant` do hospedeiro, ou com o módulo `archboard-assistant` e uma chave: a conexão `llm` do tenant (`assistant.connection`) ou `assistant.api-key` (ADR-026 e adendo) |
@@ -74,7 +83,8 @@ Este é o catálogo dos parâmetros do ArchBoard, por nível. Os valores padrão
 | `editor.undo-steps` | inteiro | `100` | Passos de desfazer |
 | `editor.autosave` | duração | `5s` | Espera antes do salvamento automático |
 | `widgets.enabled-types` | lista | `*` | Tipos de widget disponíveis na biblioteca |
-| `widgets.iframe-allowed-origins` | lista | vazia | Origens aceitas pelo widget `iframe` |
+| `widgets.iframe-allowed-origins` | lista | vazia | Origens aceitas pelo widget `iframe`: cada item é `https://host[:porta]`, sem caminho; outro formato é recusado ao gravar. Vai também aos parâmetros do visualizador |
+| `embed.allowed-origins` | lista | vazia | Origens que podem incorporar os painéis do tenant em iframe (`frame-ancestors`, ADR-027) |
 | `theme.default-scheme` | `light`, `dark` ou `inherit` | `inherit` | Esquema de painéis novos |
 | `theme.palettes` | lista | paleta padrão | Paletas categóricas do tenant |
 | `maps.geojson` | lista de recursos | UF e municípios do Brasil | Recortes geográficos disponíveis |

@@ -108,6 +108,10 @@ Regras:
 
 O `iframe` só aceita origens da lista permitida do tenant.
 
+- **`image`:** só arquivos do `/assets` do tenant, por id. URL externa não é aceita.
+- **`iframe`:** a origem é conferida contra `widgets.iframe-allowed-origins` no núcleo, ao salvar e ao publicar, e de novo no visualizador. O elemento sempre leva `sandbox`, e nunca `allow-scripts` junto com `allow-same-origin`, para o conteúdo não escapar do isolamento.
+- **Repositório de arquivos (`AssetStore`, `/assets`):** por tenant, com suíte de contrato. A implementação desta versão grava no banco do ArchBoard (`assets.store = database`, padrão), ou usa a loja do hospedeiro (`custom`). `disk` e `s3` ficam para quando houver pedido (o S3 traria o SDK da AWS) e, até lá, impedem a subida. API: `POST /assets?name=` com o arquivo no corpo, `GET /assets`, `GET /assets/{id}` (com `nosniff` e CSP isolado), `GET /assets/{id}/info` e `DELETE /assets/{id}`. Quem edita painéis envia e apaga; quem vê publicações lê. Tipos aceitos: PNG, JPEG, WebP, WOFF2, WOFF e TTF, conferidos pelo conteúdo; SVG não é aceito, porque pode carregar script. Tamanho máximo: `assets.max-size`.
+
 ### 4.1 Propriedades e dados dos widgets (detalhado em 30/11/2026, pacote `add-viewer-and-widgets`)
 
 **Convenções comuns**
@@ -160,6 +164,8 @@ O `iframe` só aceita origens da lista permitida do tenant.
 | `rich-text` | `content`: Markdown restrito (títulos, negrito, itálico, listas, parágrafos e links `https:`), desenhado como elementos React. HTML aparece como texto; outros esquemas de link não viram link. Nenhum JavaScript de autor |
 | `date-time` | `display`: `date`, `time` ou `datetime` (padrão); `seconds` (padrão `false`). Fuso e idioma do navegador e do provider |
 | `marquee` | `text`; `speed` em px/s (padrão 60). Parado, com o texto inteiro visível por quebra de linha, com `prefers-reduced-motion` |
+| `image` | `asset`: id de um arquivo do repositório do tenant (PNG, JPEG ou WebP), escolhido no editor por lista ou envio; `alt`: texto alternativo (sem ele, a imagem é decorativa); `fit`: `contain` (padrão), `cover` ou `fill`. O arquivo vem pelo cliente da API, com o token, e é mostrado por URL `blob:` local, liberada ao sair; URL externa nunca é usada. No telão por link, vem de `GET /display/assets/{id}`, que só serve arquivos referenciados por um `image` da publicação do link. Se a página do hospedeiro tiver CSP, o `img-src` precisa aceitar `blob:` |
+| `iframe` | `url`: endereço `https` cuja origem está em `widgets.iframe-allowed-origins` (comparação exata de esquema, host e porta; sem usuário e senha na URL); `label`: descrição para leitores de tela (atributo `title`); `allowScripts`: liga `allow-scripts` no `sandbox` (padrão desligado). O `sandbox` vai sempre, e `allow-same-origin` nunca. O núcleo recusa ao salvar e ao publicar a `url` fora da regra (violação `widget.iframe.origin` em `$.widgets[n].props.url`); url ausente deixa o widget vazio. O visualizador lê a lista pelos parâmetros do visualizador e confere de novo: painel antigo com origem retirada mostra o widget bloqueado. No editor, o iframe não recebe cliques, para o widget poder ser selecionado e arrastado |
 
 **Telão** (detalhado em 01/12/2026, pacote `add-free-canvas`). Sem dados; disponíveis nos dois modos, numa categoria própria da biblioteca (ADR-004).
 
@@ -232,7 +238,7 @@ Só no canvas livre: réguas, guias, encaixe em bordas e centros, alinhar e dist
 
 Os botões de ação do cabeçalho do editor mostram só o ícone, com dica (tooltip) e rótulo acessível com o nome da ação; a dica aparece também no foco do teclado. Os ícones padrão são os da marca (`docs/marca/icones`).
 
-O hospedeiro troca qualquer ícone pela propriedade `icons` do `ArchBoardProvider`, por nome: uma URL de imagem (texto) ou um elemento React (por exemplo, um ícone da biblioteca do hospedeiro). O que não for informado fica com o padrão. Nomes: `resetBreakpoint`, `filters`, `shortcuts`, `assistant`, `blueprint`, `preview`, `exportImage`, `history`, `publish`. O nome da ação continua vindo dos pacotes de idioma, e não do ícone.
+O hospedeiro troca qualquer ícone pela propriedade `icons` do `ArchBoardProvider`, por nome: uma URL de imagem (texto) ou um elemento React (por exemplo, um ícone da biblioteca do hospedeiro). O que não for informado fica com o padrão. Nomes: `resetBreakpoint`, `filters`, `shortcuts`, `assistant`, `blueprint`, `preview`, `exportImage`, `history`, `publish`, `saveTemplate`. O nome da ação continua vindo dos pacotes de idioma, e não do ícone.
 
 Na biblioteca (pacote `add-library-icons`), cada tipo de widget aparece em ladrilho com o ícone em cima e o nome embaixo, e as abas do painel esquerdo têm ícone em cima do rótulo (`componentsTab`, `layersTab`, `datasetsTab`, `variablesTab`). O ícone de um tipo vem, nesta ordem: da propriedade `icons` com a chave `widget:<tipo>`; do campo `icon` da definição do widget, quando é imagem (URL ou data URI); do pacote; e, sem nenhum, das iniciais do tipo.
 

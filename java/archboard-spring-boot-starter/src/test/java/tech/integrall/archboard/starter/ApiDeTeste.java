@@ -28,6 +28,13 @@ final class ApiDeTeste {
     @Configuration(proxyBeanMethods = false)
     @EnableWebMvc
     static class Mvc {
+
+        /** Importação de pacotes sobre as lojas em memória do teste (ADR-028). */
+        @org.springframework.context.annotation.Bean
+        tech.integrall.archboard.core.pacotes.PackageImportStore importacaoDeTeste(DashboardStore dashboards, DatasetStore datasets,
+                                                                                  tech.integrall.archboard.core.arquivos.AssetStore assets) {
+            return new tech.integrall.archboard.core.pacotes.InMemoryPackageImportStore(dashboards, datasets, assets);
+        }
     }
 
     private ApiDeTeste() {
@@ -45,6 +52,8 @@ final class ApiDeTeste {
                 .withBean(ConnectionStore.class, InMemoryConnectionStore::new)
                 .withBean(tech.integrall.archboard.core.painel.exibicao.DisplayLinkStore.class,
                         tech.integrall.archboard.core.painel.exibicao.InMemoryDisplayLinkStore::new)
+                .withBean(tech.integrall.archboard.core.templates.TemplateStore.class, tech.integrall.archboard.core.templates.InMemoryTemplateStore::new)
+                .withBean(tech.integrall.archboard.core.arquivos.AssetStore.class, tech.integrall.archboard.core.arquivos.InMemoryAssetStore::new)
                 .withBean(ConnectionRegistry.class, () -> (t, k) -> Optional.empty());
     }
 

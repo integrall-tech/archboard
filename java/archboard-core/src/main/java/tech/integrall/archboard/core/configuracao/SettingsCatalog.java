@@ -53,10 +53,20 @@ public final class SettingsCatalog {
             "data.min-refresh-floor", "10s", "1s", null);
     public static final SettingKey<String> CACHE_STORE = choice(INSTALLATION, G_INSTALACAO, "cache.store", "memory",
             "memory", "redis", "custom");
-    public static final SettingKey<String> ASSETS_STORE = choice(INSTALLATION, G_INSTALACAO, "assets.store", "disk",
-            "disk", "s3", "custom");
+    /**
+     * Onde ficam imagens e fontes: {@code database} (padrão, no banco do ArchBoard) ou {@code custom} (loja do
+     * hospedeiro). {@code disk} e {@code s3} ainda não existem e recusam a subida (RFC-003, seção 4).
+     */
+    public static final SettingKey<String> ASSETS_STORE = choice(INSTALLATION, G_INSTALACAO, "assets.store", "database",
+            "database", "disk", "s3", "custom");
     public static final SettingKey<ByteSize> ASSETS_MAX_SIZE = size(INSTALLATION, G_INSTALACAO, "assets.max-size", "5MB");
     public static final SettingKey<ByteSize> PACKAGES_MAX_SIZE = size(INSTALLATION, G_INSTALACAO, "packages.max-size", "50MB");
+    /** Leitura segura do pacote (ADR-012, adendo de 04/12/2026, item 4). */
+    public static final SettingKey<Integer> PACKAGES_MAX_ENTRIES = integer(INSTALLATION, G_INSTALACAO, "packages.max-entries", 1000, 1, null);
+    public static final SettingKey<ByteSize> PACKAGES_MAX_UNCOMPRESSED_SIZE = size(INSTALLATION, G_INSTALACAO,
+            "packages.max-uncompressed-size", "200MB");
+    public static final SettingKey<Integer> PACKAGES_MAX_COMPRESSION_RATIO = integer(INSTALLATION, G_INSTALACAO,
+            "packages.max-compression-ratio", 100, 1, null);
     /** Tamanho máximo da resposta de um dataset {@code http} (ADR-025). */
     public static final SettingKey<ByteSize> HTTP_MAX_RESPONSE_SIZE = size(INSTALLATION, G_INSTALACAO, "http.max-response-size", "5MB");
     public static final SettingKey<Boolean> SECURITY_BLOCK_PRIVATE_HOSTS = bool(INSTALLATION, G_INSTALACAO,
@@ -74,6 +84,23 @@ public final class SettingsCatalog {
     /** Modelos que o tenant pode escolher em {@code assistant.model} (ADR-026). */
     public static final SettingKey<List<String>> ASSISTANT_MODELS = list(INSTALLATION, G_INSTALACAO, "assistant.models",
             List.of("anthropic/claude-haiku-5.5", "google/gemini-2.5-flash-lite"), Set.of());
+    /**
+     * Modo serviço (ADR-027, item 1): emissores de JWT aceitos pelo {@code archboard-server}, por URL. As chaves vêm do
+     * JWKS que a descoberta OIDC do emissor publica. Vazio: nenhum token é aceito.
+     */
+    public static final SettingKey<List<String>> SERVER_JWT_ISSUERS = list(INSTALLATION, G_INSTALACAO, "server.jwt.issuers",
+            List.of(), Set.of());
+    /** Público ({@code aud}) que o token precisa trazer; vazio, o público não é conferido. */
+    public static final SettingKey<String> SERVER_JWT_AUDIENCE = text(INSTALLATION, G_INSTALACAO, "server.jwt.audience", null);
+    /** Chave que assina os tokens de incorporação (ADR-027, item 5); segredo, por variável de ambiente, 32 bytes ou mais. */
+    public static final SettingKey<String> EMBED_SIGNING_KEY = register(new SettingKey<>("embed.signing-key",
+            INSTALLATION, SettingType.TEXT, G_INSTALACAO, null, null, Set.of(), null, true));
+    /** Validade do token de incorporação (ADR-027, item 5). */
+    public static final SettingKey<Duration> EMBED_TOKEN_TTL = duration(INSTALLATION, G_INSTALACAO, "embed.token-ttl", "10m", "1m", null);
+    /** Provedor OIDC do login da aplicação web do modo serviço (ADR-027, item 3). */
+    public static final SettingKey<String> SERVER_OIDC_ISSUER = text(INSTALLATION, G_INSTALACAO, "server.oidc.issuer", null);
+    /** Cliente público (sem segredo; PKCE) da aplicação web no provedor OIDC. */
+    public static final SettingKey<String> SERVER_OIDC_CLIENT_ID = text(INSTALLATION, G_INSTALACAO, "server.oidc.client-id", null);
     public static final SettingKey<Integer> AUDIT_RETENTION_DAYS = integer(INSTALLATION, G_INSTALACAO,
             "audit.retention-days", 365, 1, null);
     public static final SettingKey<String> SETTINGS_PROVIDER = choice(INSTALLATION, G_INSTALACAO, "settings.provider",
@@ -135,6 +162,9 @@ public final class SettingsCatalog {
             List.of("*"), Set.of());
     public static final SettingKey<List<String>> WIDGETS_IFRAME_ALLOWED_ORIGINS = list(TENANT, G_EDITOR,
             "widgets.iframe-allowed-origins", List.of(), Set.of());
+    /** Origens que podem incorporar os painéis do tenant em iframe ({@code frame-ancestors}, ADR-027, item 5). */
+    public static final SettingKey<List<String>> EMBED_ALLOWED_ORIGINS = list(TENANT, G_PUBLICACAO, "embed.allowed-origins",
+            List.of(), Set.of());
     public static final SettingKey<String> THEME_DEFAULT_SCHEME = choice(TENANT, G_EDITOR, "theme.default-scheme", "inherit",
             "light", "dark", "inherit");
     /** "Paleta padrão" na RFC-005; o identificador {@code default} é o do esquema do painel. */

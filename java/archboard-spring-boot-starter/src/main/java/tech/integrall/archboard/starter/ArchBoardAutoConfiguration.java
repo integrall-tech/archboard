@@ -218,6 +218,61 @@ public class ArchBoardAutoConfiguration {
                 permissions, settings, audit, clock.getIfAvailable(Clock::systemUTC));
     }
 
+    /**
+     * Repositório de arquivos (RFC-003, seção 4). {@code assets.store = database} usa a tabela do ArchBoard;
+     * {@code custom} exige um {@code AssetStore} do hospedeiro. {@code disk} e {@code s3} ainda não existem e impedem a
+     * subida, como o {@code stream.transport}. Sem loja, o recurso fica desligado com {@code asset.store.unavailable}.
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    tech.integrall.archboard.core.arquivos.AssetService archBoardAssetService(
+            ObjectProvider<tech.integrall.archboard.core.arquivos.AssetStore> store, InstallationSettings installation,
+            PermissionEvaluator permissions, TenantSettings settings, AuditSink audit, ObjectProvider<Clock> clock) {
+        String tipo = installation.get(SettingsCatalog.ASSETS_STORE);
+        if (!"database".equals(tipo) && !"custom".equals(tipo)) {
+            throw new IllegalStateException("assets.store.unavailable: só database e custom existem nesta versão (RFC-003, seção 4)");
+        }
+        tech.integrall.archboard.core.arquivos.AssetStore loja = store.getIfAvailable();
+        if (loja == null && "custom".equals(tipo)) {
+            throw new IllegalStateException("assets.store.missing: assets.store = custom exige um bean AssetStore do hospedeiro");
+        }
+        return new tech.integrall.archboard.core.arquivos.AssetService(
+                loja != null ? loja : tech.integrall.archboard.core.arquivos.AssetStore.UNAVAILABLE, permissions, settings, audit,
+                clock.getIfAvailable(Clock::systemUTC));
+    }
+
+    /** Pacotes (RFC-004, seção 5; ADR-028): exportar e analisar. */
+    @Bean
+    @ConditionalOnMissingBean
+    tech.integrall.archboard.core.pacotes.PackageService archBoardPackageService(DashboardStore dashboardStore,
+            DashboardService dashboards, DatasetService datasets, ObjectProvider<ConnectionStore> connections,
+            ObjectProvider<tech.integrall.archboard.core.arquivos.AssetStore> assets,
+            ObjectProvider<tech.integrall.archboard.core.pacotes.PackageImportStore> imports, DashboardFormat format, TenantSettings settings,
+            InstallationSettings installation, AuditSink audit, ObjectProvider<Clock> clock) {
+        // Sem PackageImportStore (hospedeiro com lojas próprias), a importação responde 501 (ADR-028, item 3).
+        return new tech.integrall.archboard.core.pacotes.PackageService(dashboardStore, dashboards, datasets, connections.getIfAvailable(),
+                assets.getIfAvailable(() -> tech.integrall.archboard.core.arquivos.AssetStore.UNAVAILABLE), imports.getIfAvailable(), format,
+                settings, installation, audit, clock.getIfAvailable(Clock::systemUTC));
+    }
+
+    /**
+     * Templates (RFC-004, seção 4): os do produto vêm de um {@code TemplateProvider} do hospedeiro ou, sem ele, dos
+     * arquivos {@code archboard/templates/*.json} do classpath; os do tenant, da loja (JPA por padrão).
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    tech.integrall.archboard.core.templates.TemplateService archBoardTemplateService(
+            ObjectProvider<tech.integrall.archboard.core.templates.TemplateStore> store,
+            ObjectProvider<tech.integrall.archboard.core.templates.TemplateProvider> product, DashboardService dashboards,
+            DatasetService datasets, DashboardFormat format, PermissionEvaluator permissions, TenantSettings settings, AuditSink audit,
+            ObjectProvider<Clock> clock, org.springframework.context.ApplicationContext context) {
+        tech.integrall.archboard.core.templates.TemplateProvider produto = product.getIfAvailable(
+                () -> new ClasspathTemplateProvider(context.getClassLoader(), format));
+        return new tech.integrall.archboard.core.templates.TemplateService(
+                store.getIfAvailable(() -> tech.integrall.archboard.core.templates.TemplateStore.UNAVAILABLE), produto, dashboards,
+                datasets, format, permissions, settings, audit, clock.getIfAvailable(Clock::systemUTC));
+    }
+
     // ---------------------------------------------------------------------------------------------
     // Assistente de IA (ADR-009, ADR-026)
 
@@ -347,6 +402,28 @@ public class ArchBoardAutoConfiguration {
         @ConditionalOnMissingBean
         DashboardStore archBoardDashboardStore(ArchBoardPersistence persistence) {
             return new JpaDashboardStore(persistence);
+        }
+
+        /** Importação de pacotes numa transação do banco do ArchBoard (ADR-028). */
+        @Bean
+        @ConditionalOnMissingBean
+        tech.integrall.archboard.core.pacotes.PackageImportStore archBoardPackageImportStore(ArchBoardPersistence persistence) {
+            return new tech.integrall.archboard.jpa.JpaPackageImportStore(persistence);
+        }
+
+        @Bean
+        @ConditionalOnMissingBean
+        tech.integrall.archboard.core.templates.TemplateStore archBoardTemplateStore(ArchBoardPersistence persistence) {
+            return new tech.integrall.archboard.jpa.JpaTemplateStore(persistence);
+        }
+
+        /** Só com {@code assets.store = database}; com {@code custom}, a loja é do hospedeiro. */
+        @Bean
+        @ConditionalOnMissingBean
+        @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "archboard.assets.store",
+                havingValue = "database", matchIfMissing = true)
+        tech.integrall.archboard.core.arquivos.AssetStore archBoardAssetStore(ArchBoardPersistence persistence) {
+            return new tech.integrall.archboard.jpa.JpaAssetStore(persistence);
         }
 
         @Bean

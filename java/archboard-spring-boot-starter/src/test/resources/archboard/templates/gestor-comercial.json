@@ -1,0 +1,18 @@
+{
+  "format": "archboard-template",
+  "formatVersion": 1,
+  "id": "gestor-comercial",
+  "name": "Visão do gestor comercial",
+  "category": "Vendas",
+  "dashboard": {
+    "schemaVersion": 1,
+    "name": "Visão do gestor comercial",
+    "layout": { "mode": "grid", "columns": 24, "rowHeight": 16, "gap": 8, "breakpoints": {} },
+    "widgets": [
+      { "id": "w1", "type": "kpi-card", "typeVersion": 1, "placement": { "lg": { "x": 0, "y": 0, "w": 6, "h": 3 } },
+        "data": { "dataset": "fixo.x" } },
+      { "id": "w2", "type": "kpi-card", "typeVersion": 1, "placement": { "lg": { "x": 6, "y": 0, "w": 6, "h": 3 } },
+        "data": { "dataset": "clientes.cobertura" } }
+    ]
+  }
+}

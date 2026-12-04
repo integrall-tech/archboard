@@ -64,6 +64,55 @@ Colunas: **Exceção** é o número da exceção do ADR-017 (`—` quando a lice
 | `io.netty:netty-transport` | 4.2.17.Final | Apache-2.0 | — | runtime (transitiva) | mqtt | `LICENSE.txt` de github.com/netty/netty (branch 4.2), 2026-12-02 [confirmado]; versão do Spring Boot |
 | `io.netty:netty-transport-native-unix-common` | 4.2.17.Final | Apache-2.0 | — | runtime (transitiva) | mqtt | `LICENSE.txt` de github.com/netty/netty (branch 4.2), 2026-12-02 [confirmado]; versão do Spring Boot |
 
+### Modo serviço (`archboard-server`, distribuído na imagem Docker, ADR-027)
+
+Além das dependências da biblioteca, listadas acima. O servidor usa Log4j 2 no lugar do Logback (ADR-017). O JRE da imagem é exceção de plataforma (ADR-017, adendo de 04/12/2026).
+
+| Dependência | Versão | Licença | Exceção | Escopo | Módulos | Conferido em |
+| --- | --- | --- | --- | --- | --- | --- |
+| `com.nimbusds:nimbus-jose-jwt` | 10.9.1 | Apache-2.0; embute Gson e JCIP Annotations (Apache-2.0) | — | compile (transitiva) | server | `<licenses>` do POM (Apache-2.0); o jar não traz LICENSE, e os pacotes embutidos estão em `com/nimbusds/jose/shaded/{gson,jcip}`, 2026-12-04 [confirmado no POM; licença dos embutidos: inferência] |
+| `org.apache.logging.log4j:log4j-api` | 2.25.5 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.apache.logging.log4j:log4j-core` | 2.25.5 | Apache-2.0 | — | runtime | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.apache.logging.log4j:log4j-jul` | 2.25.5 | Apache-2.0 | — | runtime | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.apache.logging.log4j:log4j-slf4j2-impl` | 2.25.5 | Apache-2.0 | — | runtime | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.apache.tomcat.embed:tomcat-embed-core` | 11.0.24 | Apache-2.0; embute schemas XML do Java EE (CDDL-1.0) e do Jakarta EE (EPL-2.0) | 4 | compile (transitiva) | server | `META-INF/LICENSE` do jar, com a seção "Apache Tomcat subcomponents", 2026-12-04 [confirmado] |
+| `org.apache.tomcat.embed:tomcat-embed-el` | 11.0.24 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.apache.tomcat.embed:tomcat-embed-websocket` | 11.0.24 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-http-converter` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-jackson` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-jdbc` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-persistence` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-servlet` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-sql` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-starter` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-starter-jackson` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-starter-jdbc` | 4.1.1 | Apache-2.0 | — | compile | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-starter-log4j2` | 4.1.1 | Apache-2.0 | — | compile | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-starter-tomcat` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-starter-tomcat-runtime` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-starter-webmvc` | 4.1.1 | Apache-2.0 | — | compile | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-tomcat` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-transaction` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-web-server` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-webmvc` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.security:spring-security-core` | 7.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.security:spring-security-crypto` | 7.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.security:spring-security-oauth2-core` | 7.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.security:spring-security-oauth2-jose` | 7.1.1 | Apache-2.0 | — | compile | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework:spring-jdbc` | 7.0.9 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.springframework:spring-tx` | 7.0.9 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE*` do jar, 2026-12-04 [confirmado] |
+| `org.yaml:snakeyaml` | 2.6 | Apache-2.0 | — | compile (transitiva) | server | `<licenses>` do POM (Apache-2.0); o jar não traz LICENSE, 2026-12-04 [confirmado no POM] |
+| `io.micrometer:micrometer-core` | 1.17.1 | Apache-2.0; embute trechos do Netty, do Commons Lang, do Moshi e do Spring (Apache-2.0) | — | compile (transitiva) | server | `META-INF/LICENSE` e `META-INF/NOTICE` do jar, 2026-12-04 [confirmado] |
+| `io.micrometer:micrometer-jakarta9` | 1.17.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE` do jar, 2026-12-04 [confirmado] |
+| `org.hdrhistogram:HdrHistogram` | 2.2.2 | BSD-2-Clause, opção usada; ou domínio público (CC0) | — | runtime (transitiva) | server | `META-INF/LICENSE.txt` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-actuator` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE.txt` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-actuator-autoconfigure` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE.txt` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-health` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE.txt` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-micrometer-metrics` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE.txt` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-micrometer-observation` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE.txt` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-starter-actuator` | 4.1.1 | Apache-2.0 | — | compile | server | `META-INF/LICENSE.txt` do jar, 2026-12-04 [confirmado] |
+| `org.springframework.boot:spring-boot-starter-micrometer-metrics` | 4.1.1 | Apache-2.0 | — | compile (transitiva) | server | `META-INF/LICENSE.txt` do jar, 2026-12-04 [confirmado] |
+
 ### Teste
 
 | Dependência | Versão | Licença | Exceção | Conferido em |
@@ -193,6 +242,15 @@ A árvore é conferida no CI por `scripts/verificar-licencas-npm.mjs`: em `--pro
 | Dados | Origem | Condições | Conferido em |
 | --- | --- | --- | --- |
 | Recorte das Unidades da Federação (`web/archboard-react/src/widgets/mapa/br-uf.json`) | IBGE, API de malhas v4, `qualidade=minima`, obtida em 2026-11-30; a API não informa o ano da malha | Dados públicos sem licença explícita; crédito "Fonte: IBGE" visível no widget e no `NOTICE`; limites aproximados, não oficiais, conforme o "Leia-me" da Malha Municipal Digital 2022, o mais recente publicado | Página de malhas e "Leia-me" de 2022, 2026-11-30 [confirmado] |
+
+## Aplicação web do modo serviço (`web/archboard-web`)
+
+Não publicada: vai na imagem do `archboard-server` (ADR-027). Usa o pacote `@archbase/archboard-react` e as mesmas dependências de par dele; conferida no CI pelo mesmo `scripts/verificar-licencas-npm.mjs`. Além do que está acima:
+
+| Dependência | Versão | Licença | Tipo | Conferido em |
+| --- | --- | --- | --- | --- |
+| `oidc-client-ts` | 3.5.0 | Apache-2.0 | dependência | `LICENSE` do pacote, 2026-12-04 [confirmado] |
+| `jwt-decode` | 4.0.0 | MIT | dependência (transitiva) | `LICENSE` do pacote, 2026-12-04 [confirmado] |
 
 ## Flutter
 

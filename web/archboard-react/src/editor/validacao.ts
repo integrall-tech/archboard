@@ -82,6 +82,8 @@ export function problemsFromViolations(doc: Dashboard, violations: unknown): Pro
     const widgetId = index === undefined ? undefined : doc.widgets?.[Number(index)]?.id;
     const params: Record<string, string | number> = { code: String(o.code ?? ''), path };
     for (const [k, x] of Object.entries(o)) if (k !== 'code' && k !== 'path' && (typeof x === 'string' || typeof x === 'number')) params[k] = x;
+    // Mensagem própria para o que o autor resolve sozinho.
+    if (o.code === 'widget.iframe.origin') return { key: 'validacao.iframe-origem', params, widgetId };
     return { key: 'validacao.servidor', params, widgetId };
   });
 }

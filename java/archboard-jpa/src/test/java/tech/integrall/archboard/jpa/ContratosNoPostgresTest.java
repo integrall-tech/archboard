@@ -63,6 +63,34 @@ class ContratosNoPostgresTest {
     }
 
     @Nested
+    class Arquivos extends tech.integrall.archboard.core.contrato.AssetStoreContract {
+        @Override
+        protected tech.integrall.archboard.core.arquivos.AssetStore emptyStore() {
+            PostgresDeTeste.limpar();
+            return new JpaAssetStore(PostgresDeTeste.persistence());
+        }
+    }
+
+    @Nested
+    class ImportacaoDePacotes extends tech.integrall.archboard.core.contrato.PackageImportStoreContract {
+        @Override
+        protected Stores emptyStores() {
+            PostgresDeTeste.limpar();
+            ArchBoardPersistence p = PostgresDeTeste.persistence();
+            return new Stores(new JpaPackageImportStore(p), new JpaDashboardStore(p), new JpaDatasetStore(p), new JpaAssetStore(p));
+        }
+    }
+
+    @Nested
+    class Templates extends tech.integrall.archboard.core.contrato.TemplateStoreContract {
+        @Override
+        protected tech.integrall.archboard.core.templates.TemplateStore emptyStore() {
+            PostgresDeTeste.limpar();
+            return new JpaTemplateStore(PostgresDeTeste.persistence());
+        }
+    }
+
+    @Nested
     class SessoesDoAssistente extends tech.integrall.archboard.core.contrato.AssistantSessionStoreContract {
         @Override
         protected tech.integrall.archboard.core.assistente.AssistantSessionStore emptyStore() {

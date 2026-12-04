@@ -1,0 +1,14 @@
+{
+  "app.carregando": "Carregando",
+  "app.erro.config": "Não foi possível ler a configuração do servidor.",
+  "app.erro.oidc": "O login não está configurado neste servidor (server.oidc.issuer e server.oidc.client-id).",
+  "app.erro.login": "Não foi possível entrar. Tente de novo.",
+  "app.sair": "Sair",
+  "app.menu": "Menu",
+  "app.menu.paineis": "Painéis",
+  "app.menu.templates": "Templates e pacotes",
+  "app.menu.datasets": "Datasets e conexões",
+  "app.menu.parametros": "Parâmetros",
+  "app.menu.usuarios": "Usuários e papéis",
+  "app.embed.sem-token": "Este endereço de incorporação está incompleto. Peça um novo ao sistema que mostra o painel."
+}

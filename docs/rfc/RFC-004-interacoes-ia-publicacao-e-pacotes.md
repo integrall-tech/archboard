@@ -168,12 +168,22 @@ Um template é um painel sem tenant. Datasets aparecem por chave. Ao aplicar, o 
 
 Níveis: templates do produto (entregues pelo hospedeiro por arquivo ou bean) e templates do tenant.
 
+- **Produto:** arquivos `archboard/templates/*.json` no classpath, ou um bean `TemplateProvider` do hospedeiro; só aparecem com `templates.product-enabled`. Formato do arquivo: `{"format": "archboard-template", "formatVersion": 1, "id": "gestor-comercial", "name": "...", "category": "...", "dashboard": {...}}`; o id vira `product:<id>`, e a miniatura opcional é o `.png` de mesmo nome ao lado. Arquivo fora do formato, painel inválido ou id repetido impedem a subida (`template.file.invalid`). Template do produto não se apaga (`template.read-only`).
+- **Tenant:** tabela própria `dashboard_template` (migração `V9`; a `V8` é a do repositório de arquivos), sem dados nem segredo; o painel é gravado sem `id`, com nome, categoria e miniatura.
+- **Miniatura:** gerada no navegador pela exportação PNG que o editor já tem, ao salvar o template, e guardada com ele.
+- **Aplicar:** cria um painel novo a partir do template. Widget com dataset ausente mantém a referência e fica sem dados; o relatório nomeia as chaves presentes e as ausentes. A publicação continua recusando dataset inexistente.
+- **Permissões:** quem pode editar painéis aplica template e salva painel como template; só `DASH_ADMIN` apaga template do tenant.
+- **Formato:** o template guarda o `schemaVersion` do painel e passa pela mesma migração na leitura (ADR-012).
+- **API:** `GET /templates` (galeria: fonte, nome, categoria, modo, número de widgets, datasets e os ausentes no tenant, se tem miniatura); `GET /templates/{id}` (com o documento migrado); `GET /templates/{id}/thumbnail`; `POST /templates/{id}/apply` com `{"name"}` opcional (201, painel novo e `presentDatasets`/`missingDatasets`); `POST /templates` com `{"dashboardId", "name", "category", "thumbnail"}` (miniatura em base64, PNG, JPEG ou WebP, até `assets.max-size`; o painel é o rascunho gravado); `DELETE /templates/{id}`. Auditoria: `template.saved`, `template.applied` e `template.deleted`.
+
 ## 5. Pacotes
 
-Formato no ADR-012. Fluxo de importação:
+Formato no ADR-012. Exportação: `POST /packages/export` com `{"dashboardIds": [...]}` devolve o ZIP (`application/zip`, para baixar), com `manifest.json`, `dashboards/<id>.json` (rascunho na versão atual), `datasets/<chave>.json` (só os do tenant que os painéis usam) e `assets/<id>.<ext>` (os arquivos que os widgets `image` referenciam). Auditoria `package.exported`.
 
-1. `POST /packages/analyze` recebe o ZIP e devolve o relatório: painéis novos, painéis em conflito, datasets ausentes, recursos, migrações de formato que serão aplicadas.
+Fluxo de importação:
+
+1. `POST /packages/analyze` recebe o ZIP no corpo e devolve o relatório: painéis (`new` ou `conflict`, com o nome do existente), datasets do pacote (`create`, `exists` ou `not-allowed`, com a conexão e se ela falta no tenant), datasets usados que não existem nem vêm no pacote (`missingDatasets`), arquivos (`new`, `same` ou `renamed`) e quantos painéis serão migrados. Nada é gravado.
 2. O usuário escolhe, por painel, entre criar cópia, substituir ou ignorar.
-3. `POST /packages/import` grava tudo numa transação.
+3. `POST /packages/import`, com o ZIP no corpo de novo e as escolhas na consulta (`?choice=<id>:copy`, `replace` ou `skip`; painel em conflito sem escolha responde `package.choice.invalid`), grava tudo numa transação, pelo `PackageImportStore` (ADR-028), e devolve criados, substituídos, cópias (id do pacote para o id novo), ignorados, datasets criados, arquivos criados e renomeados. Auditoria `package.imported`. Detalhes: painéis novos com o id do pacote, conflitos resolvidos por cópia, substituição ou ignorar, arquivos reaproveitados pelo conteúdo ou com id novo e referências reescritas.
 
-Limites: tamanho máximo do ZIP, proteção contra caminhos fora da raiz e contra descompressão excessiva, tipos de arquivo de recurso restritos a imagens e fontes.
+Limites: tamanho máximo do ZIP, proteção contra caminhos fora da raiz e contra descompressão excessiva, tipos de arquivo de recurso restritos a imagens e fontes. Detalhes no adendo de 04/12/2026 ao ADR-012: conteúdo exportado, importação sem estado no servidor (o ZIP volta no `import`), datasets criados só se ausentes, limites da leitura, tipos aceitos sem SVG e permissão de `DASH_ADMIN`.

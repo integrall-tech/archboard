@@ -3,6 +3,7 @@
 import { ActionIcon, Button, ColorInput, Group, NumberInput, SegmentedControl, Select, Stack, TextInput } from '@mantine/core';
 import { useArchBoard } from '../../provider/ArchBoardProvider';
 import type { FieldEditor, FieldEditorProps } from '../../contrato/widget';
+import { SeletorDeArquivo } from './SeletorDeArquivo';
 
 type Row = Record<string, string | undefined>;
 
@@ -87,6 +88,7 @@ const Preenchimento: FieldEditor = ({ value, onChange }: FieldEditorProps) => {
 };
 
 export const BUILTIN_FIELD_EDITORS: Readonly<Record<string, FieldEditor>> = {
+  asset: SeletorDeArquivo,
   fill: Preenchimento,
   'structure-slots': StructureSlots,
   'table-columns': TableColumns,

@@ -20,6 +20,18 @@ public final class AuditEventTypes {
     public static final String ASSISTANT_DRAFT_PROPOSED = "assistant.draft.proposed";
     /** Decisão do autor sobre um rascunho do assistente: aceito ou descartado. */
     public static final String ASSISTANT_DRAFT_DECIDED = "assistant.draft.decided";
+    /** Arquivo gravado no repositório do tenant (imagem ou fonte), com tipo, tamanho e resumo. */
+    public static final String ASSET_UPLOADED = "asset.uploaded";
+    public static final String ASSET_DELETED = "asset.deleted";
+    /** Painel salvo como template do tenant. */
+    public static final String TEMPLATE_SAVED = "template.saved";
+    /** Painel criado a partir de um template, com os datasets ausentes. */
+    public static final String TEMPLATE_APPLIED = "template.applied";
+    public static final String TEMPLATE_DELETED = "template.deleted";
+    /** Pacote exportado, com os painéis, os datasets e o número de arquivos. */
+    public static final String PACKAGE_EXPORTED = "package.exported";
+    /** Pacote importado, com o que foi criado, substituído, copiado e ignorado. */
+    public static final String PACKAGE_IMPORTED = "package.imported";
 
     private AuditEventTypes() {
     }

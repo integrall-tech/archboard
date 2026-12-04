@@ -120,11 +120,19 @@ public final class DatasetService implements PublicationRule {
      * O tipo precisa estar em {@code datasets.allowed-types}.
      */
     public DatasetDefinition save(Scope scope, JsonNode document) {
-        String authoring = settings.get(scope.tenantId(), SettingsCatalog.DATASETS_AUTHORING);
-        boolean platformAdmin = permissions.can(scope, Action.MANAGE_PLATFORM, ResourceRef.collection(ResourceType.PLATFORM));
-        boolean allowed = platformAdmin || ("tenant-admin".equals(authoring)
-                && permissions.can(scope, Action.MANAGE_DATASETS, ResourceRef.collection(ResourceType.DATASET)));
-        if (!allowed) {
+        DatasetDefinition def = prepare(scope, document);
+        boolean existed = store.find(scope.tenantId(), def.key()).isPresent();
+        store.save(scope.tenantId(), def.key(), def.document().toString(), scope.userId(), clock.instant());
+        record(scope, existed ? "dataset.updated" : "dataset.created", def.key(), Map.of("type", def.type().value()));
+        return def;
+    }
+
+    /**
+     * Confere permissão, conexão, tipo e chave de um dataset do tenant, sem gravar (base de {@link #save} e da importação
+     * de pacotes, ADR-028).
+     */
+    public DatasetDefinition prepare(Scope scope, JsonNode document) {
+        if (!canAuthor(scope)) {
             throw new PermissionDeniedException(Action.MANAGE_DATASETS.name(), ResourceType.DATASET.name());
         }
         if (connectionStore != null && document != null && document.path("connection").isString()) {
@@ -143,10 +151,15 @@ public final class DatasetService implements PublicationRule {
         if (store.findPlatform(def.key()).isPresent() || providers.containsKey(def.key())) {
             throw new DatasetCatalogException(DatasetCatalogException.KEY_TAKEN, Map.of("key", def.key()));
         }
-        boolean existed = store.find(scope.tenantId(), def.key()).isPresent();
-        store.save(scope.tenantId(), def.key(), def.document().toString(), scope.userId(), clock.instant());
-        record(scope, existed ? "dataset.updated" : "dataset.created", def.key(), Map.of("type", def.type().value()));
         return def;
+    }
+
+    /** Quem pode criar e alterar datasets do tenant ({@code datasets.authoring} e o papel). */
+    public boolean canAuthor(Scope scope) {
+        String authoring = settings.get(scope.tenantId(), SettingsCatalog.DATASETS_AUTHORING);
+        boolean platformAdmin = permissions.can(scope, Action.MANAGE_PLATFORM, ResourceRef.collection(ResourceType.PLATFORM));
+        return platformAdmin || ("tenant-admin".equals(authoring)
+                && permissions.can(scope, Action.MANAGE_DATASETS, ResourceRef.collection(ResourceType.DATASET)));
     }
 
     /** Cria ou altera dataset da plataforma, que vale para todos os tenants. Só {@code PLATFORM_ADMIN}. */

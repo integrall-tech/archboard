@@ -8,6 +8,26 @@ import { AMOSTRAS } from './amostras';
 
 const esquema = new URLSearchParams(location.search).get('tema') === 'dark' ? 'dark' : 'light';
 
+/** Imagem da amostra do widget `image`: formas e gradiente, sem texto, para não depender de fontes. */
+function imagemDeAmostra(): Promise<Blob> {
+  const c = document.createElement('canvas');
+  c.width = 320; c.height = 200;
+  const g = c.getContext('2d')!;
+  const fundo = g.createLinearGradient(0, 0, 320, 200);
+  fundo.addColorStop(0, '#1c7ed6'); fundo.addColorStop(1, '#0b7285');
+  g.fillStyle = fundo; g.fillRect(0, 0, 320, 200);
+  g.fillStyle = '#ffd43b'; g.beginPath(); g.arc(250, 60, 30, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#2b8a3e'; g.beginPath(); g.moveTo(0, 200); g.lineTo(110, 90); g.lineTo(220, 200); g.closePath(); g.fill();
+  return new Promise((r) => c.toBlob((b) => r(b!), 'image/png'));
+}
+
+/** Só o repositório de arquivos e os parâmetros do visualizador (sem origens de iframe) respondem. */
+const fetchDeAmostra = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  if (String(input).includes('/assets/')) return new Response(await imagemDeAmostra(), { status: 200, headers: { 'Content-Type': 'image/png' } });
+  if (String(input).endsWith('/settings/viewer')) return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+  return fetch(input, init);
+}) as typeof fetch;
+
 function Amostras() {
   const theme = resolveTheme({ scheme: esquema }, esquema, useMantineTheme());
   return (
@@ -33,7 +53,7 @@ function Amostras() {
 createRoot(document.getElementById('raiz')!).render(
   <StrictMode>
     <MantineProvider forceColorScheme={esquema}>
-      <ArchBoardProvider baseUrl="/api" widgets={builtinWidgets}>
+      <ArchBoardProvider baseUrl="/api" widgets={builtinWidgets} fetch={fetchDeAmostra}>
         <Amostras />
       </ArchBoardProvider>
     </MantineProvider>

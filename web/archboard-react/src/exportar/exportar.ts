@@ -30,3 +30,16 @@ export async function exportPng(node: HTMLElement, options: { name: string; back
   a.click();
   a.remove();
 }
+
+/** Largura máxima da miniatura de template, em pixels. */
+export const THUMBNAIL_WIDTH = 640;
+
+/**
+ * Miniatura do painel para o template (RFC-004, seção 4): o mesmo desenho da exportação, reduzido a no máximo
+ * {@link THUMBNAIL_WIDTH} de largura. Devolve o PNG em base64, sem o prefixo `data:`.
+ */
+export async function thumbnailPng(node: HTMLElement, background: string): Promise<string> {
+  const largura = node.offsetWidth || THUMBNAIL_WIDTH;
+  const url = await toPng(node, { backgroundColor: background, pixelRatio: Math.min(1, THUMBNAIL_WIDTH / largura), filter: includeInExport });
+  return url.slice(url.indexOf(',') + 1);
+}

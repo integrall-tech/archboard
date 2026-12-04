@@ -51,6 +51,7 @@
         <module>archboard-assistant</module>
         <module>archboard-spring-boot-starter</module>
         <module>archboard-archbase</module>
+        <module>archboard-server</module>
     </modules>
 
     <properties>

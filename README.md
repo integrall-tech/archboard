@@ -43,6 +43,24 @@ As capturas vêm das páginas de demonstração do pacote React (`npm run exempl
 
 ![Assistente de IA](docs/telas/editor-assistente.png)
 
+Pedido vago vira pergunta: o assistente pede o dado que falta antes de propor.
+
+![Assistente pergunta](docs/telas/assistente-pergunta.png)
+
+No rascunho, o que muda fica marcado: novo, alterado ou removido. O painel só muda quando o autor aceita.
+
+![Rascunho com alterações](docs/telas/assistente-rascunho.png)
+
+Aceito, o rascunho entra no painel como um passo de desfazer.
+
+![Rascunho aceito](docs/telas/assistente-aceito.png)
+
+**Chave do modelo de IA:** cada tenant pode ter a própria, numa conexão "Modelo de IA" cifrada no servidor, e escolher conexão, modelo e orçamento nos parâmetros.
+
+![Conexão do modelo de IA](docs/telas/conexao-modelo-de-ia.png)
+
+![Parâmetros do assistente](docs/telas/parametros-assistente.png)
+
 **Painéis, datasets e parâmetros do tenant**
 
 ![Lista de painéis](docs/telas/lista-de-paineis.png)
@@ -69,7 +87,7 @@ As capturas vêm das páginas de demonstração do pacote React (`npm run exempl
 | `archboard-jpa` | Persistência no schema `archboard` (PostgreSQL 15+) | Publicado |
 | `archboard-rest` | API `/api/archboard/v1` | Publicado |
 | `archboard-mqtt` | Conector MQTT dos datasets de tempo real, opcional (ADR-025) | Publicado |
-| `archboard-assistant` | Implementação padrão do assistente de IA, por API compatível com a da OpenAI (OpenRouter), opcional (ADR-026) | Novo, a publicar |
+| `archboard-assistant` | Implementação padrão do assistente de IA, por API compatível com a da OpenAI (OpenRouter), opcional (ADR-026) | Publicado |
 | `archboard-spring-boot-starter` | Autoconfiguração do modo embarcado | Publicado |
 | `archboard-archbase` | Adaptadores para o Archbase (Java 25) | Publicado |
 | `archboard-server` | Aplicação do modo serviço | Planejado |
@@ -136,8 +154,8 @@ O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONST
 | 4 | `add-free-canvas` | Canvas livre, telão, link de exibição | Concluído (Java e React 0.3.0) |
 | 5 | `add-http-and-stream-datasets` | Datasets HTTP, WebSocket e MQTT | Concluído (Java e React 0.4.0) |
 | 6 | `add-blueprint` | Interações por blueprint e linguagem de expressões | Concluído (Java e React 0.5.0) |
-| 7 | `add-design-assistant` | Assistente de IA no designer | Concluído |
-| 8 | `add-templates-packages-server` | Templates, pacotes e modo serviço | — |
+| 7 | `add-design-assistant` | Assistente de IA no designer | Concluído (Java e React 0.6.0) |
+| 8 | `add-templates-packages-server` | Templates, pacotes e modo serviço | Concluído; a publicar (0.7.0 e imagem) |
 | 9 | `add-flutter-renderer` | Visualizador nativo em Flutter | — |
 
 ### Decisões principais

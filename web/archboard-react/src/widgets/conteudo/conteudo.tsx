@@ -1,4 +1,4 @@
-// Conteúdo da v1 (RFC-003, seção 4.1): rich-text, date-time e marquee. Sem dataset.
+// Conteúdo da v1 (RFC-003, seção 4.1): rich-text, date-time e marquee. Sem dataset. O `image` fica em Imagem.tsx.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActionIcon, Box, Stack, Text } from '@mantine/core';
 import { useArchBoard } from '../../provider/ArchBoardProvider';

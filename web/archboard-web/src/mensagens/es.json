@@ -1,0 +1,14 @@
+{
+  "app.carregando": "Cargando",
+  "app.erro.config": "No se pudo leer la configuración del servidor.",
+  "app.erro.oidc": "El inicio de sesión no está configurado en este servidor (server.oidc.issuer y server.oidc.client-id).",
+  "app.erro.login": "No se pudo iniciar sesión. Inténtelo de nuevo.",
+  "app.sair": "Salir",
+  "app.menu": "Menú",
+  "app.menu.paineis": "Paneles",
+  "app.menu.templates": "Plantillas y paquetes",
+  "app.menu.datasets": "Datasets y conexiones",
+  "app.menu.parametros": "Parámetros",
+  "app.menu.usuarios": "Usuarios y roles",
+  "app.embed.sem-token": "Esta dirección de incrustación está incompleta. Pida una nueva al sistema que muestra el panel."
+}

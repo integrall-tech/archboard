@@ -100,3 +100,69 @@ test('datasets: o detalhe rola por dentro e a página não se alonga', async ({ 
   await page.getByTestId('save-dataset').scrollIntoViewIfNeeded();
   await expect(page.getByTestId('save-dataset')).toBeInViewport();
 });
+
+// Contrato de telas, `templates`: cartões com os dados do protótipo e o relatório ao aplicar (RFC-004, seção 4).
+test('templates: cartões, datasets ausentes, aplicar com relatório e acessibilidade', async ({ page }) => {
+  const avisos: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') avisos.push(m.text()); });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/telas/index.html?tela=templates');
+  await expect(page.locator('[data-screen="templates"]')).toHaveAttribute('data-state', 'ready');
+  const cards = page.getByTestId('template-cards').getByTestId('template-card');
+  await expect(cards).toHaveCount(4);
+  await expect(cards.nth(0)).toContainText('Visão do gestor comercial');
+  await expect(cards.nth(0)).toContainText('Todos os datasets presentes');
+  await expect(cards.nth(1)).toContainText('1 dataset(s) ausente(s)');
+  await expect(cards.nth(2)).toContainText('Canvas livre · 7 widgets');
+  await expect(cards.nth(3)).toContainText('2 dataset(s) ausente(s)');
+  expect(await axe(page)).toEqual([]);
+
+  await page.getByRole('button', { name: 'Aplicar o template Diretoria semanal' }).click();
+  const relatorio = page.getByTestId('template-report');
+  await expect(relatorio).toBeVisible();
+  await expect(relatorio.getByTestId('template-missing')).toContainText('ausente.4.2');
+  await expect(page.locator('.mantine-Modal-content')).toHaveCSS('opacity', '1');
+  expect(await axe(page)).toEqual([]);
+  await page.getByTestId('template-open').click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { abertos: string[] }).abertos)).toEqual(['do-template']);
+  expect(avisos).toEqual([]);
+});
+
+// Contrato de telas, `open-import` e `import-report`, com fixtures.pacote do protótipo (RFC-004, seção 5).
+test('pacotes: análise com relatório, escolha no conflito, importação e acessibilidade', async ({ page }) => {
+  const avisos: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') avisos.push(m.text()); });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/telas/index.html?tela=templates');
+  await expect(page.locator('[data-screen="templates"]')).toHaveAttribute('data-state', 'ready');
+  await expect(page.getByTestId('open-import')).toBeVisible();
+  await page.locator('input[type="file"]').setInputFiles({ name: 'paineis-homologacao.zip', mimeType: 'application/zip', buffer: Buffer.from('PK') });
+  const relatorio = page.getByTestId('import-report');
+  await expect(relatorio).toBeVisible();
+  await expect(relatorio).toContainText('paineis-homologacao.zip');
+  await expect(relatorio.locator('[data-import-dashboard="novo-1"]')).toContainText('Cobertura de clientes');
+  await expect(relatorio.locator('[data-import-dashboard="conflito-1"]')).toContainText('Conflito com "Vendas do mês"');
+  await expect(relatorio.getByTestId('import-missing')).toContainText('clientes.cobertura');
+  await expect(relatorio.getByTestId('import-migrations')).toHaveText('0 migração(ões) de formato');
+  await expect(page.locator('.mantine-Modal-content')).toHaveCSS('opacity', '1');
+  expect(await axe(page)).toEqual([]);
+  await relatorio.getByTestId('import-confirm').click();
+  await expect(page.getByTestId('import-result')).toContainText('2 painel(éis) criado(s)');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { importacoes: string[] }).importacoes))
+    .toEqual(['/packages/import?choice=conflito-1%3Acopy']);
+  expect(avisos).toEqual([]);
+});
+
+// "Usuários e papéis", só leitura (ADR-027, item 6).
+test('usuários e papéis: escopo resolvido e papéis reconhecidos, com acessibilidade', async ({ page }) => {
+  const avisos: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') avisos.push(m.text()); });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/telas/index.html?tela=usuarios');
+  await expect(page.locator('[data-screen="users-roles"]')).toHaveAttribute('data-state', 'ready');
+  await expect(page.getByTestId('me')).toContainText('ana.souza');
+  await expect(page.locator('[data-role="DASH_PUBLISHER"]')).toContainText('Sim');
+  await expect(page.locator('[data-role="PLATFORM_ADMIN"]')).toContainText('—');
+  expect(await axe(page)).toEqual([]);
+  expect(avisos).toEqual([]);
+});

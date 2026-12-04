@@ -23,6 +23,7 @@ O protótipo `prototype/index.html` é o contrato de tela do editor e do visuali
 | `viewer` | `#visualizador` | add-viewer-and-widgets | `viewer-filters`, `viewer-grid`, `widget-{id}` |
 | `display` | `#telao` | add-free-canvas | `display-stage`, `widget-{id}` |
 | `tenant-settings` | `#parametros` | add-grid-designer | `settings-groups`, `setting-{chave}` |
+| `users-roles` | — (sem tela no protótipo; ADR-027, item 6) | add-templates-packages-server | `me`, `roles-table` |
 
 Regiões sobrepostas, presentes em mais de uma tela:
 
@@ -32,6 +33,11 @@ Regiões sobrepostas, presentes em mais de uma tela:
 | `assistant` | Gaveta do assistente de IA | add-design-assistant |
 | `draft-accept`, `draft-discard` | Decisão sobre o rascunho da IA | add-design-assistant |
 | `import-report` | Relatório de análise de pacote | add-templates-packages-server |
+| `template-card`, `template-apply`, `template-report`, `template-open` | Cartão da galeria, aplicar, relatório de datasets presentes e ausentes, abrir o painel criado | add-templates-packages-server |
+| `open-templates` | Botão da lista de painéis que abre a galeria (com `onTemplates` do hospedeiro) | add-templates-packages-server |
+| `import-dashboards`, `import-choice-{id}`, `import-missing`, `import-migrations`, `import-confirm`, `import-result` | No relatório de importação: painéis com a escolha (criar, cópia, substituir, ignorar), datasets ausentes, migrações, importar e o resultado | add-templates-packages-server |
+| `open-export`, `export-dialog`, `export-confirm` | Exportar painéis marcados como pacote ZIP | add-templates-packages-server |
+| `save-template`, `save-template-dialog` | Salvar o painel como template do tenant, no editor | add-templates-packages-server |
 
 ## Conteúdo dos widgets
 
