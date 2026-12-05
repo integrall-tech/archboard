@@ -287,6 +287,21 @@ Não publicada: vai na imagem do `archboard-server` (ADR-027). Usa o pacote `@ar
 | `oidc-client-ts` | 3.5.0 | Apache-2.0 | dependência | `LICENSE` do pacote, 2026-12-04 [confirmado] |
 | `jwt-decode` | 4.0.0 | MIT | dependência (transitiva) | `LICENSE` do pacote, 2026-12-04 [confirmado] |
 
+## Site de documentação (`site/`, ADR-029)
+
+Só build: o resultado é o site estático no GitHub Pages, fora dos artefatos do produto. A árvore inteira (1415 pacotes em 04/12/2026) é conferida no CI por `scripts/verificar-licencas-npm.mjs`, com as listas do ADR-018 e do adendo de 04/12/2026 (site). Dependências diretas:
+
+| Dependência | Versão | Licença | Conferido em |
+| --- | --- | --- | --- |
+| `@docusaurus/core`, `@docusaurus/preset-classic`, `@docusaurus/theme-mermaid` | 3.10.2 | MIT | `LICENSE` do pacote, 2026-12-04 [confirmado] |
+| `@easyops-cn/docusaurus-search-local` | 0.55.3 | MIT | campo `license` do `package.json`; o pacote não traz o arquivo, 2026-12-04 [confirmado no package.json] |
+| `@mdx-js/react` | 3.1.1 | MIT | `license` do pacote, 2026-12-04 [confirmado] |
+| `clsx` | 2.1.1 | MIT | `license` do pacote, 2026-12-04 [confirmado] |
+| `prism-react-renderer` | 2.4.1 | MIT | `LICENSE` do pacote, 2026-12-04 [confirmado] |
+| `react`, `react-dom` | 19.3.1 | MIT | `LICENSE` do pacote, 2026-12-04 [confirmado] |
+
+Transitivas fora de MIT, ISC, Apache-2.0 e BSD, admitidas pelo adendo ao ADR-018: `mdn-data` e `robust-predicates` (CC0-1.0, Unlicense), `graceful-fs` e `sax` (BlueOak-1.0.0), `caniuse-lite` (CC-BY-4.0, dados usados no build) e `lunr-languages` (MPL-1.1, sem modificação na busca do site).
+
 ## Flutter
 
 Entra com o pacote `add-flutter-renderer`.

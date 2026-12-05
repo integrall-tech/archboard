@@ -115,6 +115,25 @@ jobs:
       - working-directory: web/archboard-web
         run: npm run build
 
+  site:
+    name: Site de documentação
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci --ignore-scripts
+      - name: Licenças (ADR-018 e adendo do site)
+        run: npm run licencas
+      # Link quebrado ou âncora inexistente fazem o build falhar (onBrokenLinks: throw).
+      - run: npm run build
+
   visual:
     name: Teste visual
     runs-on: ubuntu-latest
