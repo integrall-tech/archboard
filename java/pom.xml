@@ -55,13 +55,13 @@
     </modules>
 
     <properties>
-        <!-- Os hospedeiros rodam Java 17 ou mais novo; só archboard-archbase compila em 25 (exigência do Archbase 3.x). -->
+        <!-- Os hospedeiros rodam Java 17 ou mais novo; só archboard-archbase compila em 25 (exigência do Archbase). -->
         <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
-        <!-- Mesma linha do BOM do Archbase 3.4.4 usado pelo VendaX (project.md). -->
-        <spring-boot.version>4.1.1</spring-boot.version>
+        <!-- Mesma linha do BOM do Archbase 4.1.1 usado pelo VendaX-ERP (ADR-030). -->
+        <spring-boot.version>4.1.2</spring-boot.version>
         <archunit.version>1.5.1</archunit.version>
         <json-schema-validator.version>3.0.9</json-schema-validator.version>
         <jsonschema2pojo.version>1.3.3</jsonschema2pojo.version>

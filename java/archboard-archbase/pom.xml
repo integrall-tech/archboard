@@ -17,10 +17,10 @@
     <properties>
         <!-- Publicado no Maven Central (ADR-019). -->
         <archboard.publish.skip>false</archboard.publish.skip>
-        <!-- Exigência do Archbase 3.x, cujos jars são compilados em Java 25. Só este módulo. -->
+        <!-- Exigência do Archbase, cujos jars são compilados em Java 25. Só este módulo. -->
         <maven.compiler.release>25</maven.compiler.release>
-        <!-- A versão do VendaX (vendax.ai/core). -->
-        <archbase.version>3.4.4</archbase.version>
+        <!-- A linha do Archbase 4 usada pelo VendaX-ERP (ADR-030). -->
+        <archbase.version>4.1.1</archbase.version>
         <licencas.escopos.excluidos>test,system,provided</licencas.escopos.excluidos>
     </properties>
 

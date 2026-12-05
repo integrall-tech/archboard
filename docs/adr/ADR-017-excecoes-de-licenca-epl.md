@@ -73,3 +73,19 @@ Alternativas consideradas: trocar o Tomcat pelo Jetty (EPL-2.0 ou Apache-2.0, a 
 
 A imagem `eclipse-temurin:21-jre-noble` leva, além do JRE, o sistema base do Ubuntu 24.04 (bash, coreutils, glibc e outros pacotes sob GPL, LGPL e licenças variadas). Como o JRE, é **plataforma**: são programas e bibliotecas do sistema operacional, executados como processos separados ou ligados pelo próprio JRE, e não dependências do código do ArchBoard. A exceção de plataforma do adendo de 04/12/2026 ("Runtime Java na imagem do modo serviço") passa a cobrir também o sistema base da imagem `eclipse-temurin`, sem modificação. A regra para dependências do código continua a mesma. Decisão do decisor em 04/12/2026 (aprovada no merge do PR #136).
 
+## Adendo de 05/12/2026 — Jetty no lugar do Tomcat (revisão da exceção 4)
+
+O ADR-030 troca o Tomcat pelo Jetty no `archboard-server`. Com isso, o `tomcat-embed-core` e os 58 esquemas XML dele saem da imagem, e a exceção 4 do adendo de 04/12/2026 deixa de ter objeto. O adendo de 04/12/2026 dizia que o Tomcat era o servidor do VendaX; estava errado, porque o VendaX usa Jetty (ADR-030).
+
+O que entra na imagem com o Jetty 12.1:
+
+- **Os jars do Jetty** (`org.eclipse.jetty*`), de licença dupla EPL-2.0 ou Apache-2.0. O ArchBoard usa a Apache-2.0, dentro da lista permitida, sem exceção. [confirmado no `<licenses>` do `jetty-project` 12.1.14, que declara as duas, 05/12/2026; os jars não trazem arquivo LICENSE]
+- **As APIs Jakarta que o Jetty puxa:**
+  - `jakarta.websocket-api` e `jakarta.websocket-client-api` 2.2.0 e `jakarta.interceptor-api` 2.2.0, sob EPL-2.0 com a GPL-2.0 com CPE como licença secundária, entram pela exceção 1, como a `jakarta.servlet-api`;
+  - `jakarta.enterprise.cdi-api` e `jakarta.enterprise.lang-model` 4.1.0 são Apache-2.0.
+  - [confirmado nos LICENSE dos jars e nos POMs, 05/12/2026]
+- **Três esquemas públicos do W3C dentro do `jetty-xml`:** `xml.xsd`, `XMLSchema.dtd` e `datatypes.dtd`, ao lado dos DTDs de configuração do próprio Jetty. Os arquivos não trazem cabeçalho de licença.
+  - [confirmado na listagem do `jetty-xml-12.1.14.jar`, 05/12/2026]
+  - O W3C publica esses esquemas sob a licença de documentos e software do W3C, que permite redistribuir sem modificação. [inferência, pela origem declarada nos arquivos ("-//W3C//DTD XMLSCHEMA 200102//EN"); a licença do W3C não está na lista permitida]
+
+**Exceção 4, revista [proposto ao decisor]:** os esquemas públicos do W3C embutidos no `jetty-xml`, distribuídos sem modificação dentro do jar do Jetty. Como na versão anterior, são arquivos de dados para validar XML, e não código ligado ao ArchBoard. A exceção não vale para nenhum outro arquivo sob a licença do W3C nem para outra dependência.
