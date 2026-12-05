@@ -1,0 +1,27 @@
+/* Cores da marca ArchBoard (docs/marca): o azul do logotipo. */
+:root {
+  --ifm-color-primary: #1c6fbd;
+  --ifm-color-primary-dark: #1964aa;
+  --ifm-color-primary-darker: #185ea1;
+  --ifm-color-primary-darkest: #134e84;
+  --ifm-color-primary-light: #1f7ad0;
+  --ifm-color-primary-lighter: #2280d9;
+  --ifm-color-primary-lightest: #3d90e0;
+  --ifm-code-font-size: 95%;
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #5aa6ea;
+  --ifm-color-primary-dark: #3e97e7;
+  --ifm-color-primary-darker: #308fe5;
+  --ifm-color-primary-darkest: #1a77cc;
+  --ifm-color-primary-light: #76b5ed;
+  --ifm-color-primary-lighter: #84bdef;
+  --ifm-color-primary-lightest: #addbf4;
+}
+
+/* Telas de exemplo: borda leve para separar do fundo da página. */
+.markdown img[src*='/img/telas/'] {
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 8px;
+}
