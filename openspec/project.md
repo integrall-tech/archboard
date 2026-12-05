@@ -6,8 +6,8 @@ ArchBoard: editor e visualizador de painéis de indicadores, entregue como bibli
 
 ## Stack
 
-- Java 17 como alvo de compilação de `core`, `jpa`, `rest` e starter (`--release 17`); `archboard-archbase` em Java 25, exigência do Archbase 3.x [confirmado no pom do VendaX]
-- Spring Boot 4.1.1 e Jackson 3, a mesma linha do BOM do Archbase 3.4.4 usado pelo VendaX [confirmado no ~/.m2]; JPA; PostgreSQL 15+
+- Java 17 como alvo de compilação de `core`, `jpa`, `rest` e starter (`--release 17`); `archboard-archbase` em Java 25, exigência do Archbase [confirmado no pom do VendaX]
+- Spring Boot 4.1.2 e Jackson 3, a mesma linha do BOM do Archbase 4.1.1, para o qual o VendaX-ERP migra (ADR-030) [confirmado no ~/.m2]; JPA; PostgreSQL 15+; Jetty como servidor web do modo serviço e do exemplo (ADR-030)
 - React 19, TypeScript, Mantine, ECharts e TanStack Table (ADR-020), react-grid-layout v2
 - Flutter, pacote `archboard_flutter` (só visualizador)
 - Repositório único: `java/`, `web/`, `flutter/`, `schema/` (ADR-013)

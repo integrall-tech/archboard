@@ -7,7 +7,7 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
 ## Fontes, nesta ordem
 
 1. `CONSTITUTION.md`: princípios e invariantes. Nada pode violá-los.
-2. `docs/adr/`: ADR-001 a ADR-028, aceitos.
+2. `docs/adr/`: ADR-001 a ADR-030, aceitos.
 3. `docs/rfc/`: RFC-001 (arquitetura), RFC-002 (dados e segurança), RFC-005 (catálogo de configuração). RFC-003 e RFC-004 nas fases de frontend, interações e IA.
 4. `openspec/project.md`: convenções e ordem dos nove change packages.
 5. `docs/prototipo/contrato-de-telas.md` e `prototype/index.html`: o protótipo é contrato de tela.
@@ -21,8 +21,9 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
 - **Dependências por módulo:**
   - `archboard-core`: só JDK 17 e Jackson (ADR-003, ADR-016). Sem Spring, sem Archbase.
   - `archboard-jpa`, `archboard-rest`, `archboard-mqtt` e `archboard-assistant`: sem Archbase. O cliente MQTT fica só no `archboard-mqtt` (ADR-025); o cliente do provedor de modelo, só no `archboard-assistant`, com JDK e Jackson (ADR-026).
-  - Archbase só em `archboard-archbase` (Java 25, exigência do Archbase 3.x). Nesse módulo, seguir as skills de `.claude` do `archbase-java-boilerplate`.
-  - Spring Boot 4.1.1 e Jackson 3, a linha do Archbase 3.4.4 usado pelo VendaX. Os demais módulos compilam com `--release 17`.
+  - Archbase só em `archboard-archbase` (Java 25, exigência do Archbase; linha 4.1.1, ADR-030). Nesse módulo, seguir as skills de `.claude` do `archbase-java-boilerplate`.
+  - Spring Boot 4.1.2 e Jackson 3, a linha do Archbase 4.1.1 para o qual o VendaX-ERP migra (ADR-030). Os demais módulos compilam com `--release 17`.
+  - Servidor web: Jetty, o padrão da empresa, no `archboard-server` e no exemplo (ADR-030). A biblioteca não escolhe servidor.
 - **Regra de negócio fica no núcleo.** Starter e servidor só configuram.
 - **Nome dos pacotes publicados:** todo artefato publicado (Maven Central, npm, pub.dev) tem nome começando por `archboard` (`archboard-core`, `@archbase/archboard-react`, `archboard_flutter`).
 - **Licença do projeto:** Apache-2.0 (`LICENSE`, `NOTICE`). Código novo segue a mesma licença.

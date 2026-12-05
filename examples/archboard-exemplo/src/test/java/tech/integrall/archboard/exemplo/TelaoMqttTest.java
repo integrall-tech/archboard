@@ -31,7 +31,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 /**
  * Saída verificável do add-http-and-stream-datasets: o telão com o contador "Pedidos hoje" atualizado por MQTT,
  * sem endereço nem credencial do broker no tráfego do navegador. E o spike 3.9: 200 espectadores no mesmo canal
- * SSE, com Tomcat, PostgreSQL e HiveMQ CE de verdade.
+ * SSE, com Jetty (ADR-030), PostgreSQL e HiveMQ CE de verdade.
+ *
+ * <p>Os 200 espectadores conectam no mesmo instante. O Jetty usa a fila de aceitação padrão da JVM e recusa parte da
+ * rajada com "connection reset"; o espectador tenta de novo, como o widget do navegador, que reconecta sozinho.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class TelaoMqttTest {
@@ -74,34 +77,54 @@ class TelaoMqttTest {
         final List<Long> chegadas = new CopyOnWriteArrayList<>();
         final StringBuilder tudo = new StringBuilder();
         final CountDownLatch aberto = new CountDownLatch(1);
-        CompletableFuture<?> conexao;
+        volatile CompletableFuture<?> conexao;
+        volatile int reconexoes;
     }
+
+    private static final int TENTATIVAS = 50;
 
     private Espectador abrir(String token, String release) {
         Espectador e = new Espectador();
         HttpRequest req = HttpRequest.newBuilder(URI.create("http://localhost:" + porta + API + "/streams/pedidos.ao-vivo?releaseId="
                 + release + "&widgetId=pedidos-hoje")).header("Authorization", "Bearer " + token)
                 .header("Accept", "text/event-stream").build();
-        e.conexao = http.sendAsync(req, HttpResponse.BodyHandlers.ofLines()).thenAccept(r -> {
-            try (Stream<String> linhas = r.body()) {
-                String[] evento = {""};
-                linhas.forEach(l -> {
-                    synchronized (e.tudo) {
-                        e.tudo.append(l).append('\n');
-                    }
-                    if (l.startsWith("event:")) {
-                        evento[0] = l.substring(6).trim();
-                        if (evento[0].equals("status")) {
-                            e.aberto.countDown();
-                        }
-                    } else if (l.startsWith("data:") && evento[0].equals("data")) {
-                        e.chegadas.add(System.nanoTime());
-                        e.dados.add(l.substring(5));
-                    }
-                });
-            }
-        });
+        conectar(e, req, 0);
         return e;
+    }
+
+    /** Conecta; recusa na conexão (fila de aceitação cheia) é repetida após 100 ms, como o widget faz. */
+    private void conectar(Espectador e, HttpRequest req, int tentativa) {
+        e.conexao = http.sendAsync(req, HttpResponse.BodyHandlers.ofLines()).handle((r, erro) -> {
+            if (erro != null) {
+                if (erro.getCause() instanceof java.net.ConnectException && tentativa < TENTATIVAS) {
+                    e.reconexoes++;
+                    CompletableFuture.delayedExecutor(100, TimeUnit.MILLISECONDS).execute(() -> conectar(e, req, tentativa + 1));
+                }
+                return null;
+            }
+            ler(e, r);
+            return null;
+        });
+    }
+
+    private static void ler(Espectador e, HttpResponse<Stream<String>> r) {
+        try (Stream<String> linhas = r.body()) {
+            String[] evento = {""};
+            linhas.forEach(l -> {
+                synchronized (e.tudo) {
+                    e.tudo.append(l).append('\n');
+                }
+                if (l.startsWith("event:")) {
+                    evento[0] = l.substring(6).trim();
+                    if (evento[0].equals("status")) {
+                        e.aberto.countDown();
+                    }
+                } else if (l.startsWith("data:") && evento[0].equals("data")) {
+                    e.chegadas.add(System.nanoTime());
+                    e.dados.add(l.substring(5));
+                }
+            });
+        }
     }
 
     private static void publicar(Mqtt3BlockingClient c, String json) {
@@ -186,8 +209,8 @@ class TelaoMqttTest {
         long p95 = latencias.get((int) (latencias.size() * 0.95));
         long max = latencias.get(latencias.size() - 1);
         Runtime rt = Runtime.getRuntime();
-        System.out.printf("SPIKE-SSE espectadores=200 mensagens=%d entregas=%d/%d abertura=%dms p50=%dms p95=%dms max=%dms heap=%dMB threads=%d%n",
-                mensagens, recebidas, 200 * mensagens, abertura, p50, p95, max,
+        System.out.printf("SPIKE-SSE espectadores=200 mensagens=%d entregas=%d/%d abertura=%dms reconexoes=%d p50=%dms p95=%dms max=%dms heap=%dMB threads=%d%n",
+                mensagens, recebidas, 200 * mensagens, abertura, telas.stream().mapToInt(e -> e.reconexoes).sum(), p50, p95, max,
                 (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024), Thread.activeCount());
         // Todas as mensagens a todos, dentro do limite de 10/s do tenant, sem amostragem.
         assertThat(recebidas).isEqualTo(200 * mensagens);
