@@ -18,11 +18,15 @@ import { fileURLToPath } from 'node:url';
 const CONFERIDAS = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'licencas-npm-conferidas.json'), 'utf8'));
 
 // ADR-010: o que chega ao hospedeiro; ISC pelo adendo ao ADR-017.
-const PRODUCAO = new Set(['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD', 'ISC']);
+const PRODUCAO = new Set(['MIT', 'MIT-0', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD', 'ISC']);
 
 const PERMITIDAS = new Set([
-  // ADR-010 e adendo ao ADR-017 (ISC)
-  'MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD', 'ISC',
+  // ADR-010 e adendos ao ADR-017 (MIT-0, ISC)
+  'MIT', 'MIT-0', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD', 'ISC',
+  // Adendo de 04/12/2026 ao ADR-018 (site de documentação, ADR-029): domínio público e permissivas
+  'CC0-1.0', 'Unlicense', 'BlueOak-1.0.0',
+  // ... dados de navegadores só no build (caniuse-lite) e a busca do site (lunr-languages), sem modificação
+  'CC-BY-4.0', 'MPL-1.1',
   // ADR-018, permissivas
   'Python-2.0', 'PSF-2.0',
   // ADR-018, copyleft fraco, só no build
@@ -113,7 +117,9 @@ const visitar = (dir) => {
     const manifesto = join(caminho, 'package.json');
     if (!existsSync(manifesto)) continue;
     const pkg = JSON.parse(readFileSync(manifesto, 'utf8'));
-    pacotes.push({ id: `${pkg.name}@${pkg.version}`, licenca: licencaDe(pkg) });
+    const id = `${pkg.name}@${pkg.version}`;
+    // Sem licença no package.json: vale a conferida à mão no arquivo do pacote ou na origem.
+    pacotes.push({ id, licenca: licencaDe(pkg) ?? CONFERIDAS[id]?.licenca ?? null });
     const aninhados = join(caminho, 'node_modules');
     if (existsSync(aninhados)) visitar(aninhados);
   }

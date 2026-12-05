@@ -1,0 +1,48 @@
+# Site de documentação no GitHub Pages (ADR-029, item 6): a cada merge na main que mexa em site/.
+# Exige o Pages ligado no repositório: Settings → Pages → Source: GitHub Actions.
+name: Site de documentação
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/docs-site.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run licencas
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site/build
+
+  publicar:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacao.outputs.page_url }}
+    steps:
+      - id: publicacao
+        uses: actions/deploy-pages@v4

@@ -122,6 +122,10 @@ docker pull ghcr.io/integrall-tech/archboard-server:0.7.0
 
 Ela precisa de um Postgres e de um provedor OIDC. Variáveis, exemplo com Docker Compose, saúde e incorporação por iframe estão em [docs/referencia/modo-servico.md](docs/referencia/modo-servico.md).
 
+## Documentação
+
+O site de documentação, com guias, diagramas e telas de exemplo, fica em `site/` (Docusaurus, ADR-029) e é publicado no GitHub Pages: https://integrall-tech.github.io/archboard/. As telas são geradas por `npm run capturas` em `web/archboard-react`.
+
 ## Estrutura do repositório
 
 ```
@@ -134,6 +138,7 @@ java/             módulos Maven
 web/              archboard-react e a aplicação web do modo serviço
 flutter/          archboard_flutter
 examples/         aplicação Spring Boot embarcando o starter
+site/             site de documentação (Docusaurus)
 scripts/          verificações usadas pelo CI
 ```
 

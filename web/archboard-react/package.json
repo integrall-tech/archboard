@@ -34,7 +34,8 @@
     "e2e": "playwright test --project=chromium --project=desempenho",
     "e2e:visual": "playwright test --project=visual",
     "e2e:visual:docker": "sh scripts/e2e-visual-docker.sh",
-    "exemplo": "vite --config e2e/vite.config.ts --open /fase1/index.html"
+    "exemplo": "vite --config e2e/vite.config.ts --open /fase1/index.html",
+    "capturas": "playwright test --project=capturas"
   },
   "peerDependencies": {
     "@mantine/core": "^9.8.3",

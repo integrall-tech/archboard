@@ -1,6 +1,6 @@
 # ADR-029 — Site de documentação em Docusaurus
 
-- **Status:** Proposto
+- **Status:** Aceito
 - **Data:** 2026-12-04
 - **Decisor:** Edson Martins
 
