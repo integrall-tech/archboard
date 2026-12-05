@@ -17,7 +17,7 @@ O ADR-013 manda todo o código num repositório único. [confirmado]
 3. **Telas de exemplo geradas por script**, e não tiradas à mão. Um script Playwright (`site/scripts/capturas`) abre as páginas de exemplo do pacote React, com os dados de `prototype/fixtures.json`, e grava as imagens em `site/static/img/telas`. Para atualizar as telas de uma versão, basta rodar o script.
 4. **Referências geradas da fonte:** o catálogo de parâmetros vem do `SettingsCatalog` e dos rótulos nos três idiomas, como a de conectores no Mentors; a API, do código dos controladores. A geração entra em fases, depois do esqueleto.
 5. **Busca local** (`@easyops-cn/docusaurus-search-local`), sem serviço externo.
-6. **Publicação no GitHub Pages**, pelo workflow `docs-site.yml` a cada merge na `main` que mexa em `site/`, sem tag própria. Exige ligar o Pages no repositório (Settings → Pages → GitHub Actions).
+6. **Publicação adiada.** O site não é publicado por enquanto: vai ser juntado ao site do archbase.dev, que reunirá a documentação de todos os produtos numa página só (decisão do decisor em 04/12/2026). Até lá, o site é montado no CI e localmente (`npm run start` ou `npm run build && npm run serve` em `site/`). O endereço e o `baseUrl` do `docusaurus.config.ts` mudam quando a forma de publicação for decidida.
 7. **CI:** um job "Site de documentação" monta o site com `onBrokenLinks: 'throw'` e confere as licenças da árvore npm. Fica fora dos checks obrigatórios até estabilizar.
 8. **Licenças:** Docusaurus, o tema Mermaid e a busca local são MIT, e só rodam no build (ADR-018). O site publicado não leva dependência de produção do ArchBoard.
 
@@ -28,7 +28,7 @@ Introdução e conceitos; embarcar o starter (guia do VendaX); modo serviço (im
 ## Alternativas consideradas
 
 - **Repositório próprio** (`archboard-documentation`), como o Mentors: evolui sem o CI do produto, mas contraria o ADR-013 e separa a documentação do código que ela descreve; as capturas teriam de buscar o código de outro repositório.
-- **Imagem nginx** do Mentors para publicar: possível depois, se houver onde hospedar; o Pages não custa nada para um repositório público.
+- **GitHub Pages** ou **imagem nginx**, como no Mentors: ficam para depois, quando o site for juntado ao archbase.dev.
 
 ## Consequências
 

@@ -124,7 +124,7 @@ Ela precisa de um Postgres e de um provedor OIDC. Variáveis, exemplo com Docker
 
 ## Documentação
 
-O site de documentação, com guias, diagramas e telas de exemplo, fica em `site/` (Docusaurus, ADR-029) e é publicado no GitHub Pages: https://integrall-tech.github.io/archboard/. As telas são geradas por `npm run capturas` em `web/archboard-react`.
+O site de documentação, com guias, diagramas e telas de exemplo, fica em `site/` (Docusaurus, ADR-029). Ainda não é publicado: vai ser juntado ao site do archbase.dev. Para ver localmente: `cd site && npm ci && npm run start`. As telas são geradas por `npm run capturas` em `web/archboard-react`.
 
 ## Estrutura do repositório
 

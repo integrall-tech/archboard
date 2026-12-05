@@ -1,5 +1,6 @@
-// Site de documentação do ArchBoard (ADR-029): Docusaurus em pt-BR, diagramas em Mermaid, telas geradas por script
-// (npm run capturas em web/archboard-react) e publicação no GitHub Pages.
+// Site de documentação do ArchBoard (ADR-029): Docusaurus em pt-BR, diagramas em Mermaid e telas geradas por script
+// (npm run capturas em web/archboard-react). Ainda não publicado: url e baseUrl mudam quando o site for juntado ao
+// archbase.dev.
 import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
