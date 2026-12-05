@@ -46,3 +46,8 @@ A pasta `schema/` é a fonte única para Java, TypeScript e Dart: tipos gerados 
 - Uma mudança de formato altera esquema, núcleo, web e Flutter no mesmo pull request.
 - O pipeline constrói e publica só a parte alterada, na main, conforme o fluxo feature → develop → main. A publicação é por tag de cada parte, no Maven Central e no npm (ADR-019).
 - As três partes têm versão própria; a compatibilidade entre elas é dada pelo `schemaVersion` e pela versão da API.
+
+## Adendo de 04/12/2026 — Pasta `site/` (ADR-029)
+
+A estrutura ganha `site/`: o site de documentação em Docusaurus, com diagramas e capturas geradas por script. Fica neste repositório pelo item 2 deste ADR.
+

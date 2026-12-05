@@ -13,7 +13,7 @@ O mesmo núcleo é entregue de duas formas:
 
 O frontend é o pacote React `archboard-react`, com Mantine, ECharts e TanStack Table. Os apps usam o visualizador nativo `archboard_flutter`.
 
-> **Situação:** em desenvolvimento. Sete dos nove pacotes estão concluídos: núcleo, visualizador e widgets, editor em grade, canvas livre com telão e link de exibição, datasets HTTP e de tempo real, interações por blueprint, e assistente de IA no designer. A parte Java está no Maven Central (`tech.integrall.archboard`) e o pacote React no npm (`@archbase/archboard-react`).
+> **Situação:** em desenvolvimento. Oito dos nove pacotes estão concluídos: núcleo, visualizador e widgets, editor em grade, canvas livre com telão e link de exibição, datasets HTTP e de tempo real, interações por blueprint, assistente de IA no designer, e templates, pacotes e modo serviço. A parte Java está no Maven Central (`tech.integrall.archboard`), o pacote React no npm (`@archbase/archboard-react`) e o modo serviço no GitHub Container Registry (`ghcr.io/integrall-tech/archboard-server`). Falta o visualizador nativo em Flutter.
 
 ## Telas
 
@@ -61,6 +61,22 @@ Aceito, o rascunho entra no painel como um passo de desfazer.
 
 ![Parâmetros do assistente](docs/telas/parametros-assistente.png)
 
+**Templates e pacotes**
+
+Galeria de templates, do produto e do tenant, com os datasets que faltam no tenant; aplicar cria o painel e mostra o relatório:
+
+![Templates e pacotes](docs/telas/templates-e-pacotes.png)
+
+A importação de um pacote analisa o arquivo antes de gravar e deixa escolher, por painel, criar, criar cópia, substituir ou ignorar:
+
+![Relatório de importação](docs/telas/relatorio-de-importacao.png)
+
+**Usuários e papéis**
+
+O acesso de quem usa, como o servidor o resolveu, e o que cada papel do ArchBoard permite:
+
+![Usuários e papéis](docs/telas/usuarios-e-papeis.png)
+
 **Painéis, datasets e parâmetros do tenant**
 
 ![Lista de painéis](docs/telas/lista-de-paineis.png)
@@ -90,11 +106,25 @@ Aceito, o rascunho entra no painel como um passo de desfazer.
 | `archboard-assistant` | Implementação padrão do assistente de IA, por API compatível com a da OpenAI (OpenRouter), opcional (ADR-026) | Publicado |
 | `archboard-spring-boot-starter` | Autoconfiguração do modo embarcado | Publicado |
 | `archboard-archbase` | Adaptadores para o Archbase (Java 25) | Publicado |
-| `archboard-server` | Aplicação do modo serviço | Planejado |
+| `archboard-server` | Aplicação do modo serviço: a API, a aplicação web `web/archboard-web` (login OIDC com PKCE) e as migrações, com identidade por JWT e incorporação por iframe (ADR-027). Distribuída como imagem, fora do Maven Central | Imagem publicada |
 | `@archbase/archboard-react` (npm) | Editor, visualizador, widgets, cliente da API | Publicado |
 | `archboard_flutter` (Dart) | Visualizador nativo | Planejado |
 
 Coordenadas Maven: `tech.integrall.archboard:<módulo>`.
+
+## Modo serviço
+
+Para produtos que não são Java, a imagem traz a API, a aplicação web e as migrações:
+
+```sh
+docker pull ghcr.io/integrall-tech/archboard-server:0.7.0
+```
+
+Ela precisa de um Postgres e de um provedor OIDC. Variáveis, exemplo com Docker Compose, saúde e incorporação por iframe estão em [docs/referencia/modo-servico.md](docs/referencia/modo-servico.md).
+
+## Documentação
+
+O site de documentação, com guias, diagramas e telas de exemplo, fica em `site/` (Docusaurus, ADR-029). Ainda não é publicado: vai ser juntado ao site do archbase.dev. Para ver localmente: `cd site && npm ci && npm run start`. As telas são geradas por `npm run capturas` em `web/archboard-react`.
 
 ## Estrutura do repositório
 
@@ -108,6 +138,7 @@ java/             módulos Maven
 web/              archboard-react e a aplicação web do modo serviço
 flutter/          archboard_flutter
 examples/         aplicação Spring Boot embarcando o starter
+site/             site de documentação (Docusaurus)
 scripts/          verificações usadas pelo CI
 ```
 
@@ -155,7 +186,7 @@ O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONST
 | 5 | `add-http-and-stream-datasets` | Datasets HTTP, WebSocket e MQTT | Concluído (Java e React 0.4.0) |
 | 6 | `add-blueprint` | Interações por blueprint e linguagem de expressões | Concluído (Java e React 0.5.0) |
 | 7 | `add-design-assistant` | Assistente de IA no designer | Concluído (Java e React 0.6.0) |
-| 8 | `add-templates-packages-server` | Templates, pacotes e modo serviço | Concluído; a publicar (0.7.0 e imagem) |
+| 8 | `add-templates-packages-server` | Templates, pacotes e modo serviço | Concluído (Java e React 0.7.0, imagem `server-v0.7.0`) |
 | 9 | `add-flutter-renderer` | Visualizador nativo em Flutter | — |
 
 ### Decisões principais

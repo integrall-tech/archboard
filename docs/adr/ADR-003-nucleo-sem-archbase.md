@@ -26,6 +26,8 @@ Conferido nos jars do Archbase 3.4.4, a versão do VendaX [confirmado]:
 
 O Archbase entra como dependência `provided`: o hospedeiro já o tem, e o ArchBoard não impõe versão nem dependências transitivas. O módulo compila em Java 25, exigência do Archbase 3.x; os demais seguem em Java 17.
 
+> **Nota de 05/12/2026 (ADR-030):** o adaptador passa a compilar contra o Archbase 4.1.1, a linha para a qual o VendaX-ERP migra, também em Java 25. Os tipos usados e a auditoria descritos nesta revisão têm a mesma assinatura no 4.1.1. [confirmado pela compilação e pelos testes do módulo, 05/12/2026]
+
 Uma regra de build (ArchUnit ou equivalente) falha a compilação se `core`, `jpa` ou `rest` importarem pacotes do Archbase.
 
 ## Consequências

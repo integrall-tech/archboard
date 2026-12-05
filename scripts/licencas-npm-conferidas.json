@@ -9,5 +9,15 @@
     "licenca": "MIT",
     "fonte": "https://github.com/facebook/react/blob/main/LICENSE (o pacote sai de compiler/packages/react-compiler-runtime do mesmo repositório)",
     "conferido": "2026-12-02"
+  },
+  "khroma@2.1.0": {
+    "licenca": "MIT",
+    "fonte": "arquivo license do próprio pacote (o package.json não declara licença); dependência do Mermaid no site de documentação",
+    "conferido": "2026-12-04"
+  },
+  "require-like@0.1.2": {
+    "licenca": "MIT",
+    "fonte": "arquivo License do próprio pacote (texto MIT; o package.json não declara licença); dependência do Docusaurus no site",
+    "conferido": "2026-12-04"
   }
 }

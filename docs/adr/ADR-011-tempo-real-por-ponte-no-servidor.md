@@ -30,12 +30,17 @@ Painéis de telão precisam de dados que chegam por WebSocket ou MQTT. No DataVi
 
 ## Resultado do spike de 200 espectadores (02/12/2026)
 
-Tarefa 3.9 do pacote `add-http-and-stream-datasets`. O teste fica no repositório (`examples/archboard-exemplo`, `TelaoMqttTest.duzentosEspectadores`) e roda no CI: a aplicação de exemplo com Tomcat de verdade, PostgreSQL 15 e HiveMQ CE 2025.5 em contêiner; 200 clientes SSE (o `HttpClient` do JDK, na mesma máquina) no canal do telão; 20 mensagens MQTT, uma a cada 150 ms, dentro do limite padrão de 10 por segundo.
+Tarefa 3.9 do pacote `add-http-and-stream-datasets`. O teste fica no repositório (`examples/archboard-exemplo`, `TelaoMqttTest.duzentosEspectadores`) e roda no CI: a aplicação de exemplo com servidor web de verdade (Tomcat até 04/12/2026; Jetty desde o ADR-030), PostgreSQL 15 e HiveMQ CE 2025.5 em contêiner; 200 clientes SSE (o `HttpClient` do JDK, na mesma máquina) no canal do telão; 20 mensagens MQTT, uma a cada 150 ms, dentro do limite padrão de 10 por segundo.
 
 - **Entrega completa:** 4000 de 4000 eventos, com uma única assinatura no broker. [confirmado]
 - **Latência do broker ao cliente:** p50 de 7 ms, p95 de 13 ms e máximo de 19 ms. [confirmado, numa máquina de desenvolvimento Apple Silicon; o CI do GitHub tende a ser mais lento]
 - **Abertura dos 200 canais:** 422 ms. Memória usada pelo processo de teste inteiro (servidor e clientes): 120 MB; 261 threads ativas, contando as dos clientes. [confirmado]
-- **O SSE assíncrono não prende thread do Tomcat por espectador**: o envio sai da thread do conector, e o batimento, de um agendador com duas threads. [inferência, pela implementação com `SseEmitter`]
+- **O SSE assíncrono não prende thread do servidor web por espectador**: o envio sai da thread do conector, e o batimento, de um agendador com duas threads. [inferência, pela implementação com `SseEmitter`]
+- **Com o Jetty (ADR-030, medido em 05/12/2026):**
+  - Entrega completa: 4000 de 4000. Latência: p50 de 17 ms, p95 de 71 ms e máximo de 89 ms. [confirmado, na mesma máquina]
+  - O Jetty usa a fila de aceitação padrão da JVM (50) e recusa com "connection reset" parte das 200 conexões abertas no mesmo instante. [confirmado: 113 recusas sem nova tentativa]
+  - O espectador do teste passou a tentar de novo após 100 ms, como o widget, que reconecta sozinho. Com isso a abertura dos 200 levou 2,7 s, com 263 novas tentativas. [confirmado]
+  - A rajada só acontece quando muitos telões reconectam juntos, por exemplo depois de reiniciar o servidor.
 - **Espectador lento atrasa os outros da mesma assinatura**, porque o envio a cada espectador é síncrono. Com 200 clientes locais isso não apareceu. Se aparecer com redes ruins, a saída é uma fila por espectador. [inferência]
 
 ## Consequências

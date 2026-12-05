@@ -6,6 +6,9 @@ import { MantineProvider } from '@mantine/core';
 import '@mantine/core/styles.css';
 import { ArchBoardProvider, DashboardList, DatasetCatalog, TemplateGallery, TenantSettings, UserRoles } from '../../src';
 import fixtures from '../../../../prototype/fixtures.json';
+// Miniaturas dos templates: capturas das telas do README.
+import miniaturaGrade from '../../../../docs/telas/editor-grade.png?url';
+import miniaturaTelao from '../../../../docs/telas/telao-ao-vivo.png?url';
 import { datasetsDoPrototipo } from '../datasets-prototipo';
 
 const json = (status: number, body?: unknown) =>
@@ -63,7 +66,7 @@ const templates = fixtures.templates.map((t, i) => {
   const ausentes = Array.from({ length: t.faltam }, (_, n) => `ausente.${i + 1}.${n + 1}`);
   return { id: i === 0 ? 'product:gestor-comercial' : `t${i + 1}`, source: i === 0 ? 'product' : 'tenant', name: t.nome, category: null,
     mode: t.modo === 'Grade' ? 'grid' : 'canvas', widgetCount: t.widgets, datasets: ['vendas.total', ...ausentes], missingDatasets: ausentes,
-    thumbnail: false };
+    thumbnail: true };
 });
 
 // Relatório de pacote do protótipo (fixtures.pacote).
@@ -104,6 +107,10 @@ const fetchTelas: typeof fetch = async (input, init) => {
   if (url.endsWith('/me')) {
     return json(200, { tenantId: 'distribuidora-norte', userId: 'ana.souza', roles: ['DASH_AUTHOR', 'DASH_PUBLISHER'], unrecognizedRoles: ['erp-vendas'],
       attributes: { filial: 'Londrina' }, recognizedRoles: ['DASH_VIEWER', 'DASH_AUTHOR', 'DASH_PUBLISHER', 'DATASET_ADMIN', 'DASH_ADMIN', 'PLATFORM_ADMIN'] });
+  }
+  if (url.endsWith('/thumbnail')) {
+    const t = templates.find((x) => url.includes(`/templates/${encodeURIComponent(x.id)}/`));
+    return fetch(t?.mode === 'canvas' ? miniaturaTelao : miniaturaGrade);
   }
   if (url.endsWith('/templates') && metodo === 'GET') return json(200, templates);
   if (url.endsWith('/packages/analyze')) return json(200, relatorioDoPacote);

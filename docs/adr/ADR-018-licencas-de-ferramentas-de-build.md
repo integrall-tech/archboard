@@ -42,3 +42,19 @@ O código que esses geradores produzem é nosso. A licença da ferramenta não p
 | Geradores próprios, sem dependências | Custo de manter dois geradores para ganhar só a pureza da lista de licenças do build |
 | Classes Java escritas à mão | Abandona a geração prevista no ADR-012 e no ADR-016 |
 | Admitir qualquer licença no build | GPL e AGPL em ferramentas ainda trazem risco de distribuição acidental |
+
+## Adendo de 04/12/2026 — Site de documentação (ADR-029) [proposto ao decisor]
+
+A árvore npm do site (`site/`, Docusaurus, Mermaid e a busca local) só roda no build, e o resultado é o site estático no GitHub Pages, sem relação com os artefatos do produto. Ela traz licenças fora das listas atuais, todas conferidas em 04/12/2026 [confirmado: `npm run licencas` em `site/`]:
+
+| Licença | Pacotes | Natureza |
+| --- | --- | --- |
+| CC0-1.0, Unlicense | `mdn-data` (dados de CSS), `robust-predicates` (geometria do Mermaid) | Domínio público |
+| BlueOak-1.0.0 | `graceful-fs`, `sax` | Permissiva, como a MIT |
+| CC-BY-4.0 | `caniuse-lite` | Dados de suporte de navegadores, usados só no build |
+| MPL-1.1 | `lunr-languages` | Copyleft fraco por arquivo; vai sem modificação no JavaScript da busca do site |
+
+Ficam admitidas **só em árvores de build e no site de documentação**, ao lado das já previstas neste ADR. A lista de produção (ADR-010, adendos ao ADR-017) não muda, salvo a correção abaixo.
+
+Correção: a MIT-0, aprovada pelo adendo ao ADR-017, faltava no `scripts/verificar-licencas-npm.mjs`; passa a constar nas duas listas. Pacotes que trazem o arquivo de licença mas não a declaram no `package.json` (`khroma`, `require-like`, ambos MIT) entram em `scripts/licencas-npm-conferidas.json`, que agora vale também para as árvores de build.
+

@@ -7,7 +7,7 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
 ## Fontes, nesta ordem
 
 1. `CONSTITUTION.md`: princípios e invariantes. Nada pode violá-los.
-2. `docs/adr/`: ADR-001 a ADR-028, aceitos.
+2. `docs/adr/`: ADR-001 a ADR-030, aceitos.
 3. `docs/rfc/`: RFC-001 (arquitetura), RFC-002 (dados e segurança), RFC-005 (catálogo de configuração). RFC-003 e RFC-004 nas fases de frontend, interações e IA.
 4. `openspec/project.md`: convenções e ordem dos nove change packages.
 5. `docs/prototipo/contrato-de-telas.md` e `prototype/index.html`: o protótipo é contrato de tela.
@@ -21,8 +21,9 @@ A especificação está aprovada. O trabalho é implementá-la, não redesenhá-
 - **Dependências por módulo:**
   - `archboard-core`: só JDK 17 e Jackson (ADR-003, ADR-016). Sem Spring, sem Archbase.
   - `archboard-jpa`, `archboard-rest`, `archboard-mqtt` e `archboard-assistant`: sem Archbase. O cliente MQTT fica só no `archboard-mqtt` (ADR-025); o cliente do provedor de modelo, só no `archboard-assistant`, com JDK e Jackson (ADR-026).
-  - Archbase só em `archboard-archbase` (Java 25, exigência do Archbase 3.x). Nesse módulo, seguir as skills de `.claude` do `archbase-java-boilerplate`.
-  - Spring Boot 4.1.1 e Jackson 3, a linha do Archbase 3.4.4 usado pelo VendaX. Os demais módulos compilam com `--release 17`.
+  - Archbase só em `archboard-archbase` (Java 25, exigência do Archbase; linha 4.1.1, ADR-030). Nesse módulo, seguir as skills de `.claude` do `archbase-java-boilerplate`.
+  - Spring Boot 4.1.2 e Jackson 3, a linha do Archbase 4.1.1 para o qual o VendaX-ERP migra (ADR-030). Os demais módulos compilam com `--release 17`.
+  - Servidor web: Jetty, o padrão da empresa, no `archboard-server` e no exemplo (ADR-030). A biblioteca não escolhe servidor.
 - **Regra de negócio fica no núcleo.** Starter e servidor só configuram.
 - **Nome dos pacotes publicados:** todo artefato publicado (Maven Central, npm, pub.dev) tem nome começando por `archboard` (`archboard-core`, `@archbase/archboard-react`, `archboard_flutter`).
 - **Licença do projeto:** Apache-2.0 (`LICENSE`, `NOTICE`). Código novo segue a mesma licença.
@@ -56,4 +57,4 @@ archboard/
 
 ## Pacote em andamento
 
-Nenhum. O próximo é `add-flutter-renderer` (ordem 9 em `openspec/project.md`), o visualizador nativo em Flutter; começar só com a aprovação do decisor. Concluídos e arquivados em `openspec/changes/archive/`, com as specs em `openspec/specs/`: `add-core-foundation`; `add-viewer-and-widgets` e `add-grid-designer`, mais os ajustes de ícones e de lista; `add-free-canvas` (Java e React `0.3.0`); `add-http-and-stream-datasets` (datasets `http` e `stream`, conexões com tipo, módulo `archboard-mqtt`, ADR-025), publicado como Java e React `0.4.0`; `add-blueprint` (grafo de interações, linguagem de expressões restrita com interpretadores TypeScript e Java e suíte de conformidade comum, ADR-008 e adendo), publicado como Java e React `0.5.0`; `add-design-assistant` (assistente de IA no designer: interface `DesignAssistant` no núcleo, implementação padrão no módulo `archboard-assistant` sobre o OpenRouter, chave numa conexão `llm` do tenant ou na instalação, ADR-009 e adendo, ADR-026 e adendo), publicado como Java e React `0.6.0`. `add-templates-packages-server` (templates, pacotes e modo serviço: repositório de arquivos e widgets `image` e `iframe`, templates, pacotes com importação atômica, módulo `archboard-server` com JWT, aplicação web `web/archboard-web` com OIDC e PKCE, imagem Docker e incorporação por iframe; ADR-027, ADR-028 e adendos), ainda não publicado: falta a 0.7.0 do Java e do React e a primeira imagem `server-v*`. Não começar os outros pacotes fora da ordem.
+Nenhum. O próximo é `add-flutter-renderer` (ordem 9 em `openspec/project.md`), o visualizador nativo em Flutter; começar só com a aprovação do decisor. Concluídos e arquivados em `openspec/changes/archive/`, com as specs em `openspec/specs/`: `add-core-foundation`; `add-viewer-and-widgets` e `add-grid-designer`, mais os ajustes de ícones e de lista; `add-free-canvas` (Java e React `0.3.0`); `add-http-and-stream-datasets` (datasets `http` e `stream`, conexões com tipo, módulo `archboard-mqtt`, ADR-025), publicado como Java e React `0.4.0`; `add-blueprint` (grafo de interações, linguagem de expressões restrita com interpretadores TypeScript e Java e suíte de conformidade comum, ADR-008 e adendo), publicado como Java e React `0.5.0`; `add-design-assistant` (assistente de IA no designer: interface `DesignAssistant` no núcleo, implementação padrão no módulo `archboard-assistant` sobre o OpenRouter, chave numa conexão `llm` do tenant ou na instalação, ADR-009 e adendo, ADR-026 e adendo), publicado como Java e React `0.6.0`. `add-templates-packages-server` (templates, pacotes e modo serviço: repositório de arquivos e widgets `image` e `iframe`, templates, pacotes com importação atômica, módulo `archboard-server` com JWT, aplicação web `web/archboard-web` com OIDC e PKCE, imagem Docker e incorporação por iframe; ADR-027, ADR-028 e adendos), publicado como Java e React `0.7.0` e imagem `ghcr.io/integrall-tech/archboard-server:0.7.0` (tag `server-v0.7.0`). Não começar os outros pacotes fora da ordem.
