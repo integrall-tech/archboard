@@ -1,0 +1,22 @@
+name: archboard_flutter_example
+description: "Exemplo do archboard_flutter: o visualizador nativo de painéis do ArchBoard"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  archboard_flutter:
+    path: ../
+  http: ^1.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

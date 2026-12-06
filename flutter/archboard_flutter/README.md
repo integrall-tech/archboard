@@ -28,6 +28,11 @@ Widgets do app entram pelo mesmo contrato, por `type`, e substituem os nativos d
 (`widgets: [DefinicaoDeWidget(...)]`). Widget sem versão nativa segue o parâmetro `mobile.unsupported-widget` do
 tenant: aviso no lugar dele (`notice`, o padrão) ou nada (`hide`).
 
+## Exemplo
+
+`example/` é um app que abre um painel de demonstração sem servidor (`flutter run`), ou o painel de um servidor do
+ArchBoard com `--dart-define=ARCHBOARD_URL=...`, `ARCHBOARD_TOKEN` e `ARCHBOARD_SLOT`. Ver `example/README.md`.
+
 ## Sem conexão
 
 Com `mobile.offline-cache` ligado no tenant (o padrão), o visualizador guarda a última publicação e os últimos dados de
