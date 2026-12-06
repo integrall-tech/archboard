@@ -58,6 +58,7 @@ class ContextoDoWidget {
     required this.papeis,
     required this.traducao,
     required this.idioma,
+    this.emitir = _semEvento,
   });
 
   final DashboardWidget widget;
@@ -65,6 +66,9 @@ class ContextoDoWidget {
   /// Os dados da chamada do widget; vazio para widget sem dados.
   final DataResponse dados;
   final PapeisResolvidos papeis;
+
+  /// Emite um evento do widget (`select`, com o valor escolhido) para o filtro cruzado (tarefa 4.1).
+  final void Function(String evento, Object? valor) emitir;
   final Traducao traducao;
   final String idioma;
 
@@ -73,6 +77,8 @@ class ContextoDoWidget {
   /// O texto de uma propriedade que pode ser texto ou `{pt-BR: ..., en-US: ...}` (texto por idioma).
   String? texto(String chave) => textoNoIdioma(props[chave], idioma);
 }
+
+void _semEvento(String evento, Object? valor) {}
 
 /// Um valor que pode ser texto ou `{pt-BR: ..., en-US: ...}` (texto por idioma), no idioma do app.
 String? textoNoIdioma(Object? v, String idioma) {

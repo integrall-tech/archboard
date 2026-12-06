@@ -15,6 +15,7 @@ import '../widgets/graficos.dart';
 import '../widgets/indicadores.dart';
 import '../widgets/tabelas.dart';
 import 'agendador.dart';
+import 'filtros.dart';
 import 'grade.dart';
 import 'periodo.dart';
 import 'tema.dart';
@@ -256,6 +257,18 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (antigos.isNotEmpty) _Offline(traducao, antigos.reduce((a, b) => a.isBefore(b) ? a : b), widget.idioma),
+              BarraDeFiltros(
+                painel: painel,
+                valores: valores,
+                brutos: {
+                  for (final v in painel.variables ?? const <Variable>[])
+                    v.key: _escolhas[v.key] ?? widget.variables[v.key] ?? v.defaultValue,
+                },
+                definir: definirVariavel,
+                hoje: DateTime.now(),
+                traducao: traducao,
+                idioma: widget.idioma,
+              ),
               Expanded(
                 child: LayoutBuilder(builder: (context, limites) {
                   final bp = grade.breakpointPara(limites.maxWidth);
@@ -397,7 +410,8 @@ class _Celula extends StatelessWidget {
       builder: (context) {
         try {
           return d.construir(
-              context, ContextoDoWidget(widget: widget, dados: dados, papeis: papeis, traducao: traducao, idioma: idioma));
+              context, ContextoDoWidget(
+                  widget: widget, dados: dados, papeis: papeis, traducao: traducao, idioma: idioma, emitir: aoEvento));
         } catch (_) {
           return _Mensagem(traducao('widget.erro.exibir'), tema: tema, icone: Icons.error_outline);
         }

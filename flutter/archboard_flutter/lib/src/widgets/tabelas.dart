@@ -69,7 +69,9 @@ Widget _ranking(BuildContext context, ContextoDoWidget ctx) {
                 formato: _formato(p) ?? 'number', casas: _casas(p), unidade: _unidade(ctx, val), idioma: ctx.idioma);
             final posicao = formatarNumero(i + 1, formato: 'integer', idioma: ctx.idioma);
             return MergeSemantics(
-              child: Padding(
+              child: InkWell(
+                onTap: () => ctx.emitir('select', it.nome),
+                child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(children: [
                   SizedBox(
@@ -100,6 +102,7 @@ Widget _ranking(BuildContext context, ContextoDoWidget ctx) {
                     ),
                   Text(valor, style: TextStyle(color: tema.texto, fontFeatures: _numerico, fontSize: 13)),
                 ]),
+                ),
               ),
             );
           },
@@ -244,11 +247,14 @@ class _TabelaDeDadosState extends State<_TabelaDeDados> {
             color: listrada && i.isOdd ? WidgetStatePropertyAll(tema.borda.withValues(alpha: 0.3)) : null,
             cells: [
               for (final c in colunas)
-                DataCell(Text(
+                DataCell(
+                  onTap: () => ctx.emitir('select', daPagina[i][c.campo]),
+                  Text(
                   textoDaCelula(daPagina[i][c.campo],
                       formato: c.formato, casas: c.casas, unidade: _unidade(ctx, c.campo), idioma: ctx.idioma),
                   style: daPagina[i][c.campo] is num ? estilo.copyWith(fontFeatures: _numerico) : estilo,
-                )),
+                ),
+                ),
             ],
           ),
       ],
