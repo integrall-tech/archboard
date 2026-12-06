@@ -131,6 +131,9 @@ class AgendadorDeDados extends ChangeNotifier {
     }
   }
 
+  /// Alguma chamada mostra resultado antigo (sem conexão ou guardado no aparelho).
+  bool get temAntigo => _estados.values.any((e) => e is Carregado && e.antigo);
+
   /// Põe um resultado guardado no aparelho como estado da chamada, marcado como antigo (tarefa 5.3).
   void usarGuardado(String chave, DataResponse resposta, DateTime atualizadoEm) {
     if (_estados[chave] is Carregado) return;

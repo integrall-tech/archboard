@@ -28,6 +28,24 @@ Widgets do app entram pelo mesmo contrato, por `type`, e substituem os nativos d
 (`widgets: [DefinicaoDeWidget(...)]`). Widget sem versão nativa segue o parâmetro `mobile.unsupported-widget` do
 tenant: aviso no lugar dele (`notice`, o padrão) ou nada (`hide`).
 
+## Sem conexão
+
+Com `mobile.offline-cache` ligado no tenant (o padrão), o visualizador guarda a última publicação e os últimos dados de
+cada widget na `guarda` que o app passar. Sem conexão, o painel já visto abre com eles e com a hora da atualização;
+quando a conexão volta, recarrega e a indicação some. Recusa do servidor (401, 403, 404) não abre o que foi guardado.
+
+**Uma guarda por usuário:** a pasta tem de ser só daquele usuário e tenant, senão os dados de um aparecem para outro
+no mesmo aparelho. Sem `guarda`, nada é gravado. O token não é guardado.
+
+```dart
+final suporte = await getApplicationSupportDirectory(); // path_provider, no app
+ArchBoardViewer(
+  api: api,
+  slot: 'vendax.comercial',
+  guarda: GuardaEmArquivos(Directory('${suporte.path}/archboard/$tenantId/$usuarioId')),
+);
+```
+
 ## Licença
 
 Apache-2.0. As dependências estão em `THIRD_PARTY.md` na raiz do repositório.

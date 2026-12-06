@@ -6,6 +6,7 @@ export 'src/api/problema.dart' show ArchBoardProblem, ClientError;
 export 'src/api/tipos.dart' show DataField, DataRequest, DataResponse, Release;
 export 'src/i18n/traducao.dart' show Traducao, cadeiaDeIdiomas, idiomaPadrao;
 export 'src/modelo/painel.g.dart';
+export 'src/visualizador/guarda.dart' show GuardaLocal, GuardaEmArquivos, GuardaEmMemoria;
 export 'src/visualizador/tema.dart' show TemaDoPainel, TemaDoPainelEscopo;
 export 'src/visualizador/visualizador.dart' show ArchBoardViewer, SemVersaoNativa, versaoDeEsquemaSuportada, widgetsNativos;
 export 'src/widgets/contrato.dart' show ContextoDoWidget, DefinicaoDeWidget, Papel, PapeisResolvidos, RegistroDeWidgets;

@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api/cliente.dart';
+import '../api/problema.dart';
 import '../api/tipos.dart';
 import '../i18n/traducao.dart';
 import '../modelo/painel.g.dart';
@@ -16,6 +17,7 @@ import '../widgets/indicadores.dart';
 import '../widgets/tabelas.dart';
 import 'agendador.dart';
 import 'filtros.dart';
+import 'guarda.dart';
 import 'grade.dart';
 import 'periodo.dart';
 import 'tema.dart';
@@ -48,6 +50,8 @@ class ArchBoardViewer extends StatefulWidget {
     this.widgets = const [],
     this.temaClaro,
     this.temaEscuro,
+    this.guarda,
+    this.intervaloDeReconexao = const Duration(seconds: 30),
   }) : assert(releaseId != null || slot != null, 'releaseId ou slot');
 
   final ArchBoardApi api;
@@ -71,6 +75,14 @@ class ArchBoardViewer extends StatefulWidget {
   /// Temas do app para quando o painel pede o esquema oposto ao atual.
   final ThemeData? temaClaro, temaEscuro;
 
+  /// Onde guardar a última publicação e os últimos dados para abrir sem conexão (tarefa 5.3), com
+  /// `mobile.offline-cache` ligado. **Uma por usuário:** o app a cria numa pasta só daquele usuário e tenant. Sem
+  /// guarda, nada é gravado.
+  final GuardaLocal? guarda;
+
+  /// Com algo guardado na tela, de quanto em quanto tempo tentar a conexão de novo.
+  final Duration intervaloDeReconexao;
+
   @override
   State<ArchBoardViewer> createState() => _ArchBoardViewerState();
 }
@@ -82,6 +94,10 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
   Map<String, Object?> _escolhas = {};
   late AgendadorDeDados _agendador;
   Timer? _relogio;
+  Timer? _reconexao;
+
+  /// A publicação na tela veio da guarda, e não do servidor.
+  var _publicacaoGuardada = false;
   String _hoje = dataIso(DateTime.now());
   var _emPrimeiroPlano = true;
 
@@ -112,6 +128,7 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _relogio?.cancel();
+    _reconexao?.cancel();
     _agendador
       ..removeListener(_mudou)
       ..dispose();
@@ -128,7 +145,36 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
   }
 
   void _mudou() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    _vigiarConexao();
+  }
+
+  CacheDoPainel? get _cache => widget.guarda == null ? null : CacheDoPainel(widget.guarda!, widget.api.baseUrl);
+
+  /// `mobile.offline-cache` (RFC-005), ligado por padrão.
+  bool get _guardar => _cache != null && _parametros['mobile.offline-cache'] != false;
+
+  /// Com publicação ou dados guardados na tela, tenta a conexão de tempos em tempos; quando volta, recarrega, e a
+  /// indicação de dados antigos some.
+  void _vigiarConexao() {
+    final precisa = _publicacaoGuardada || _agendador.temAntigo;
+    if (!precisa) {
+      _reconexao?.cancel();
+      _reconexao = null;
+    } else {
+      _reconexao ??= Timer.periodic(widget.intervaloDeReconexao, (_) {
+        if (_emPrimeiroPlano) _reconectar();
+      });
+    }
+  }
+
+  void _reconectar() {
+    if (_publicacaoGuardada) {
+      _carregar();
+    } else {
+      _agendador.atualizar();
+    }
   }
 
   Future<void> _carregar() async {
@@ -138,18 +184,55 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
       final r = pedido != null ? await widget.api.release(pedido) : await widget.api.releaseForSlot(widget.slot!);
       final p = await configuracao;
       if (!mounted || pedido != widget.releaseId) return;
+      final voltou = _publicacaoGuardada;
       setState(() {
         _publicacao = r;
         _parametros = p;
+        _publicacaoGuardada = false;
       });
       _iniciarRelogio();
+      if (voltou) _agendador.atualizar();
+      _vigiarConexao();
+      if (_guardar) unawaited(_cache!.gravarPublicacao(pedido, widget.slot, r, p));
     } catch (e) {
-      if (mounted) setState(() => _erro = e);
+      if (!mounted) return;
+      // Sem conexão: a última publicação guardada, se houver. Recusa do servidor é erro, e não abre a guarda.
+      final guardada = _semConexao(e) && _publicacao == null && _cache != null
+          ? await _cache!.lerPublicacao(pedido, widget.slot)
+          : null;
+      if (!mounted || pedido != widget.releaseId) return;
+      if (guardada != null && guardada.configuracao['mobile.offline-cache'] != false) {
+        setState(() {
+          _publicacao = guardada.publicacao;
+          _parametros = guardada.configuracao;
+          _publicacaoGuardada = true;
+        });
+        _vigiarConexao();
+      } else if (_publicacao == null) {
+        setState(() => _erro = e);
+      }
     }
   }
 
-  Future<DataResponse> _buscar(ChamadaDeDados c) => widget.api.queryData(
-      DataRequest(releaseId: _publicacao!.id, widgetId: c.widgetIds.first, dataset: c.dataset, params: c.params));
+  static bool _semConexao(Object e) => e is ArchBoardProblem && e.status == 0;
+
+  Future<DataResponse> _buscar(ChamadaDeDados c) async {
+    final releaseId = _publicacao!.id;
+    try {
+      final r = await widget.api.queryData(
+          DataRequest(releaseId: releaseId, widgetId: c.widgetIds.first, dataset: c.dataset, params: c.params));
+      if (_guardar) unawaited(_cache!.gravarDados(releaseId, c.chave, r, DateTime.now()));
+      return r;
+    } catch (e) {
+      // Sem conexão: depois que o agendador registrar a falha, os últimos dados guardados entram como antigos.
+      if (_semConexao(e) && _cache != null && _parametros['mobile.offline-cache'] != false) {
+        unawaited(_cache!.lerDados(releaseId, c.chave).then((g) {
+          if (g != null && mounted) _agendador.usarGuardado(c.chave, g.resposta, g.atualizadoEm);
+        }));
+      }
+      rethrow;
+    }
+  }
 
   void _iniciarRelogio() {
     _relogio?.cancel();
