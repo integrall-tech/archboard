@@ -1016,5 +1016,6 @@
   "telas.papeis.descricao.DASH_PUBLISHER": "Todo lo del autor, más publicar y crear enlaces de pantalla.",
   "telas.papeis.descricao.DATASET_ADMIN": "Crear y cambiar datasets y conexiones del tenant.",
   "telas.papeis.descricao.DASH_ADMIN": "Administrar el tenant: parámetros, paquetes y eliminación de plantillas.",
-  "telas.papeis.descricao.PLATFORM_ADMIN": "Datasets de la plataforma, válidos para todos los tenants."
+  "telas.papeis.descricao.PLATFORM_ADMIN": "Datasets de la plataforma, válidos para todos los tenants.",
+  "visualizador.offline": "Sin conexión. Datos de {hora}."
 }

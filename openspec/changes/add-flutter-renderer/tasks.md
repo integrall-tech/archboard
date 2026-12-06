@@ -1,12 +1,22 @@
 # Tasks: add-flutter-renderer
 
+Aprovado pelo decisor em 05/12/2026, em duas fases publicadas (cada uma por tag `flutter-v*`):
+
+- **Fase A**, o que o painel comercial pede no app: 1.x, 2.1, 2.2, 2.4 a 2.7, 3.1 a 3.3, 3.7, 4.1, 5.3 e o CI.
+- **Fase B**, o resto: 2.3, 3.4 a 3.6, 4.2 a 4.5, 5.1, 5.2, 6.x e 7.x.
+
+Widget sem versão nativa na Fase A segue `mobile.unsupported-widget` (aviso por padrão). Decisões: `fl_chart` para os
+gráficos (LICENSE conferido na 1.4), pacotes oficiais do Flutter para o cache, clientes SSE e WebSocket próprios sobre o
+`dart:io`, publicação no pub.dev como `archboard_flutter` (conta e publisher do decisor) e um job Flutter obrigatório no
+CI.
+
 ## 1. Pacote
 
 - [ ] 1.1 Criar `flutter/archboard_flutter` e o app de exemplo
-- [ ] 1.2 Gerar os tipos Dart a partir do JSON Schema
-- [ ] 1.3 Cliente da API com token fornecido pelo app e tratamento de `problem+json`
-- [ ] 1.4 Conferir o arquivo LICENSE das dependências Dart e registrar em `THIRD_PARTY.md`
-- [ ] 1.5 Internacionalização em pt-BR, en-US e es
+- [x] 1.2 Gerar os tipos Dart a partir do JSON Schema
+- [x] 1.3 Cliente da API com token fornecido pelo app e tratamento de `problem+json`
+- [x] 1.4 Conferir o arquivo LICENSE das dependências Dart e registrar em `THIRD_PARTY.md`
+- [x] 1.5 Internacionalização em pt-BR, en-US e es
 
 ## 2. Visualizador
 
