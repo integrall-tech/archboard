@@ -6,7 +6,12 @@
   registro de widgets aberto ao app, estados de carregamento, vazio e erro por widget, uma chamada de dados por
   dataset e parâmetros, atualização automática pausada em segundo plano, tema claro, escuro ou herdado do app e as
   paletas do web.
-- Variáveis do painel e do app, com os períodos calculados no aparelho; filtro cruzado pelas `interactions`.
+- Variáveis do painel e do app, com os períodos calculados no aparelho.
+- Barra de filtros: um controle por item de `filters`, conforme o tipo da variável (período com os presets e os
+  últimos 12 meses, lista com escolha múltipla, opções, sim/não, número, data e texto). Só os widgets ligados à
+  variável recarregam.
+- Filtro cruzado: o toque num gráfico, no ranking ou numa célula da tabela emite `select`, que grava a variável
+  ligada pelas `interactions`; o mesmo valor de novo limpa.
 - Indicadores: cartão de KPI, contador (anima até o valor novo, parado com as animações desligadas no aparelho),
   medidor e anel de progresso sobre a meta ou o máximo.
 - Os doze gráficos da v1 com o `fl_chart` (MIT), o funil por desenho próprio, a legenda automática e o resumo para

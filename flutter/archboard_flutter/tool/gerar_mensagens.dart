@@ -7,7 +7,7 @@ import 'dart:io';
 const origem = '../../web/archboard-react/src/i18n/mensagens';
 const destino = 'lib/src/i18n/mensagens.g.dart';
 const idiomas = ['pt-BR', 'en-US', 'es'];
-const prefixos = ['widget.', 'visualizador.'];
+const prefixos = ['widget.', 'visualizador.', 'periodo.', 'filtro.'];
 
 void main() {
   final saida = StringBuffer()

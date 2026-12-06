@@ -131,6 +131,14 @@ List<num> _numeros(Iterable<SerieDoGrafico> series) => [
         for (final v in s.valores) ?v,
     ];
 
+/// Toque solto (e não arrasto): é o que vira `select`.
+bool _toque(FlTouchEvent e) => e is FlTapUpEvent;
+
+/// O `select` de uma categoria, pelo índice; fora da faixa, nada.
+void _selecionar(ContextoDoWidget ctx, List<String> nomes, int? i) {
+  if (i != null && i >= 0 && i < nomes.length) ctx.emitir('select', nomes[i]);
+}
+
 // ── desenho ──────────────────────────────────────────────────────────────────
 
 Color _cor(TemaDoPainel tema, int i) =>
@@ -221,6 +229,9 @@ _Desenho _cartesiano(ContextoDoWidget ctx, TemaDoPainel tema, String tipo, doubl
       borderData: FlBorderData(show: false),
       titlesData: titulos,
       lineTouchData: LineTouchData(
+        touchCallback: (e, r) {
+          if (_toque(e)) _selecionar(ctx, t.categorias, r?.lineBarSpots?.firstOrNull?.x.round());
+        },
         touchTooltipData: LineTouchTooltipData(
           getTooltipItems: (spots) => [
             for (final s in spots)
@@ -301,7 +312,11 @@ _Desenho _cartesiano(ContextoDoWidget ctx, TemaDoPainel tema, String tipo, doubl
     borderData: FlBorderData(show: false),
     titlesData: titulos,
     barTouchData: BarTouchData(
-      enabled: !rotulos,
+      // Com rótulos, o balão é o rótulo fixo: o toque não mexe nele, mas ainda filtra.
+      handleBuiltInTouches: !rotulos,
+      touchCallback: (e, r) {
+        if (_toque(e)) _selecionar(ctx, t.categorias, r?.spot?.touchedBarGroupIndex);
+      },
       touchTooltipData: BarTouchTooltipData(
         getTooltipColor: (_) => rotulos ? Colors.transparent : tema.superficie,
         tooltipPadding: rotulos ? EdgeInsets.zero : const EdgeInsets.all(6),
@@ -373,6 +388,9 @@ _Desenho _combinado(ContextoDoWidget ctx, TemaDoPainel tema, double largura) {
       borderData: FlBorderData(show: false),
       titlesData: semRotulos,
       lineTouchData: LineTouchData(
+        touchCallback: (e, r) {
+          if (_toque(e)) _selecionar(ctx, t.categorias, r?.lineBarSpots?.firstOrNull?.x.round());
+        },
         touchTooltipData: LineTouchTooltipData(
           getTooltipItems: (spots) => [
             for (final s in spots)
@@ -414,11 +432,20 @@ _Desenho _pizza(ContextoDoWidget ctx, TemaDoPainel tema, String tipo, double lar
   if (tipo == 'funnel') {
     final ordenados = [...itens]..sort((a, b) => b.valor.compareTo(a.valor));
     return (
-      grafico: CustomPaint(
-        size: Size.infinite,
-        painter: _Funil(
-          [for (final i in ordenados) (rotulo: rotulos ? '${i.nome}: ${f.valor(i.valor)}' : '', valor: i.valor)],
-          tema,
+      grafico: LayoutBuilder(
+        builder: (context, c) => GestureDetector(
+          // A faixa tocada, pela altura: as faixas dividem a altura por igual.
+          onTapUp: ordenados.isEmpty
+              ? null
+              : (d) => _selecionar(ctx, [for (final i in ordenados) i.nome],
+                  (d.localPosition.dy / c.maxHeight * ordenados.length).floor()),
+          child: CustomPaint(
+            size: Size.infinite,
+            painter: _Funil(
+              [for (final i in ordenados) (rotulo: rotulos ? '${i.nome}: ${f.valor(i.valor)}' : '', valor: i.valor)],
+              tema,
+            ),
+          ),
         ),
       ),
       legenda: legenda ? ordenados.map((i) => i.nome).toList() : <String>[],
@@ -433,6 +460,11 @@ _Desenho _pizza(ContextoDoWidget ctx, TemaDoPainel tema, String tipo, double lar
     final raio = c.biggest.shortestSide / 2 * (estreito ? 0.5 : 0.75);
     final rosca = tipo == 'donut';
     return PieChart(PieChartData(
+      pieTouchData: PieTouchData(
+        touchCallback: (e, r) {
+          if (_toque(e)) _selecionar(ctx, t.categorias, r?.touchedSection?.touchedSectionIndex);
+        },
+      ),
       sectionsSpace: 1,
       centerSpaceRadius: rosca ? raio * 0.66 : 0,
       sections: [
@@ -546,6 +578,7 @@ _Desenho _dispersao(ContextoDoWidget ctx, TemaDoPainel tema, double largura) {
   final fx = FormatosDoGrafico(ctx, _unidadeDe(ctx, x));
   final nomes = grupos.keys.toList();
   final pontos = grupos.values.expand((p) => p).toList();
+  final serieDoPonto = [for (final e in grupos.entries) for (final _ in e.value) e.key];
   final legenda = mostrarLegenda(ctx.props['legend'], grupos.length);
   AxisTitles eixo(FormatosDoGrafico fmt, double reservado) => AxisTitles(
         sideTitles: SideTitles(
@@ -566,6 +599,10 @@ _Desenho _dispersao(ContextoDoWidget ctx, TemaDoPainel tema, double largura) {
       bottomTitles: eixo(fx, 24),
     ),
     scatterTouchData: ScatterTouchData(
+      // O `select` da dispersão é a série do ponto, como no web.
+      touchCallback: (e, r) {
+        if (_toque(e) && s != null) _selecionar(ctx, serieDoPonto, r?.touchedSpot?.spotIndex);
+      },
       touchTooltipData: ScatterTouchTooltipData(
         getTooltipItems: (p) => ScatterTooltipItem('${fx.valor(p.x)} · ${f.valor(p.y)}',
             textStyle: TextStyle(color: tema.texto, fontSize: 12)),
