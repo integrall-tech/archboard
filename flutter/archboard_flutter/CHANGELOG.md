@@ -19,3 +19,6 @@
 - Tabela de dados, com ordenação pelo cabeçalho e paginação, e ranking com barra proporcional.
 - Widget sem versão nativa segue `mobile.unsupported-widget`.
 - Sem conexão, o último resultado fica na tela com a hora da atualização.
+- Cache no aparelho (`mobile.offline-cache`): a última publicação e os últimos dados, numa `GuardaLocal` que o app
+  passa, uma por usuário (`GuardaEmArquivos`, sobre `dart:io`, ou `GuardaEmMemoria`). O painel já visto abre sem
+  conexão; quando ela volta, recarrega e a indicação de dados antigos some.

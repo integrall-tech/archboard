@@ -50,7 +50,7 @@ CI.
 
 - [ ] 5.1 Cliente SSE e WebSocket atrás da mesma interface
 - [ ] 5.2 Aplicação de `replace` e `append`
-- [ ] 5.3 Cache local da última publicação e dos últimos dados, com hora da atualização
+- [x] 5.3 Cache local da última publicação e dos últimos dados, com hora da atualização
 
 ## 6. Contrato de widget e editor
 
