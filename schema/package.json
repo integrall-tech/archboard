@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "gerar": "node gerar-tipos.mjs",
-    "licencas": "node ../scripts/verificar-licencas-npm.mjs node_modules"
+    "licencas": "node ../scripts/verificar-licencas-npm.mjs node_modules",
+    "gerar:dart": "node gerar-tipos-dart.mjs && dart format ../flutter/archboard_flutter/lib/src/modelo/painel.g.dart"
   },
   "devDependencies": {
     "json-schema-to-typescript": "16.0.0"

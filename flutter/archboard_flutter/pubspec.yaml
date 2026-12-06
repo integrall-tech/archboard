@@ -1,0 +1,24 @@
+name: archboard_flutter
+description: >-
+  Visualizador nativo de painéis do ArchBoard para Flutter: lê o mesmo JSON do painel e a mesma API do visualizador web
+  (ADR-014). O editor fica na web.
+version: 0.1.0-dev
+homepage: https://github.com/integrall-tech/archboard
+repository: https://github.com/integrall-tech/archboard/tree/main/flutter/archboard_flutter
+issue_tracker: https://github.com/integrall-tech/archboard/issues
+
+environment:
+  sdk: ^3.11.0
+  flutter: ">=3.41.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:

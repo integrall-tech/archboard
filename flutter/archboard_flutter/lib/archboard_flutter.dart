@@ -1,0 +1,8 @@
+/// Visualizador nativo de painéis do ArchBoard (ADR-014): o mesmo JSON do painel e a mesma API do visualizador web.
+library;
+
+export 'src/api/cliente.dart' show ArchBoardApi, TokenProvider;
+export 'src/api/problema.dart' show ArchBoardProblem, ClientError;
+export 'src/api/tipos.dart' show DataField, DataRequest, DataResponse, Release;
+export 'src/i18n/traducao.dart' show Traducao, cadeiaDeIdiomas, idiomaPadrao;
+export 'src/modelo/painel.g.dart';
