@@ -202,6 +202,8 @@ const Map<String, Map<String, String>> mensagens = {
     "widget.papel.value": "Valor",
     "widget.papel.x": "Eixo horizontal",
     "widget.papel.y": "Eixo vertical",
+    "widget.sem-versao-nativa":
+        "O widget {type} não tem versão neste aplicativo. Abra o painel na web para vê-lo.",
     "widget.stream-unsupported": "Este widget não mostra dados de tempo real.",
     "widget.tabela.anterior": "Página anterior",
     "widget.tabela.linhas": "{n} linhas",
@@ -452,6 +454,8 @@ const Map<String, Map<String, String>> mensagens = {
     "widget.papel.value": "Value",
     "widget.papel.x": "Horizontal axis",
     "widget.papel.y": "Vertical axis",
+    "widget.sem-versao-nativa":
+        "The {type} widget has no version in this app. Open the dashboard on the web to see it.",
     "widget.stream-unsupported": "This widget does not show real-time data.",
     "widget.tabela.anterior": "Previous page",
     "widget.tabela.linhas": "{n} rows",
@@ -706,6 +710,8 @@ const Map<String, Map<String, String>> mensagens = {
     "widget.papel.value": "Valor",
     "widget.papel.x": "Eje horizontal",
     "widget.papel.y": "Eje vertical",
+    "widget.sem-versao-nativa":
+        "El widget {type} no tiene versión en esta aplicación. Abra el panel en la web para verlo.",
     "widget.stream-unsupported": "Este widget no muestra datos en tiempo real.",
     "widget.tabela.anterior": "Página anterior",
     "widget.tabela.linhas": "{n} filas",

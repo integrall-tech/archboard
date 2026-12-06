@@ -20,13 +20,13 @@ CI.
 
 ## 2. Visualizador
 
-- [ ] 2.1 Widget `ArchBoardViewer` por identificador de publicação, sem estado global
-- [ ] 2.2 Layout em grade com escolha de breakpoint pelo tamanho da tela
+- [x] 2.1 Widget `ArchBoardViewer` por identificador de publicação, sem estado global
+- [x] 2.2 Layout em grade com escolha de breakpoint pelo tamanho da tela
 - [ ] 2.3 Layout em canvas com escala e modo de tela cheia
-- [ ] 2.4 Registro de widgets por `type`, aberto a widgets do app
-- [ ] 2.5 Estados de carregamento, vazio e erro por widget
-- [ ] 2.6 Agendador de dados compartilhado e atualização automática, pausada em segundo plano
-- [ ] 2.7 Tema claro, escuro e herdado do app; paletas
+- [x] 2.4 Registro de widgets por `type`, aberto a widgets do app
+- [x] 2.5 Estados de carregamento, vazio e erro por widget
+- [x] 2.6 Agendador de dados compartilhado e atualização automática, pausada em segundo plano
+- [x] 2.7 Tema claro, escuro e herdado do app; paletas
 
 ## 3. Widgets
 
@@ -36,7 +36,7 @@ CI.
 - [ ] 3.4 Conteúdo, controles e estrutura
 - [ ] 3.5 Widgets de telão
 - [ ] 3.6 Mapa coroplético a partir do GeoJSON registrado
-- [ ] 3.7 Comportamento para tipo sem versão nativa, conforme `mobile.unsupported-widget`
+- [x] 3.7 Comportamento para tipo sem versão nativa, conforme `mobile.unsupported-widget`
 
 ## 4. Interações
 
