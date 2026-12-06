@@ -1,5 +1,6 @@
 ## 0.1.0-dev
 
+- App de exemplo (`example/`), com um painel de demonstração respondido dentro do app ou o painel de um servidor.
 - Pacote criado (add-flutter-renderer, Fase A): tipos do painel gerados do esquema, cliente da API com renovação de
   token, erros em `problem+json` e idiomas a partir das mensagens do pacote React.
 - `ArchBoardViewer`, por publicação ou slot e sem estado global: grade com o breakpoint pela largura disponível,

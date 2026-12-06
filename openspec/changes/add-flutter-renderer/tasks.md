@@ -12,7 +12,7 @@ CI.
 
 ## 1. Pacote
 
-- [ ] 1.1 Criar `flutter/archboard_flutter` e o app de exemplo
+- [x] 1.1 Criar `flutter/archboard_flutter` e o app de exemplo
 - [x] 1.2 Gerar os tipos Dart a partir do JSON Schema
 - [x] 1.3 Cliente da API com token fornecido pelo app e tratamento de `problem+json`
 - [x] 1.4 Conferir o arquivo LICENSE das dependências Dart e registrar em `THIRD_PARTY.md`
