@@ -7,6 +7,23 @@ Em construção no pacote `add-flutter-renderer`, em duas fases. A Fase A traz o
 idiomas (pt-BR, en-US, es), a grade, os indicadores, os gráficos principais, a tabela e o ranking, as variáveis e os
 filtros, e o cache offline.
 
+## Uso
+
+```dart
+final api = ArchBoardApi(
+  baseUrl: 'https://erp.exemplo/api/v1/archboard',
+  // O token é do app: o pacote pede outro quando a API responde 401 e repete a chamada uma vez.
+  token: ({bool renovar = false}) => sessao.token(renovar: renovar),
+  locale: 'pt-BR',
+);
+
+ArchBoardViewer(api: api, slot: 'vendax.comercial', idioma: 'pt-BR');
+```
+
+Widgets do app entram pelo mesmo contrato, por `type`, e substituem os nativos de mesmo nome
+(`widgets: [DefinicaoDeWidget(...)]`). Widget sem versão nativa segue o parâmetro `mobile.unsupported-widget` do
+tenant: aviso no lugar dele (`notice`, o padrão) ou nada (`hide`).
+
 ## Licença
 
 Apache-2.0. As dependências estão em `THIRD_PARTY.md` na raiz do repositório.

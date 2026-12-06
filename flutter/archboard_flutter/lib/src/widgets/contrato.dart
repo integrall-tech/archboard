@@ -1,0 +1,124 @@
+/// O contrato de widget do visualizador Flutter (RFC-003, seção 4.1; ADR-014, item 8): o mesmo `type` da web, os papéis
+/// de dados e o construtor. Widgets do app entram pelo mesmo contrato.
+library;
+
+import 'package:flutter/widgets.dart';
+
+import '../api/tipos.dart';
+import '../i18n/traducao.dart';
+import '../modelo/painel.g.dart';
+
+/// Um papel de dados do widget (`value`, `category`...).
+class Papel {
+  const Papel(this.chave, {this.obrigatorio = false, this.multiplo = false});
+  final String chave;
+  final bool obrigatorio;
+  final bool multiplo;
+}
+
+/// Os papéis resolvidos: campo(s) de cada papel e os obrigatórios que faltam.
+class PapeisResolvidos {
+  const PapeisResolvidos(this.campos, this.faltando);
+  final Map<String, List<String>> campos;
+  final List<String> faltando;
+
+  /// O primeiro campo do papel, ou nulo.
+  String? campo(String papel) {
+    final c = campos[papel];
+    return c == null || c.isEmpty ? null : c.first;
+  }
+}
+
+/// Como no web: papel ligado usa o campo indicado (vários, separados por vírgula, em papel múltiplo); sem ligação, o
+/// campo de mesmo nome do papel. Campo que não está nos dados é descartado.
+PapeisResolvidos resolverPapeis(List<Papel> papeis, Map<String, String>? ligacao, DataResponse dados) {
+  final presentes = {
+    for (final f in dados.fields) f.field,
+    if (dados.rows.isNotEmpty) ...dados.rows.first.keys,
+  };
+  final campos = <String, List<String>>{};
+  final faltando = <String>[];
+  for (final p in papeis) {
+    final bruto = ligacao?[p.chave];
+    final pedidos = bruto != null && bruto.trim().isNotEmpty
+        ? bruto.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList()
+        : [p.chave];
+    final escolhidos = (p.multiplo ? pedidos : pedidos.take(1)).where(presentes.contains).toList();
+    campos[p.chave] = escolhidos;
+    if (p.obrigatorio && escolhidos.isEmpty) faltando.add(p.chave);
+  }
+  return PapeisResolvidos(campos, faltando);
+}
+
+/// O que o construtor de um widget recebe.
+class ContextoDoWidget {
+  const ContextoDoWidget({
+    required this.widget,
+    required this.dados,
+    required this.papeis,
+    required this.traducao,
+    required this.idioma,
+  });
+
+  final DashboardWidget widget;
+
+  /// Os dados da chamada do widget; vazio para widget sem dados.
+  final DataResponse dados;
+  final PapeisResolvidos papeis;
+  final Traducao traducao;
+  final String idioma;
+
+  Map<String, dynamic> get props => widget.props ?? const {};
+
+  /// O texto de uma propriedade que pode ser texto ou `{pt-BR: ..., en-US: ...}` (texto por idioma).
+  String? texto(String chave) {
+    final v = props[chave];
+    if (v is String) return v;
+    if (v is Map) {
+      for (final l in cadeiaDeIdiomas(idioma, v.keys.map((k) => '$k').toList())) {
+        final t = v[l];
+        if (t is String) return t;
+      }
+    }
+    return null;
+  }
+}
+
+/// A definição de um tipo de widget.
+class DefinicaoDeWidget {
+  const DefinicaoDeWidget({
+    required this.tipo,
+    required this.construir,
+    this.versao = 1,
+    this.papeis = const [],
+    this.usaDados = true,
+  });
+
+  /// O mesmo `type` do painel e da web.
+  final String tipo;
+
+  /// A maior `typeVersion` que esta implementação conhece.
+  final int versao;
+  final List<Papel> papeis;
+  final bool usaDados;
+  final Widget Function(BuildContext context, ContextoDoWidget ctx) construir;
+}
+
+/// O registro de widgets por `type`, aberto a widgets do app (tarefa 2.4).
+class RegistroDeWidgets {
+  RegistroDeWidgets([Iterable<DefinicaoDeWidget> definicoes = const []]) {
+    definicoes.forEach(registrar);
+  }
+
+  final _porTipo = <String, DefinicaoDeWidget>{};
+
+  /// Registra (ou substitui) a implementação de um tipo.
+  void registrar(DefinicaoDeWidget d) => _porTipo[d.tipo] = d;
+
+  DefinicaoDeWidget? de(String tipo) => _porTipo[tipo];
+
+  Iterable<String> get tipos => _porTipo.keys;
+
+  /// Um registro com estas definições e mais as de [outros], que vencem.
+  RegistroDeWidgets com(Iterable<DefinicaoDeWidget> outros) => RegistroDeWidgets([..._porTipo.values, ...outros]);
+}

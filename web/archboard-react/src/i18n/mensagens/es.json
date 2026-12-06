@@ -1017,5 +1017,6 @@
   "telas.papeis.descricao.DATASET_ADMIN": "Crear y cambiar datasets y conexiones del tenant.",
   "telas.papeis.descricao.DASH_ADMIN": "Administrar el tenant: parámetros, paquetes y eliminación de plantillas.",
   "telas.papeis.descricao.PLATFORM_ADMIN": "Datasets de la plataforma, válidos para todos los tenants.",
-  "visualizador.offline": "Sin conexión. Datos de {hora}."
+  "visualizador.offline": "Sin conexión. Datos de {hora}.",
+  "widget.sem-versao-nativa": "El widget {type} no tiene versión en esta aplicación. Abra el panel en la web para verlo."
 }
