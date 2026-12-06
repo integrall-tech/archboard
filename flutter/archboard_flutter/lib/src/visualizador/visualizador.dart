@@ -11,7 +11,9 @@ import '../api/tipos.dart';
 import '../i18n/traducao.dart';
 import '../modelo/painel.g.dart';
 import '../widgets/contrato.dart';
+import '../widgets/graficos.dart';
 import '../widgets/indicadores.dart';
+import '../widgets/tabelas.dart';
 import 'agendador.dart';
 import 'grade.dart';
 import 'periodo.dart';
@@ -22,7 +24,7 @@ import 'variaveis.dart';
 const versaoDeEsquemaSuportada = 1;
 
 /// Os widgets com versão nativa nesta versão do pacote.
-final widgetsNativos = RegistroDeWidgets([cartaoDeKpi]);
+final widgetsNativos = RegistroDeWidgets([cartaoDeKpi, contador, medidor, anelDeProgresso, ...graficos, ranking, tabelaDeDados]);
 
 /// O que fazer com widget sem versão nativa (RFC-005, `mobile.unsupported-widget`).
 enum SemVersaoNativa {
