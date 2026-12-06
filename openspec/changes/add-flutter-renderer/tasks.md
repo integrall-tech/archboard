@@ -30,9 +30,9 @@ CI.
 
 ## 3. Widgets
 
-- [ ] 3.1 Indicadores
-- [ ] 3.2 Gráficos, incluindo funil por desenho próprio
-- [ ] 3.3 Tabela de dados e ranking
+- [x] 3.1 Indicadores
+- [x] 3.2 Gráficos, incluindo funil por desenho próprio
+- [x] 3.3 Tabela de dados e ranking
 - [ ] 3.4 Conteúdo, controles e estrutura
 - [ ] 3.5 Widgets de telão
 - [ ] 3.6 Mapa coroplético a partir do GeoJSON registrado

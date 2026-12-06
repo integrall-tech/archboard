@@ -71,17 +71,19 @@ class ContextoDoWidget {
   Map<String, dynamic> get props => widget.props ?? const {};
 
   /// O texto de uma propriedade que pode ser texto ou `{pt-BR: ..., en-US: ...}` (texto por idioma).
-  String? texto(String chave) {
-    final v = props[chave];
-    if (v is String) return v;
-    if (v is Map) {
-      for (final l in cadeiaDeIdiomas(idioma, v.keys.map((k) => '$k').toList())) {
-        final t = v[l];
-        if (t is String) return t;
-      }
+  String? texto(String chave) => textoNoIdioma(props[chave], idioma);
+}
+
+/// Um valor que pode ser texto ou `{pt-BR: ..., en-US: ...}` (texto por idioma), no idioma do app.
+String? textoNoIdioma(Object? v, String idioma) {
+  if (v is String) return v;
+  if (v is Map) {
+    for (final l in cadeiaDeIdiomas(idioma, v.keys.map((k) => '$k').toList())) {
+      final t = v[l];
+      if (t is String) return t;
     }
-    return null;
   }
+  return null;
 }
 
 /// A definição de um tipo de widget.

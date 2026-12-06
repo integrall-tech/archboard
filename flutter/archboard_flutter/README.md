@@ -20,6 +20,10 @@ final api = ArchBoardApi(
 ArchBoardViewer(api: api, slot: 'vendax.comercial', idioma: 'pt-BR');
 ```
 
+Widgets nativos: `kpi-card`, `counter`, `gauge` e `ring-progress`; os doze gráficos da v1 (`line`, `area`, `column`,
+`bar`, `stacked`, `grouped`, `pie`, `donut`, `radar`, `scatter`, `funnel` e `combo`, com o `fl_chart`; o funil é
+desenho próprio); `data-table` e `ranking`. O radar precisa de pelo menos três categorias.
+
 Widgets do app entram pelo mesmo contrato, por `type`, e substituem os nativos de mesmo nome
 (`widgets: [DefinicaoDeWidget(...)]`). Widget sem versão nativa segue o parâmetro `mobile.unsupported-widget` do
 tenant: aviso no lugar dele (`notice`, o padrão) ou nada (`hide`).
