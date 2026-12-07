@@ -1,5 +1,7 @@
 ## Não publicado
 
+- Canvas livre: a tela fixa do painel escalada com o ajuste (`contain`, `cover`, `stretch`), widgets em pixels com
+  rotação e camada, fundo em cor ou gradiente linear, e tela cheia sem as barras do sistema (o voltar do aparelho sai).
 - Tempo real: cliente SSE próprio sobre o `http` (cabeçalhos do app, `Last-Event-ID`, novo token depois de 401) e um
   canal por dataset `stream`, com `replace` e `append` (janela e `reset`), reconexão com espera crescente, espera longa
   depois de recusa e canais fechados em segundo plano. O contador mostra o sinal ao vivo; o nó `stream` do blueprint

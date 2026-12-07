@@ -5,6 +5,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../api/cliente.dart';
 import '../api/problema.dart';
@@ -19,6 +20,7 @@ import '../widgets/graficos.dart';
 import '../widgets/indicadores.dart';
 import '../widgets/tabelas.dart';
 import 'agendador.dart';
+import 'canvas.dart';
 import 'filtros.dart';
 import 'guarda.dart';
 import 'grade.dart';
@@ -134,6 +136,11 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
   late final CanaisDeTempoReal _canais;
   late final VoidCallback _pararMensagens;
 
+  /// Tela cheia do canvas (tarefa 2.3): uma rota por cima do app, que redesenha a cada build deste estado.
+  Route<void>? _rotaDaTelaCheia;
+  final _versaoDaTelaCheia = ValueNotifier<int>(0);
+  Widget Function(BuildContext context)? _construirTelaCheia;
+
   @override
   void initState() {
     super.initState();
@@ -192,6 +199,17 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
       ..removeListener(_mudou)
       ..dispose();
     _pararMensagens();
+    final rota = _rotaDaTelaCheia;
+    if (rota != null) {
+      // O visualizador saiu com a tela cheia aberta: a rota sai junto, depois deste quadro.
+      scheduleMicrotask(() {
+        if (rota.isActive) rota.navigator?.removeRoute(rota);
+        SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+        _versaoDaTelaCheia.dispose();
+      });
+    } else {
+      _versaoDaTelaCheia.dispose();
+    }
     _canais
       ..removeListener(_mudouCanal)
       ..dispose();
@@ -424,8 +442,8 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
           chave: 'viewer-schema');
     }
     final painel = publicacao.dashboard;
-    if (painel.layout.mode != 'grid') {
-      // Canvas fica para a Fase B (tarefa 2.3).
+    final canvas = painel.layout.mode == 'canvas';
+    if (!canvas && painel.layout.mode != 'grid') {
       return _Aviso(traducao('visualizador.modo-desconhecido', {'mode': painel.layout.mode}),
           icone: Icons.info_outline, chave: 'viewer-mode');
     }
@@ -433,7 +451,7 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
     final valores = resolverValores(painel.variables, controle: _escolhas, doApp: widget.variables);
     final registro = widgetsNativos.com(widget.widgets);
     final semVersao = SemVersaoNativa.doParametro(_parametros['mobile.unsupported-widget']);
-    final visiveis = widgetsDaGrade(painel.widgets)
+    final visiveis = (canvas ? widgetsDoCanvas(painel.widgets) : widgetsDaGrade(painel.widgets))
         .where((w) => registro.de(w.type) != null || semVersao == SemVersaoNativa.aviso)
         .toList();
 
@@ -462,7 +480,7 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
 
     final tema = TemaDoPainel.resolver(painel.theme, Theme.of(context),
         claroDoApp: widget.temaClaro, escuroDoApp: widget.temaEscuro);
-    final grade = montarGrade(painel.layout, visiveis);
+    final grade = canvas ? null : montarGrade(painel.layout, visiveis);
     final antigos = [
       for (final c in chamadas)
         if (_agendador.estado(c.chave) case Carregado(antigo: true, :final atualizadoEm)) atualizadoEm,
@@ -486,63 +504,138 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
       );
     }
 
-    final conteudo = TemaDoPainelEscopo(
-      tema: tema,
-      child: Theme(
-        data: tema.material,
-        child: ColoredBox(
-          color: tema.fundo,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (antigos.isNotEmpty) _Offline(traducao, antigos.reduce((a, b) => a.isBefore(b) ? a : b), widget.idioma),
-              BarraDeFiltros(
-                painel: painel,
-                valores: valores,
-                brutos: {
-                  for (final v in painel.variables ?? const <Variable>[])
-                    v.key: _escolhas[v.key] ?? widget.variables[v.key] ?? v.defaultValue,
-                },
-                definir: definirVariavel,
-                hoje: DateTime.now(),
-                traducao: traducao,
-                idioma: widget.idioma,
-              ),
-              Expanded(
-                child: LayoutBuilder(builder: (context, limites) {
-                  final bp = grade.breakpointPara(limites.maxWidth);
-                  return _Grade(
-                    grade: grade,
-                    breakpoint: bp,
-                    largura: limites.maxWidth,
-                    celula: (id) {
-                      final celula = montarCelula(visiveis.firstWhere((w) => w.id == id));
-                      // Oculto por `visibility`: o espaço fica na grade, sem toque e fora do leitor de tela.
-                      return _ocultos.contains(id)
-                          ? Visibility(
-                              key: ValueKey('hidden-$id'),
-                              visible: false,
-                              maintainSize: true,
-                              maintainAnimation: true,
-                              maintainState: true,
-                              child: celula)
-                          : celula;
-                    },
-                  );
-                }),
-              ),
-            ],
+    // Oculto por `visibility`: o espaço fica no layout, sem toque e fora do leitor de tela.
+    Widget celulaVisivel(DashboardWidget w) {
+      final celula = montarCelula(w);
+      return _ocultos.contains(w.id)
+          ? Visibility(
+              key: ValueKey('hidden-${w.id}'),
+              visible: false,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: celula)
+          : celula;
+    }
+
+    Widget telaFixa() {
+      final f = fundoDoPainel(painel.theme?.background, corDeHex);
+      return TelaFixa(
+        tela: Size((painel.layout.width ?? telaPadrao.width).toDouble(), (painel.layout.height ?? telaPadrao.height).toDouble()),
+        ajuste: ajusteDe(painel.layout.fit),
+        itens: visiveis,
+        celula: celulaVisivel,
+        fundo: f.gradiente == null ? (f.cor ?? tema.fundo) : null,
+        gradiente: f.gradiente,
+      );
+    }
+
+    Widget comTema(Widget filho) =>
+        TemaDoPainelEscopo(tema: tema, child: Theme(data: tema.material, child: filho));
+
+    Widget comPopups(Widget base) => _popups.isEmpty
+        ? base
+        : Stack(children: [
+            Positioned.fill(child: base),
+            for (final p in _popups)
+              if (p is! PopupDeGrupo || painel.widgets.any((w) => w.id == p.widgetId))
+                Positioned.fill(child: _popup(p, painel, tema, traducao, montarCelula)),
+          ]);
+
+    final Widget palco;
+    if (grade != null) {
+      palco = LayoutBuilder(builder: (context, limites) {
+        final bp = grade.breakpointPara(limites.maxWidth);
+        return _Grade(
+          grade: grade,
+          breakpoint: bp,
+          largura: limites.maxWidth,
+          celula: (id) => celulaVisivel(visiveis.firstWhere((w) => w.id == id)),
+        );
+      });
+      _construirTelaCheia = null;
+    } else {
+      palco = Stack(children: [
+        Positioned.fill(child: Align(alignment: Alignment.topCenter, child: telaFixa())),
+        Positioned(
+          top: 4,
+          right: 4,
+          child: IconButton(
+            key: const ValueKey('canvas-fullscreen'),
+            tooltip: traducao('visualizador.tela-cheia'),
+            icon: const Icon(Icons.fullscreen),
+            onPressed: _entrarEmTelaCheia,
           ),
         ),
+      ]);
+      // Na tela cheia, só o painel, centralizado; os filtros continuam com os valores escolhidos.
+      _construirTelaCheia = (context) => comTema(comPopups(ColoredBox(
+            key: const ValueKey('canvas-fullscreen-view'),
+            color: Colors.black,
+            child: Stack(children: [
+              Positioned.fill(child: Center(child: telaFixa())),
+              Positioned(
+                top: 8,
+                right: 8,
+                child: SafeArea(
+                  child: IconButton(
+                    key: const ValueKey('canvas-fullscreen-exit'),
+                    tooltip: traducao('visualizador.sair-tela-cheia'),
+                    color: Colors.white70,
+                    icon: const Icon(Icons.fullscreen_exit),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ),
+              ),
+            ]),
+          )));
+      if (_rotaDaTelaCheia != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _versaoDaTelaCheia.value++);
+      }
+    }
+
+    final conteudo = comTema(ColoredBox(
+      color: tema.fundo,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (antigos.isNotEmpty) _Offline(traducao, antigos.reduce((a, b) => a.isBefore(b) ? a : b), widget.idioma),
+          BarraDeFiltros(
+            painel: painel,
+            valores: valores,
+            brutos: {
+              for (final v in painel.variables ?? const <Variable>[])
+                v.key: _escolhas[v.key] ?? widget.variables[v.key] ?? v.defaultValue,
+            },
+            definir: definirVariavel,
+            hoje: DateTime.now(),
+            traducao: traducao,
+            idioma: widget.idioma,
+          ),
+          Expanded(child: palco),
+        ],
+      ),
+    ));
+    return comPopups(conteudo);
+  }
+
+  /// Tela cheia do canvas (spec canvas-layout, "Exibição em tela cheia"): sem as barras do sistema, só o painel. O
+  /// voltar do aparelho ou o botão saem.
+  Future<void> _entrarEmTelaCheia() async {
+    if (_rotaDaTelaCheia != null) return;
+    final rota = PageRouteBuilder<void>(
+      pageBuilder: (context, _, _) => ValueListenableBuilder<int>(
+        valueListenable: _versaoDaTelaCheia,
+        builder: (context, _, _) => _construirTelaCheia?.call(context) ?? const SizedBox.shrink(),
       ),
     );
-    if (_popups.isEmpty) return conteudo;
-    return Stack(children: [
-      Positioned.fill(child: conteudo),
-      for (final p in _popups)
-        if (p is! PopupDeGrupo || painel.widgets.any((w) => w.id == p.widgetId))
-          Positioned.fill(child: _popup(p, painel, tema, traducao, montarCelula)),
-    ]);
+    _rotaDaTelaCheia = rota;
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
+    await Navigator.of(context, rootNavigator: true).push(rota);
+    if (!mounted) return;
+    _rotaDaTelaCheia = null;
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+    setState(() {});
   }
 
   Widget _popup(PedidoDePopup p, Dashboard painel, TemaDoPainel tema, Traducao traducao,

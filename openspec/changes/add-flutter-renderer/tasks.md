@@ -22,7 +22,7 @@ CI.
 
 - [x] 2.1 Widget `ArchBoardViewer` por identificador de publicação, sem estado global
 - [x] 2.2 Layout em grade com escolha de breakpoint pelo tamanho da tela
-- [ ] 2.3 Layout em canvas com escala e modo de tela cheia
+- [x] 2.3 Layout em canvas com escala e modo de tela cheia
 - [x] 2.4 Registro de widgets por `type`, aberto a widgets do app
 - [x] 2.5 Estados de carregamento, vazio e erro por widget
 - [x] 2.6 Agendador de dados compartilhado e atualização automática, pausada em segundo plano

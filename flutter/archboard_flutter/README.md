@@ -33,6 +33,13 @@ tenant: aviso no lugar dele (`notice`, o padrão) ou nada (`hide`).
 `example/` é um app que abre um painel de demonstração sem servidor (`flutter run`), ou o painel de um servidor do
 ArchBoard com `--dart-define=ARCHBOARD_URL=...`, `ARCHBOARD_TOKEN` e `ARCHBOARD_SLOT`. Ver `example/README.md`.
 
+## Canvas e tela cheia
+
+Painéis em canvas (telão) aparecem com a tela fixa do painel escalada para a largura e a altura disponíveis, conforme
+o ajuste do painel: `contain` (padrão) preserva a proporção, `cover` preenche e corta pelo centro, `stretch` ocupa
+tudo. O botão de tela cheia abre só o painel numa rota por cima do app, sem as barras do sistema; o voltar do aparelho
+ou o botão de sair retornam.
+
 ## Blueprint e navegação
 
 O visualizador roda o blueprint do painel com o mesmo motor e a mesma linguagem de expressões do web: condição,
