@@ -1,6 +1,6 @@
 # Linguagem de expressões do blueprint
 
-Referência da linguagem restrita dos nós `condition`, `transform`, `variable` e `navigate` (ADR-008 e adendo; RFC-004, seção 1.3). É a mesma nos interpretadores TypeScript (visualizador), Java (validação no núcleo) e, depois, Dart (visualizador Flutter). A suíte de conformidade em `schema/expressoes/conformidade.json` define o comportamento: um caso que dá resultado diferente em dois interpretadores falha o CI.
+Referência da linguagem restrita dos nós `condition`, `transform`, `variable` e `navigate` (ADR-008 e adendo; RFC-004, seção 1.3). É a mesma nos interpretadores TypeScript (visualizador), Java (validação no núcleo) e Dart (visualizador Flutter, `flutter/archboard_flutter/lib/src/blueprint/expressoes.dart`) [confirmado: os três rodam a suíte no CI]. A suíte de conformidade em `schema/expressoes/conformidade.json` define o comportamento: um caso que dá resultado diferente em dois interpretadores falha o CI.
 
 A linguagem não executa JavaScript, não acessa o navegador, a rede nem o armazenamento, não tem laço, atribuição nem definição de função.
 

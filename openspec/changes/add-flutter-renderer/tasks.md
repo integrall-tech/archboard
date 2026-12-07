@@ -41,8 +41,8 @@ CI.
 ## 4. Interações
 
 - [x] 4.1 Variáveis globais, filtros globais e filtro cruzado
-- [ ] 4.2 Interpretador de expressões em Dart
-- [ ] 4.3 Execução da suíte de conformidade de `schema/` no CI
+- [x] 4.2 Interpretador de expressões em Dart
+- [x] 4.3 Execução da suíte de conformidade de `schema/` no CI
 - [ ] 4.4 Motor de blueprint com os nove tipos de nó e limite de passos
 - [ ] 4.5 Navegação por rotas declaradas pelo app
 
