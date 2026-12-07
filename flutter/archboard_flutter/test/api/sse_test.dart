@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:archboard_flutter/archboard_flutter.dart';
 import 'package:archboard_flutter/src/api/sse.dart';
-import 'package:archboard_flutter/src/api/tipos.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';

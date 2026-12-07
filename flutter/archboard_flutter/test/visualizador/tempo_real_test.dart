@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:archboard_flutter/archboard_flutter.dart';
-import 'package:archboard_flutter/src/api/sse.dart';
 import 'package:archboard_flutter/src/visualizador/tempo_real.dart';
 import 'package:flutter_test/flutter_test.dart';
 
