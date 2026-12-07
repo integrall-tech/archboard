@@ -208,6 +208,7 @@ Além das dependências da biblioteca, listadas acima. O servidor usa Log4j 2 no
 | Publicação no Central (perfil `maven-central`, ADR-019): `maven-source-plugin`, `maven-javadoc-plugin`, `maven-gpg-plugin` (Apache Maven), `flatten-maven-plugin`, `versions-maven-plugin` (MojoHaus), `central-publishing-maven-plugin` (Sonatype) | 3.3.0, 3.6.3, 3.2.7, 1.6.0, a do Maven, 0.10.0 | Apache-2.0 | — | poms dos plugins, 2026-11-29 [confirmado no pom] |
 | GitHub Actions `stCarolas/setup-maven`, `softprops/action-gh-release` | v5, v2 | MIT | — | LICENSE dos repositórios, 2026-11-29 [confirmado] |
 | GitHub Actions `actions/checkout`, `actions/setup-java`, `actions/setup-node`, `actions/upload-artifact` | v7, v6, v7, v7 | MIT | — | LICENSE dos repositórios github.com/actions, 2026-11-29 [confirmado] |
+| GitHub Actions `subosito/flutter-action`, `dart-lang/setup-dart` | v2, v1 | MIT, BSD-3-Clause | — | LICENSE dos repositórios, 2026-12-07 [confirmado] |
 | `@fission-ai/openspec` (CLI, via npx no CI) | 1.13.2 | MIT | — | LICENSE de github.com/Fission-AI/OpenSpec, 2026-11-29 [confirmado] |
 
 ### Aplicação de exemplo (`examples/`, não distribuída)

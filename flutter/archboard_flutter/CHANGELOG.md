@@ -1,4 +1,6 @@
-## 0.1.0-dev
+## 0.1.0
+
+Primeira versão: a Fase A do add-flutter-renderer, o que o painel comercial pede no app.
 
 - App de exemplo (`example/`), com um painel de demonstração respondido dentro do app ou o painel de um servidor.
 - Pacote criado (add-flutter-renderer, Fase A): tipos do painel gerados do esquema, cliente da API com renovação de

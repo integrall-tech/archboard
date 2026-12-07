@@ -1,0 +1,122 @@
+# Release do pacote Flutter (ADR-019, tarefa do add-flutter-renderer): tag flutter-v<semver> criada na main
+# (ex.: flutter-v0.1.0) publica archboard_flutter no pub.dev.
+#
+# Sem segredo: o pub.dev aceita a publicação automatizada pelo GitHub Actions com token OIDC. Configuração única,
+# feita pelo decisor na página de administração do pacote no pub.dev: "Enable publishing from GitHub Actions", com o
+# repositório integrall-tech/archboard e o padrão de tag flutter-v{{version}}. O pub.dev só liga isso para pacote
+# que já existe: a primeira versão é publicada à mão (dart pub publish, na conta ou no publisher do decisor).
+#
+# A versão vem do pubspec.yaml e tem de ser igual à da tag. Publicar é IRREVERSÍVEL: o job recusa versão já
+# publicada e roda licenças, análise e testes (pacote e exemplo) antes.
+#
+# Ensaio (workflow_dispatch): roda tudo e termina em flutter pub publish --dry-run, sem publicar.
+name: Release Flutter
+
+on:
+  push:
+    tags:
+      - 'flutter-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  pub:
+    name: Publicar no pub.dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: flutter/archboard_flutter
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Versão do pubspec
+        id: versao
+        run: |
+          V=$(grep -E '^version:' pubspec.yaml | awk '{print $2}')
+          echo "VERSION=$V" >> $GITHUB_OUTPUT
+          echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' \
+            || { echo "::error title=Versão inválida::$V"; exit 1; }
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "${GITHUB_REF_NAME#flutter-v}" != "$V" ]; then
+            echo "::error title=Tag e pubspec diferentes::a tag é $GITHUB_REF_NAME e o pubspec.yaml diz $V."
+            exit 1
+          fi
+
+      # A tag tem de estar na main: é o fluxo feature -> develop -> main.
+      - name: Tag na main
+        if: github.event_name == 'push'
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error title=Tag fora da main::$GITHUB_REF_NAME não aponta para um commit da main."
+            exit 1
+          fi
+
+      # Versão no pub.dev é imutável.
+      - name: Recusar se a versão já está no pub.dev
+        run: |
+          V="${{ steps.versao.outputs.VERSION }}"
+          if curl -sf "https://pub.dev/api/packages/archboard_flutter/versions/$V" >/dev/null; then
+            echo "::error title=Versão já publicada::$V já está no pub.dev. Para corrigir algo, publique outra versão."
+            exit 1
+          fi
+          echo "$V não está no pub.dev: seguindo."
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # dart-lang/setup-dart (BSD-3-Clause) prepara a credencial OIDC do pub.dev; subosito/flutter-action (MIT)
+      # instala o Flutter. Ferramentas só de build, não distribuídas (ADR-018).
+      - uses: dart-lang/setup-dart@v1
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.2
+          channel: stable
+      - run: flutter pub get
+      - name: Licenças das dependências Dart (ADR-010, ADR-017)
+        run: dart run tool/verificar_licencas.dart
+      - name: Tipos e mensagens gerados
+        run: |
+          (cd ../../schema && node gerar-tipos-dart.mjs)
+          dart format lib/src/modelo/painel.g.dart
+          dart run tool/gerar_mensagens.dart
+          dart format lib/src/i18n/mensagens.g.dart
+          git diff --exit-code -- lib/src/modelo lib/src/i18n
+      - run: flutter pub get
+        working-directory: flutter/archboard_flutter/example
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter test
+        working-directory: flutter/archboard_flutter/example
+
+      - name: Ensaio
+        if: github.event_name != 'push'
+        run: flutter pub publish --dry-run
+      - name: Publicar
+        if: github.event_name == 'push'
+        run: flutter pub publish --force
+
+      - name: Notas do release
+        if: github.event_name == 'push'
+        run: |
+          V="${{ steps.versao.outputs.VERSION }}"
+          cat > notas.md <<NOTAS
+          Pacote pub.dev [\`archboard_flutter $V\`](https://pub.dev/packages/archboard_flutter/versions/$V).
+
+          \`\`\`yaml
+          dependencies:
+            archboard_flutter: ^$V
+          \`\`\`
+          NOTAS
+      - uses: softprops/action-gh-release@v2
+        if: github.event_name == 'push'
+        with:
+          name: ArchBoard Flutter ${{ github.ref_name }}
+          body_path: flutter/archboard_flutter/notas.md
+          draft: false
+          prerelease: false
