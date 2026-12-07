@@ -1,5 +1,9 @@
 ## Não publicado
 
+- Tempo real: cliente SSE próprio sobre o `http` (cabeçalhos do app, `Last-Event-ID`, novo token depois de 401) e um
+  canal por dataset `stream`, com `replace` e `append` (janela e `reset`), reconexão com espera crescente, espera longa
+  depois de recusa e canais fechados em segundo plano. O contador mostra o sinal ao vivo; o nó `stream` do blueprint
+  recebe as mensagens.
 - Blueprint: o motor do web portado para Dart, com os nove tipos de nó, o limite de passos e os parâmetros do tenant.
   O evento do widget entra no grafo depois do filtro cruzado; visibilidade mantém o espaço na grade; popups abrem
   dentro do visualizador; temporizadores param em segundo plano.

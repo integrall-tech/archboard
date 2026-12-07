@@ -48,8 +48,9 @@ CI.
 
 ## 5. Tempo real e offline
 
-- [ ] 5.1 Cliente SSE e WebSocket atrás da mesma interface
-- [ ] 5.2 Aplicação de `replace` e `append`
+- [x] 5.1 Cliente SSE e WebSocket atrás da mesma interface (o servidor só oferece SSE, ADR-011, adendo, item 5: o
+  transporte fica atrás de `AbrirCanal`, e o `websocket` entra ali quando o servidor tiver)
+- [x] 5.2 Aplicação de `replace` e `append`
 - [x] 5.3 Cache local da última publicação e dos últimos dados, com hora da atualização
 
 ## 6. Contrato de widget e editor

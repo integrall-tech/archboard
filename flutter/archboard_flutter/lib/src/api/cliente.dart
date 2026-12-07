@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
 import 'problema.dart';
+import 'sse.dart';
 import 'tipos.dart';
 
 /// O token que o app hospedeiro fornece (spec flutter-viewer, "Escopo e token do app"). Com [renovar], o app obtém um
@@ -39,6 +41,62 @@ class ArchBoardApi {
 
   /// Os valores efetivos que o visualizador usa (`mobile.offline-cache`, limites das expressões...).
   Future<Map<String, dynamic>> viewerSettings() => _chamar('GET', '/settings/viewer');
+
+  /// Abre o canal de tempo real de um dataset `stream` (RFC-002, seções 4.1 e 8) e chama [aoEvento] a cada evento até
+  /// o servidor fechar. Termina sem erro quando [cancelado] completa. Recusa do servidor vem como [ArchBoardProblem]
+  /// com o status da resposta; falha de rede, com status 0. Depois de um 401, pede novo token e tenta uma vez mais.
+  Future<void> abrirCanal(CanalDeTempoReal canal, void Function(EventoDoCanal evento) aoEvento,
+      {String? ultimoId, Future<void>? cancelado}) async {
+    final caminho = '/streams/${Uri.encodeComponent(canal.dataset)}?'
+        'releaseId=${Uri.encodeQueryComponent(canal.releaseId)}&widgetId=${Uri.encodeQueryComponent(canal.widgetId)}';
+    var cancelou = false;
+    unawaited(cancelado?.then((_) => cancelou = true));
+    var resposta = await _abrirCanal(caminho, await token(), ultimoId, cancelado);
+    if (resposta != null && resposta.statusCode == 401 && !cancelou) {
+      unawaited(resposta.stream.drain<void>().catchError((Object _) {}));
+      resposta = await _abrirCanal(caminho, await token(renovar: true), ultimoId, cancelado);
+    }
+    if (resposta == null || cancelou) return;
+    if (resposta.statusCode >= 400) {
+      _ler(await http.Response.fromStream(resposta));
+      return;
+    }
+    final fim = Completer<void>();
+    final assinatura = eventosSse(resposta.stream).listen(
+      aoEvento,
+      onError: (Object causa) {
+        if (fim.isCompleted) return;
+        cancelou ? fim.complete() : fim.completeError(ArchBoardProblem(status: 0, code: ClientError.network, cause: causa));
+      },
+      onDone: () {
+        if (!fim.isCompleted) fim.complete();
+      },
+      cancelOnError: true,
+    );
+    // Cancelado: para de ler na hora, mesmo com um cliente HTTP que não interrompe a resposta.
+    unawaited(cancelado?.then((_) async {
+      await assinatura.cancel();
+      if (!fim.isCompleted) fim.complete();
+    }));
+    return fim.future;
+  }
+
+  Future<http.StreamedResponse?> _abrirCanal(
+      String caminho, String? tokenAtual, String? ultimoId, Future<void>? cancelado) async {
+    final cabecalhos = <String, String>{'Accept': 'text/event-stream, $_problemJson'};
+    if (locale != null) cabecalhos['Accept-Language'] = locale!;
+    if (tokenAtual != null && tokenAtual.isNotEmpty) cabecalhos['Authorization'] = 'Bearer $tokenAtual';
+    if (ultimoId != null) cabecalhos['Last-Event-ID'] = ultimoId;
+    final pedido = http.AbortableRequest('GET', Uri.parse('$baseUrl$caminho'), abortTrigger: cancelado)
+      ..headers.addAll(cabecalhos);
+    try {
+      return await _http.send(pedido);
+    } on http.RequestAbortedException {
+      return null;
+    } catch (causa) {
+      throw ArchBoardProblem(status: 0, code: ClientError.network, cause: causa);
+    }
+  }
 
   void close() => _http.close();
 

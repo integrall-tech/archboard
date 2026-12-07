@@ -196,6 +196,7 @@ class _ContadorState extends State<_Contador> {
 const contador = DefinicaoDeWidget(
   tipo: 'counter',
   papeis: [Papel('value', obrigatorio: true)],
+  aceitaTempoReal: true,
   construir: _construirContador,
 );
 

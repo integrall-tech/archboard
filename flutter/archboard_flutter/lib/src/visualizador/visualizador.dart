@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../api/cliente.dart';
 import '../api/problema.dart';
+import '../api/sse.dart';
 import '../blueprint/expressoes.dart' show Limites, limitesPadrao;
 import '../blueprint/motor.dart';
 import '../api/tipos.dart';
@@ -23,7 +24,11 @@ import 'guarda.dart';
 import 'grade.dart';
 import 'periodo.dart';
 import 'tema.dart';
+import 'tempo_real.dart';
 import 'variaveis.dart';
+
+/// Código da recusa de `/data` para um dataset `stream` (RFC-002, seção 8).
+const streamWrongType = 'dataset.stream.wrong-type';
 
 /// Maior `schemaVersion` que este visualizador conhece (ADR-012).
 const versaoDeEsquemaSuportada = 1;
@@ -121,13 +126,42 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
   /// Do último build: as variáveis resolvidas e a chamada de cada widget, para os efeitos do motor.
   Map<String, Object?> _valoresAtuais = const {};
   Map<String, String> _chavePorWidget = const {};
+  List<DashboardWidget> _widgetsAtuais = const [];
+
+  /// Datasets de tempo real (ADR-011): descobertos pela recusa de `/data` com `dataset.stream.wrong-type` (RFC-002,
+  /// seção 8); a partir daí, os dados vêm do canal, e não de `/data`.
+  Set<String> _streams = {};
+  late final CanaisDeTempoReal _canais;
+  late final VoidCallback _pararMensagens;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _agendador = AgendadorDeDados(_buscar)..addListener(_mudou);
+    _canais = CanaisDeTempoReal(_abrirCanal)..addListener(_mudouCanal);
+    // Nó `stream` do blueprint: as mensagens do mesmo canal dos widgets, sem abrir outro.
+    _pararMensagens = _canais.aoReceber((dataset, linhas) {
+      for (final w in _widgetsAtuais) {
+        if (w.data?.dataset != dataset) continue;
+        for (final l in linhas) {
+          _motor?.mensagemDeTempoReal(w.id, l);
+        }
+      }
+    });
     _carregar();
+  }
+
+  Future<void> _abrirCanal(String dataset, String widgetId, void Function(EventoDoCanal) aoEvento,
+      {String? ultimoId, required Future<void> cancelado}) {
+    final publicacao = _publicacao;
+    if (publicacao == null) return Future.value();
+    return widget.api.abrirCanal(CanalDeTempoReal(releaseId: publicacao.id, widgetId: widgetId, dataset: dataset), aoEvento,
+        ultimoId: ultimoId, cancelado: cancelado);
+  }
+
+  void _mudouCanal() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -141,6 +175,8 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
       _publicacao = null;
       _erro = null;
       _escolhas = {};
+      _streams = {};
+      _canais.fecharTodos();
       _encerrarMotor();
       _carregar();
     }
@@ -155,16 +191,25 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
     _agendador
       ..removeListener(_mudou)
       ..dispose();
+    _pararMensagens();
+    _canais
+      ..removeListener(_mudouCanal)
+      ..dispose();
     super.dispose();
   }
 
-  /// Atualização automática pausada em segundo plano; ao voltar, busca de novo.
+  /// Atualização automática pausada em segundo plano, e os canais de tempo real fechados; ao voltar, busca de novo e
+  /// reabre os canais.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final ativo = state == AppLifecycleState.resumed;
     if (ativo == _emPrimeiroPlano) return;
     _emPrimeiroPlano = ativo;
-    if (ativo && _publicacao != null) _atualizar();
+    if (!ativo) _canais.fecharTodos();
+    if (ativo && _publicacao != null) {
+      setState(() {});
+      _atualizar();
+    }
   }
 
   void _mudou() {
@@ -249,6 +294,10 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
       if (_guardar) unawaited(_cache!.gravarDados(releaseId, c.chave, r, DateTime.now()));
       return r;
     } catch (e) {
+      if (e is ArchBoardProblem && e.code == streamWrongType && !_streams.contains(c.dataset) && mounted) {
+        // Dataset de tempo real: daqui em diante, pelo canal.
+        setState(() => _streams = {..._streams, c.dataset});
+      }
       // Sem conexão: depois que o agendador registrar a falha, os últimos dados guardados entram como antigos.
       if (_semConexao(e) && _cache != null && _parametros['mobile.offline-cache'] != false) {
         unawaited(_cache!.lerDados(releaseId, c.chave).then((g) {
@@ -390,16 +439,25 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
 
     final ligacoes = [
       for (final w in visiveis)
-        if (w.data != null && registro.de(w.type)?.usaDados != false)
+        if (w.data != null && registro.de(w.type)?.usaDados != false && !_streams.contains(w.data!.dataset))
           (widgetId: w.id, dataset: w.data!.dataset, params: resolverParametros(w.data!.params, valores)),
     ];
     final chamadas = planejarChamadas(ligacoes);
     final chavePorWidget = {for (final c in chamadas) for (final id in c.widgetIds) id: c.chave};
     _valoresAtuais = valores;
     _chavePorWidget = chavePorWidget;
+    _widgetsAtuais = painel.widgets;
+    // Um canal por dataset de tempo real, identificado pelo primeiro widget que o usa.
+    final widgetPorDataset = <String, String>{};
+    for (final w in visiveis) {
+      final d = w.data?.dataset;
+      if (d != null && _streams.contains(d)) widgetPorDataset.putIfAbsent(d, () => w.id);
+    }
     // Sincroniza depois do quadro: o agendador avisa, e avisar durante o build não pode.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _agendador.sincronizar(chamadas);
+      if (!mounted) return;
+      _agendador.sincronizar(chamadas);
+      if (_emPrimeiroPlano) _canais.sincronizar(widgetPorDataset);
     });
 
     final tema = TemaDoPainel.resolver(painel.theme, Theme.of(context),
@@ -412,10 +470,14 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
 
     Widget montarCelula(DashboardWidget w) {
       final chave = chavePorWidget[w.id];
+      final dataset = w.data?.dataset;
+      final tempoReal = dataset != null && _streams.contains(dataset);
       return _Celula(
         widget: w,
         definicao: registro.de(w.type),
         estado: chave == null ? null : _agendador.estado(chave),
+        tempoReal: tempoReal,
+        canal: tempoReal ? _canais.estado(dataset) : null,
         tentarDeNovo: chave == null ? null : () => _agendador.tentarDeNovo(chave),
         traducao: traducao,
         idioma: widget.idioma,
@@ -596,11 +658,17 @@ class _Celula extends StatelessWidget {
     required this.idioma,
     required this.tema,
     required this.aoEvento,
+    this.tempoReal = false,
+    this.canal,
   });
 
   final DashboardWidget widget;
   final DefinicaoDeWidget? definicao;
   final EstadoDaChamada? estado;
+
+  /// O dataset é de tempo real: os dados vêm de [canal], e não de [estado].
+  final bool tempoReal;
+  final EstadoDoCanal? canal;
   final VoidCallback? tentarDeNovo;
   final Traducao traducao;
   final String idioma;
@@ -621,9 +689,45 @@ class _Celula extends StatelessWidget {
           border: Border.all(color: corDeHex(estilo?.borderColor) ?? tema.borda, width: (estilo?.borderWidth ?? 1).toDouble()),
           borderRadius: BorderRadius.circular((estilo?.radius ?? 8).toDouble()),
         ),
-        child: _conteudo(context),
+        child: _comIndicador(_conteudo(context)),
       ),
     );
+  }
+
+  /// Sinal do canal no canto do widget (ADR-011): verde ao vivo, âmbar reconectando, com anel quando a última entrega
+  /// foi amostrada. O texto fica no rótulo acessível e na dica, como no web.
+  Widget _comIndicador(Widget conteudo) {
+    final c = canal;
+    if (!tempoReal || definicao?.aceitaTempoReal != true || c == null || !c.recebido || c.situacao == SituacaoDoCanal.erro) {
+      return conteudo;
+    }
+    final aoVivo = c.situacao == SituacaoDoCanal.conectado;
+    final chave = aoVivo ? (c.amostrado ? 'widget.ao-vivo.amostrado' : 'widget.ao-vivo.conectado') : 'widget.ao-vivo.reconectando';
+    final cor = aoVivo ? const Color(0xFF2F9E44) : const Color(0xFFF08C00);
+    return Stack(children: [
+      Positioned.fill(child: conteudo),
+      Positioned(
+        top: 6,
+        right: 6,
+        child: Tooltip(
+          message: traducao(chave),
+          child: Semantics(
+            label: traducao(chave),
+            liveRegion: true,
+            child: Container(
+              key: ValueKey('live-${widget.id}-${aoVivo ? 'connected' : 'reconnecting'}${c.amostrado ? '-sampled' : ''}'),
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: cor,
+                shape: BoxShape.circle,
+                boxShadow: c.amostrado ? [BoxShadow(color: cor.withValues(alpha: 0.33), spreadRadius: 2)] : null,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ]);
   }
 
   Widget _conteudo(BuildContext context) {
@@ -638,8 +742,12 @@ class _Celula extends StatelessWidget {
     }
     if (widget.typeVersion > d.versao) return _Mensagem(traducao('widget.erro.exibir'), tema: tema, icone: Icons.error_outline);
     var dados = const DataResponse(fields: [], rows: []);
+    if (tempoReal && !d.aceitaTempoReal) {
+      // Só widget que aceita tempo real recebe os dados do canal (RFC-003, seção 3).
+      return _Mensagem(traducao('widget.stream-unsupported'), tema: tema, icone: Icons.sensors_off);
+    }
     if (d.usaDados && widget.data != null) {
-      switch (estado) {
+      switch (tempoReal ? _doCanal(canal) : estado) {
         case null || Carregando():
           return const Center(child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2)));
         case ComErro():
@@ -665,6 +773,14 @@ class _Celula extends StatelessWidget {
       },
     );
   }
+}
+
+/// O estado do canal como estado de chamada. O canal não traz o contrato de saída: os campos são as chaves das linhas.
+EstadoDaChamada? _doCanal(EstadoDoCanal? c) {
+  if (c == null || (!c.recebido && c.situacao != SituacaoDoCanal.erro)) return const Carregando();
+  if (c.situacao == SituacaoDoCanal.erro) return ComErro(c.erro ?? StateError('stream'), c.atualizadoEm ?? DateTime.now());
+  final campos = c.linhas.isEmpty ? const <DataField>[] : [for (final k in c.linhas.last.keys) DataField(field: k)];
+  return Carregado(DataResponse(fields: campos, rows: c.linhas), c.atualizadoEm ?? DateTime.now());
 }
 
 class _Mensagem extends StatelessWidget {
