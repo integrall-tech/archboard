@@ -1,5 +1,10 @@
 ## Não publicado
 
+- Blueprint: o motor do web portado para Dart, com os nove tipos de nó, o limite de passos e os parâmetros do tenant.
+  O evento do widget entra no grafo depois do filtro cruzado; visibilidade mantém o espaço na grade; popups abrem
+  dentro do visualizador; temporizadores param em segundo plano.
+- Navegação: `aoNavegar` recebe `NavegarParaRota` (rota declarada no tenant, com os parâmetros calculados) ou
+  `NavegarParaPainel` (slot e variáveis); quem navega é o app.
 - Interpretador Dart da linguagem de expressões do blueprint, porte do TypeScript, com a suíte de conformidade de
   `schema/expressoes/conformidade.json` rodando no CI ao lado do TypeScript e do Java.
 

@@ -33,6 +33,29 @@ tenant: aviso no lugar dele (`notice`, o padrão) ou nada (`hide`).
 `example/` é um app que abre um painel de demonstração sem servidor (`flutter run`), ou o painel de um servidor do
 ArchBoard com `--dart-define=ARCHBOARD_URL=...`, `ARCHBOARD_TOKEN` e `ARCHBOARD_SLOT`. Ver `example/README.md`.
 
+## Blueprint e navegação
+
+O visualizador roda o blueprint do painel com o mesmo motor e a mesma linguagem de expressões do web: condição,
+transformação, variável, temporizador (pausado em segundo plano), visibilidade (o espaço fica na grade), popup (de
+grupo do painel ou de outro painel por slot) e navegação. Os limites vêm do tenant (`blueprint.enabled`,
+`blueprint.max-steps` e os limites das expressões, em `/settings/viewer`).
+
+O visualizador não navega sozinho. Um nó `navigate` chama `aoNavegar` com a rota declarada no tenant
+(`blueprint.navigate-routes`) e os parâmetros calculados, ou com outro painel por slot:
+
+```dart
+ArchBoardViewer(
+  api: api,
+  slot: 'vendax.comercial',
+  aoNavegar: (pedido) => switch (pedido) {
+    NavegarParaRota(:final rota, :final parametros) =>
+      Navigator.pushNamed(context, rota, arguments: parametros),
+    NavegarParaPainel(:final slot, :final variaveis) => Navigator.push(context, MaterialPageRoute(
+        builder: (_) => Scaffold(body: ArchBoardViewer(api: api, slot: slot, variables: variaveis)))),
+  },
+);
+```
+
 ## Sem conexão
 
 Com `mobile.offline-cache` ligado no tenant (o padrão), o visualizador guarda a última publicação e os últimos dados de

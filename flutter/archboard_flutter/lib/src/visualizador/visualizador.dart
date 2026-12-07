@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 
 import '../api/cliente.dart';
 import '../api/problema.dart';
+import '../blueprint/expressoes.dart' show Limites, limitesPadrao;
+import '../blueprint/motor.dart';
 import '../api/tipos.dart';
 import '../i18n/traducao.dart';
 import '../modelo/painel.g.dart';
@@ -52,6 +54,7 @@ class ArchBoardViewer extends StatefulWidget {
     this.temaEscuro,
     this.guarda,
     this.intervaloDeReconexao = const Duration(seconds: 30),
+    this.aoNavegar,
   }) : assert(releaseId != null || slot != null, 'releaseId ou slot');
 
   final ArchBoardApi api;
@@ -83,6 +86,11 @@ class ArchBoardViewer extends StatefulWidget {
   /// Com algo guardado na tela, de quanto em quanto tempo tentar a conexão de novo.
   final Duration intervaloDeReconexao;
 
+  /// Navegação pedida por um nó `navigate` do blueprint (tarefa 4.5; RFC-004, seção 1.3): rota do app, declarada no
+  /// tenant em `blueprint.navigate-routes`, com os parâmetros calculados, ou outro painel por slot. Quem navega é o
+  /// app (por exemplo, `Navigator.pushNamed(context, r.rota, arguments: r.parametros)`); sem `aoNavegar`, nada acontece.
+  final void Function(PedidoDeNavegacao pedido)? aoNavegar;
+
   @override
   State<ArchBoardViewer> createState() => _ArchBoardViewerState();
 }
@@ -100,6 +108,19 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
   var _publicacaoGuardada = false;
   String _hoje = dataIso(DateTime.now());
   var _emPrimeiroPlano = true;
+
+  /// Blueprint (tarefa 4.4): um motor por publicação, com os parâmetros do tenant.
+  MotorDoBlueprint? _motor;
+
+  /// Widgets ocultos por nó `visibility`: o espaço fica na grade.
+  Set<String> _ocultos = {};
+
+  /// Popups abertos, um por nó `popup`, na ordem de abertura.
+  List<PedidoDePopup> _popups = [];
+
+  /// Do último build: as variáveis resolvidas e a chamada de cada widget, para os efeitos do motor.
+  Map<String, Object?> _valoresAtuais = const {};
+  Map<String, String> _chavePorWidget = const {};
 
   @override
   void initState() {
@@ -120,6 +141,7 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
       _publicacao = null;
       _erro = null;
       _escolhas = {};
+      _encerrarMotor();
       _carregar();
     }
   }
@@ -129,6 +151,7 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
     WidgetsBinding.instance.removeObserver(this);
     _relogio?.cancel();
     _reconexao?.cancel();
+    _encerrarMotor();
     _agendador
       ..removeListener(_mudou)
       ..dispose();
@@ -191,6 +214,7 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
         _publicacaoGuardada = false;
       });
       _iniciarRelogio();
+      _prepararMotor();
       if (voltou) _agendador.atualizar();
       _vigiarConexao();
       if (_guardar) unawaited(_cache!.gravarPublicacao(pedido, widget.slot, r, p));
@@ -207,6 +231,7 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
           _parametros = guardada.configuracao;
           _publicacaoGuardada = true;
         });
+        _prepararMotor();
         _vigiarConexao();
       } else if (_publicacao == null) {
         setState(() => _erro = e);
@@ -254,19 +279,72 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
     }
   }
 
-  /// Filtro cruzado sem blueprint: o evento grava o `value` na variável ligada; o mesmo valor de novo limpa.
+  /// Evento de um widget: o filtro cruzado (`interactions`) grava o `value` na variável ligada, e o mesmo valor de novo
+  /// limpa; depois, o evento entra no blueprint, como no visualizador web.
   void _evento(DashboardWidget w, String evento, Object? valor) {
     final ligacoes = (w.interactions ?? const <Interaction>[]).where((i) => i.event == evento);
-    if (ligacoes.isEmpty || valor == null) return;
-    setState(() {
-      for (final l in ligacoes) {
-        if (_escolhas.containsKey(l.variable) && '${_escolhas[l.variable]}' == '$valor') {
-          _escolhas.remove(l.variable);
-        } else {
-          _escolhas[l.variable] = valor;
+    if (ligacoes.isNotEmpty && valor != null) {
+      setState(() {
+        for (final l in ligacoes) {
+          if (_escolhas.containsKey(l.variable) && '${_escolhas[l.variable]}' == '$valor') {
+            _escolhas.remove(l.variable);
+          } else {
+            _escolhas[l.variable] = valor;
+          }
         }
-      }
-    });
+      });
+    }
+    _motor?.eventoDeWidget(w.id, evento, valor);
+  }
+
+  void _encerrarMotor() {
+    _motor?.encerrar();
+    _motor = null;
+    _ocultos = {};
+    _popups = [];
+  }
+
+  /// O motor da publicação na tela, com `blueprint.enabled`, `blueprint.max-steps` e os limites das expressões de
+  /// `/settings/viewer`; sem nós ou com o blueprint desligado, nenhum.
+  void _prepararMotor() {
+    _encerrarMotor();
+    final painel = _publicacao?.dashboard;
+    if (painel == null || (painel.blueprint?.nodes ?? const []).isEmpty) return;
+    if (_parametros['blueprint.enabled'] == false) return;
+    int numero(String chave, int padrao) => switch (_parametros[chave]) { final num n => n.toInt(), _ => padrao };
+    _motor = MotorDoBlueprint(
+      painel,
+      _EfeitosDoVisualizador(this),
+      passos: numero('blueprint.max-steps', passosPadrao),
+      limites: Limites(
+        profundidade: numero('blueprint.max-expression-depth', limitesPadrao.profundidade),
+        operacoes: numero('blueprint.max-expression-ops', limitesPadrao.operacoes),
+        lista: numero('blueprint.max-list-size', limitesPadrao.lista),
+      ),
+      // Temporizador do blueprint pausado em segundo plano, como a atualização automática.
+      iniciar: (aoTique, intervalo) => Timer.periodic(intervalo, (_) {
+        if (_emPrimeiroPlano) aoTique();
+      }),
+    );
+  }
+
+  void _mudarVisibilidade(List<String> widgetIds, String modo) => setState(() {
+        final proximos = {..._ocultos};
+        for (final id in widgetIds) {
+          final ocultar = modo == 'hide' || (modo == 'toggle' && !_ocultos.contains(id));
+          ocultar ? proximos.add(id) : proximos.remove(id);
+        }
+        _ocultos = proximos;
+      });
+
+  void _abrirPopup(PedidoDePopup pedido) =>
+      setState(() => _popups = [for (final p in _popups) if (p.noId != pedido.noId) p, pedido]);
+
+  void _fecharPopup(String noId) {
+    if (!_popups.any((p) => p.noId == noId)) return;
+    setState(() => _popups = [for (final p in _popups) if (p.noId != noId) p]);
+    // `closed` é um disparo novo, depois do que fechou o popup.
+    scheduleMicrotask(() => _motor?.popupFechado(noId));
   }
 
   /// Muda o valor escolhido de uma variável (controles e filtros do painel).
@@ -317,6 +395,8 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
     ];
     final chamadas = planejarChamadas(ligacoes);
     final chavePorWidget = {for (final c in chamadas) for (final id in c.widgetIds) id: c.chave};
+    _valoresAtuais = valores;
+    _chavePorWidget = chavePorWidget;
     // Sincroniza depois do quadro: o agendador avisa, e avisar durante o build não pode.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _agendador.sincronizar(chamadas);
@@ -330,7 +410,21 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
         if (_agendador.estado(c.chave) case Carregado(antigo: true, :final atualizadoEm)) atualizadoEm,
     ];
 
-    return TemaDoPainelEscopo(
+    Widget montarCelula(DashboardWidget w) {
+      final chave = chavePorWidget[w.id];
+      return _Celula(
+        widget: w,
+        definicao: registro.de(w.type),
+        estado: chave == null ? null : _agendador.estado(chave),
+        tentarDeNovo: chave == null ? null : () => _agendador.tentarDeNovo(chave),
+        traducao: traducao,
+        idioma: widget.idioma,
+        tema: tema,
+        aoEvento: (evento, valor) => _evento(w, evento, valor),
+      );
+    }
+
+    final conteudo = TemaDoPainelEscopo(
       tema: tema,
       child: Theme(
         data: tema.material,
@@ -360,18 +454,17 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
                     breakpoint: bp,
                     largura: limites.maxWidth,
                     celula: (id) {
-                      final w = visiveis.firstWhere((w) => w.id == id);
-                      final chave = chavePorWidget[id];
-                      return _Celula(
-                        widget: w,
-                        definicao: registro.de(w.type),
-                        estado: chave == null ? null : _agendador.estado(chave),
-                        tentarDeNovo: chave == null ? null : () => _agendador.tentarDeNovo(chave),
-                        traducao: traducao,
-                        idioma: widget.idioma,
-                        tema: tema,
-                        aoEvento: (evento, valor) => _evento(w, evento, valor),
-                      );
+                      final celula = montarCelula(visiveis.firstWhere((w) => w.id == id));
+                      // Oculto por `visibility`: o espaço fica na grade, sem toque e fora do leitor de tela.
+                      return _ocultos.contains(id)
+                          ? Visibility(
+                              key: ValueKey('hidden-$id'),
+                              visible: false,
+                              maintainSize: true,
+                              maintainAnimation: true,
+                              maintainState: true,
+                              child: celula)
+                          : celula;
                     },
                   );
                 }),
@@ -381,6 +474,77 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
         ),
       ),
     );
+    if (_popups.isEmpty) return conteudo;
+    return Stack(children: [
+      Positioned.fill(child: conteudo),
+      for (final p in _popups)
+        if (p is! PopupDeGrupo || painel.widgets.any((w) => w.id == p.widgetId))
+          Positioned.fill(child: _popup(p, painel, tema, traducao, montarCelula)),
+    ]);
+  }
+
+  Widget _popup(PedidoDePopup p, Dashboard painel, TemaDoPainel tema, Traducao traducao,
+      Widget Function(DashboardWidget) montarCelula) {
+    final grupo = p is PopupDeGrupo ? painel.widgets.firstWhere((w) => w.id == p.widgetId) : null;
+    final titulo = textoNoIdioma(grupo?.props?['title'], widget.idioma) ?? traducao('visualizador.popup');
+    return Stack(children: [
+      ModalBarrier(dismissible: true, color: Colors.black54, onDismiss: () => _fecharPopup(p.noId)),
+      Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Material(
+            key: ValueKey('popup-${p.noId}'),
+            color: tema.superficie,
+            elevation: 8,
+            borderRadius: BorderRadius.circular(12),
+            clipBehavior: Clip.antiAlias,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 960, maxHeight: 720, minHeight: 160),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+                        child: Text(titulo, style: Theme.of(context).textTheme.titleMedium),
+                      ),
+                    ),
+                    IconButton(
+                      key: ValueKey('popup-close-${p.noId}'),
+                      tooltip: traducao('visualizador.fechar-popup'),
+                      icon: const Icon(Icons.close),
+                      onPressed: () => _fecharPopup(p.noId),
+                    ),
+                  ]),
+                  Flexible(
+                    child: switch (p) {
+                      PopupDeGrupo() => SizedBox(height: 320, child: montarCelula(grupo!)),
+                      PopupDePainel(:final slot, :final variaveis) => SizedBox(
+                          height: 560,
+                          child: ArchBoardViewer(
+                            api: widget.api,
+                            slot: slot,
+                            variables: variaveis,
+                            idioma: widget.idioma,
+                            mensagens: widget.mensagens,
+                            widgets: widget.widgets,
+                            temaClaro: widget.temaClaro,
+                            temaEscuro: widget.temaEscuro,
+                            guarda: widget.guarda,
+                            aoNavegar: widget.aoNavegar,
+                          ),
+                        ),
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ]);
   }
 }
 
@@ -565,4 +729,38 @@ class _Offline extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Os efeitos do blueprint sobre o visualizador.
+class _EfeitosDoVisualizador implements EfeitosDoMotor {
+  _EfeitosDoVisualizador(this._v);
+  final _ArchBoardViewerState _v;
+
+  @override
+  Map<String, Object?> variaveis() => Map<String, Object?>.from(paraValor(_v._valoresAtuais) as Map? ?? const {});
+
+  @override
+  void definirVariavel(String chave, Object? valor) => _v.definirVariavel(chave, valor);
+
+  @override
+  void acaoDeWidget(String widgetId, String acao, Object? valor) {
+    // Só `recarregar` vem do invólucro; ações próprias de widget nativo ainda não existem.
+    final chave = _v._chavePorWidget[widgetId];
+    if (acao == 'recarregar' && chave != null) _v._agendador.tentarDeNovo(chave);
+  }
+
+  @override
+  void visibilidade(List<String> widgetIds, String modo) => _v._mudarVisibilidade(widgetIds, modo);
+
+  @override
+  void abrirPopup(PedidoDePopup pedido) => _v._abrirPopup(pedido);
+
+  @override
+  void fecharPopup(String noId) => _v._fecharPopup(noId);
+
+  @override
+  void navegar(PedidoDeNavegacao pedido) => _v.widget.aoNavegar?.call(pedido);
+
+  @override
+  void registrar(RegistroDoMotor registro) {}
 }
