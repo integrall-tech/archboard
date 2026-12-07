@@ -3,7 +3,8 @@ library;
 
 export 'src/api/cliente.dart' show ArchBoardApi, TokenProvider;
 export 'src/api/problema.dart' show ArchBoardProblem, ClientError;
-export 'src/api/tipos.dart' show DataField, DataRequest, DataResponse, Release;
+export 'src/api/sse.dart' show EventoDoCanal;
+export 'src/api/tipos.dart' show CanalDeTempoReal, DataField, DataRequest, DataResponse, Release;
 export 'src/blueprint/motor.dart' show PedidoDeNavegacao, NavegarParaRota, NavegarParaPainel;
 export 'src/i18n/traducao.dart' show Traducao, cadeiaDeIdiomas, idiomaPadrao;
 export 'src/modelo/painel.g.dart';

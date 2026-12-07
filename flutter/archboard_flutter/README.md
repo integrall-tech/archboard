@@ -56,6 +56,19 @@ ArchBoardViewer(
 );
 ```
 
+## Tempo real
+
+Widgets ligados a um dataset `stream` recebem os dados por um canal SSE do servidor (`/streams/{dataset}`), com o
+token do app, um canal por dataset, compartilhado pelos widgets que o usam. Em `replace`, cada entrega troca os dados;
+em `append`, acrescenta e guarda as últimas `window` linhas. Ao cair, o canal reconecta com espera crescente e retoma
+do último evento (`Last-Event-ID`); recusa do servidor (limite, permissão) só é tentada de novo um minuto depois. Em
+segundo plano, os canais fecham e reabrem ao voltar.
+
+O contador mostra o sinal ao vivo no canto (verde ao vivo, âmbar reconectando, com anel quando houve amostragem);
+os widgets que não aceitam tempo real mostram aviso. Os nós `stream` do blueprint recebem as mensagens do mesmo canal.
+Dados de tempo real não vão para a guarda do aparelho. O transporte `websocket` está adiado no servidor (ADR-011,
+adendo, item 5); o pacote usa o SSE.
+
 ## Sem conexão
 
 Com `mobile.offline-cache` ligado no tenant (o padrão), o visualizador guarda a última publicação e os últimos dados de

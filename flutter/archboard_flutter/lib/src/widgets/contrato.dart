@@ -100,6 +100,7 @@ class DefinicaoDeWidget {
     this.versao = 1,
     this.papeis = const [],
     this.usaDados = true,
+    this.aceitaTempoReal = false,
   });
 
   /// O mesmo `type` do painel e da web.
@@ -109,6 +110,9 @@ class DefinicaoDeWidget {
   final int versao;
   final List<Papel> papeis;
   final bool usaDados;
+
+  /// Mostra dados de um dataset `stream` (RFC-003, seção 3); os demais tipos mostram aviso no lugar.
+  final bool aceitaTempoReal;
   final Widget Function(BuildContext context, ContextoDoWidget ctx) construir;
 }
 

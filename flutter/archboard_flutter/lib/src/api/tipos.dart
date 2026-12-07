@@ -108,3 +108,13 @@ class DataResponse {
         'meta': {'cached': cached, 'truncated': truncated, 'generatedAt': generatedAt},
       };
 }
+
+/// O canal de tempo real de um widget numa publicação: o widget identifica o canal no servidor, que confere se ele usa
+/// o dataset (RFC-002, seção 8). Só chaves, como em [DataRequest].
+class CanalDeTempoReal {
+  const CanalDeTempoReal({required this.releaseId, required this.widgetId, required this.dataset});
+
+  final String releaseId;
+  final String widgetId;
+  final String dataset;
+}
