@@ -1,6 +1,6 @@
 {
   "versao": 1,
-  "descricao": "Suíte de conformidade da linguagem de expressões do blueprint (ADR-008; docs/referencia/linguagem-de-expressoes.md). Cada caso roda nos interpretadores TypeScript e Java; resultado ou erro (tipo e motivo) precisa ser igual.",
+  "descricao": "Suíte de conformidade da linguagem de expressões do blueprint (ADR-008; docs/referencia/linguagem-de-expressoes.md). Cada caso roda nos interpretadores TypeScript, Java e Dart; resultado ou erro (tipo e motivo) precisa ser igual.",
   "limites": {
     "profundidade": 32,
     "operacoes": 10000,

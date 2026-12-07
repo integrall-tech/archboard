@@ -1,3 +1,8 @@
+## Não publicado
+
+- Interpretador Dart da linguagem de expressões do blueprint, porte do TypeScript, com a suíte de conformidade de
+  `schema/expressoes/conformidade.json` rodando no CI ao lado do TypeScript e do Java.
+
 ## 0.1.0
 
 Primeira versão: a Fase A do add-flutter-renderer, o que o painel comercial pede no app.
