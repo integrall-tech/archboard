@@ -18,7 +18,8 @@ abstract interface class GuardaLocal {
   Future<void> gravar(String chave, String valor);
 }
 
-/// Um arquivo por chave numa pasta do app (por exemplo, a de suporte do `path_provider`, mais o usuário).
+/// Um arquivo por chave numa pasta do app (por exemplo, a de cache do `path_provider`, fora do
+/// backup, mais o tenant e o usuário; o app a apaga no logout).
 class GuardaEmArquivos implements GuardaLocal {
   GuardaEmArquivos(this.pasta);
 
