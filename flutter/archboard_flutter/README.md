@@ -115,13 +115,31 @@ quando a conexão volta, recarrega e a indicação some. Recusa do servidor (401
 **Uma guarda por usuário:** a pasta tem de ser só daquele usuário e tenant, senão os dados de um aparecem para outro
 no mesmo aparelho. Sem `guarda`, nada é gravado. O token não é guardado.
 
+**Onde fica a pasta.** Recomendamos a pasta de cache do app (`getApplicationCacheDirectory()`, do `path_provider`):
+
+- fica fora do backup do iOS (`Library/Caches`) e do backup automático do Android (`cacheDir`) [confirmado], então os
+  dados do painel não vão para a nuvem nem para outro aparelho restaurado;
+- o sistema pode apagá-la quando falta espaço. Para a guarda isso só quer dizer que o painel não abre sem conexão até a
+  próxima visita [inferência].
+
+A pasta de suporte (`getApplicationSupportDirectory()`) entra no backup nas duas plataformas [confirmado]. Se o app
+a usar, precisa tirá-la do backup: no iOS, com `NSURLIsExcludedFromBackupKey`; no Android, com as regras de backup
+(`fullBackupContent` e `dataExtractionRules`).
+
+**Ao sair:** quando o usuário sai do app, o app apaga a pasta dele. O visualizador não sabe quando há logout.
+
 ```dart
-final suporte = await getApplicationSupportDirectory(); // path_provider, no app
+final cache = await getApplicationCacheDirectory(); // path_provider, no app
+final pasta = Directory('${cache.path}/archboard/$tenantId/$usuarioId');
+
 ArchBoardViewer(
   api: api,
   slot: 'vendax.comercial',
-  guarda: GuardaEmArquivos(Directory('${suporte.path}/archboard/$tenantId/$usuarioId')),
+  guarda: GuardaEmArquivos(pasta),
 );
+
+// No logout:
+if (await pasta.exists()) await pasta.delete(recursive: true);
 ```
 
 ## Teste de imagem

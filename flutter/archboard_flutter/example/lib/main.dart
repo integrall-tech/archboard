@@ -43,8 +43,8 @@ class _ExemploAppState extends State<ExemploApp> {
         )
       : ArchBoardApi(baseUrl: _url, token: ({bool renovar = false}) async => _token);
 
-  // Uma guarda por usuário: aqui, a pasta temporária do aparelho. Num app de verdade, a pasta de suporte do
-  // `path_provider`, com o tenant e o usuário no caminho.
+  // Uma guarda por usuário: aqui, a pasta temporária do aparelho. Num app de verdade, a pasta de cache do
+  // `path_provider` (fora do backup), com o tenant e o usuário no caminho, apagada no logout (ver o README).
   late final GuardaLocal _guarda =
       GuardaEmArquivos(Directory('${Directory.systemTemp.path}/archboard/${_url.isEmpty ? 'demonstracao' : 'usuario'}'));
 
