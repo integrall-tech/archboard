@@ -1,5 +1,8 @@
 ## Não publicado
 
+- Teste sem conexão e na volta dela com o painel da fase 1 (`test/offline`), e a garantia de que o token do app e os
+  dados de tempo real não vão para a guarda. O visualizador lê a hora pelo `clock` (dia corrente, período e hora dos
+  dados guardados).
 - Testes em tela pequena, celular deitado, tablet e TV (`test/aparelhos`): sem estouro, sem widget fora da tela ou
   sobreposto, breakpoint pela largura, telão com a proporção, fonte do sistema ampliada e rotação do aparelho.
 - Comparação web × Flutter das telas `viewer` e `display` (`test/comparacao`): os mesmos painéis e dados mostram os

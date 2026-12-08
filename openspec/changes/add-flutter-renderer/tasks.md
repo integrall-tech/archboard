@@ -63,4 +63,4 @@ CI.
 - [x] 7.1 Testes de imagem por widget, nos dois temas, com os dados falsos do protótipo
 - [x] 7.2 Comparação web × Flutter das telas `viewer` e `display`
 - [x] 7.3 Teste em tela pequena, tablet e TV
-- [ ] 7.4 Teste offline e de retorno da conexão
+- [x] 7.4 Teste offline e de retorno da conexão

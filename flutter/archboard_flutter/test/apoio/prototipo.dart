@@ -97,19 +97,30 @@ http.Response _json(Object corpo) =>
 
 /// Abre no [ArchBoardViewer] um painel das páginas de teste do web, com os dados do protótipo, na tela [tamanho]
 /// (pixels lógicos) e na hora do lado web (29/11/2026, 10:00). Devolve o documento do painel.
+///
+/// Para o uso sem conexão (7.4): [guarda] é onde o visualizador grava; com [semRede] verdadeiro, toda chamada falha
+/// como falta de rede; [pedidos] recebe cada chamada feita ao servidor; [token] é o do app. Cada abertura cria um
+/// visualizador novo, como o app aberto de novo.
 Future<Map<String, dynamic>> abrirPainelDoE2e(
   WidgetTester tester,
   String arquivo,
   Size tamanho, {
   double pixelRatio = 1,
   double escalaDoTexto = 1,
+  GuardaLocal? guarda,
+  bool Function()? semRede,
+  List<http.Request>? pedidos,
+  String token = 'tk',
+  Duration intervaloDeReconexao = const Duration(seconds: 5),
 }) async {
   final fx = jsonDecode(File('../../prototype/fixtures.json').readAsStringSync()) as Map<String, dynamic>;
   final painel = lerDoE2e(arquivo);
   final api = ArchBoardApi(
     baseUrl: 'https://erp.exemplo/api',
-    token: ({bool renovar = false}) async => 'tk',
+    token: ({bool renovar = false}) async => token,
     httpClient: MockClient((r) async {
+      if (semRede?.call() ?? false) throw http.ClientException('sem rede');
+      pedidos?.add(r);
       if (r.url.path.endsWith('/settings/viewer')) return _json(<String, Object?>{});
       if (r.url.path.contains('/releases')) {
         return _json({
@@ -135,7 +146,13 @@ Future<Map<String, dynamic>> abrirPainelDoE2e(
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: ArchBoardViewer(api: api, releaseId: '${painel['id']}'),
+          body: ArchBoardViewer(
+            key: UniqueKey(),
+            api: api,
+            releaseId: '${painel['id']}',
+            guarda: guarda,
+            intervaloDeReconexao: intervaloDeReconexao,
+          ),
         ),
       ),
     );

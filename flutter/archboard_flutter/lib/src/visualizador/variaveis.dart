@@ -1,6 +1,8 @@
 /// Variáveis globais e parâmetros `{{chave}}` (RFC-003, seção 2; RFC-004, seção 1.1), como no visualizador web.
 library;
 
+import 'package:clock/clock.dart';
+
 import '../modelo/painel.g.dart';
 import 'periodo.dart';
 
@@ -84,7 +86,7 @@ Object? normalizarValor(Variable? variavel, Object? valor, DateTime agora) {
 /// como está.
 Map<String, Object?> resolverValores(List<Variable>? variaveis,
     {Map<String, Object?> controle = const {}, Map<String, Object?> doApp = const {}, DateTime? agora}) {
-  final momento = agora ?? DateTime.now();
+  final momento = agora ?? clock.now();
   final declaradas = {for (final v in variaveis ?? const <Variable>[]) v.key: v};
   final chaves = {...declaradas.keys, ...controle.keys, ...doApp.keys};
   final saida = <String, Object?>{};
