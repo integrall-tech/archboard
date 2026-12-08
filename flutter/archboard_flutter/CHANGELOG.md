@@ -1,5 +1,7 @@
 ## Não publicado
 
+- Testes em tela pequena, celular deitado, tablet e TV (`test/aparelhos`): sem estouro, sem widget fora da tela ou
+  sobreposto, breakpoint pela largura, telão com a proporção, fonte do sistema ampliada e rotação do aparelho.
 - Comparação web × Flutter das telas `viewer` e `display` (`test/comparacao`): os mesmos painéis e dados mostram os
   mesmos valores nos dois lados.
 - Percentual e número compacto como no web: até uma casa decimal, sem zero à direita (`71%`, `R$ 0`, `184,3 mil`).
