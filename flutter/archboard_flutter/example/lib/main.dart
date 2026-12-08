@@ -32,6 +32,9 @@ class _ExemploAppState extends State<ExemploApp> {
   var _escuro = false;
   var _idioma = 'pt-BR';
 
+  /// O painel de demonstração aberto: o comercial, o telão ou o mapa.
+  var _demo = 'demo';
+
   late final ArchBoardApi _api = _url.isEmpty
       ? ArchBoardApi(
           baseUrl: 'https://demonstracao.local/api/v1/archboard',
@@ -56,6 +59,17 @@ class _ExemploAppState extends State<ExemploApp> {
           appBar: AppBar(
             title: Text(_url.isEmpty ? 'ArchBoard — demonstração' : 'ArchBoard'),
             actions: [
+              if (_url.isEmpty)
+                PopupMenuButton<String>(
+                  tooltip: 'Painel',
+                  icon: const Icon(Icons.dashboard_outlined),
+                  onSelected: (d) => setState(() => _demo = d),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'demo', child: Text('Comercial')),
+                    PopupMenuItem(value: 'telao', child: Text('Telão')),
+                    PopupMenuItem(value: 'mapa', child: Text('Mapa por UF')),
+                  ],
+                ),
               PopupMenuButton<String>(
                 tooltip: 'Idioma',
                 icon: const Icon(Icons.translate),
@@ -73,8 +87,9 @@ class _ExemploAppState extends State<ExemploApp> {
           ),
           body: SafeArea(
             child: ArchBoardViewer(
+              key: ValueKey(_demo),
               api: _api,
-              releaseId: _url.isEmpty ? 'demo' : (_publicacao.isEmpty ? null : _publicacao),
+              releaseId: _url.isEmpty ? _demo : (_publicacao.isEmpty ? null : _publicacao),
               slot: _url.isEmpty || _publicacao.isNotEmpty ? null : _slot,
               idioma: _idioma,
               guarda: _guarda,

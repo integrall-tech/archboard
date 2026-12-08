@@ -125,4 +125,15 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('^Vendas')), findsOneWidget);
     });
   }
+
+  test('eixo de valores: faixa com ou sem zero e intervalo redondo para umas cinco divisões', () {
+    expect(faixaDoEixo([20000, 39000], comZero: false), (min: 20000.0, max: 39000.0));
+    expect(faixaDoEixo([20000, 39000]), (min: 0.0, max: 39000.0));
+    expect(faixaDoEixo([-5, 10]), (min: -5.0, max: 10.0));
+    expect(intervaloDoEixo((min: 20000, max: 39000)), 5000);
+    expect(intervaloDoEixo((min: 0, max: 39000)), 10000);
+    expect(intervaloDoEixo((min: 0, max: 100)), 20);
+    expect(intervaloDoEixo((min: 0, max: 12)), 2.5);
+    expect(intervaloDoEixo((min: 0, max: 0)), isNull);
+  });
 }

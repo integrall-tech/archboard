@@ -2,16 +2,31 @@ name: archboard_flutter
 description: >-
   Visualizador nativo de painéis do ArchBoard para Flutter: lê o mesmo JSON do painel e a mesma API do visualizador web
   (ADR-014). O editor fica na web.
-version: 0.1.0
+version: 0.2.0
 homepage: https://github.com/integrall-tech/archboard
 repository: https://github.com/integrall-tech/archboard/tree/main/flutter/archboard_flutter
 issue_tracker: https://github.com/integrall-tech/archboard/issues
+
+# Capturas do pub.dev, geradas por example/test_capturas com os painéis de demonstração do exemplo.
+screenshots:
+  - description: Painel comercial no celular, com filtro de período, indicadores, meta e positivação.
+    path: doc/screenshots/celular-claro.png
+  - description: O mesmo painel no tema escuro, que segue o do app.
+    path: doc/screenshots/celular-escuro.png
+  - description: Painel comercial no tablet, na grade do breakpoint pela largura.
+    path: doc/screenshots/tablet.png
+  - description: Telão em canvas de 1920 x 1080, com fundo em gradiente, título com relógio e ranking.
+    path: doc/screenshots/telao.png
+  - description: Mapa coroplético por UF, com o recorte do IBGE embutido no pacote.
+    path: doc/screenshots/mapa.png
 
 environment:
   sdk: ^3.11.0
   flutter: ">=3.41.0"
 
 dependencies:
+  # Hora dos widgets de data e relógio: o teste de imagem fixa a hora (tarefa 7.1). Já era transitiva.
+  clock: ^1.1.2
   fl_chart: ^1.3.2
   flutter:
     sdk: flutter
@@ -24,3 +39,6 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
 flutter:
+  # Recorte das UFs do IBGE, cópia idêntica do pacote React (ADR-021, adendo de 08/12/2026).
+  assets:
+    - assets/br-uf.json

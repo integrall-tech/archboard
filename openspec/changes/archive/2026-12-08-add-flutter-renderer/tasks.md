@@ -35,7 +35,7 @@ CI.
 - [x] 3.3 Tabela de dados e ranking
 - [x] 3.4 Conteúdo, controles e estrutura
 - [x] 3.5 Widgets de telão
-- [ ] 3.6 Mapa coroplético a partir do GeoJSON registrado
+- [x] 3.6 Mapa coroplético a partir do GeoJSON registrado
 - [x] 3.7 Comportamento para tipo sem versão nativa, conforme `mobile.unsupported-widget`
 
 ## 4. Interações
@@ -60,7 +60,7 @@ CI.
 
 ## 7. Testes
 
-- [ ] 7.1 Testes de imagem por widget, nos dois temas, com os dados falsos do protótipo
-- [ ] 7.2 Comparação web × Flutter das telas `viewer` e `display`
-- [ ] 7.3 Teste em tela pequena, tablet e TV
-- [ ] 7.4 Teste offline e de retorno da conexão
+- [x] 7.1 Testes de imagem por widget, nos dois temas, com os dados falsos do protótipo
+- [x] 7.2 Comparação web × Flutter das telas `viewer` e `display`
+- [x] 7.3 Teste em tela pequena, tablet e TV
+- [x] 7.4 Teste offline e de retorno da conexão

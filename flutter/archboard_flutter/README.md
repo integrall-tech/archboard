@@ -3,9 +3,18 @@
 Visualizador nativo de painéis do [ArchBoard](https://github.com/integrall-tech/archboard) para Flutter (ADR-014). Lê o
 mesmo JSON do painel e consome a mesma API do visualizador web; o editor continua só na web.
 
-Em construção no pacote `add-flutter-renderer`, em duas fases. A Fase A traz o cliente da API, os tipos do painel, os
-idiomas (pt-BR, en-US, es), a grade, os indicadores, os gráficos principais, a tabela e o ranking, as variáveis e os
-filtros, e o cache offline.
+Feito no pacote `add-flutter-renderer`, em duas fases: a Fase A e parte da Fase B saíram na 0.1.0; a 0.2.0 conclui a
+Fase B, com o mapa coroplético e os testes de imagem, de comparação com o web, de aparelhos e sem conexão.
+
+| Celular | Celular, tema escuro | Mapa por UF |
+| --- | --- | --- |
+| ![Painel comercial no celular](https://raw.githubusercontent.com/integrall-tech/archboard/main/flutter/archboard_flutter/doc/screenshots/celular-claro.png) | ![Painel comercial no celular, tema escuro](https://raw.githubusercontent.com/integrall-tech/archboard/main/flutter/archboard_flutter/doc/screenshots/celular-escuro.png) | ![Mapa de vendas por UF](https://raw.githubusercontent.com/integrall-tech/archboard/main/flutter/archboard_flutter/doc/screenshots/mapa.png) |
+
+![Painel comercial no tablet](https://raw.githubusercontent.com/integrall-tech/archboard/main/flutter/archboard_flutter/doc/screenshots/tablet.png)
+
+![Telão em canvas de 1920 × 1080](https://raw.githubusercontent.com/integrall-tech/archboard/main/flutter/archboard_flutter/doc/screenshots/telao.png)
+
+As imagens são geradas pelos painéis de demonstração do exemplo: `cd example && flutter test test_capturas`.
 
 ## Uso
 
@@ -24,8 +33,15 @@ Widgets nativos: `kpi-card`, `counter`, `gauge` e `ring-progress`; os doze gráf
 `bar`, `stacked`, `grouped`, `pie`, `donut`, `radar`, `scatter`, `funnel` e `combo`, com o `fl_chart`; o funil é
 desenho próprio); `data-table` e `ranking`; os de conteúdo `rich-text`, `date-time`, `marquee` e `image`; os controles
 `select`, `date-range`, `search`, `button` e `switch`; e as estruturas `container`, `group`, `tabs` e `carousel`; e os widgets de telão `panel-title` (com relógio), `frame`
-e `backdrop` (cor ou gradiente linear). O radar
+e `backdrop` (cor ou gradiente linear); e o mapa coroplético `choropleth-br`. O radar
 precisa de pelo menos três categorias. O `iframe` não tem versão nativa (ADR-014).
+
+O mapa por UF usa o recorte do IBGE que vem no pacote ("Fonte: IBGE", limites aproximados; ver `NOTICE`). Para o mapa
+por município, o app informa a malha, já decodificada, no parâmetro `geojson`:
+
+```dart
+ArchBoardViewer(api: api, releaseId: id, geojson: {'br-municipios': jsonDecode(malhaDosMunicipios)});
+```
 
 Estruturas desenham os filhos (widgets com `parent`) numa grade interna com o breakpoint pela largura do pai ou, no
 canvas, em pixels relativos ao pai. Controles ligados a uma variável (`props.variable`) mostram o valor e as opções dela
@@ -107,6 +123,13 @@ ArchBoardViewer(
   guarda: GuardaEmArquivos(Directory('${suporte.path}/archboard/$tenantId/$usuarioId')),
 );
 ```
+
+## Teste de imagem
+
+`test/visual` desenha cada widget nativo nos temas claro e escuro, com os dados falsos do protótipo, a hora fixa e as
+animações desligadas, e compara com as referências em `test/visual/goldens`, como o teste visual do pacote React. As
+referências são do Linux, então o teste só roda no Linux, como no CI. Para gerar ou atualizar as referências num Mac,
+com Docker: `sh tool/visual_docker.sh --update-goldens`.
 
 ## Licença
 

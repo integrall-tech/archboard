@@ -1,0 +1,12 @@
+ArchBoard
+Copyright 2026 IntegrAllTech
+
+Este produto é licenciado sob a Apache License, Version 2.0 (arquivo LICENSE).
+
+Dependências de terceiros e suas licenças estão em THIRD_PARTY.md, no repositório do ArchBoard.
+
+Dados geográficos: o recorte das Unidades da Federação (assets/br-uf.json) é a malha territorial do
+Instituto Brasileiro de Geografia e Estatística, cópia idêntica da usada no pacote React. Fonte: IBGE,
+API de malhas v4, qualidade mínima, obtida em 30/11/2026 (ADR-021 e adendo de 08/12/2026). Os limites
+são aproximados e não constituem a malha oficial da divisão político-administrativa, conforme as
+limitações de uso publicadas pelo IBGE.

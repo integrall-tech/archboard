@@ -1,0 +1,3 @@
+# Referências do teste de imagem: ficam no repositório, fora do pacote do pub.dev.
+goldens/
+failures/

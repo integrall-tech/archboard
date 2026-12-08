@@ -50,12 +50,18 @@ String formatarNumero(Object? valor, {String? formato, int? casas, String? unida
           ? NumberFormat.currency(locale: local, name: codigo, symbol: NumberFormat.simpleCurrency(locale: local, name: codigo).currencySymbol, decimalDigits: d ?? 2)
           : NumberFormat.decimalPatternDigits(locale: local, decimalDigits: d ?? 2);
     case 'percent':
+      // Como no web: sem casas no painel, até uma casa decimal, sem zero à direita (71%, 86,8%).
       f = NumberFormat.decimalPercentPattern(locale: local, decimalDigits: d ?? 1);
+      if (d == null) f.minimumFractionDigits = 0;
       return f.format(n / 100);
     case 'compact':
       f = codigo != null
           ? NumberFormat.compactSimpleCurrency(locale: local, name: codigo, decimalDigits: d ?? 1)
           : NumberFormat.compact(locale: local);
+      // Como no web: até uma casa (ou as do painel), sem zero à direita.
+      f.maximumFractionDigits = d ?? 1;
+      f.minimumFractionDigits = d ?? 0;
+      f.significantDigitsInUse = false;
     default:
       f = NumberFormat.decimalPatternDigits(locale: local, decimalDigits: d ?? 2);
       f.minimumFractionDigits = 0;

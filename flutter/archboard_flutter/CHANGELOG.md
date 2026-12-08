@@ -1,3 +1,29 @@
+## 0.2.0
+
+Conclui o add-flutter-renderer (Fase B): mapa coroplético, testes de imagem, comparação com o web, aparelhos e uso
+sem conexão, e as correções de formato e de gráficos que a comparação encontrou.
+
+- Teste sem conexão e na volta dela com o painel da fase 1 (`test/offline`), e a garantia de que o token do app e os
+  dados de tempo real não vão para a guarda. O visualizador lê a hora pelo `clock` (dia corrente, período e hora dos
+  dados guardados).
+- Testes em tela pequena, celular deitado, tablet e TV (`test/aparelhos`): sem estouro, sem widget fora da tela ou
+  sobreposto, breakpoint pela largura, telão com a proporção, fonte do sistema ampliada e rotação do aparelho.
+- Comparação web × Flutter das telas `viewer` e `display` (`test/comparacao`): os mesmos painéis e dados mostram os
+  mesmos valores nos dois lados.
+- Percentual e número compacto como no web: até uma casa decimal, sem zero à direita (`71%`, `R$ 0`, `184,3 mil`).
+- Gráfico de linha e de área: o eixo de valores parte do zero, como no web.
+- Barras deitadas (`bar`): nome inteiro da categoria à esquerda, valores embaixo e espessura pela altura.
+- Teste de imagem de cada widget nativo nos dois temas (`test/visual`), com os dados do protótipo e referências do Linux
+  (`tool/visual_docker.sh`). Os widgets de data e relógio passam a ler a hora pelo `clock`, que o teste fixa.
+- Capturas de tela no README e no pub.dev (campo `screenshots`), geradas por `example/test_capturas` com os painéis de
+  demonstração do exemplo; o exemplo ganha um menu com os painéis comercial, telão e mapa por UF.
+- Gráficos: o eixo de valores usa um intervalo redondo para umas cinco divisões, como o ECharts do web, e reserva a
+  largura do maior rótulo, numa linha só. Antes, num gráfico alto, o eixo marcava a cada ~30 px e os rótulos quebravam.
+- Mapa coroplético (`choropleth-br`) por desenho próprio: por UF, com o recorte do IBGE embutido no pacote (cópia
+  idêntica da do pacote React, ADR-021 e adendo), ou por município, com o GeoJSON informado pelo app no novo parâmetro
+  `geojson` (chave `br-municipios`). Escala de cor da paleta, legenda, crédito "Fonte: IBGE" visível e `select` pelo
+  toque na região.
+
 ## 0.1.0
 
 Primeira versão publicada: a Fase A do add-flutter-renderer, o que o painel comercial pede no app, e o que a

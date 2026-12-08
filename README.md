@@ -13,7 +13,7 @@ O mesmo núcleo é entregue de duas formas:
 
 O frontend é o pacote React `archboard-react`, com Mantine, ECharts e TanStack Table. Os apps usam o visualizador nativo `archboard_flutter`.
 
-> **Situação:** em desenvolvimento. Oito dos nove pacotes estão concluídos: núcleo, visualizador e widgets, editor em grade, canvas livre com telão e link de exibição, datasets HTTP e de tempo real, interações por blueprint, assistente de IA no designer, e templates, pacotes e modo serviço. A parte Java está no Maven Central (`tech.integrall.archboard`), o pacote React no npm (`@archbase/archboard-react`) e o modo serviço no GitHub Container Registry (`ghcr.io/integrall-tech/archboard-server`). Falta o visualizador nativo em Flutter.
+> **Situação:** os nove pacotes da v1 estão concluídos: núcleo, visualizador e widgets, editor em grade, canvas livre com telão e link de exibição, datasets HTTP e de tempo real, interações por blueprint, assistente de IA no designer, templates, pacotes e modo serviço, e o visualizador nativo em Flutter. A parte Java está no Maven Central (`tech.integrall.archboard`), o pacote React no npm (`@archbase/archboard-react`), o modo serviço no GitHub Container Registry (`ghcr.io/integrall-tech/archboard-server`) e o visualizador Flutter no pub.dev (`archboard_flutter`).
 
 ## Telas
 
@@ -108,7 +108,7 @@ O acesso de quem usa, como o servidor o resolveu, e o que cada papel do ArchBoar
 | `archboard-archbase` | Adaptadores para o Archbase (Java 25) | Publicado |
 | `archboard-server` | Aplicação do modo serviço: a API, a aplicação web `web/archboard-web` (login OIDC com PKCE) e as migrações, com identidade por JWT e incorporação por iframe (ADR-027). Distribuída como imagem, fora do Maven Central | Imagem publicada |
 | `@archbase/archboard-react` (npm) | Editor, visualizador, widgets, cliente da API | Publicado |
-| `archboard_flutter` (Dart) | Visualizador nativo | Planejado |
+| `archboard_flutter` (Dart) | Visualizador nativo | Publicado no pub.dev (0.1.0) |
 
 Coordenadas Maven: `tech.integrall.archboard:<módulo>`.
 
@@ -187,7 +187,7 @@ O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONST
 | 6 | `add-blueprint` | Interações por blueprint e linguagem de expressões | Concluído (Java e React 0.5.0) |
 | 7 | `add-design-assistant` | Assistente de IA no designer | Concluído (Java e React 0.6.0) |
 | 8 | `add-templates-packages-server` | Templates, pacotes e modo serviço | Concluído (Java e React 0.7.0, imagem `server-v0.7.0`; Java e imagem 0.8.0 com Jetty e Archbase 4.1.1, ADR-030) |
-| 9 | `add-flutter-renderer` | Visualizador nativo em Flutter | — |
+| 9 | `add-flutter-renderer` | Visualizador nativo em Flutter | Concluído (`archboard_flutter` 0.1.0 no pub.dev) |
 
 ### Decisões principais
 
@@ -214,7 +214,6 @@ O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONST
 
 - Teste de integração do react-grid-layout com React 19 e Mantine em execução (pacote 2).
 - Teste de carga do tempo real com 200 espectadores, para validar o padrão SSE (pacote 5).
-- Conferir o LICENSE das bibliotecas Flutter antes de adotar; `fl_chart` está como inferência no ADR-014 (pacote 9).
 
 ## Licença
 
