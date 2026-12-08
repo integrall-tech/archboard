@@ -15,7 +15,10 @@ import '../blueprint/motor.dart';
 import '../api/tipos.dart';
 import '../i18n/traducao.dart';
 import '../modelo/painel.g.dart';
+import '../widgets/conteudo.dart';
 import '../widgets/contrato.dart';
+import '../widgets/controles.dart';
+import '../widgets/estrutura.dart';
 import '../widgets/graficos.dart';
 import '../widgets/indicadores.dart';
 import '../widgets/tabelas.dart';
@@ -36,7 +39,18 @@ const streamWrongType = 'dataset.stream.wrong-type';
 const versaoDeEsquemaSuportada = 1;
 
 /// Os widgets com versão nativa nesta versão do pacote.
-final widgetsNativos = RegistroDeWidgets([cartaoDeKpi, contador, medidor, anelDeProgresso, ...graficos, ranking, tabelaDeDados]);
+final widgetsNativos = RegistroDeWidgets([
+  cartaoDeKpi,
+  contador,
+  medidor,
+  anelDeProgresso,
+  ...graficos,
+  ranking,
+  tabelaDeDados,
+  ...conteudo,
+  ...controles,
+  ...estrutura,
+]);
 
 /// O que fazer com widget sem versão nativa (RFC-005, `mobile.unsupported-widget`).
 enum SemVersaoNativa {
@@ -62,6 +76,7 @@ class ArchBoardViewer extends StatefulWidget {
     this.guarda,
     this.intervaloDeReconexao = const Duration(seconds: 30),
     this.aoNavegar,
+    this.aoAbrirLink,
   }) : assert(releaseId != null || slot != null, 'releaseId ou slot');
 
   final ArchBoardApi api;
@@ -97,6 +112,10 @@ class ArchBoardViewer extends StatefulWidget {
   /// tenant em `blueprint.navigate-routes`, com os parâmetros calculados, ou outro painel por slot. Quem navega é o
   /// app (por exemplo, `Navigator.pushNamed(context, r.rota, arguments: r.parametros)`); sem `aoNavegar`, nada acontece.
   final void Function(PedidoDeNavegacao pedido)? aoNavegar;
+
+  /// Link `https` tocado num texto rico (tarefa 3.4): quem abre é o app (por exemplo, com o `url_launcher`). Sem
+  /// `aoAbrirLink`, o link aparece, sem ação. Outro esquema nunca vira link.
+  final void Function(Uri link)? aoAbrirLink;
 
   @override
   State<ArchBoardViewer> createState() => _ArchBoardViewerState();
@@ -348,7 +367,16 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
 
   /// Evento de um widget: o filtro cruzado (`interactions`) grava o `value` na variável ligada, e o mesmo valor de novo
   /// limpa; depois, o evento entra no blueprint, como no visualizador web.
-  void _evento(DashboardWidget w, String evento, Object? valor) {
+  void _evento(DashboardWidget w, String evento, Object? valor, {DefinicaoDeWidget? definicao}) {
+    // Controle ligado a variável (RFC-003, seção 4.1): `change` grava a variável como escolha do usuário; valor ausente
+    // limpa a escolha.
+    final ligada = w.props?['variable'];
+    if (evento == 'change' && ligada is String && definicao?.categoria == 'control') {
+      final v = _publicacao?.dashboard.variables?.where((v) => v.key == ligada).firstOrNull;
+      definirVariavel(ligada, v?.type == 'number' && valor is String ? num.tryParse(valor) : valor);
+      _motor?.eventoDeWidget(w.id, evento, valor);
+      return;
+    }
     final ligacoes = (w.interactions ?? const <Interaction>[]).where((i) => i.event == evento);
     if (ligacoes.isNotEmpty && valor != null) {
       setState(() {
@@ -451,12 +479,17 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
     final valores = resolverValores(painel.variables, controle: _escolhas, doApp: widget.variables);
     final registro = widgetsNativos.com(widget.widgets);
     final semVersao = SemVersaoNativa.doParametro(_parametros['mobile.unsupported-widget']);
-    final visiveis = (canvas ? widgetsDoCanvas(painel.widgets) : widgetsDaGrade(painel.widgets))
-        .where((w) => registro.de(w.type) != null || semVersao == SemVersaoNativa.aviso)
+    bool exibir(DashboardWidget w) => registro.de(w.type) != null || semVersao == SemVersaoNativa.aviso;
+    // Os de topo vão para o layout; os filhos de estruturas e os grupos de popup também pedem dados (ADR-022).
+    final visiveis = (canvas ? widgetsDoCanvas(painel.widgets) : widgetsDaGrade(painel.widgets)).where(exibir).toList();
+    final exibiveis = (canvas
+            ? widgetsDoCanvas(painel.widgets, soDoTopo: false)
+            : widgetsDaGrade(painel.widgets, soDoTopo: false))
+        .where(exibir)
         .toList();
 
     final ligacoes = [
-      for (final w in visiveis)
+      for (final w in exibiveis)
         if (w.data != null && registro.de(w.type)?.usaDados != false && !_streams.contains(w.data!.dataset))
           (widgetId: w.id, dataset: w.data!.dataset, params: resolverParametros(w.data!.params, valores)),
     ];
@@ -467,7 +500,7 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
     _widgetsAtuais = painel.widgets;
     // Um canal por dataset de tempo real, identificado pelo primeiro widget que o usa.
     final widgetPorDataset = <String, String>{};
-    for (final w in visiveis) {
+    for (final w in exibiveis) {
       final d = w.data?.dataset;
       if (d != null && _streams.contains(d)) widgetPorDataset.putIfAbsent(d, () => w.id);
     }
@@ -481,6 +514,49 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
     final tema = TemaDoPainel.resolver(painel.theme, Theme.of(context),
         claroDoApp: widget.temaClaro, escuroDoApp: widget.temaEscuro);
     final grade = canvas ? null : montarGrade(painel.layout, visiveis);
+    final brutos = {
+      for (final v in painel.variables ?? const <Variable>[])
+        v.key: _escolhas[v.key] ?? widget.variables[v.key] ?? v.defaultValue,
+    };
+    final variavelPorChave = {for (final v in painel.variables ?? const <Variable>[]) v.key: v};
+
+    /// Controle ligado a variável: o valor atual, as opções e o rótulo dela, como no web (o `button` mantém o próprio
+    /// `value`).
+    Map<String, Object?> extrasDoControle(DashboardWidget w, DefinicaoDeWidget? d) {
+      final chave = w.props?['variable'];
+      final v = chave is String ? variavelPorChave[chave] : null;
+      if (d?.categoria != 'control' || v == null) return const {};
+      return {
+        'options': [for (final o in opcoesDaVariavel(v) ?? const <OpcaoDeFiltro>[]) {'value': o.valor, 'label': o.rotulo}],
+        if (w.props?['label'] == null && v.extras['label'] != null) 'label': v.extras['label'],
+        if (w.type != 'button') 'value': w.type == 'date-range' ? brutos[v.key] : valores[v.key],
+      };
+    }
+
+    late Widget Function(DashboardWidget) celulaVisivel;
+
+    /// Os filhos de uma estrutura no slot: grade interna com o breakpoint pela largura do pai, ou pixels relativos ao
+    /// pai no canvas.
+    Widget? filhosDe(String paiId, String? slot) {
+      final filhos = [
+        for (final w in exibiveis)
+          if (w.parent?.id == paiId && (slot == null ? w.parent?.slot == null : w.parent?.slot == slot)) w,
+      ];
+      if (filhos.isEmpty) return null;
+      final chave = ValueKey('children-$paiId${slot == null ? '' : '-$slot'}');
+      if (canvas) return CanvasInterno(key: chave, itens: filhos, celula: celulaVisivel);
+      final interna = montarGrade(painel.layout, filhos);
+      return LayoutBuilder(
+        key: chave,
+        builder: (context, limites) => _Grade(
+          grade: interna,
+          breakpoint: interna.breakpointPara(limites.maxWidth),
+          largura: limites.maxWidth,
+          celula: (id) => celulaVisivel(filhos.firstWhere((w) => w.id == id)),
+        ),
+      );
+    }
+
     final antigos = [
       for (final c in chamadas)
         if (_agendador.estado(c.chave) case Carregado(antigo: true, :final atualizadoEm)) atualizadoEm,
@@ -490,9 +566,14 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
       final chave = chavePorWidget[w.id];
       final dataset = w.data?.dataset;
       final tempoReal = dataset != null && _streams.contains(dataset);
+      final definicao = registro.de(w.type);
       return _Celula(
         widget: w,
-        definicao: registro.de(w.type),
+        definicao: definicao,
+        extras: extrasDoControle(w, definicao),
+        filhos: (slot) => filhosDe(w.id, slot),
+        arquivo: widget.api.arquivo,
+        abrirLink: widget.aoAbrirLink,
         estado: chave == null ? null : _agendador.estado(chave),
         tempoReal: tempoReal,
         canal: tempoReal ? _canais.estado(dataset) : null,
@@ -500,12 +581,12 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
         traducao: traducao,
         idioma: widget.idioma,
         tema: tema,
-        aoEvento: (evento, valor) => _evento(w, evento, valor),
+        aoEvento: (evento, valor) => _evento(w, evento, valor, definicao: definicao),
       );
     }
 
     // Oculto por `visibility`: o espaço fica no layout, sem toque e fora do leitor de tela.
-    Widget celulaVisivel(DashboardWidget w) {
+    celulaVisivel = (DashboardWidget w) {
       final celula = montarCelula(w);
       return _ocultos.contains(w.id)
           ? Visibility(
@@ -516,7 +597,7 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
               maintainState: true,
               child: celula)
           : celula;
-    }
+    };
 
     Widget telaFixa() {
       final f = fundoDoPainel(painel.theme?.background, corDeHex);
@@ -551,6 +632,7 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
           breakpoint: bp,
           largura: limites.maxWidth,
           celula: (id) => celulaVisivel(visiveis.firstWhere((w) => w.id == id)),
+          raiz: true,
         );
       });
       _construirTelaCheia = null;
@@ -603,10 +685,7 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
           BarraDeFiltros(
             painel: painel,
             valores: valores,
-            brutos: {
-              for (final v in painel.variables ?? const <Variable>[])
-                v.key: _escolhas[v.key] ?? widget.variables[v.key] ?? v.defaultValue,
-            },
+            brutos: brutos,
             definir: definirVariavel,
             hoje: DateTime.now(),
             traducao: traducao,
@@ -616,7 +695,8 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
         ],
       ),
     ));
-    return comPopups(conteudo);
+    // Os popups também ficam no tema do painel: os widgets dentro deles leem o tema.
+    return comTema(comPopups(conteudo));
   }
 
   /// Tela cheia do canvas (spec canvas-layout, "Exibição em tela cheia"): sem as barras do sistema, só o painel. O
@@ -689,6 +769,7 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
                             temaEscuro: widget.temaEscuro,
                             guarda: widget.guarda,
                             aoNavegar: widget.aoNavegar,
+                            aoAbrirLink: widget.aoAbrirLink,
                           ),
                         ),
                     },
@@ -705,11 +786,14 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
 
 /// A grade no breakpoint ativo: colunas de largura igual, linhas de altura fixa, rolagem vertical.
 class _Grade extends StatelessWidget {
-  const _Grade({required this.grade, required this.breakpoint, required this.largura, required this.celula});
+  const _Grade({required this.grade, required this.breakpoint, required this.largura, required this.celula, this.raiz = false});
   final Grade grade;
   final String breakpoint;
   final double largura;
   final Widget Function(String id) celula;
+
+  /// A grade do painel (e não a interna de uma estrutura).
+  final bool raiz;
 
   @override
   Widget build(BuildContext context) {
@@ -734,7 +818,7 @@ class _Grade extends StatelessWidget {
       ));
     }
     return SingleChildScrollView(
-      key: const ValueKey('archboard-grid'),
+      key: raiz ? const ValueKey('archboard-grid') : null,
       child: SizedBox(height: altura + espaco, child: Stack(children: posicionados)),
     );
   }
@@ -753,6 +837,10 @@ class _Celula extends StatelessWidget {
     required this.aoEvento,
     this.tempoReal = false,
     this.canal,
+    this.extras = const {},
+    this.filhos,
+    this.arquivo,
+    this.abrirLink,
   });
 
   final DashboardWidget widget;
@@ -767,10 +855,16 @@ class _Celula extends StatelessWidget {
   final String idioma;
   final TemaDoPainel tema;
   final void Function(String evento, Object? valor) aoEvento;
+  final Map<String, Object?> extras;
+  final Widget? Function(String? slot)? filhos;
+  final Future<Uint8List> Function(String id)? arquivo;
+  final void Function(Uri link)? abrirLink;
 
   @override
   Widget build(BuildContext context) {
     final estilo = widget.style;
+    // `group` sem moldura (ADR-022): sem fundo nem borda, salvo se o estilo pedir.
+    final semMoldura = definicao?.semMoldura == true;
     return Semantics(
       container: true,
       identifier: 'cell-${widget.id}',
@@ -778,8 +872,10 @@ class _Celula extends StatelessWidget {
         key: ValueKey('cell-${widget.id}'),
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: corDeHex(estilo?.background) ?? tema.superficie,
-          border: Border.all(color: corDeHex(estilo?.borderColor) ?? tema.borda, width: (estilo?.borderWidth ?? 1).toDouble()),
+          color: corDeHex(estilo?.background) ?? (semMoldura ? null : tema.superficie),
+          border: semMoldura && estilo?.borderColor == null && estilo?.borderWidth == null
+              ? null
+              : Border.all(color: corDeHex(estilo?.borderColor) ?? tema.borda, width: (estilo?.borderWidth ?? 1).toDouble()),
           borderRadius: BorderRadius.circular((estilo?.radius ?? 8).toDouble()),
         ),
         child: _comIndicador(_conteudo(context)),
@@ -859,7 +955,16 @@ class _Celula extends StatelessWidget {
         try {
           return d.construir(
               context, ContextoDoWidget(
-                  widget: widget, dados: dados, papeis: papeis, traducao: traducao, idioma: idioma, emitir: aoEvento));
+                  widget: widget,
+                  dados: dados,
+                  papeis: papeis,
+                  traducao: traducao,
+                  idioma: idioma,
+                  emitir: aoEvento,
+                  extras: extras,
+                  filhos: filhos ?? (_) => null,
+                  arquivo: arquivo,
+                  abrirLink: abrirLink));
         } catch (_) {
           return _Mensagem(traducao('widget.erro.exibir'), tema: tema, icone: Icons.error_outline);
         }

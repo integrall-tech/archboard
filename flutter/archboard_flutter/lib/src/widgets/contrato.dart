@@ -2,6 +2,8 @@
 /// de dados e o construtor. Widgets do app entram pelo mesmo contrato.
 library;
 
+import 'dart:typed_data';
+
 import 'package:flutter/widgets.dart';
 
 import '../api/tipos.dart';
@@ -59,6 +61,10 @@ class ContextoDoWidget {
     required this.traducao,
     required this.idioma,
     this.emitir = _semEvento,
+    this.extras = const {},
+    this.filhos = _semFilhos,
+    this.arquivo,
+    this.abrirLink,
   });
 
   final DashboardWidget widget;
@@ -72,13 +78,29 @@ class ContextoDoWidget {
   final Traducao traducao;
   final String idioma;
 
-  Map<String, dynamic> get props => widget.props ?? const {};
+  /// O que o visualizador acrescenta às `props`: num controle ligado a variável, `value`, `options` e o `label` da
+  /// variável (RFC-003, seção 4.1), como no web.
+  final Map<String, Object?> extras;
+
+  /// Para widgets de estrutura (ADR-022): os filhos do widget no slot (sem slot, os filhos sem slot), numa grade interna
+  /// ou em pixels relativos ao pai, no canvas; nulo sem filhos.
+  final Widget? Function(String? slot) filhos;
+
+  /// O conteúdo de um arquivo do repositório do tenant, pelo id (widget `image`); nulo fora do visualizador.
+  final Future<Uint8List> Function(String id)? arquivo;
+
+  /// Abre um link `https` do texto rico; quem abre é o app. Nulo: o link aparece, sem ação.
+  final void Function(Uri link)? abrirLink;
+
+  Map<String, dynamic> get props => extras.isEmpty ? (widget.props ?? const {}) : {...?widget.props, ...extras};
 
   /// O texto de uma propriedade que pode ser texto ou `{pt-BR: ..., en-US: ...}` (texto por idioma).
   String? texto(String chave) => textoNoIdioma(props[chave], idioma);
 }
 
 void _semEvento(String evento, Object? valor) {}
+
+Widget? _semFilhos(String? slot) => null;
 
 /// Um valor que pode ser texto ou `{pt-BR: ..., en-US: ...}` (texto por idioma), no idioma do app.
 String? textoNoIdioma(Object? v, String idioma) {
@@ -101,6 +123,8 @@ class DefinicaoDeWidget {
     this.papeis = const [],
     this.usaDados = true,
     this.aceitaTempoReal = false,
+    this.categoria,
+    this.semMoldura = false,
   });
 
   /// O mesmo `type` do painel e da web.
@@ -113,6 +137,12 @@ class DefinicaoDeWidget {
 
   /// Mostra dados de um dataset `stream` (RFC-003, seção 3); os demais tipos mostram aviso no lugar.
   final bool aceitaTempoReal;
+
+  /// A categoria do catálogo (`control`, `structure`...). Num `control` ligado a variável, `change` grava a variável.
+  final String? categoria;
+
+  /// Sem fundo nem borda de cartão, salvo se o estilo do widget pedir (o `group`, ADR-022).
+  final bool semMoldura;
   final Widget Function(BuildContext context, ContextoDoWidget ctx) construir;
 }
 

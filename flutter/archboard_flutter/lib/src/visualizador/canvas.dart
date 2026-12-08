@@ -26,10 +26,12 @@ Ajuste ajusteDe(String? fit) => switch (fit) { 'cover' => Ajuste.cover, 'stretch
   return (sx: s, sy: s);
 }
 
-/// Widgets que o canvas desenha: não ocultos, de topo, fora de popup e com posição em pixels; na ordem da camada.
-List<DashboardWidget> widgetsDoCanvas(List<DashboardWidget> widgets) {
+/// Widgets que o canvas desenha: não ocultos, de topo, fora de popup e com posição em pixels; na ordem da camada. Com
+/// [soDoTopo] falso, também os filhos de estruturas e os grupos de popup.
+List<DashboardWidget> widgetsDoCanvas(List<DashboardWidget> widgets, {bool soDoTopo = true}) {
   final lista = widgets
-      .where((w) => w.hidden != true && w.popupOnly != true && w.parent == null && w.placement.x != null)
+      .where((w) =>
+          w.hidden != true && (!soDoTopo || (w.popupOnly != true && w.parent == null)) && w.placement.x != null)
       .toList();
   // Ordenação estável: mesma camada fica na ordem do documento, como no CSS.
   final indice = {for (var i = 0; i < lista.length; i++) lista[i].id: i};
@@ -102,17 +104,7 @@ class TelaFixa extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(color: fundo, gradient: gradiente),
                     child: Stack(clipBehavior: Clip.none, children: [
-                      for (final w in itens)
-                        Positioned(
-                          key: ValueKey('canvas-item-${w.id}'),
-                          left: (w.placement.x ?? 0).toDouble(),
-                          top: (w.placement.y ?? 0).toDouble(),
-                          width: (w.placement.w ?? 100).toDouble(),
-                          height: (w.placement.h ?? 100).toDouble(),
-                          child: (w.placement.rotation ?? 0) == 0
-                              ? celula(w)
-                              : Transform.rotate(angle: w.placement.rotation! * math.pi / 180, child: celula(w)),
-                        ),
+                      for (final w in itens) itemDoCanvas(w, celula),
                     ]),
                   ),
                 ),
@@ -121,4 +113,27 @@ class TelaFixa extends StatelessWidget {
           ),
         );
       });
+}
+
+/// Um widget na posição em pixels, com rotação em graus em volta do centro.
+Widget itemDoCanvas(DashboardWidget w, Widget Function(DashboardWidget w) celula) => Positioned(
+      key: ValueKey('canvas-item-${w.id}'),
+      left: (w.placement.x ?? 0).toDouble(),
+      top: (w.placement.y ?? 0).toDouble(),
+      width: (w.placement.w ?? 100).toDouble(),
+      height: (w.placement.h ?? 100).toDouble(),
+      child: (w.placement.rotation ?? 0) == 0
+          ? celula(w)
+          : Transform.rotate(angle: w.placement.rotation! * math.pi / 180, child: celula(w)),
+    );
+
+/// Os filhos de uma estrutura no canvas: pixels relativos ao pai (ADR-022, item 7), na ordem da camada.
+class CanvasInterno extends StatelessWidget {
+  const CanvasInterno({super.key, required this.itens, required this.celula});
+  final List<DashboardWidget> itens;
+  final Widget Function(DashboardWidget w) celula;
+
+  @override
+  Widget build(BuildContext context) =>
+      Stack(clipBehavior: Clip.hardEdge, children: [for (final w in widgetsDoCanvas(itens, soDoTopo: false)) itemDoCanvas(w, celula)]);
 }

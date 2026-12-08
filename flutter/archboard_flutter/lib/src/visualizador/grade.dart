@@ -87,9 +87,11 @@ GridCell? _celulaPropria(DashboardWidget w, String bp) => switch (bp) {
       _ => w.placement.xs,
     };
 
-/// Widgets visíveis em grade: não ocultos, fora de grupo de popup, com posição em algum breakpoint.
-List<DashboardWidget> widgetsDaGrade(List<DashboardWidget> widgets) =>
-    widgets.where((w) => w.hidden != true && w.popupOnly != true && w.parent == null && _temPosicao(w)).toList();
+/// Widgets visíveis em grade: não ocultos, fora de grupo de popup, com posição em algum breakpoint. Com
+/// [soDoTopo] falso, também os filhos de estruturas e os grupos de popup (os que pedem dados).
+List<DashboardWidget> widgetsDaGrade(List<DashboardWidget> widgets, {bool soDoTopo = true}) => widgets
+    .where((w) => w.hidden != true && (!soDoTopo || (w.popupOnly != true && w.parent == null)) && _temPosicao(w))
+    .toList();
 
 Grade montarGrade(Layout layout, List<DashboardWidget> widgets) {
   final colunas = _limite(layout.columns, 1, 96, colunasPadrao);
@@ -101,7 +103,8 @@ Grade montarGrade(Layout layout, List<DashboardWidget> widgets) {
       if (v != null && v > 0) breakpoints[bp] = v;
     });
   }
-  final visiveis = widgetsDaGrade(widgets);
+  // Quem chama escolhe os widgets (os de topo, ou os filhos de uma estrutura); aqui saem os ocultos e sem posição.
+  final visiveis = widgetsDaGrade(widgets, soDoTopo: false);
   final itens = <String, List<ItemDaGrade>>{};
   for (final bp in ordemDosBreakpoints) {
     itens[bp] = [
