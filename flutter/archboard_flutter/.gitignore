@@ -29,3 +29,6 @@ migrate_working_dir/
 .flutter-plugins-dependencies
 /build/
 /coverage/
+
+# Diferenças do teste de imagem (tarefa 7.1), geradas quando ele falha.
+test/visual/failures/

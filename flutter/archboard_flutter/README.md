@@ -124,6 +124,13 @@ ArchBoardViewer(
 );
 ```
 
+## Teste de imagem
+
+`test/visual` desenha cada widget nativo nos temas claro e escuro, com os dados falsos do protótipo, a hora fixa e as
+animações desligadas, e compara com as referências em `test/visual/goldens`, como o teste visual do pacote React. As
+referências são do Linux, então o teste só roda no Linux, como no CI. Para gerar ou atualizar as referências num Mac,
+com Docker: `sh tool/visual_docker.sh --update-goldens`.
+
 ## Licença
 
 Apache-2.0. As dependências estão em `THIRD_PARTY.md` na raiz do repositório.

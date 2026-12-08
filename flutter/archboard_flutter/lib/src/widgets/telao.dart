@@ -5,6 +5,7 @@ library;
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 
 import '../visualizador/canvas.dart';
@@ -35,7 +36,7 @@ class _TituloDoPainel extends StatefulWidget {
 
 /// Com o relógio, atualiza na virada de cada minuto.
 class _TituloDoPainelState extends State<_TituloDoPainel> {
-  var _agora = DateTime.now();
+  var _agora = clock.now();
   Timer? _timer;
 
   bool get _relogio => widget.ctx.props['clock'] == true;
@@ -55,11 +56,11 @@ class _TituloDoPainelState extends State<_TituloDoPainel> {
   void _agendar() {
     _timer?.cancel();
     if (!_relogio) return;
-    final d = DateTime.now();
+    final d = clock.now();
     final espera = 60000 - (d.second * 1000 + d.millisecond);
     _timer = Timer(Duration(milliseconds: espera < 50 ? 50 : espera), () {
       if (!mounted) return;
-      setState(() => _agora = DateTime.now());
+      setState(() => _agora = clock.now());
       _agendar();
     });
   }
