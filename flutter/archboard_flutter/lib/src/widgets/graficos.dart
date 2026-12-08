@@ -146,14 +146,44 @@ Color _cor(TemaDoPainel tema, int i) =>
 
 TextStyle _estiloDoEixo(TemaDoPainel tema) => TextStyle(color: tema.secundario, fontSize: 11);
 
-FlGridData _grade(TemaDoPainel tema) => FlGridData(
+FlGridData _grade(TemaDoPainel tema, [double? intervalo]) => FlGridData(
       drawVerticalLine: false,
+      horizontalInterval: intervalo,
       getDrawingHorizontalLine: (_) => FlLine(color: tema.borda, strokeWidth: 1),
     );
 
+/// A faixa do eixo de valores: do menor ao maior número (com o zero, nos gráficos que partem dele).
+({double min, double max}) faixaDoEixo(Iterable<num> valores, {bool comZero = true}) {
+  var min = comZero ? 0.0 : double.infinity, max = comZero ? 0.0 : -double.infinity;
+  for (final v in valores) {
+    min = math.min(min, v.toDouble());
+    max = math.max(max, v.toDouble());
+  }
+  return min.isFinite ? (min: min, max: max) : (min: 0, max: 0);
+}
+
+/// Intervalo "redondo" (1, 2, 2,5 ou 5 vezes uma potência de 10) para cerca de cinco divisões, como o ECharts do web.
+/// Sem ele, o `fl_chart` põe uma marca a cada ~30 px, e o eixo de um gráfico alto fica cheio de rótulos.
+double? intervaloDoEixo(({double min, double max}) faixa) {
+  final bruto = (faixa.max - faixa.min) / 5;
+  if (bruto <= 0 || !bruto.isFinite) return null;
+  final potencia = math.pow(10, (math.log(bruto) / math.ln10).floor()).toDouble();
+  for (final m in const [1, 2, 2.5, 5, 10]) {
+    if (bruto <= m * potencia) return m * potencia;
+  }
+  return 10 * potencia;
+}
+
+/// Largura para o maior rótulo do eixo de valores, numa linha só.
+double _larguraDoEixo(FormatosDoGrafico f, ({double min, double max}) faixa) {
+  final maior = math.max(f.eixo(faixa.min).length, f.eixo(faixa.max).length);
+  return (maior * 6.2 + 10).clamp(32, 88).toDouble();
+}
+
 /// Os rótulos dos eixos: valores à esquerda (compactos) e categorias embaixo, pulando para caber na largura.
 FlTitlesData _titulos(TemaDoPainel tema, List<String> categorias, FormatosDoGrafico f, double largura,
-    {FormatosDoGrafico? direita, bool categoriasEmX = true}) {
+    {FormatosDoGrafico? direita, bool categoriasEmX = true, ({double min, double max})? faixa,
+    ({double min, double max})? faixaDireita}) {
   final passo = math.max(1, (categorias.length * 56 / math.max(1, largura)).ceil());
   Widget categoria(double v, TitleMeta meta) {
     final i = v.round();
@@ -164,13 +194,17 @@ FlTitlesData _titulos(TemaDoPainel tema, List<String> categorias, FormatosDoGraf
     );
   }
 
-  AxisTitles valores(FormatosDoGrafico fmt) => AxisTitles(
+  AxisTitles valores(FormatosDoGrafico fmt, ({double min, double max})? fx) => AxisTitles(
         sideTitles: SideTitles(
           showTitles: true,
-          reservedSize: 44,
+          reservedSize: fx == null ? 44 : _larguraDoEixo(fmt, fx),
+          interval: fx == null ? null : intervaloDoEixo(fx),
           getTitlesWidget: (v, meta) => v == meta.max || v == meta.min && v != 0
               ? const SizedBox.shrink()
-              : SideTitleWidget(meta: meta, child: Text(fmt.eixo(v), style: _estiloDoEixo(tema))),
+              : SideTitleWidget(
+                  meta: meta,
+                  child: Text(fmt.eixo(v), maxLines: 1, softWrap: false, style: _estiloDoEixo(tema)),
+                ),
         ),
       );
   final eixoDasCategorias = AxisTitles(
@@ -179,9 +213,9 @@ FlTitlesData _titulos(TemaDoPainel tema, List<String> categorias, FormatosDoGraf
   const nada = AxisTitles();
   return FlTitlesData(
     topTitles: nada,
-    rightTitles: direita == null ? nada : valores(direita),
-    leftTitles: categoriasEmX ? valores(f) : eixoDasCategorias,
-    bottomTitles: categoriasEmX ? eixoDasCategorias : valores(f),
+    rightTitles: direita == null ? nada : valores(direita, faixaDireita),
+    leftTitles: categoriasEmX ? valores(f, faixa) : eixoDasCategorias,
+    bottomTitles: categoriasEmX ? eixoDasCategorias : valores(f, faixa),
   );
 }
 
@@ -219,13 +253,24 @@ _Desenho _cartesiano(ContextoDoWidget ctx, TemaDoPainel tema, String tipo, doubl
   final nomes = legenda ? [...series.map((s) => s.nome), if (meta != null) ctx.traducao('widget.papel.target')] : <String>[];
   final rotulos = ctx.props['labels'] == true || (meta != null && ctx.props['labels'] != false);
   final n = t.categorias.length;
-  final titulos = _titulos(tema, t.categorias, f, largura);
+  final linhaOuArea = tipo == 'line' || tipo == 'area';
+  final faixa = percentual
+      ? (min: 0.0, max: 100.0)
+      : faixaDoEixo([
+          if (empilhado)
+            for (var j = 0; j < n; j++) series.fold<num>(0, (soma, s) => soma + (s.valores[j] ?? 0))
+          else
+            ..._numeros(series),
+          ...?meta?.whereType<num>(),
+        ], comZero: !linhaOuArea);
+  final intervalo = intervaloDoEixo(faixa);
+  final titulos = _titulos(tema, t.categorias, f, largura, faixa: faixa);
 
   if (tipo == 'line' || tipo == 'area') {
     final grafico = LineChart(LineChartData(
       minX: n <= 1 ? -0.5 : 0,
       maxX: n <= 1 ? 0.5 : (n - 1).toDouble(),
-      gridData: _grade(tema),
+      gridData: _grade(tema, intervalo),
       borderData: FlBorderData(show: false),
       titlesData: titulos,
       lineTouchData: LineTouchData(
@@ -308,7 +353,7 @@ _Desenho _cartesiano(ContextoDoWidget ctx, TemaDoPainel tema, String tipo, doubl
     rotationQuarterTurns: deitado ? 1 : 0,
     maxY: percentual ? 100 : null,
     barGroups: grupos,
-    gridData: _grade(tema),
+    gridData: _grade(tema, intervalo),
     borderData: FlBorderData(show: false),
     titlesData: titulos,
     barTouchData: BarTouchData(
@@ -350,7 +395,8 @@ _Desenho _combinado(ContextoDoWidget ctx, TemaDoPainel tema, double largura) {
   final sl = t.series.skip(barras.length).toList();
   final maxBarras = segundo ? teto(sb) : teto(t.series);
   final maxLinhas = segundo ? teto(sl) : maxBarras;
-  final titulos = _titulos(tema, t.categorias, f, largura, direita: segundo ? fl : null);
+  final titulos = _titulos(tema, t.categorias, f, largura,
+      direita: segundo ? fl : null, faixa: (min: 0, max: maxBarras), faixaDireita: (min: 0, max: maxLinhas));
   final semRotulos = titulos.copyWith(
     leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 44, getTitlesWidget: (_, _) => const SizedBox.shrink())),
     bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 24, getTitlesWidget: (_, _) => const SizedBox.shrink())),
@@ -363,7 +409,7 @@ _Desenho _combinado(ContextoDoWidget ctx, TemaDoPainel tema, double largura) {
       alignment: BarChartAlignment.spaceAround,
       minY: 0,
       maxY: maxBarras,
-      gridData: _grade(tema),
+      gridData: _grade(tema, intervaloDoEixo((min: 0, max: maxBarras))),
       borderData: FlBorderData(show: false),
       titlesData: segundo ? titulos.copyWith(rightTitles: semRotulos.leftTitles) : titulos,
       barTouchData: BarTouchData(enabled: false),
