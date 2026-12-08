@@ -35,7 +35,7 @@ CI.
 - [x] 3.3 Tabela de dados e ranking
 - [x] 3.4 Conteúdo, controles e estrutura
 - [x] 3.5 Widgets de telão
-- [ ] 3.6 Mapa coroplético a partir do GeoJSON registrado
+- [x] 3.6 Mapa coroplético a partir do GeoJSON registrado
 - [x] 3.7 Comportamento para tipo sem versão nativa, conforme `mobile.unsupported-widget`
 
 ## 4. Interações

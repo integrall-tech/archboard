@@ -15,6 +15,6 @@ describe('plataformas dos widgets do catálogo', () => {
     const comFlutter = builtinWidgets.filter((d) => d.platforms.includes('flutter')).map((d) => d.type).sort();
     expect(comFlutter).toEqual([...nativos.tipos].sort());
     const soWeb = builtinWidgets.filter((d) => !d.platforms.includes('flutter')).map((d) => d.type).sort();
-    expect(soWeb).toEqual(['choropleth-br', 'iframe', 'pivot']);
+    expect(soWeb).toEqual(['iframe', 'pivot']);
   });
 });

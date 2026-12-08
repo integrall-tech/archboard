@@ -24,8 +24,15 @@ Widgets nativos: `kpi-card`, `counter`, `gauge` e `ring-progress`; os doze gráf
 `bar`, `stacked`, `grouped`, `pie`, `donut`, `radar`, `scatter`, `funnel` e `combo`, com o `fl_chart`; o funil é
 desenho próprio); `data-table` e `ranking`; os de conteúdo `rich-text`, `date-time`, `marquee` e `image`; os controles
 `select`, `date-range`, `search`, `button` e `switch`; e as estruturas `container`, `group`, `tabs` e `carousel`; e os widgets de telão `panel-title` (com relógio), `frame`
-e `backdrop` (cor ou gradiente linear). O radar
+e `backdrop` (cor ou gradiente linear); e o mapa coroplético `choropleth-br`. O radar
 precisa de pelo menos três categorias. O `iframe` não tem versão nativa (ADR-014).
+
+O mapa por UF usa o recorte do IBGE que vem no pacote ("Fonte: IBGE", limites aproximados; ver `NOTICE`). Para o mapa
+por município, o app informa a malha, já decodificada, no parâmetro `geojson`:
+
+```dart
+ArchBoardViewer(api: api, releaseId: id, geojson: {'br-municipios': jsonDecode(malhaDosMunicipios)});
+```
 
 Estruturas desenham os filhos (widgets com `parent`) numa grade interna com o breakpoint pela largura do pai ou, no
 canvas, em pixels relativos ao pai. Controles ligados a uma variável (`props.variable`) mostram o valor e as opções dela

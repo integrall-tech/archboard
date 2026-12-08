@@ -19,6 +19,7 @@ import '../widgets/conteudo.dart';
 import '../widgets/contrato.dart';
 import '../widgets/controles.dart';
 import '../widgets/estrutura.dart';
+import '../widgets/mapa.dart';
 import '../widgets/telao.dart';
 import '../widgets/graficos.dart';
 import '../widgets/indicadores.dart';
@@ -52,6 +53,7 @@ final widgetsNativos = RegistroDeWidgets([
   ...controles,
   ...estrutura,
   ...telao,
+  mapa,
 ]);
 
 /// O que fazer com widget sem versão nativa (RFC-005, `mobile.unsupported-widget`).
@@ -79,6 +81,7 @@ class ArchBoardViewer extends StatefulWidget {
     this.intervaloDeReconexao = const Duration(seconds: 30),
     this.aoNavegar,
     this.aoAbrirLink,
+    this.geojson = const {},
   }) : assert(releaseId != null || slot != null, 'releaseId ou slot');
 
   final ArchBoardApi api;
@@ -118,6 +121,10 @@ class ArchBoardViewer extends StatefulWidget {
   /// Link `https` tocado num texto rico (tarefa 3.4): quem abre é o app (por exemplo, com o `url_launcher`). Sem
   /// `aoAbrirLink`, o link aparece, sem ação. Outro esquema nunca vira link.
   final void Function(Uri link)? aoAbrirLink;
+
+  /// Recortes geográficos informados pelo app, por identificador (`maps.geojson`, RFC-005; ADR-021, adendo de
+  /// 08/12/2026), com o GeoJSON já decodificado: `br-municipios` para o mapa por município. O de UF vem no pacote.
+  final Map<String, Object?> geojson;
 
   @override
   State<ArchBoardViewer> createState() => _ArchBoardViewerState();
@@ -576,6 +583,7 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
         filhos: (slot) => filhosDe(w.id, slot),
         arquivo: widget.api.arquivo,
         abrirLink: widget.aoAbrirLink,
+        recortes: widget.geojson,
         estado: chave == null ? null : _agendador.estado(chave),
         tempoReal: tempoReal,
         canal: tempoReal ? _canais.estado(dataset) : null,
@@ -772,6 +780,7 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
                             guarda: widget.guarda,
                             aoNavegar: widget.aoNavegar,
                             aoAbrirLink: widget.aoAbrirLink,
+                            geojson: widget.geojson,
                           ),
                         ),
                     },
@@ -843,6 +852,7 @@ class _Celula extends StatelessWidget {
     this.filhos,
     this.arquivo,
     this.abrirLink,
+    this.recortes = const {},
   });
 
   final DashboardWidget widget;
@@ -861,6 +871,7 @@ class _Celula extends StatelessWidget {
   final Widget? Function(String? slot)? filhos;
   final Future<Uint8List> Function(String id)? arquivo;
   final void Function(Uri link)? abrirLink;
+  final Map<String, Object?> recortes;
 
   @override
   Widget build(BuildContext context) {
@@ -966,7 +977,8 @@ class _Celula extends StatelessWidget {
                   extras: extras,
                   filhos: filhos ?? (_) => null,
                   arquivo: arquivo,
-                  abrirLink: abrirLink));
+                  abrirLink: abrirLink,
+                  recortes: recortes));
         } catch (_) {
           return _Mensagem(traducao('widget.erro.exibir'), tema: tema, icone: Icons.error_outline);
         }

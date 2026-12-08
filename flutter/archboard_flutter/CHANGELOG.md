@@ -1,3 +1,10 @@
+## Não publicado
+
+- Mapa coroplético (`choropleth-br`) por desenho próprio: por UF, com o recorte do IBGE embutido no pacote (cópia
+  idêntica da do pacote React, ADR-021 e adendo), ou por município, com o GeoJSON informado pelo app no novo parâmetro
+  `geojson` (chave `br-municipios`). Escala de cor da paleta, legenda, crédito "Fonte: IBGE" visível e `select` pelo
+  toque na região.
+
 ## 0.1.0
 
 Primeira versão publicada: a Fase A do add-flutter-renderer, o que o painel comercial pede no app, e o que a

@@ -331,3 +331,9 @@ pacote. A verificação roda no CI: `dart run tool/verificar_licencas.dart`.
 | `typed_data` | 1.4.0 | BSD-3-Clause | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
 | `vector_math` | 2.2.0 | BSD-3-Clause | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
 | `web` | 1.1.1 | BSD-3-Clause | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
+
+### Dados geográficos (ADR-021, adendo de 08/12/2026)
+
+| Dados | Origem | Condições | Conferido em |
+| --- | --- | --- | --- |
+| Recorte das Unidades da Federação (`flutter/archboard_flutter/assets/br-uf.json`) | Cópia byte a byte de `web/archboard-react/src/widgets/mapa/br-uf.json` (IBGE, API de malhas v4, `qualidade=minima`, obtida em 2026-11-30); o teste `test/visualizador/mapa_test.dart` confere que as duas cópias são idênticas | As mesmas do pacote React: dados públicos sem licença explícita; crédito "Fonte: IBGE" visível no widget e no `NOTICE` do pacote; limites aproximados, não oficiais | Adendo de 08/12/2026 ao ADR-021, aprovado no merge do PR #160 [confirmado] |
