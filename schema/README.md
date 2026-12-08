@@ -8,6 +8,7 @@ Fonte única dos formatos compartilhados por Java, TypeScript e Dart (ADR-013, A
 | `exemplos/` | Corpus do teste de concordância entre o validador do núcleo e o esquema |
 | `generated/ts/` | Tipos TypeScript gerados. Não edite à mão |
 | `gerar-tipos.mjs` | Gerador dos tipos TypeScript |
+| `plataformas/flutter.json` | Tipos de widget com versão nativa no Flutter: o pacote React lê para declarar `platforms`, e o teste do Flutter confere contra o registro nativo |
 
 ## Gerar
 

@@ -19,6 +19,7 @@ import '../widgets/conteudo.dart';
 import '../widgets/contrato.dart';
 import '../widgets/controles.dart';
 import '../widgets/estrutura.dart';
+import '../widgets/telao.dart';
 import '../widgets/graficos.dart';
 import '../widgets/indicadores.dart';
 import '../widgets/tabelas.dart';
@@ -50,6 +51,7 @@ final widgetsNativos = RegistroDeWidgets([
   ...conteudo,
   ...controles,
   ...estrutura,
+  ...telao,
 ]);
 
 /// O que fazer com widget sem versão nativa (RFC-005, `mobile.unsupported-widget`).
@@ -863,7 +865,7 @@ class _Celula extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final estilo = widget.style;
-    // `group` sem moldura (ADR-022): sem fundo nem borda, salvo se o estilo pedir.
+    // `group` (ADR-022) e telão sem moldura: sem fundo nem borda, salvo se o estilo pedir.
     final semMoldura = definicao?.semMoldura == true;
     return Semantics(
       container: true,

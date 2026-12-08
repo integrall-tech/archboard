@@ -23,7 +23,8 @@ ArchBoardViewer(api: api, slot: 'vendax.comercial', idioma: 'pt-BR');
 Widgets nativos: `kpi-card`, `counter`, `gauge` e `ring-progress`; os doze gráficos da v1 (`line`, `area`, `column`,
 `bar`, `stacked`, `grouped`, `pie`, `donut`, `radar`, `scatter`, `funnel` e `combo`, com o `fl_chart`; o funil é
 desenho próprio); `data-table` e `ranking`; os de conteúdo `rich-text`, `date-time`, `marquee` e `image`; os controles
-`select`, `date-range`, `search`, `button` e `switch`; e as estruturas `container`, `group`, `tabs` e `carousel`. O radar
+`select`, `date-range`, `search`, `button` e `switch`; e as estruturas `container`, `group`, `tabs` e `carousel`; e os widgets de telão `panel-title` (com relógio), `frame`
+e `backdrop` (cor ou gradiente linear). O radar
 precisa de pelo menos três categorias. O `iframe` não tem versão nativa (ADR-014).
 
 Estruturas desenham os filhos (widgets com `parent`) numa grade interna com o breakpoint pela largura do pai ou, no

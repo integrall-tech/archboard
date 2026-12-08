@@ -141,7 +141,7 @@ class DefinicaoDeWidget {
   /// A categoria do catálogo (`control`, `structure`...). Num `control` ligado a variável, `change` grava a variável.
   final String? categoria;
 
-  /// Sem fundo nem borda de cartão, salvo se o estilo do widget pedir (o `group`, ADR-022).
+  /// Sem fundo nem borda de cartão, salvo se o estilo do widget pedir (o `group`, ADR-022, e os de telão).
   final bool semMoldura;
   final Widget Function(BuildContext context, ContextoDoWidget ctx) construir;
 }

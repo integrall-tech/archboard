@@ -34,7 +34,7 @@ CI.
 - [x] 3.2 Gráficos, incluindo funil por desenho próprio
 - [x] 3.3 Tabela de dados e ranking
 - [x] 3.4 Conteúdo, controles e estrutura
-- [ ] 3.5 Widgets de telão
+- [x] 3.5 Widgets de telão
 - [ ] 3.6 Mapa coroplético a partir do GeoJSON registrado
 - [x] 3.7 Comportamento para tipo sem versão nativa, conforme `mobile.unsupported-widget`
 
@@ -55,8 +55,8 @@ CI.
 
 ## 6. Contrato de widget e editor
 
-- [ ] 6.1 Campo de plataformas suportadas na definição de widget
-- [ ] 6.2 Aviso no editor web quando o painel usa widget sem versão nativa
+- [x] 6.1 Campo de plataformas suportadas na definição de widget
+- [x] 6.2 Aviso no editor web quando o painel usa widget sem versão nativa
 
 ## 7. Testes
 

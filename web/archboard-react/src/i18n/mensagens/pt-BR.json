@@ -224,6 +224,7 @@
   "editor.direito.dados": "Dados",
   "editor.direito.estilo": "Estilo",
   "editor.direito.interacao": "Interação",
+  "editor.direito.so-web": "Este widget não aparece no app: só tem versão na web. No app, ele dá lugar a um aviso ou fica oculto, conforme a configuração.",
   "editor.direito.selecione": "Selecione um widget para configurar.",
   "editor.direito.varios": "{n} widgets selecionados",
   "editor.rodape.grade": "Grade de {n} colunas",
