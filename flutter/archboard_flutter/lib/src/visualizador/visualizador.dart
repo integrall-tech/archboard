@@ -4,6 +4,7 @@ library;
 
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -141,7 +142,7 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
 
   /// A publicação na tela veio da guarda, e não do servidor.
   var _publicacaoGuardada = false;
-  String _hoje = dataIso(DateTime.now());
+  String _hoje = dataIso(clock.now());
   var _emPrimeiroPlano = true;
 
   /// Blueprint (tarefa 4.4): um motor por publicação, com os parâmetros do tenant.
@@ -337,7 +338,7 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
     try {
       final r = await widget.api.queryData(
           DataRequest(releaseId: releaseId, widgetId: c.widgetIds.first, dataset: c.dataset, params: c.params));
-      if (_guardar) unawaited(_cache!.gravarDados(releaseId, c.chave, r, DateTime.now()));
+      if (_guardar) unawaited(_cache!.gravarDados(releaseId, c.chave, r, clock.now()));
       return r;
     } catch (e) {
       if (e is ArchBoardProblem && e.code == streamWrongType && !_streams.contains(c.dataset) && mounted) {
@@ -366,7 +367,7 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
 
   void _atualizar() {
     // Dia novo: os períodos mudam, as chaves das chamadas também, e o próximo build sincroniza.
-    final agora = dataIso(DateTime.now());
+    final agora = dataIso(clock.now());
     if (agora != _hoje) {
       setState(() => _hoje = agora);
     } else {
@@ -697,7 +698,7 @@ class _ArchBoardViewerState extends State<ArchBoardViewer> with WidgetsBindingOb
             valores: valores,
             brutos: brutos,
             definir: definirVariavel,
-            hoje: DateTime.now(),
+            hoje: clock.now(),
             traducao: traducao,
             idioma: widget.idioma,
           ),
@@ -990,9 +991,9 @@ class _Celula extends StatelessWidget {
 /// O estado do canal como estado de chamada. O canal não traz o contrato de saída: os campos são as chaves das linhas.
 EstadoDaChamada? _doCanal(EstadoDoCanal? c) {
   if (c == null || (!c.recebido && c.situacao != SituacaoDoCanal.erro)) return const Carregando();
-  if (c.situacao == SituacaoDoCanal.erro) return ComErro(c.erro ?? StateError('stream'), c.atualizadoEm ?? DateTime.now());
+  if (c.situacao == SituacaoDoCanal.erro) return ComErro(c.erro ?? StateError('stream'), c.atualizadoEm ?? clock.now());
   final campos = c.linhas.isEmpty ? const <DataField>[] : [for (final k in c.linhas.last.keys) DataField(field: k)];
-  return Carregado(DataResponse(fields: campos, rows: c.linhas), c.atualizadoEm ?? DateTime.now());
+  return Carregado(DataResponse(fields: campos, rows: c.linhas), c.atualizadoEm ?? clock.now());
 }
 
 class _Mensagem extends StatelessWidget {
