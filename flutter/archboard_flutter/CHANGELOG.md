@@ -1,4 +1,7 @@
-## Não publicado
+## 0.2.0
+
+Conclui o add-flutter-renderer (Fase B): mapa coroplético, testes de imagem, comparação com o web, aparelhos e uso
+sem conexão, e as correções de formato e de gráficos que a comparação encontrou.
 
 - Teste sem conexão e na volta dela com o painel da fase 1 (`test/offline`), e a garantia de que o token do app e os
   dados de tempo real não vão para a guarda. O visualizador lê a hora pelo `clock` (dia corrente, período e hora dos
