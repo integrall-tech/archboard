@@ -1,4 +1,8 @@
-## Não publicado
+## 0.1.0
+
+Primeira versão publicada: a Fase A do add-flutter-renderer, o que o painel comercial pede no app, e o que a
+Fase B já entregou (canvas, tempo real, blueprint, conteúdo, controles, estrutura e telão). O mapa coroplético, o
+campo de plataformas no editor web e os testes visuais ficam para a 0.2.0.
 
 - Telão: `panel-title` (título que cresce com a área, subtítulo e relógio), `frame` (borda, espessura e
   arredondamento) e `backdrop` (cor ou gradiente linear, com opacidade), sem dados e sem a moldura de cartão.
@@ -20,10 +24,6 @@
   `NavegarParaPainel` (slot e variáveis); quem navega é o app.
 - Interpretador Dart da linguagem de expressões do blueprint, porte do TypeScript, com a suíte de conformidade de
   `schema/expressoes/conformidade.json` rodando no CI ao lado do TypeScript e do Java.
-
-## 0.1.0
-
-Primeira versão: a Fase A do add-flutter-renderer, o que o painel comercial pede no app.
 
 - App de exemplo (`example/`), com um painel de demonstração respondido dentro do app ou o painel de um servidor.
 - Pacote criado (add-flutter-renderer, Fase A): tipos do painel gerados do esquema, cliente da API com renovação de
