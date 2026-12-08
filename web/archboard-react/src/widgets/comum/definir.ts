@@ -1,6 +1,7 @@
 // Montagem das definições do catálogo: textos por chave de mensagem (nome, descrição para a IA,
-// papéis, campos do painel direito), plataforma web e os campos comuns de aparência.
+// papéis, campos do painel direito), plataformas e os campos comuns de aparência.
 import type { ComponentType } from 'react';
+import nativos from '../../modelo/gerado/plataformas-flutter.json';
 import type { ConfigField, DataContract, EventSpec, Size, WidgetCategory, WidgetDefinition, WidgetRenderProps } from '../../contrato/widget';
 
 type Role = DataContract['roles'][number];
@@ -8,6 +9,14 @@ type Role = DataContract['roles'][number];
 /** Papel do dataContract com o rótulo pela chave `widget.papel.<key>`. */
 export function role(key: string, type: Role['type'], required: boolean, multiple = false): Role {
   return { key, label: `widget.papel.${key}`, type, required, ...(multiple ? { multiple } : {}) };
+}
+
+/** Tipos com versão nativa no `archboard_flutter` (`schema/plataformas/flutter.json`; ADR-014). */
+const NO_FLUTTER: ReadonlySet<string> = new Set(nativos.tipos);
+
+/** Onde o widget do catálogo tem implementação: sempre na web e, se houver versão nativa, no Flutter. */
+export function platformsOf(type: string): ('web' | 'flutter')[] {
+  return NO_FLUTTER.has(type) ? ['web', 'flutter'] : ['web'];
 }
 
 const fmtOptions = (['number', 'integer', 'currency', 'percent', 'compact'] as const)
@@ -51,7 +60,7 @@ export function catalogWidget<P>(w: CatalogWidget<P>): WidgetDefinition<P> {
     defaultProps: w.defaultProps,
     ...(w.roles ? { dataContract: { roles: w.roles } } : {}),
     ...(w.acceptsStream ? { acceptsStream: true } : {}),
-    platforms: ['web'],
+    platforms: platformsOf(w.type),
     actions: [],
     events: w.events ?? [],
     configSchema: { tabs: [{ key: 'aparencia', label: 'widget.config.aparencia', fields: w.fields }] },
