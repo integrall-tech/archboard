@@ -22,7 +22,20 @@ ArchBoardViewer(api: api, slot: 'vendax.comercial', idioma: 'pt-BR');
 
 Widgets nativos: `kpi-card`, `counter`, `gauge` e `ring-progress`; os doze gráficos da v1 (`line`, `area`, `column`,
 `bar`, `stacked`, `grouped`, `pie`, `donut`, `radar`, `scatter`, `funnel` e `combo`, com o `fl_chart`; o funil é
-desenho próprio); `data-table` e `ranking`. O radar precisa de pelo menos três categorias.
+desenho próprio); `data-table` e `ranking`; os de conteúdo `rich-text`, `date-time`, `marquee` e `image`; os controles
+`select`, `date-range`, `search`, `button` e `switch`; e as estruturas `container`, `group`, `tabs` e `carousel`. O radar
+precisa de pelo menos três categorias. O `iframe` não tem versão nativa (ADR-014).
+
+Estruturas desenham os filhos (widgets com `parent`) numa grade interna com o breakpoint pela largura do pai ou, no
+canvas, em pixels relativos ao pai. Controles ligados a uma variável (`props.variable`) mostram o valor e as opções dela
+e gravam a escolha, como os filtros. A imagem vem do repositório do tenant pelo cliente da API, com o token, e fica só
+em memória. No texto rico, só link `https` vira link, e quem abre é o app:
+
+```dart
+ArchBoardViewer(api: api, slot: 'vendax.comercial', aoAbrirLink: (uri) => launchUrl(uri));
+```
+
+O carrossel e o letreiro param com as animações desligadas no aparelho e, em movimento, têm botão de pausa.
 
 Widgets do app entram pelo mesmo contrato, por `type`, e substituem os nativos de mesmo nome
 (`widgets: [DefinicaoDeWidget(...)]`). Widget sem versão nativa segue o parâmetro `mobile.unsupported-widget` do

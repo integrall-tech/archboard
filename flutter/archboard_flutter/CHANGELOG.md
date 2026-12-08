@@ -1,5 +1,10 @@
 ## Não publicado
 
+- Conteúdo, controles e estrutura: `rich-text` (markdown restrito, só link `https`, aberto pelo app em `aoAbrirLink`),
+  `date-time`, `marquee` (com pausa), `image` (arquivo do repositório do tenant, só em memória); `select`, `date-range`,
+  `search` (grava 300 ms depois da última tecla), `button` e `switch` ligados às variáveis; `container`, `group` (sem
+  moldura), `tabs` e `carousel`, com os filhos numa grade interna ou em pixels relativos ao pai no canvas. Os filhos
+  pedem dados como os widgets de topo, e o popup de grupo do blueprint passa a mostrar o grupo nativo.
 - Canvas livre: a tela fixa do painel escalada com o ajuste (`contain`, `cover`, `stretch`), widgets em pixels com
   rotação e camada, fundo em cor ou gradiente linear, e tela cheia sem as barras do sistema (o voltar do aparelho sai).
 - Tempo real: cliente SSE próprio sobre o `http` (cabeçalhos do app, `Last-Event-ID`, novo token depois de 401) e um

@@ -33,7 +33,7 @@ CI.
 - [x] 3.1 Indicadores
 - [x] 3.2 Gráficos, incluindo funil por desenho próprio
 - [x] 3.3 Tabela de dados e ranking
-- [ ] 3.4 Conteúdo, controles e estrutura
+- [x] 3.4 Conteúdo, controles e estrutura
 - [ ] 3.5 Widgets de telão
 - [ ] 3.6 Mapa coroplético a partir do GeoJSON registrado
 - [x] 3.7 Comportamento para tipo sem versão nativa, conforme `mobile.unsupported-widget`

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -41,6 +42,14 @@ class ArchBoardApi {
 
   /// Os valores efetivos que o visualizador usa (`mobile.offline-cache`, limites das expressões...).
   Future<Map<String, dynamic>> viewerSettings() => _chamar('GET', '/settings/viewer');
+
+  /// O conteúdo de um arquivo do repositório do tenant (widget `image`), pelo id. Fica só em memória: o pacote não
+  /// grava arquivo no aparelho, e URL externa nunca é usada.
+  Future<Uint8List> arquivo(String id) async {
+    final resposta = await _responder('GET', '/assets/${Uri.encodeComponent(id)}', null, aceitar: '*/*');
+    if (resposta.statusCode >= 400) _ler(resposta);
+    return resposta.bodyBytes;
+  }
 
   /// Abre o canal de tempo real de um dataset `stream` (RFC-002, seções 4.1 e 8) e chama [aoEvento] a cada evento até
   /// o servidor fechar. Termina sem erro quando [cancelado] completa. Recusa do servidor vem como [ArchBoardProblem]
@@ -100,17 +109,20 @@ class ArchBoardApi {
 
   void close() => _http.close();
 
-  Future<Map<String, dynamic>> _chamar(String metodo, String caminho, [Object? corpo]) async {
-    var resposta = await _enviar(metodo, caminho, corpo, await token());
+  Future<Map<String, dynamic>> _chamar(String metodo, String caminho, [Object? corpo]) async =>
+      _ler(await _responder(metodo, caminho, corpo));
+
+  Future<http.Response> _responder(String metodo, String caminho, Object? corpo, {String? aceitar}) async {
+    var resposta = await _enviar(metodo, caminho, corpo, await token(), aceitar);
     if (resposta.statusCode == 401) {
       // Token expirado: o app fornece outro, e a chamada se repete uma vez só.
-      resposta = await _enviar(metodo, caminho, corpo, await token(renovar: true));
+      resposta = await _enviar(metodo, caminho, corpo, await token(renovar: true), aceitar);
     }
-    return _ler(resposta);
+    return resposta;
   }
 
-  Future<http.Response> _enviar(String metodo, String caminho, Object? corpo, String? tokenAtual) async {
-    final cabecalhos = <String, String>{'Accept': 'application/json, $_problemJson'};
+  Future<http.Response> _enviar(String metodo, String caminho, Object? corpo, String? tokenAtual, String? aceitar) async {
+    final cabecalhos = <String, String>{'Accept': '${aceitar ?? 'application/json'}, $_problemJson'};
     if (locale != null) cabecalhos['Accept-Language'] = locale!;
     if (tokenAtual != null && tokenAtual.isNotEmpty) cabecalhos['Authorization'] = 'Bearer $tokenAtual';
     if (corpo != null) cabecalhos['Content-Type'] = 'application/json';

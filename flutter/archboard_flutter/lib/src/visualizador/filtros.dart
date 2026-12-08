@@ -152,7 +152,7 @@ class BarraDeFiltros extends StatelessWidget {
           onTap: () async {
             final novo = await showDialog<Set<String>>(
               context: context,
-              builder: (_) => _EscolhaMultipla(titulo: rotulo, opcoes: opcoes, escolhidos: sel),
+              builder: (_) => EscolhaMultipla(titulo: rotulo, opcoes: opcoes, escolhidos: sel),
             );
             if (novo != null) definir(v.key, novo.isEmpty ? null : [for (final o in opcoes) if (novo.contains(o.valor)) o.valor]);
           },
@@ -207,17 +207,18 @@ class BarraDeFiltros extends StatelessWidget {
   }
 }
 
-class _EscolhaMultipla extends StatefulWidget {
-  const _EscolhaMultipla({required this.titulo, required this.opcoes, required this.escolhidos});
+/// Diálogo de escolha de várias opções; devolve as escolhidas ao confirmar (filtros e controle `select` múltiplo).
+class EscolhaMultipla extends StatefulWidget {
+  const EscolhaMultipla({super.key, required this.titulo, required this.opcoes, required this.escolhidos});
   final String titulo;
   final List<OpcaoDeFiltro> opcoes;
   final Set<String> escolhidos;
 
   @override
-  State<_EscolhaMultipla> createState() => _EscolhaMultiplaState();
+  State<EscolhaMultipla> createState() => _EscolhaMultiplaState();
 }
 
-class _EscolhaMultiplaState extends State<_EscolhaMultipla> {
+class _EscolhaMultiplaState extends State<EscolhaMultipla> {
   late final Set<String> _sel = {...widget.escolhidos};
 
   @override
