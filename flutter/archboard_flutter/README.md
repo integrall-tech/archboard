@@ -3,8 +3,8 @@
 Visualizador nativo de painéis do [ArchBoard](https://github.com/integrall-tech/archboard) para Flutter (ADR-014). Lê o
 mesmo JSON do painel e consome a mesma API do visualizador web; o editor continua só na web.
 
-Feito no pacote `add-flutter-renderer`, em duas fases: a Fase A e parte da Fase B saíram na 0.1.0; o mapa coroplético
-e os testes de imagem vêm na próxima versão.
+Feito no pacote `add-flutter-renderer`, em duas fases: a Fase A e parte da Fase B saíram na 0.1.0; a 0.2.0 conclui a
+Fase B, com o mapa coroplético e os testes de imagem, de comparação com o web, de aparelhos e sem conexão.
 
 | Celular | Celular, tema escuro | Mapa por UF |
 | --- | --- | --- |
