@@ -1,5 +1,7 @@
 ## Não publicado
 
+- Telão: `panel-title` (título que cresce com a área, subtítulo e relógio), `frame` (borda, espessura e
+  arredondamento) e `backdrop` (cor ou gradiente linear, com opacidade), sem dados e sem a moldura de cartão.
 - Conteúdo, controles e estrutura: `rich-text` (markdown restrito, só link `https`, aberto pelo app em `aoAbrirLink`),
   `date-time`, `marquee` (com pausa), `image` (arquivo do repositório do tenant, só em memória); `select`, `date-range`,
   `search` (grava 300 ms depois da última tecla), `button` e `switch` ligados às variáveis; `container`, `group` (sem
