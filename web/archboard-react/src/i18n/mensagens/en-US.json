@@ -224,6 +224,7 @@
   "editor.direito.dados": "Data",
   "editor.direito.estilo": "Style",
   "editor.direito.interacao": "Interaction",
+  "editor.direito.so-web": "This widget does not appear in the app: it only has a web version. In the app, a notice takes its place or it is hidden, depending on the settings.",
   "editor.direito.selecione": "Select a widget to configure.",
   "editor.direito.varios": "{n} widgets selected",
   "editor.rodape.grade": "{n}-column grid",

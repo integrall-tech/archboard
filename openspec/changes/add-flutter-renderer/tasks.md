@@ -55,8 +55,8 @@ CI.
 
 ## 6. Contrato de widget e editor
 
-- [ ] 6.1 Campo de plataformas suportadas na definição de widget
-- [ ] 6.2 Aviso no editor web quando o painel usa widget sem versão nativa
+- [x] 6.1 Campo de plataformas suportadas na definição de widget
+- [x] 6.2 Aviso no editor web quando o painel usa widget sem versão nativa
 
 ## 7. Testes
 

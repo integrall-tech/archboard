@@ -224,6 +224,7 @@
   "editor.direito.dados": "Datos",
   "editor.direito.estilo": "Estilo",
   "editor.direito.interacao": "Interacción",
+  "editor.direito.so-web": "Este widget no aparece en la aplicación: solo tiene versión web. En la aplicación, se muestra un aviso en su lugar o queda oculto, según la configuración.",
   "editor.direito.selecione": "Seleccione un widget para configurar.",
   "editor.direito.varios": "{n} widgets seleccionados",
   "editor.rodape.grade": "Cuadrícula de {n} columnas",
