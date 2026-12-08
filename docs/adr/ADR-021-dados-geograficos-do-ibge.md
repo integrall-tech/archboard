@@ -34,7 +34,7 @@ A política de licenças (CONSTITUTION, ADR-010) trata de software: MIT, Apache-
 | Não embutir nenhum recorte; o hospedeiro informa todos | Contraria o ADR-015 ("vêm de fábrica") |
 | Arquivo oficial versionado (`BR_UF_2025.zip`, shapefile) simplificado no build | Exige ferramenta de conversão e simplificação; a API já entrega a malha simplificada |
 
-## Adendo de 08/12/2026 — Recorte de UF no pacote Flutter (proposto)
+## Adendo de 08/12/2026 — Recorte de UF no pacote Flutter
 
 O ADR-014 manda o `archboard_flutter` desenhar o mapa coroplético "a partir do GeoJSON registrado" (tarefa 3.6 do `add-flutter-renderer`). A decisão 2 acima embute o recorte de UF só no pacote React. Este adendo propõe estender a decisão ao pacote Flutter, publicado no pub.dev:
 
@@ -43,4 +43,4 @@ O ADR-014 manda o `archboard_flutter` desenhar o mapa coroplético "a partir do 
 3. **Municípios** chegam como no web, pelo parâmetro `maps.geojson` da RFC-005: o `ArchBoardViewer` recebe `geojson` (identificador → GeoJSON já decodificado), com a chave `br-municipios`, informado pelo app. O pacote não embute a malha municipal.
 4. **Desenho próprio**, sem dependência nova: os polígonos são desenhados com `CustomPainter` (projeção equirretangular com correção pelo cosseno da latitude média), e o toque usa o mesmo teste de ponto em polígono do desenho.
 
-Consequência: o pacote Flutter cresce cerca de 106 KB. Alternativa recusada: não embutir e exigir que o app informe também o recorte de UF, o que contraria o ADR-015 ("vêm de fábrica") e deixaria o mapa do web e o do app com comportamentos diferentes. [inferência: decisão pendente do decisor]
+Consequência: o pacote Flutter cresce cerca de 106 KB. Alternativa recusada: não embutir e exigir que o app informe também o recorte de UF, o que contraria o ADR-015 ("vêm de fábrica") e deixaria o mapa do web e o do app com comportamentos diferentes. Decisão do decisor em 08/12/2026, aprovada no merge do PR #160 [confirmado]. Implementado na tarefa 3.6; a conferência das duas cópias é o teste `test/visualizador/mapa_test.dart` do pacote Flutter, que roda no CI.

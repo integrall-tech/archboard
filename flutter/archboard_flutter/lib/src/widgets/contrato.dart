@@ -65,6 +65,7 @@ class ContextoDoWidget {
     this.filhos = _semFilhos,
     this.arquivo,
     this.abrirLink,
+    this.recortes = const {},
   });
 
   final DashboardWidget widget;
@@ -91,6 +92,9 @@ class ContextoDoWidget {
 
   /// Abre um link `https` do texto rico; quem abre é o app. Nulo: o link aparece, sem ação.
   final void Function(Uri link)? abrirLink;
+
+  /// Recortes geográficos informados pelo app, por identificador (`maps.geojson`, RFC-005): `br-municipios`.
+  final Map<String, Object?> recortes;
 
   Map<String, dynamic> get props => extras.isEmpty ? (widget.props ?? const {}) : {...?widget.props, ...extras};
 
