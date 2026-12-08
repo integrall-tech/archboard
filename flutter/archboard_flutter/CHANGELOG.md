@@ -1,5 +1,10 @@
 ## Não publicado
 
+- Comparação web × Flutter das telas `viewer` e `display` (`test/comparacao`): os mesmos painéis e dados mostram os
+  mesmos valores nos dois lados.
+- Percentual e número compacto como no web: até uma casa decimal, sem zero à direita (`71%`, `R$ 0`, `184,3 mil`).
+- Gráfico de linha e de área: o eixo de valores parte do zero, como no web.
+- Barras deitadas (`bar`): nome inteiro da categoria à esquerda, valores embaixo e espessura pela altura.
 - Teste de imagem de cada widget nativo nos dois temas (`test/visual`), com os dados do protótipo e referências do Linux
   (`tool/visual_docker.sh`). Os widgets de data e relógio passam a ler a hora pelo `clock`, que o teste fixa.
 - Capturas de tela no README e no pub.dev (campo `screenshots`), geradas por `example/test_capturas` com os painéis de

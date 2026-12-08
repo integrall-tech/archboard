@@ -71,7 +71,7 @@ void main() {
         ctx('gauge', {'format': 'currency'}, vendas, ligacao: {'value': 'valor', 'target': 'meta'}),
       );
       expect(l.percentual, 60);
-      expect(l.textoDoPercentual, '60,0%');
+      expect(l.textoDoPercentual, '60%');
       expect(l.textoDaMeta, 'da meta de R\$ 1.500,00');
     });
 
@@ -95,9 +95,9 @@ void main() {
           _montar(ctx(tipo, {'title': 'Meta'}, vendas, ligacao: {'value': 'valor', 'target': 'meta'}, idioma: 'en-US')),
         );
         await tester.pumpAndSettle();
-        expect(find.text('60.0%'), findsOneWidget);
+        expect(find.text('60%'), findsOneWidget);
         expect(find.text('of the 1,500 target'), findsOneWidget);
-        expect(find.bySemanticsLabel('60.0%, of the 1,500 target'), findsOneWidget);
+        expect(find.bySemanticsLabel('60%, of the 1,500 target'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }

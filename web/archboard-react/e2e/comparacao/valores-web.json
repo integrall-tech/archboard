@@ -1,0 +1,178 @@
+{
+  "viewer": {
+    "kpi-faturamento": [
+      "Faturamento",
+      "R$ 1.284.300",
+      "▲ 8,4% vs. outubro"
+    ],
+    "kpi-pedidos": [
+      "Pedidos",
+      "3.412",
+      "▲ 5,1% vs. outubro"
+    ],
+    "kpi-ticket": [
+      "Ticket médio",
+      "R$ 376,41",
+      "▲ 3,1% vs. outubro"
+    ],
+    "kpi-positivacao": [
+      "Positivação",
+      "71%",
+      "▼ 1,8 p.p. vs. outubro"
+    ],
+    "chart-por-dia": [
+      "Faturamento por dia",
+      "R$ 0",
+      "R$ 10 mil",
+      "R$ 20 mil",
+      "R$ 30 mil",
+      "R$ 40 mil",
+      "R$ 50 mil",
+      "R$ 60 mil",
+      "R$ 70 mil",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20",
+      "21",
+      "22",
+      "23",
+      "24",
+      "25",
+      "26",
+      "27",
+      "28"
+    ],
+    "chart-por-familia": [
+      "Vendas por família",
+      "Bebidas 34%",
+      "Frios 23%",
+      "Mercearia 21%",
+      "Limpeza 12%",
+      "Congelados 10%"
+    ],
+    "ranking-vendedores": [
+      "Ranking de vendedores",
+      "1",
+      "Ana Prado",
+      "R$ 184 mil",
+      "2",
+      "Bruno Tavares",
+      "R$ 172 mil",
+      "3",
+      "Carla Nunes",
+      "R$ 158 mil",
+      "4",
+      "Diego Rocha",
+      "R$ 142 mil",
+      "5",
+      "Elisa Moraes",
+      "R$ 131 mil",
+      "6",
+      "Fábio Lins",
+      "R$ 119 mil"
+    ],
+    "metas-supervisor": [
+      "Meta por supervisor",
+      "Equipe Norte",
+      "Equipe Sul",
+      "Equipe Oeste",
+      "Equipe Centro",
+      "R$ 0",
+      "R$ 100 mil",
+      "R$ 200 mil",
+      "R$ 300 mil",
+      "R$ 400 mil",
+      "R$ 500 mil",
+      "86%",
+      "95%",
+      "77%",
+      "91%",
+      "realizado",
+      "Meta"
+    ],
+    "gauge-meta": [
+      "Meta do mês",
+      "86,8%",
+      "da meta de R$ 1.480.000"
+    ]
+  },
+  "display": {
+    "titulo-telao": [
+      "Distribuidora Aurora · vendas ao vivo",
+      "Novembro de 2026",
+      "10:00"
+    ],
+    "kpi-faturamento": [
+      "Faturamento",
+      "R$ 1.284.300",
+      "▲ 8,4% vs. outubro"
+    ],
+    "kpi-pedidos": [
+      "Pedidos",
+      "3.412",
+      "▲ 5,1% vs. outubro"
+    ],
+    "chart-por-dia": [
+      "Faturamento por dia",
+      "R$ 0",
+      "R$ 10 mil",
+      "R$ 20 mil",
+      "R$ 30 mil",
+      "R$ 40 mil",
+      "R$ 50 mil",
+      "R$ 60 mil",
+      "R$ 70 mil",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20",
+      "21",
+      "22",
+      "23",
+      "24",
+      "25",
+      "26",
+      "27",
+      "28"
+    ],
+    "chart-por-familia": [
+      "Vendas por família",
+      "Bebidas 34%",
+      "Frios 23%",
+      "Mercearia 21%",
+      "Limpeza 12%",
+      "Congelados 10%"
+    ],
+    "ranking-vendedores": [
+      "Ranking de vendedores",
+      "1",
+      "Ana Prado",
+      "R$ 184 mil",
+      "2",
+      "Bruno Tavares",
+      "R$ 172 mil",
+      "3",
+      "Carla Nunes",
+      "R$ 158 mil",
+      "4",
+      "Diego Rocha",
+      "R$ 142 mil",
+      "5",
+      "Elisa Moraes",
+      "R$ 131 mil",
+      "6",
+      "Fábio Lins",
+      "R$ 119 mil"
+    ],
+    "gauge-meta": [
+      "Meta do mês",
+      "86,8%",
+      "da meta de R$ 1.480.000"
+    ]
+  }
+}
