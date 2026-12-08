@@ -7,6 +7,19 @@ homepage: https://github.com/integrall-tech/archboard
 repository: https://github.com/integrall-tech/archboard/tree/main/flutter/archboard_flutter
 issue_tracker: https://github.com/integrall-tech/archboard/issues
 
+# Capturas do pub.dev, geradas por example/test_capturas com os painéis de demonstração do exemplo.
+screenshots:
+  - description: Painel comercial no celular, com filtro de período, indicadores, meta e positivação.
+    path: doc/screenshots/celular-claro.png
+  - description: O mesmo painel no tema escuro, que segue o do app.
+    path: doc/screenshots/celular-escuro.png
+  - description: Painel comercial no tablet, na grade do breakpoint pela largura.
+    path: doc/screenshots/tablet.png
+  - description: Telão em canvas de 1920 x 1080, com fundo em gradiente, título com relógio e ranking.
+    path: doc/screenshots/telao.png
+  - description: Mapa coroplético por UF, com o recorte do IBGE embutido no pacote.
+    path: doc/screenshots/mapa.png
+
 environment:
   sdk: ^3.11.0
   flutter: ">=3.41.0"

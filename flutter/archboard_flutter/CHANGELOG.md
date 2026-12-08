@@ -1,5 +1,9 @@
 ## Não publicado
 
+- Capturas de tela no README e no pub.dev (campo `screenshots`), geradas por `example/test_capturas` com os painéis de
+  demonstração do exemplo; o exemplo ganha um menu com os painéis comercial, telão e mapa por UF.
+- Gráficos: o eixo de valores usa um intervalo redondo para umas cinco divisões, como o ECharts do web, e reserva a
+  largura do maior rótulo, numa linha só. Antes, num gráfico alto, o eixo marcava a cada ~30 px e os rótulos quebravam.
 - Mapa coroplético (`choropleth-br`) por desenho próprio: por UF, com o recorte do IBGE embutido no pacote (cópia
   idêntica da do pacote React, ADR-021 e adendo), ou por município, com o GeoJSON informado pelo app no novo parâmetro
   `geojson` (chave `br-municipios`). Escala de cor da paleta, legenda, crédito "Fonte: IBGE" visível e `select` pelo

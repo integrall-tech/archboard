@@ -3,9 +3,18 @@
 Visualizador nativo de painéis do [ArchBoard](https://github.com/integrall-tech/archboard) para Flutter (ADR-014). Lê o
 mesmo JSON do painel e consome a mesma API do visualizador web; o editor continua só na web.
 
-Em construção no pacote `add-flutter-renderer`, em duas fases. A Fase A traz o cliente da API, os tipos do painel, os
-idiomas (pt-BR, en-US, es), a grade, os indicadores, os gráficos principais, a tabela e o ranking, as variáveis e os
-filtros, e o cache offline.
+Feito no pacote `add-flutter-renderer`, em duas fases: a Fase A e parte da Fase B saíram na 0.1.0; o mapa coroplético
+e os testes de imagem vêm na próxima versão.
+
+| Celular | Celular, tema escuro | Mapa por UF |
+| --- | --- | --- |
+| ![Painel comercial no celular](https://raw.githubusercontent.com/integrall-tech/archboard/main/flutter/archboard_flutter/doc/screenshots/celular-claro.png) | ![Painel comercial no celular, tema escuro](https://raw.githubusercontent.com/integrall-tech/archboard/main/flutter/archboard_flutter/doc/screenshots/celular-escuro.png) | ![Mapa de vendas por UF](https://raw.githubusercontent.com/integrall-tech/archboard/main/flutter/archboard_flutter/doc/screenshots/mapa.png) |
+
+![Painel comercial no tablet](https://raw.githubusercontent.com/integrall-tech/archboard/main/flutter/archboard_flutter/doc/screenshots/tablet.png)
+
+![Telão em canvas de 1920 × 1080](https://raw.githubusercontent.com/integrall-tech/archboard/main/flutter/archboard_flutter/doc/screenshots/telao.png)
+
+As imagens são geradas pelos painéis de demonstração do exemplo: `cd example && flutter test test_capturas`.
 
 ## Uso
 
