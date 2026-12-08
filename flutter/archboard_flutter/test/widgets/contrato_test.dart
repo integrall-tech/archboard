@@ -37,7 +37,10 @@ void main() {
     test('formatos no idioma do app', () {
       expect(formatarNumero(1234.5, formato: 'currency', unidade: 'BRL', idioma: 'pt-BR'), 'R\$ 1.234,50');
       expect(formatarNumero(1234.5, formato: 'integer', idioma: 'en-US'), '1,235');
-      expect(formatarNumero(71, formato: 'percent', idioma: 'pt-BR'), '71,0%');
+      expect(formatarNumero(71, formato: 'percent', idioma: 'pt-BR'), '71%');
+      expect(formatarNumero(86.83, formato: 'percent', idioma: 'pt-BR'), '86,8%');
+      expect(formatarNumero(0, formato: 'compact', unidade: 'BRL', idioma: 'pt-BR'), 'R\$\u00a00');
+      expect(formatarNumero(184320, formato: 'compact', idioma: 'pt-BR'), '184,3\u00a0mil');
       expect(formatarNumero(1.5, idioma: 'es'), '1,5');
       expect(formatarNumero('x', idioma: 'pt-BR'), '—');
     });

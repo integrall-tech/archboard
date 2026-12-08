@@ -181,10 +181,14 @@ double _larguraDoEixo(FormatosDoGrafico f, ({double min, double max}) faixa) {
 }
 
 /// Os rótulos dos eixos: valores à esquerda (compactos) e categorias embaixo, pulando para caber na largura.
+///
+/// [deitado]: o gráfico girado um quarto de volta (barras deitadas, `rotationQuarterTurns: 1`), em que o lado de baixo
+/// vira o esquerdo e o direito vira o de baixo. Como no web, as categorias ficam à esquerda, com o nome inteiro, e os
+/// valores embaixo; [largura] é então a altura do gráfico, pela qual as categorias se espaçam.
 FlTitlesData _titulos(TemaDoPainel tema, List<String> categorias, FormatosDoGrafico f, double largura,
     {FormatosDoGrafico? direita, bool categoriasEmX = true, ({double min, double max})? faixa,
-    ({double min, double max})? faixaDireita}) {
-  final passo = math.max(1, (categorias.length * 56 / math.max(1, largura)).ceil());
+    ({double min, double max})? faixaDireita, bool deitado = false, double larguraDasCategorias = 0}) {
+  final passo = math.max(1, (categorias.length * (deitado ? 18 : 56) / math.max(1, largura)).ceil());
   Widget categoria(double v, TitleMeta meta) {
     final i = v.round();
     if ((v - i).abs() > 0.01 || i < 0 || i >= categorias.length || i % passo != 0) return const SizedBox.shrink();
@@ -197,7 +201,7 @@ FlTitlesData _titulos(TemaDoPainel tema, List<String> categorias, FormatosDoGraf
   AxisTitles valores(FormatosDoGrafico fmt, ({double min, double max})? fx) => AxisTitles(
         sideTitles: SideTitles(
           showTitles: true,
-          reservedSize: fx == null ? 44 : _larguraDoEixo(fmt, fx),
+          reservedSize: deitado ? 22 : (fx == null ? 44 : _larguraDoEixo(fmt, fx)),
           interval: fx == null ? null : intervaloDoEixo(fx),
           getTitlesWidget: (v, meta) => v == meta.max || v == meta.min && v != 0
               ? const SizedBox.shrink()
@@ -208,9 +212,13 @@ FlTitlesData _titulos(TemaDoPainel tema, List<String> categorias, FormatosDoGraf
         ),
       );
   final eixoDasCategorias = AxisTitles(
-    sideTitles: SideTitles(showTitles: true, reservedSize: 24, interval: 1, getTitlesWidget: categoria),
+    sideTitles: SideTitles(
+        showTitles: true, reservedSize: deitado ? larguraDasCategorias : 24, interval: 1, getTitlesWidget: categoria),
   );
   const nada = AxisTitles();
+  if (deitado) {
+    return FlTitlesData(topTitles: nada, leftTitles: nada, rightTitles: valores(f, faixa), bottomTitles: eixoDasCategorias);
+  }
   return FlTitlesData(
     topTitles: nada,
     rightTitles: direita == null ? nada : valores(direita, faixaDireita),
@@ -239,7 +247,7 @@ Widget _legenda(TemaDoPainel tema, List<String> nomes) => Padding(
 /// O que cada tipo desenha: o gráfico, os nomes da legenda (vazio sem legenda) e os números do resumo.
 typedef _Desenho = ({Widget grafico, List<String> legenda, List<num> valores, int itens, FormatosDoGrafico formatos});
 
-_Desenho _cartesiano(ContextoDoWidget ctx, TemaDoPainel tema, String tipo, double largura) {
+_Desenho _cartesiano(ContextoDoWidget ctx, TemaDoPainel tema, String tipo, double largura, double altura) {
   final cat = ctx.papeis.campo('category');
   final campos = ctx.papeis.campos['value'] ?? const <String>[];
   final t = tabular(ctx.dados.rows, cat, campos, ctx.papeis.campo('series'));
@@ -262,13 +270,21 @@ _Desenho _cartesiano(ContextoDoWidget ctx, TemaDoPainel tema, String tipo, doubl
           else
             ..._numeros(series),
           ...?meta?.whereType<num>(),
-        ], comZero: !linhaOuArea);
+        ]);
   final intervalo = intervaloDoEixo(faixa);
-  final titulos = _titulos(tema, t.categorias, f, largura, faixa: faixa);
+  final deitado = tipo == 'bar';
+  // Barras deitadas: o nome inteiro da categoria à esquerda, como no web, até 40% da largura.
+  final larguraDasCategorias = deitado
+      ? math.min(largura * 0.4, t.categorias.fold<int>(0, (m, c) => math.max(m, c.length)) * 6.5 + 10)
+      : 0.0;
+  final titulos = _titulos(tema, t.categorias, f, deitado ? altura : largura,
+      faixa: faixa, deitado: deitado, larguraDasCategorias: larguraDasCategorias);
 
-  if (tipo == 'line' || tipo == 'area') {
+  if (linhaOuArea) {
     final grafico = LineChart(LineChartData(
       minX: n <= 1 ? -0.5 : 0,
+      // Como no web (ECharts), o eixo de valores parte do zero.
+      minY: faixa.min,
       maxX: n <= 1 ? 0.5 : (n - 1).toDouble(),
       gridData: _grade(tema, intervalo),
       borderData: FlBorderData(show: false),
@@ -303,10 +319,11 @@ _Desenho _cartesiano(ContextoDoWidget ctx, TemaDoPainel tema, String tipo, doubl
     return (grafico: grafico, legenda: nomes, valores: _numeros(t.series), itens: n, formatos: f);
   }
 
-  // Colunas, barras (deitadas), agrupadas e empilhadas.
-  final deitado = tipo == 'bar';
+  // Colunas, barras (deitadas), agrupadas e empilhadas. A espessura sai do espaço de cada categoria: a largura, nas
+  // colunas; a altura, nas barras deitadas.
   final porGrupo = empilhado ? 1 : series.length;
-  final larguraDaBarra = math.min(48.0, math.max(4.0, largura / math.max(1, n) / (porGrupo + 1)));
+  final espaco = deitado ? altura : largura;
+  final larguraDaBarra = math.min(48.0, math.max(4.0, espaco / math.max(1, n) / (porGrupo + 1)));
   final grupos = <BarChartGroupData>[];
   for (var j = 0; j < n; j++) {
     final hastes = <BarChartRodData>[];
@@ -675,7 +692,8 @@ Widget _grafico(BuildContext context, ContextoDoWidget ctx, String tipo) {
         'radar' => _radar(ctx, tema),
         'scatter' => _dispersao(ctx, tema, largura),
         'combo' => _combinado(ctx, tema, largura),
-        _ => _cartesiano(ctx, tema, tipo, largura),
+        // A altura do gráfico, sem o título e a legenda (aproximados).
+        _ => _cartesiano(ctx, tema, tipo, largura, math.max(0.0, c.maxHeight - 56)),
       };
       return Semantics(
         label: resumoDoGrafico(ctx, tipo, d.valores, d.formatos, d.itens),
