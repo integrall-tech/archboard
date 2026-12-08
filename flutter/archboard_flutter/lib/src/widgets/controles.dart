@@ -5,6 +5,7 @@ library;
 
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 
 import '../visualizador/filtros.dart';
@@ -74,7 +75,7 @@ Widget _select(BuildContext context, ContextoDoWidget ctx) {
 // ── date-range ───────────────────────────────────────────────────────────────
 
 Widget _periodo(BuildContext context, ContextoDoWidget ctx) {
-  final opcoes = opcoesDePeriodo(DateTime.now(), ctx.idioma, ctx.traducao);
+  final opcoes = opcoesDePeriodo(clock.now(), ctx.idioma, ctx.traducao);
   final valor = ctx.props['value'];
   final escolhido = valor is String && opcoes.any((o) => o.valor == valor) ? valor : null;
   return _envolver(_lista(ctx, opcoes, escolhido, (x) {

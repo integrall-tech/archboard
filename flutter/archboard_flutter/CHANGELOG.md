@@ -1,5 +1,7 @@
 ## Não publicado
 
+- Teste de imagem de cada widget nativo nos dois temas (`test/visual`), com os dados do protótipo e referências do Linux
+  (`tool/visual_docker.sh`). Os widgets de data e relógio passam a ler a hora pelo `clock`, que o teste fixa.
 - Capturas de tela no README e no pub.dev (campo `screenshots`), geradas por `example/test_capturas` com os painéis de
   demonstração do exemplo; o exemplo ganha um menu com os painéis comercial, telão e mapa por UF.
 - Gráficos: o eixo de valores usa um intervalo redondo para umas cinco divisões, como o ECharts do web, e reserva a

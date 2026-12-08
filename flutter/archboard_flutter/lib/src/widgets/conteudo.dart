@@ -5,6 +5,7 @@ library;
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -231,7 +232,7 @@ class _DataHora extends StatefulWidget {
 
 /// Atualiza a cada segundo ou na virada de cada minuto.
 class _DataHoraState extends State<_DataHora> {
-  var _agora = DateTime.now();
+  var _agora = clock.now();
   Timer? _timer;
 
   bool get _segundos => widget.ctx.props['seconds'] == true;
@@ -250,11 +251,11 @@ class _DataHoraState extends State<_DataHora> {
 
   void _agendar() {
     _timer?.cancel();
-    final d = DateTime.now();
+    final d = clock.now();
     final espera = _segundos ? 1000 - d.millisecond : 60000 - (d.second * 1000 + d.millisecond);
     _timer = Timer(Duration(milliseconds: espera < 50 ? 50 : espera), () {
       if (!mounted) return;
-      setState(() => _agora = DateTime.now());
+      setState(() => _agora = clock.now());
       _agendar();
     });
   }
