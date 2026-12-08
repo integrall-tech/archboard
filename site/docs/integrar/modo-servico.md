@@ -54,7 +54,7 @@ services:
       POSTGRES_PASSWORD: ${ARCHBOARD_DB_PASSWORD}
     volumes: [archboard-db:/var/lib/postgresql/data]
   archboard:
-    image: ghcr.io/integrall-tech/archboard-server:0.7.0
+    image: ghcr.io/integrall-tech/archboard-server:0.8.0
     depends_on: [db]
     ports: ["8080:8080"]
     environment:

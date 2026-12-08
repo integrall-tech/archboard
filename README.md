@@ -117,7 +117,7 @@ Coordenadas Maven: `tech.integrall.archboard:<módulo>`.
 Para produtos que não são Java, a imagem traz a API, a aplicação web e as migrações:
 
 ```sh
-docker pull ghcr.io/integrall-tech/archboard-server:0.7.0
+docker pull ghcr.io/integrall-tech/archboard-server:0.8.0
 ```
 
 Ela precisa de um Postgres e de um provedor OIDC. Variáveis, exemplo com Docker Compose, saúde e incorporação por iframe estão em [docs/referencia/modo-servico.md](docs/referencia/modo-servico.md).
@@ -186,7 +186,7 @@ O projeto segue Spec-Driven Development. Antes de qualquer código, leia [`CONST
 | 5 | `add-http-and-stream-datasets` | Datasets HTTP, WebSocket e MQTT | Concluído (Java e React 0.4.0) |
 | 6 | `add-blueprint` | Interações por blueprint e linguagem de expressões | Concluído (Java e React 0.5.0) |
 | 7 | `add-design-assistant` | Assistente de IA no designer | Concluído (Java e React 0.6.0) |
-| 8 | `add-templates-packages-server` | Templates, pacotes e modo serviço | Concluído (Java e React 0.7.0, imagem `server-v0.7.0`) |
+| 8 | `add-templates-packages-server` | Templates, pacotes e modo serviço | Concluído (Java e React 0.7.0, imagem `server-v0.7.0`; Java e imagem 0.8.0 com Jetty e Archbase 4.1.1, ADR-030) |
 | 9 | `add-flutter-renderer` | Visualizador nativo em Flutter | — |
 
 ### Decisões principais

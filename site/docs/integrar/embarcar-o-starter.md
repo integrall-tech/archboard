@@ -4,7 +4,7 @@ title: Embarcar o starter
 
 # Embarcar o starter
 
-O modo embarcado coloca o ArchBoard dentro de um produto Spring Boot 4 (Java 17 ou mais novo). O produto fornece o banco, a identidade e, se quiser, datasets em Java.
+O modo embarcado coloca o ArchBoard dentro de um produto Spring Boot 4 (Java 17 ou mais novo). A biblioteca não escolhe servidor web; o modo serviço e o exemplo usam Jetty, como o VendaX (ADR-030). O produto fornece o banco, a identidade e, se quiser, datasets em Java.
 
 ## 1. Dependências
 
@@ -12,18 +12,18 @@ O modo embarcado coloca o ArchBoard dentro de um produto Spring Boot 4 (Java 17 
 <dependency>
   <groupId>tech.integrall.archboard</groupId>
   <artifactId>archboard-spring-boot-starter</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0</version>
 </dependency>
 <!-- Opcionais -->
 <dependency>
   <groupId>tech.integrall.archboard</groupId>
   <artifactId>archboard-mqtt</artifactId>       <!-- tempo real por MQTT -->
-  <version>0.7.0</version>
+  <version>0.8.0</version>
 </dependency>
 <dependency>
   <groupId>tech.integrall.archboard</groupId>
   <artifactId>archboard-assistant</artifactId>  <!-- assistente de IA padrão -->
-  <version>0.7.0</version>
+  <version>0.8.0</version>
 </dependency>
 ```
 

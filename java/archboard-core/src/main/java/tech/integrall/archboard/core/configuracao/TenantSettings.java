@@ -164,7 +164,7 @@ public final class TenantSettings {
      * blueprint (ligado, passos por disparo e limites das expressões).
      */
     private static final List<SettingKey<?>> VIEWER = List.of(SettingsCatalog.EXPORT_IMAGE_ENABLED,
-            SettingsCatalog.MOBILE_OFFLINE_CACHE, SettingsCatalog.BLUEPRINT_ENABLED, SettingsCatalog.BLUEPRINT_MAX_STEPS,
+            SettingsCatalog.MOBILE_OFFLINE_CACHE, SettingsCatalog.MOBILE_UNSUPPORTED_WIDGET, SettingsCatalog.BLUEPRINT_ENABLED, SettingsCatalog.BLUEPRINT_MAX_STEPS,
             SettingsCatalog.BLUEPRINT_MAX_EXPRESSION_DEPTH, SettingsCatalog.BLUEPRINT_MAX_EXPRESSION_OPS,
             SettingsCatalog.BLUEPRINT_MAX_LIST_SIZE, SettingsCatalog.WIDGETS_IFRAME_ALLOWED_ORIGINS);
 

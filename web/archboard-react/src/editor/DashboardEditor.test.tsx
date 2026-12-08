@@ -415,6 +415,18 @@ describe('DashboardEditor', () => {
       expect(screen.getByTestId('w1').textContent).toContain('Faturamento');
     });
 
+    // add-flutter-renderer, tarefa 6.2: cenário "Aviso ao autor".
+    it('widget sem versão nativa no app: o painel avisa o autor; com versão nativa, não', async () => {
+      const s = servidor();
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('widget-w1'));
+      expect(screen.queryByTestId('widget-web-only')).toBeNull();
+      fireEvent.click(screen.getByTestId('library-iframe'));
+      await esperar();
+      expect(screen.getByTestId('widget-web-only').textContent).toContain('não aparece no app');
+    });
+
     it('estilo do cartão: espessura da borda e esconder o título', async () => {
       const s = servidor();
       montar(s.fetch);

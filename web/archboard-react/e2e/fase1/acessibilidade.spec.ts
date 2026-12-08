@@ -33,9 +33,14 @@ test('teclado: filtros na ordem, troca de filial e seleção no ranking com foco
 
   // Abre a lista com a seta e escolhe Londrina (fator 0,42 do protótipo: 1.284.300 × 0,42 = 539.406).
   await page.keyboard.press('ArrowDown');
-  await expect(page.getByRole('option', { name: 'Londrina' })).toBeVisible();
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowDown');
+  const londrina = page.getByRole('option', { name: 'Londrina' });
+  await expect(londrina).toBeVisible();
+  // Desce até Londrina ficar destacada, sem contar teclas: conforme o tempo de abertura da lista, a primeira seta já
+  // destaca uma opção ou não, e a contagem fixa caía em Maringá.
+  for (let i = 0; i < 10 && (await londrina.getAttribute('data-combobox-selected')) === null; i++) {
+    await page.keyboard.press('ArrowDown');
+  }
+  await expect(londrina).toHaveAttribute('data-combobox-selected');
   await page.keyboard.press('Enter');
   await expect(filtros.getByLabel('Filial')).toHaveValue('Londrina');
   await expect(page.getByTestId('kpi-faturamento')).toContainText('539.406');

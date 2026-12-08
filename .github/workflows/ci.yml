@@ -134,6 +134,41 @@ jobs:
       # Link quebrado ou âncora inexistente fazem o build falhar (onBrokenLinks: throw).
       - run: npm run build
 
+  flutter:
+    name: Visualizador Flutter
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter/archboard_flutter
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # subosito/flutter-action (MIT): ferramenta só de build, não distribuída (ADR-018).
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.2
+          channel: stable
+      - run: flutter pub get
+      - name: Licenças das dependências Dart (ADR-010, ADR-017)
+        run: dart run tool/verificar_licencas.dart
+      # Os tipos Dart vêm do esquema e as mensagens, do pacote React: regenerados, não podem mudar.
+      - name: Tipos e mensagens gerados
+        run: |
+          (cd ../../schema && node gerar-tipos-dart.mjs)
+          dart format lib/src/modelo/painel.g.dart
+          dart run tool/gerar_mensagens.dart
+          dart format lib/src/i18n/mensagens.g.dart
+          git diff --exit-code -- lib/src/modelo lib/src/i18n
+      # O app de exemplo (tarefa 1.1) entra na análise do pacote: precisa das dependências dele.
+      - run: flutter pub get
+        working-directory: flutter/archboard_flutter/example
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter test
+        working-directory: flutter/archboard_flutter/example
+
   visual:
     name: Teste visual
     runs-on: ubuntu-latest

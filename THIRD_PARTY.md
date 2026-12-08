@@ -208,6 +208,7 @@ Além das dependências da biblioteca, listadas acima. O servidor usa Log4j 2 no
 | Publicação no Central (perfil `maven-central`, ADR-019): `maven-source-plugin`, `maven-javadoc-plugin`, `maven-gpg-plugin` (Apache Maven), `flatten-maven-plugin`, `versions-maven-plugin` (MojoHaus), `central-publishing-maven-plugin` (Sonatype) | 3.3.0, 3.6.3, 3.2.7, 1.6.0, a do Maven, 0.10.0 | Apache-2.0 | — | poms dos plugins, 2026-11-29 [confirmado no pom] |
 | GitHub Actions `stCarolas/setup-maven`, `softprops/action-gh-release` | v5, v2 | MIT | — | LICENSE dos repositórios, 2026-11-29 [confirmado] |
 | GitHub Actions `actions/checkout`, `actions/setup-java`, `actions/setup-node`, `actions/upload-artifact` | v7, v6, v7, v7 | MIT | — | LICENSE dos repositórios github.com/actions, 2026-11-29 [confirmado] |
+| GitHub Actions `subosito/flutter-action`, `dart-lang/setup-dart` | v2, v1 | MIT, BSD-3-Clause | — | LICENSE dos repositórios, 2026-12-07 [confirmado] |
 | `@fission-ai/openspec` (CLI, via npx no CI) | 1.13.2 | MIT | — | LICENSE de github.com/Fission-AI/OpenSpec, 2026-11-29 [confirmado] |
 
 ### Aplicação de exemplo (`examples/`, não distribuída)
@@ -302,6 +303,31 @@ Só build: o resultado é o site estático no GitHub Pages, fora dos artefatos d
 
 Transitivas fora de MIT, ISC, Apache-2.0 e BSD, admitidas pelo adendo ao ADR-018: `mdn-data` e `robust-predicates` (CC0-1.0, Unlicense), `graceful-fs` e `sax` (BlueOak-1.0.0), `caniuse-lite` (CC-BY-4.0, dados usados no build) e `lunr-languages` (MPL-1.1, sem modificação na busca do site).
 
-## Flutter
+## Flutter (`flutter/archboard_flutter`)
 
-Entra com o pacote `add-flutter-renderer`.
+Pacote `archboard_flutter`, publicado no pub.dev (add-flutter-renderer, ADR-014). O Flutter SDK (`flutter`, `sky_engine`,
+BSD-3-Clause, com as licenças do engine) é a plataforma do app hospedeiro, que o fornece; não é distribuído pelo
+pacote. A verificação roda no CI: `dart run tool/verificar_licencas.dart`.
+
+### Produção
+
+| Dependência | Versão | Licença | Exceção | Escopo | Conferido em |
+| --- | --- | --- | --- | --- | --- |
+| `async` | 2.13.1 | BSD-3-Clause | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
+| `characters` | 1.4.1 | BSD-3-Clause | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
+| `collection` | 1.19.1 | BSD-3-Clause | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
+| `http` | 1.6.0 | BSD-3-Clause | — | produção | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
+| `http_parser` | 4.1.2 | BSD-3-Clause | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
+| `clock` | 1.1.2 | Apache-2.0 | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
+| `equatable` | 3.0.0 | MIT | — | produção (transitiva, do `fl_chart`) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-06 [confirmado] |
+| `fl_chart` | 1.3.2 | MIT | — | produção | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-06 [confirmado] |
+| `intl` | 0.20.3 | BSD-3-Clause | — | produção | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
+| `material_color_utilities` | 0.13.0 | Apache-2.0 | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
+| `meta` | 1.17.0 | BSD-3-Clause | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
+| `path` | 1.9.1 | BSD-3-Clause | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
+| `source_span` | 1.10.2 | BSD-3-Clause | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
+| `string_scanner` | 1.4.1 | BSD-3-Clause | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
+| `term_glyph` | 1.2.2 | BSD-3-Clause | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
+| `typed_data` | 1.4.0 | BSD-3-Clause | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
+| `vector_math` | 2.2.0 | BSD-3-Clause | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
+| `web` | 1.1.1 | BSD-3-Clause | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |

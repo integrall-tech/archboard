@@ -224,6 +224,7 @@
   "editor.direito.dados": "Dados",
   "editor.direito.estilo": "Estilo",
   "editor.direito.interacao": "Interação",
+  "editor.direito.so-web": "Este widget não aparece no app: só tem versão na web. No app, ele dá lugar a um aviso ou fica oculto, conforme a configuração.",
   "editor.direito.selecione": "Selecione um widget para configurar.",
   "editor.direito.varios": "{n} widgets selecionados",
   "editor.rodape.grade": "Grade de {n} colunas",
@@ -1016,5 +1017,7 @@
   "telas.papeis.descricao.DASH_PUBLISHER": "Tudo do autor, mais publicar e criar links de telão.",
   "telas.papeis.descricao.DATASET_ADMIN": "Criar e alterar datasets e conexões do tenant.",
   "telas.papeis.descricao.DASH_ADMIN": "Administrar o tenant: parâmetros, pacotes e exclusão de templates.",
-  "telas.papeis.descricao.PLATFORM_ADMIN": "Datasets da plataforma, que valem para todos os tenants."
+  "telas.papeis.descricao.PLATFORM_ADMIN": "Datasets da plataforma, que valem para todos os tenants.",
+  "visualizador.offline": "Sem conexão. Dados de {hora}.",
+  "widget.sem-versao-nativa": "O widget {type} não tem versão neste aplicativo. Abra o painel na web para vê-lo."
 }
