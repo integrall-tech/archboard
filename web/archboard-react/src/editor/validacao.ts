@@ -13,11 +13,22 @@ export interface Problem {
   widgetId?: string;
 }
 
+// A mesma forma que o visualizador resolve (visualizador/variaveis.ts): espaços em volta e caminho com pontos.
+const REFERENCIA = /^\{\{\s*([A-Za-z_][A-Za-z0-9_.]*)\s*\}\}$/;
+
 interface Registry { get(type: string): WidgetDefinition | undefined }
 
 export function validateForPublish(doc: Dashboard, registry: Registry, datasets: readonly DatasetInfo[] | undefined): Problem[] {
   const out: Problem[] = [];
   const variables = new Set((doc.variables ?? []).map((v) => v.key));
+  const periodos = new Set((doc.variables ?? []).filter((v) => v.type === 'dateRange').map((v) => v.key));
+  // Parâmetro pode pegar a parte de um período ({{periodo.inicio}}), como o visualizador resolve (spec designer,
+  // "Parâmetro com a parte de um período"); qualquer outro caminho é variável que não existe.
+  const existe = (ref: string): boolean => {
+    if (variables.has(ref)) return true;
+    const [chave, ...resto] = ref.split('.');
+    return resto.length === 1 && periodos.has(chave!) && (resto[0] === 'inicio' || resto[0] === 'fim');
+  };
   for (const w of doc.widgets ?? []) {
     const def = registry.get(w.type);
     if (!def) { out.push({ key: 'validacao.tipo-desconhecido', params: { type: w.type }, widgetId: w.id }); continue; }
@@ -36,8 +47,8 @@ export function validateForPublish(doc: Dashboard, registry: Registry, datasets:
         if (p.required && (v === undefined || v === '')) out.push({ key: 'validacao.sem-parametro', params: { param: p.name }, widgetId: w.id });
       }
       for (const v of Object.values(w.data?.params ?? {})) {
-        const ref = typeof v === 'string' ? /^\{\{(.+)\}\}$/.exec(v)?.[1] : undefined;
-        if (ref && !variables.has(ref)) out.push({ key: 'validacao.variavel-desconhecida', params: { variable: ref }, widgetId: w.id });
+        const ref = typeof v === 'string' ? REFERENCIA.exec(v)?.[1] : undefined;
+        if (ref && !existe(ref)) out.push({ key: 'validacao.variavel-desconhecida', params: { variable: ref }, widgetId: w.id });
       }
     }
     if (def.category === 'control') {
