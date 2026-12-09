@@ -220,7 +220,7 @@ function Conteudo({ store, doc, chrome, scheme, context, limits }: EditorDeBluep
   const info = useMemo(() => new Map<string, NodeInfo>(flowNodes.map((n) => [n.id, n.data])), [flowNodes]);
 
   return (
-    <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '232px 1fr 288px', minHeight: 0 }}>
+    <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '242px 1fr 288px', minHeight: 0 }}>
       <Paleta doc={doc} context={context} chrome={chrome}
         onKind={(k) => add(makeKind(k))} onWidget={(ref) => add(makeWidget(ref))} />
       <div data-testid="blueprint-canvas" role="application" aria-label={t('blueprint.canvas', { nome: doc.name })}

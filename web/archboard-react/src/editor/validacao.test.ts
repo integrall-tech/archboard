@@ -44,6 +44,20 @@ describe('validação antes de publicar', () => {
     ]);
   });
 
+  it('aceita início e fim de um período; outro caminho é variável que não existe', () => {
+    const doc = painel([
+      w('a', 'kpi-card', { data: { dataset: 'vendas.total', mapping: { value: 'total' },
+        params: { periodo: '{{periodo}}', de: '{{periodo.inicio}}', ate: '{{ periodo.fim }}' } } }),
+      w('b', 'kpi-card', { data: { dataset: 'vendas.total', mapping: { value: 'total' },
+        params: { periodo: '{{periodo}}', x: '{{periodo.meio}}', y: '{{filial.codigo}}', z: '{{nada.inicio}}' } } }),
+    ], { variables: [{ key: 'periodo', type: 'dateRange' }, { key: 'filial', type: 'string' }] } as Partial<Dashboard>);
+    expect(validateForPublish(doc, registry, datasets).map((p) => [p.widgetId, p.key, p.params])).toEqual([
+      ['b', 'validacao.variavel-desconhecida', { variable: 'periodo.meio' }],
+      ['b', 'validacao.variavel-desconhecida', { variable: 'filial.codigo' }],
+      ['b', 'validacao.variavel-desconhecida', { variable: 'nada.inicio' }],
+    ]);
+  });
+
   it('sem o catálogo carregado, não acusa dataset desconhecido', () => {
     const doc = painel([w('c', 'kpi-card', { data: { dataset: 'sumiu', mapping: { value: 'v' } } })]);
     expect(validateForPublish(doc, registry, undefined)).toEqual([]);

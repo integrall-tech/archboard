@@ -350,7 +350,7 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
   return (
     <div data-screen={blueprint ? 'blueprint' : canvas ? 'designer-canvas' : 'designer-grid'} data-state="ready" data-scheme={theme.scheme}
       // O cinza "dimmed" do Mantine fica abaixo do contraste AA; no editor, vale o texto secundário do pacote.
-      style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gridTemplateColumns: '232px 1fr 288px', height: '100%', minHeight: 480, minWidth: 1040,
+      style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', gridTemplateColumns: '242px 1fr 288px', height: '100%', minHeight: 480, minWidth: 1040,
         ['--mantine-color-dimmed' as string]: chrome.dimmed }}>
       <GavetaDoAssistente opened={assistente} onClose={() => setAssistente(false)} dashboardId={draft.id} store={store} chrome={chrome}
         enabledTypesSetting={settings['widgets.enabled-types']} onDraft={setRascunho} />
