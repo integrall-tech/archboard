@@ -317,7 +317,7 @@ pacote. A verificação roda no CI: `dart run tool/verificar_licencas.dart`.
 | `characters` | 1.4.1 | BSD-3-Clause | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
 | `collection` | 1.19.1 | BSD-3-Clause | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
 | `http` | 1.6.0 | BSD-3-Clause | — | produção | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
-| `http_parser` | 4.1.2 | BSD-3-Clause | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
+| `http_parser` | 4.1.3 | BSD-3-Clause | — | produção (transitiva) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-12, igual ao da 4.1.2 [confirmado] |
 | `clock` | 1.1.2 | Apache-2.0 | — | produção (direta desde a tarefa 7.1) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-05 [confirmado] |
 | `equatable` | 3.0.0 | MIT | — | produção (transitiva, do `fl_chart`) | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-06 [confirmado] |
 | `fl_chart` | 1.3.2 | MIT | — | produção | `LICENSE` do pacote no pub.dev (cache do pub), 2026-12-06 [confirmado] |
