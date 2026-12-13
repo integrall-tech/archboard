@@ -4,4 +4,4 @@
 
 ## 2. Publicação
 
-- [ ] 2.1 `@archbase/archboard-react` 0.7.2 (tag `react-v0.7.2`, com a confirmação do decisor)
+- [x] 2.1 `@archbase/archboard-react` 0.7.2 (tag `react-v0.7.2`, com a confirmação do decisor, 13/12/2026)
