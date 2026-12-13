@@ -44,6 +44,23 @@ describe('validação antes de publicar', () => {
     ]);
   });
 
+  it('botão sem variável que aciona o blueprint publica; sem ligação, continua sem variável', () => {
+    const doc = painel([
+      w('navega', 'button', { props: { label: 'Abrir a Gestão de docas' } }),
+      w('solto', 'button', { props: { label: 'Não faz nada' } }),
+    ], { blueprint: {
+      nodes: [
+        { id: 'b1', kind: 'widget', ref: 'navega', x: 0, y: 0 },
+        { id: 'n1', kind: 'navigate', target: { type: 'route', route: 'cargo.gestao-docas' }, x: 200, y: 0 },
+        { id: 'b2', kind: 'widget', ref: 'solto', x: 0, y: 120 },
+      ],
+      edges: [{ from: 'b1:click', to: 'n1:go' }],
+    } } as unknown as Partial<Dashboard>);
+    expect(validateForPublish(doc, registry, datasets).map((p) => [p.widgetId, p.key])).toEqual([
+      ['solto', 'validacao.controle-sem-variavel'],
+    ]);
+  });
+
   it('aceita início e fim de um período; outro caminho é variável que não existe', () => {
     const doc = painel([
       w('a', 'kpi-card', { data: { dataset: 'vendas.total', mapping: { value: 'total' },

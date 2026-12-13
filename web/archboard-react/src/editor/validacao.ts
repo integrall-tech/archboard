@@ -21,6 +21,9 @@ interface Registry { get(type: string): WidgetDefinition | undefined }
 export function validateForPublish(doc: Dashboard, registry: Registry, datasets: readonly DatasetInfo[] | undefined): Problem[] {
   const out: Problem[] = [];
   const variables = new Set((doc.variables ?? []).map((v) => v.key));
+  // Widgets que são origem de uma ligação do blueprint (o nó widget com uma aresta saindo de uma porta dele).
+  const refDoNo = new Map((doc.blueprint?.nodes ?? []).filter((n) => n.kind === 'widget').map((n) => [n.id, (n as { ref?: string }).ref]));
+  const acionaOBlueprint = new Set((doc.blueprint?.edges ?? []).map((e) => refDoNo.get(splitEnd(e.from)?.node ?? '')).filter((r): r is string => !!r));
   const periodos = new Set((doc.variables ?? []).filter((v) => v.type === 'dateRange').map((v) => v.key));
   // Parâmetro pode pegar a parte de um período ({{periodo.inicio}}), como o visualizador resolve (spec designer,
   // "Parâmetro com a parte de um período"); qualquer outro caminho é variável que não existe.
@@ -53,7 +56,10 @@ export function validateForPublish(doc: Dashboard, registry: Registry, datasets:
     }
     if (def.category === 'control') {
       const variable = (w.props as Record<string, unknown> | undefined)?.variable;
-      if (typeof variable !== 'string' || !variable) out.push({ key: 'validacao.controle-sem-variavel', widgetId: w.id });
+      // Controle sem variável vale quando um evento dele aciona o blueprint (o botão que só navega, por exemplo).
+      if (typeof variable !== 'string' || !variable) {
+        if (!acionaOBlueprint.has(w.id)) out.push({ key: 'validacao.controle-sem-variavel', widgetId: w.id });
+      }
       else if (!variables.has(variable)) out.push({ key: 'validacao.variavel-desconhecida', params: { variable }, widgetId: w.id });
     }
     for (const i of w.interactions ?? []) {
