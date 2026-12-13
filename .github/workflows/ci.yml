@@ -205,7 +205,14 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
-          cache: maven
+      # Cache próprio, e não o `cache: maven` do setup-java: a chave dele é a mesma nos três jobs Maven, e o de
+      # licenças (com -DskipTests, mais rápido) salvava primeiro um repositório sem o provedor do surefire. Este job,
+      # que roda os testes, baixava então o provedor a cada PR, e o Maven Central respondia 429.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-testes-${{ runner.os }}-${{ hashFiles('java/**/pom.xml') }}
+          restore-keys: maven-testes-${{ runner.os }}-
       # O runner tem Docker: os testes com Testcontainers rodam de verdade, sem ser pulados.
       - run: mvn -B -f java/pom.xml verify
       - if: always()
