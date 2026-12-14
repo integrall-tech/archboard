@@ -231,7 +231,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
-          cache: maven
+      # Cache próprio, pelo mesmo motivo do job do Java: o de licenças salvava primeiro um repositório sem o
+      # maven-install-plugin nem as dependências do exemplo.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-exemplo-${{ runner.os }}-${{ hashFiles('java/**/pom.xml', 'examples/**/pom.xml') }}
+          restore-keys: maven-exemplo-${{ runner.os }}-
       - run: mvn -B -f java/pom.xml install -DskipTests
       # Sobe o hospedeiro de exemplo com PostgreSQL em contêiner e confere o painel fixo pela API.
       - run: mvn -B -f examples/archboard-exemplo/pom.xml verify
