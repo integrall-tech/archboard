@@ -153,7 +153,7 @@ O `iframe` só aceita origens da lista permitida do tenant.
 
 | Tipo | Papéis | Props além de `title` |
 | --- | --- | --- |
-| `data-table` | — (todas as colunas dos dados) | `columns` (lista de `{ field, label, format, decimals }`, opcional), `pageSize` (padrão 10), `sortable` (padrão `true`), `striped` |
+| `data-table` | — (todas as colunas dos dados) | `columns` (lista de `{ field, label, format, decimals }`, opcional), `pageSize` (padrão 10), `sortable` (padrão `true`), `striped`. Campo de tipo `date` ou `datetime` sai como data, ou data e hora, no idioma do provider e no fuso de quem vê |
 | `ranking` | `category` (obrigatório), `value` (obrigatório) | `limit` (padrão 10), `format`, `decimals`, `bars` (padrão `true`). Ordena do maior para o menor |
 | `pivot` | `rows` (dimensão, obrigatório, vários), `columns` (dimensão), `value` (medida, obrigatório) | `format`, `decimals`, `totals` (padrão `true`). Soma os valores de cada célula |
 

@@ -1,3 +1,7 @@
+## Próxima versão
+
+- Tabela de dados: campo `date` ou `datetime` sai como data, ou data e hora, no idioma e no fuso do aparelho, como no web.
+
 ## 0.2.0
 
 Conclui o add-flutter-renderer (Fase B): mapa coroplético, testes de imagem, comparação com o web, aparelhos e uso

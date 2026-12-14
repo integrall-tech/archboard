@@ -59,7 +59,8 @@ function DataTable({ props, data, size, theme, emit }: WidgetRenderProps<DataTab
       return String(x ?? '').localeCompare(String(y ?? ''), locale);
     },
   }))), [cols, i18n, locale]);
-  const formats = useMemo(() => new Map(cols.map((c) => [c.field, { format: c.format, decimals: c.decimals, unit: unitOf(data, c.field) }])), [cols, data]);
+  const formats = useMemo(() => new Map(cols.map((c) => [c.field, { format: c.format, decimals: c.decimals, unit: unitOf(data, c.field),
+    type: data.fields?.find((f) => f.field === c.field)?.type }])), [cols, data]);
 
   const pageSize = Math.max(1, Math.floor(props.pageSize ?? 10));
   const [sorting, setSorting] = useState<SortingState>([]);

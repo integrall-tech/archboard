@@ -24,6 +24,8 @@ interface Props {
   datasets: readonly DatasetInfo[] | undefined;
   chrome: ThemeTokens;
   saveNow: () => Promise<void>;
+  /** Slots do tenant (`publish.slots`), sugeridos junto com os do diretório. */
+  slots?: readonly string[];
   /** Clique num problema: seleciona o widget no editor. */
   onGoTo: (widgetId: string) => void;
   onPublished: (release: Release) => void;
@@ -34,8 +36,12 @@ type Phase = { name: 'checking' } | { name: 'problems'; problems: Problem[] } | 
 const EMPTY: ReleaseTarget = { role: '', userId: '', slot: '' };
 const clean = (s: string | null | undefined) => (s ?? '').trim() || null;
 
-/** Campo de destino: sugestões do diretório do hospedeiro; sem diretório, aceita o que for digitado. */
-function CampoDestino({ kind, value, onChange, label }: { kind: TargetKind; value: string; onChange: (v: string) => void; label: string }) {
+const NO_SLOTS: readonly string[] = [];
+
+/** Campo de destino: sugestões do diretório do hospedeiro e, no slot, as do tenant; aceita o que for digitado. */
+function CampoDestino({ kind, value, onChange, label, extra = NO_SLOTS }: {
+  kind: TargetKind; value: string; onChange: (v: string) => void; label: string; extra?: readonly string[];
+}) {
   const { api } = useArchBoard();
   const [options, setOptions] = useState<TargetOption[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -49,11 +55,13 @@ function CampoDestino({ kind, value, onChange, label }: { kind: TargetKind; valu
   }, [api, kind, value]);
   // O Autocomplete grava o texto da opção: os dados são os valores, e o nome legível vem no desenho da opção.
   const labels = new Map(options.map((o) => [o.value, o.label === o.value ? o.value : `${o.label} · ${o.value}`]));
+  const query = value.trim().toLowerCase();
+  for (const s of extra) if (!labels.has(s) && s.toLowerCase().includes(query)) labels.set(s, s);
   return <Autocomplete size="xs" style={{ flex: 1 }} label={label} value={value} data={[...labels.keys()]} filter={({ options: o }) => o}
     renderOption={({ option }) => labels.get(option.value) ?? option.value} onChange={onChange} />;
 }
 
-export function Publicacao({ opened, onClose, doc, dashboardId, datasets, chrome, saveNow, onGoTo, onPublished }: Props) {
+export function Publicacao({ opened, onClose, doc, dashboardId, datasets, chrome, saveNow, slots, onGoTo, onPublished }: Props) {
   const { api, i18n, widgets: registry } = useArchBoard();
   const t = i18n.t;
   const nameOf = useLayerName();
@@ -133,7 +141,7 @@ export function Publicacao({ opened, onClose, doc, dashboardId, datasets, chrome
               <Group key={i} gap="xs" align="flex-end" wrap="nowrap" data-target={i}>
                 <CampoDestino kind="role" label={t('editor.publicar.papel')} value={x.role ?? ''} onChange={(v) => setTargets((l) => l.map((y, j) => (j === i ? { ...y, role: v } : y)))} />
                 <CampoDestino kind="user" label={t('editor.publicar.usuario')} value={x.userId ?? ''} onChange={(v) => setTargets((l) => l.map((y, j) => (j === i ? { ...y, userId: v } : y)))} />
-                <CampoDestino kind="slot" label={t('editor.publicar.slot')} value={x.slot ?? ''} onChange={(v) => setTargets((l) => l.map((y, j) => (j === i ? { ...y, slot: v } : y)))} />
+                <CampoDestino kind="slot" extra={slots} label={t('editor.publicar.slot')} value={x.slot ?? ''} onChange={(v) => setTargets((l) => l.map((y, j) => (j === i ? { ...y, slot: v } : y)))} />
                 <ActionIcon variant="subtle" size="sm" mb={4} aria-label={t('editor.publicar.remover-destino', { n: i + 1 })} disabled={targets.length === 1}
                   onClick={() => setTargets((l) => l.filter((_, j) => j !== i))}><span aria-hidden>✕</span></ActionIcon>
               </Group>

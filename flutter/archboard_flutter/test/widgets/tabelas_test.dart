@@ -82,6 +82,13 @@ void main() {
       expect(textoDaCelula('12', idioma: 'pt-BR'), '12');
       expect(textoDaCelula('12', formato: 'integer', idioma: 'pt-BR'), '12');
       expect(textoDaCelula(true, idioma: 'pt-BR'), 'true');
+      // Datas pelo tipo do campo, no fuso do aparelho (spec widgets, "Datas nas tabelas").
+      final saida = DateTime(2026, 12, 13, 16, 17, 47).toUtc().toIso8601String();
+      expect(textoDaCelula(saida, tipo: 'datetime', idioma: 'pt-BR'), '13/12/2026, 16:17');
+      expect(textoDaCelula('2026-12-13', tipo: 'date', idioma: 'pt-BR'), '13/12/2026');
+      expect(textoDaCelula('2026-12-13', tipo: 'string', idioma: 'pt-BR'), '2026-12-13');
+      expect(textoDaCelula('2026-02-31', tipo: 'date', idioma: 'pt-BR'), '2026-02-31');
+      expect(textoDaCelula('ontem', tipo: 'datetime', idioma: 'pt-BR'), 'ontem');
       expect(textoDaCelula(null, idioma: 'pt-BR'), '');
     });
 
