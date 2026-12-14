@@ -1,8 +1,8 @@
 ## 1. React
 
-- [ ] 1.1 Editor desmontado com alteração pendente grava uma vez, inclusive com gravação em andamento, e não grava depois de conflito nem sem alteração, com testes
-- [ ] 1.2 "Sair" só chama `onExit` com o rascunho gravado; em falha ou conflito pergunta se continua ou sai sem salvar (pt-BR, en-US e es), com testes
-- [ ] 1.3 Confirmação do navegador ao fechar ou recarregar a página, só com alteração pendente, com teste
+- [x] 1.1 Editor desmontado com alteração pendente grava uma vez, inclusive com gravação em andamento, e não grava depois de conflito nem sem alteração, com testes
+- [x] 1.2 "Sair" só chama `onExit` com o rascunho gravado; em falha ou conflito pergunta se continua ou sai sem salvar (pt-BR, en-US e es), com testes
+- [x] 1.3 Confirmação do navegador ao fechar ou recarregar a página, só com alteração pendente, com teste
 
 ## 2. Publicação
 
