@@ -15,10 +15,10 @@ import { themeTokens } from '../tema/tokens';
 import { WidgetFrame } from '../widget/WidgetFrame';
 import { DataScheduler, planCalls, type CallEntry, type DataCall } from '../visualizador/agendador';
 import { gridWidgets } from '../visualizador/grade';
-import { resolveParams, winningValues } from '../visualizador/variaveis';
+import { resolveParams, winningValues, type VariableValues } from '../visualizador/variaveis';
 import { cardStyle, semMoldura, widgetTheme } from '../visualizador/estilo';
 import { StructureProvider, WidgetIdProvider } from '../visualizador/estrutura';
-import { PainelEmGrade } from '../visualizador/DashboardViewer';
+import { PainelEmGrade, useStable } from '../visualizador/DashboardViewer';
 import { createEditorStore, type EditorBreakpoint, type EditorState, type EditorStore } from './store';
 import { addWidget, insertWidgets, moveToParent, removeWidgets, renameDashboard, resetBreakpoint, setPlacements, setTheme, withDescendants } from './comandos';
 import { CLIPBOARD_TYPE, cloneForInsert, collect, parseClipboard } from './copia';
@@ -67,6 +67,11 @@ export interface DashboardEditorProps {
    * propriedade, o editor mostra só o fragmento `#t=<token>`.
    */
   displayUrl?: (token: string) => string;
+  /**
+   * Valores de variáveis do hospedeiro, os mesmos que ele passa ao `DashboardViewer`: valem nos dados da edição e
+   * da pré-visualização, acima do padrão do painel, e não são gravados no rascunho.
+   */
+  variables?: VariableValues;
 }
 
 /** Espera do salvamento automático quando o parâmetro do tenant não chega (RFC-005: `editor.autosave`). */
@@ -77,7 +82,7 @@ const BOARD_PADDING = 4;
 
 type Load = { status: 'loading' } | { status: 'error'; error: unknown } | { status: 'ready'; draft: DashboardDraft; settings: EditorSettings };
 
-export function DashboardEditor({ dashboardId, onExit, displayUrl }: DashboardEditorProps) {
+export function DashboardEditor({ dashboardId, onExit, displayUrl, variables }: DashboardEditorProps) {
   const { api, i18n } = useArchBoard();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -108,7 +113,7 @@ export function DashboardEditor({ dashboardId, onExit, displayUrl }: DashboardEd
       </div>
     );
   }
-  return <Editor key={load.draft.id} draft={load.draft} settings={load.settings} onExit={onExit} displayUrl={displayUrl} />;
+  return <Editor key={load.draft.id} draft={load.draft} settings={load.settings} onExit={onExit} displayUrl={displayUrl} variables={variables} />;
 }
 
 function useEditorState<T>(store: EditorStore, pick: (s: EditorState) => T): T {
@@ -127,9 +132,9 @@ function toWidgetData(entry: CallEntry | undefined, t: (k: string, p?: Record<st
     : { status: 'ready', fields: r.fields, rows: r.rows, updatedAt: entry.updatedAt, truncated: r.meta?.truncated };
 }
 
-interface EditorProps { draft: DashboardDraft; settings: EditorSettings; onExit?: () => void; displayUrl?: (token: string) => string }
+interface EditorProps { draft: DashboardDraft; settings: EditorSettings; onExit?: () => void; displayUrl?: (token: string) => string; variables?: VariableValues }
 
-function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
+function Editor({ draft, settings, onExit, displayUrl, variables }: EditorProps) {
   const { api, i18n, hostScheme, palettes, widgets: registry } = useArchBoard();
   const mantine = useMantineTheme();
   const undoSteps = typeof settings['editor.undo-steps'] === 'number' ? settings['editor.undo-steps'] : undefined;
@@ -250,10 +255,12 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
     duplicate,
   });
 
-  // Dados de prévia do rascunho: mesma regra de chamadas do visualizador, com os padrões das variáveis.
+  // Dados de prévia do rascunho: mesma regra de chamadas do visualizador, com os valores do
+  // hospedeiro e os padrões das variáveis.
+  const host = useStable(variables);
   const [today] = useState(() => new Date());
-  const values = useMemo(() => Object.fromEntries(Object.entries(winningValues(doc.variables, { control: {}, host: {}, url: {} }, today))
-    .map(([k, w]) => [k, w.value])), [doc.variables, today]);
+  const values = useMemo(() => Object.fromEntries(Object.entries(winningValues(doc.variables, { control: {}, host, url: {} }, today))
+    .map(([k, w]) => [k, w.value])), [doc.variables, host, today]);
   // Canvas livre (add-free-canvas): os widgets em pixels; na grade, os com posição de grade.
   const canvas = doc.layout?.mode === 'canvas';
   // Camada de rascunho (4.2): o painel com o patch, travado, com a marca do que é novo, alterado ou removido.
@@ -386,7 +393,7 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
       <Historico opened={historico} onClose={() => setHistorico(false)} dashboardId={draft.id} activeReleaseId={activeReleaseId}
         chrome={chrome} saveNow={saved} onRestored={restored} onReverted={(d) => setActiveReleaseId(d.activeReleaseId)} displayUrl={displayUrl} />
       <Publicacao opened={publicar} onClose={() => setPublicar(false)} doc={doc} dashboardId={draft.id} chrome={chrome} saveNow={saved}
-        datasets={datasetList} onGoTo={(id) => { setPreview(false); store.select([id]); }}
+        datasets={datasetList} slots={blueprintContext.slots} onGoTo={(id) => { setPreview(false); store.select([id]); }}
         onPublished={(r) => setActiveReleaseId(r.id)} />
       <Filtros store={store} doc={doc} datasets={datasets} chrome={chrome} opened={filtros} onClose={() => setFiltros(false)} />
 
@@ -422,7 +429,7 @@ function Editor({ draft, settings, onExit, displayUrl }: EditorProps) {
           {preview
             ? (
               <div data-testid="editor-preview">
-                <PainelEmGrade doc={doc} source={{ dashboardId: draft.id }} hostVariables={undefined} onEvent={undefined} onBlueprintLog={onBlueprintLog} />
+                <PainelEmGrade doc={doc} source={{ dashboardId: draft.id }} hostVariables={host} onEvent={undefined} onBlueprintLog={onBlueprintLog} />
                 {(doc.blueprint?.nodes?.length ?? 0) > 0 && <ConsoleDeDepuracao lines={motorLog} onClear={() => setMotorLog([])} />}
               </div>
             )

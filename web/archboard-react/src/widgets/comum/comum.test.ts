@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveRoles } from './papeis';
-import { formatNumber } from './formato';
+import { formatDate, formatNumber } from './formato';
 import { aggregate } from './agregar';
 import type { DataContract, WidgetData } from '../../contrato/widget';
 
@@ -66,5 +66,26 @@ describe('aggregate', () => {
     expect(aggregate(rows, 'v', 'first')).toBe(1);
     expect(aggregate(rows, 'x')).toBeNull();
     expect(aggregate([], 'v')).toBeNull();
+  });
+});
+
+describe('formatDate', () => {
+  it('datetime como data e hora com minutos, no fuso de quem vê', () => {
+    const local = new Date(2026, 11, 13, 16, 17, 47);
+    expect(formatDate(local.toISOString(), 'datetime', 'pt-BR')).toBe('13/12/2026, 16:17');
+    expect(norm(formatDate(local.toISOString(), 'datetime', 'en-US')!)).toBe('12/13/26, 4:17 PM');
+    // Frações de segundo do Java (microssegundos) e hora local sem fuso.
+    expect(formatDate('2026-12-13T06:00:00.064834', 'datetime', 'pt-BR')).toBe('13/12/2026, 06:00');
+  });
+  it('date não muda de dia com o fuso', () => {
+    expect(formatDate('2026-12-13', 'date', 'pt-BR')).toBe('13/12/2026');
+  });
+  it('outro tipo ou valor que não é data: null', () => {
+    expect(formatDate('2026-12-13', 'string', 'pt-BR')).toBeNull();
+    expect(formatDate('2026-12-13', undefined, 'pt-BR')).toBeNull();
+    expect(formatDate('ontem', 'date', 'pt-BR')).toBeNull();
+    expect(formatDate('2026-02-31', 'date', 'pt-BR')).toBeNull();
+    expect(formatDate('2026-13-45T99:99:00Z', 'datetime', 'pt-BR')).toBeNull();
+    expect(formatDate(null, 'date', 'pt-BR')).toBeNull();
   });
 });

@@ -1,9 +1,11 @@
 import type { ResolvedTheme } from '../../contrato/widget';
-import { formatNumber, toNumber, type FormatOptions } from '../comum/formato';
+import { formatDate, formatNumber, toNumber, type FormatOptions } from '../comum/formato';
 
-/** Texto da célula: número formatado ou o valor como texto. */
-export function cellText(v: unknown, f: FormatOptions, locale: string): string {
+/** Texto da célula: data pelo tipo do campo, número formatado ou o valor como texto. */
+export function cellText(v: unknown, f: FormatOptions & { type?: string | null }, locale: string): string {
   if (v === null || v === undefined) return '';
+  const date = formatDate(v, f.type, locale);
+  if (date !== null) return date;
   return toNumber(v) !== null && typeof v !== 'boolean' && (typeof v === 'number' || f.format !== undefined) ? formatNumber(v, f, locale) : String(v);
 }
 

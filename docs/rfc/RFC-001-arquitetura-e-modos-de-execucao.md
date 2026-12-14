@@ -125,6 +125,8 @@ Erros seguem RFC 9457 (`application/problem+json`), com `code` estável e os val
 <DashboardViewer releaseId={id} variables={{ periodo: "2026-11" }} />
 ```
 
+O `DashboardEditor` aceita o mesmo `variables`: os valores valem nos dados da edição e da pré-visualização e não são gravados no rascunho.
+
 Os componentes não usam estado global. Duas instâncias na mesma página funcionam de forma independente.
 
 Configuração (`application.yml`):

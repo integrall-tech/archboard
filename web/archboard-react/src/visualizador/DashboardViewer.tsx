@@ -67,7 +67,7 @@ export function useDashboardVariables(): ViewerVariables {
 }
 
 /** Mesmo valor em JSON: evita refazer o painel quando o hospedeiro passa um objeto novo igual. */
-function useStable<T>(value: T): T {
+export function useStable<T>(value: T): T {
   const ref = useRef(value);
   if (JSON.stringify(ref.current) !== JSON.stringify(value)) ref.current = value;
   return ref.current;

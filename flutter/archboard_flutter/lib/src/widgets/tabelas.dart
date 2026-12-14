@@ -144,10 +144,12 @@ List<ColunaDaTabela> colunasDaTabela(ContextoDoWidget ctx) {
   return [for (final n in nomes) (campo: n, rotulo: n, formato: null, casas: null)];
 }
 
-/// O texto da célula: número formatado (sempre que é número; o texto que parece número, só com formato pedido) ou o
+/// O texto da célula: data pelo tipo do campo, número formatado (sempre que é número; o texto que parece número, só com formato pedido) ou o
 /// valor como texto.
-String textoDaCelula(Object? v, {String? formato, int? casas, String? unidade, required String idioma}) {
+String textoDaCelula(Object? v, {String? tipo, String? formato, int? casas, String? unidade, required String idioma}) {
   if (v == null) return '';
+  final data = formatarData(v, tipo: tipo, idioma: idioma);
+  if (data != null) return data;
   if (v is! bool && paraNumero(v) != null && (v is num || formato != null)) {
     return formatarNumero(v, formato: formato, casas: casas, unidade: unidade, idioma: idioma);
   }
@@ -251,7 +253,7 @@ class _TabelaDeDadosState extends State<_TabelaDeDados> {
                   onTap: () => ctx.emitir('select', daPagina[i][c.campo]),
                   Text(
                   textoDaCelula(daPagina[i][c.campo],
-                      formato: c.formato, casas: c.casas, unidade: _unidade(ctx, c.campo), idioma: ctx.idioma),
+                      tipo: ctx.dados.fields.where((f) => f.field == c.campo).firstOrNull?.type, formato: c.formato, casas: c.casas, unidade: _unidade(ctx, c.campo), idioma: ctx.idioma),
                   style: daPagina[i][c.campo] is num ? estilo.copyWith(fontFeatures: _numerico) : estilo,
                 ),
                 ),
