@@ -25,7 +25,10 @@ const documento = (): Dashboard => ({
 interface Opcoes {
   /** Parâmetros efetivos a mais, por cima dos do teste. */
   parametros?: Record<string, unknown>;
-  conflito?: boolean; tipos?: string[]; extras?: Dashboard['widgets'];
+  conflito?: boolean;
+  /** A gravação do rascunho falha enquanto for verdadeiro. */
+  falhaAoGravar?: () => boolean;
+  tipos?: string[]; extras?: Dashboard['widgets'];
   ajuste?: (d: Dashboard) => Dashboard;
   /** Resposta do `TargetDirectory`; sem ela, o servidor responde vazio (hospedeiro sem diretório). */
   diretorio?: Record<string, { value: string; label: string }[]>;
@@ -35,7 +38,7 @@ interface Opcoes {
   falhasDatasets?: number;
 }
 
-function servidor({ conflito = false, tipos, extras = [], ajuste = (d) => d, diretorio = {}, violacoes, parametros = {}, falhasDatasets = 0 }: Opcoes = {}) {
+function servidor({ conflito = false, falhaAoGravar = () => false, tipos, extras = [], ajuste = (d) => d, diretorio = {}, violacoes, parametros = {}, falhasDatasets = 0 }: Opcoes = {}) {
   let falhas = falhasDatasets;
   const atrasoPut = () => {};
   const chamadas: { metodo: string; url: string; headers: Record<string, string>; corpo?: unknown }[] = [];
@@ -89,6 +92,7 @@ function servidor({ conflito = false, tipos, extras = [], ajuste = (d) => d, dir
     }
     if (u.endsWith('/dashboards/d1') && metodo === 'PUT') {
       atrasoPut();
+      if (falhaAoGravar()) return json(503, { code: 'internal', status: 503 }, 'application/problem+json');
       if (conflito) return json(409, { code: 'dashboard.conflict', status: 409, detail: 'Painel alterado.' }, 'application/problem+json');
       atual = corpo as Dashboard;
       revisao++;
@@ -114,9 +118,9 @@ function servidor({ conflito = false, tipos, extras = [], ajuste = (d) => d, dir
   return { fetch: fetch as unknown as typeof globalThis.fetch, chamadas, mudarNoServidor: (nome: string) => { atual = { ...atual, name: nome }; revisao++; } };
 }
 
-const montar = (fetch: typeof globalThis.fetch, extra: { widgets?: typeof builtinWidgets; fieldEditors?: Record<string, FieldEditor>; icons?: ArchBoardIcons; variables?: Record<string, unknown> } = {}) => render(
+const montar = (fetch: typeof globalThis.fetch, extra: { widgets?: typeof builtinWidgets; fieldEditors?: Record<string, FieldEditor>; icons?: ArchBoardIcons; variables?: Record<string, unknown>; onExit?: () => void } = {}) => render(
   <MantineProvider>
-    <ArchBoardProvider baseUrl="/api" widgets={extra.widgets ?? builtinWidgets} fieldEditors={extra.fieldEditors} icons={extra.icons} fetch={fetch}><DashboardEditor dashboardId="d1" variables={extra.variables} /></ArchBoardProvider>
+    <ArchBoardProvider baseUrl="/api" widgets={extra.widgets ?? builtinWidgets} fieldEditors={extra.fieldEditors} icons={extra.icons} fetch={fetch}><DashboardEditor dashboardId="d1" variables={extra.variables} onExit={extra.onExit} /></ArchBoardProvider>
   </MantineProvider>,
 );
 const esperar = (ms = 60) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
@@ -127,6 +131,65 @@ const renomear = async (nome: string) => {
   fireEvent.keyDown(input, { key: 'Enter' });
   await act(async () => {});
 };
+
+// Spec designer, "Fechar o editor sem perder alterações".
+describe('sair do editor', () => {
+  const gravados = (s: ReturnType<typeof servidor>) => s.chamadas.filter((c) => c.metodo === 'PUT').map((c) => (c.corpo as Dashboard).name);
+  const lento = { parametros: { 'editor.autosave': '60s' } };
+
+  it('grava e sai', async () => {
+    const s = servidor(lento);
+    const onExit = vi.fn();
+    montar(s.fetch, { onExit });
+    await esperar();
+    await renomear('Novo');
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    await waitFor(() => expect(onExit).toHaveBeenCalledTimes(1));
+    expect(gravados(s)).toEqual(['Novo']);
+  });
+
+  it('gravação falhou: continua aberto, com a alteração, e pergunta', async () => {
+    let falha = true;
+    const s = servidor({ ...lento, falhaAoGravar: () => falha });
+    const onExit = vi.fn();
+    montar(s.fetch, { onExit });
+    await esperar();
+    await renomear('Novo');
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuar editando' }));
+    await waitFor(() => expect(screen.queryByTestId('unsaved-exit')).toBeNull());
+    expect(onExit).not.toHaveBeenCalled();
+    expect(screen.getByTestId('dashboard-name').textContent).toContain('Novo');
+    falha = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    await waitFor(() => expect(onExit).toHaveBeenCalledTimes(1));
+  });
+
+  it('conflito: "Sair sem salvar" sai e não grava de novo', async () => {
+    const s = servidor({ ...lento, conflito: true });
+    const onExit = vi.fn();
+    const { unmount } = montar(s.fetch, { onExit });
+    await esperar();
+    await renomear('Novo');
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    expect((await screen.findByTestId('unsaved-exit')).textContent).toContain('Outra pessoa alterou');
+    fireEvent.click(screen.getByRole('button', { name: 'Sair sem salvar' }));
+    expect(onExit).toHaveBeenCalledTimes(1);
+    unmount();
+    await esperar();
+    expect(gravados(s)).toHaveLength(1);
+  });
+
+  it('hospedeiro desmonta o editor: a alteração pendente é gravada', async () => {
+    const s = servidor(lento);
+    const { unmount } = montar(s.fetch);
+    await esperar();
+    await renomear('Novo');
+    unmount();
+    await esperar();
+    expect(gravados(s)).toEqual(['Novo']);
+  });
+});
 
 describe('DashboardEditor', () => {
   it('tem as regiões do contrato de telas (designer-grid)', async () => {

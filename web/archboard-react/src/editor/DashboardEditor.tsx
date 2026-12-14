@@ -59,7 +59,10 @@ import { LIMITES_PADRAO, type Limites } from '../blueprint/expressoes';
 
 export interface DashboardEditorProps {
   dashboardId: string;
-  /** Sair do editor; o rascunho é salvo antes. Sem a propriedade, não há botão de sair. */
+  /**
+   * Sair do editor. Só é chamado com o rascunho gravado ou depois de o autor confirmar que sai sem salvar. Sem a
+   * propriedade, não há botão de sair.
+   */
   onExit?: () => void;
   /**
    * Endereço do telão para um link de exibição recém-criado (ADR-024): a rota pública do hospedeiro com o
@@ -149,7 +152,7 @@ function Editor({ draft, settings, onExit, displayUrl, variables }: EditorProps)
     revision.current = saved.revision;
   }, [api, draft.id]);
   const delayMs = parseDuration(settings['editor.autosave'], DEFAULT_AUTOSAVE_MS);
-  const { status, saveNow, resolved } = useAutosave({ store, save, delayMs });
+  const { status, saveNow, resolved, saveBeforeExit, discard } = useAutosave({ store, save, delayMs });
   const reload = useCallback(async () => {
     const current = await api.getDashboard(draft.id);
     revision.current = current.revision;
@@ -161,6 +164,8 @@ function Editor({ draft, settings, onExit, displayUrl, variables }: EditorProps)
   const [filtros, setFiltros] = useState(false);
   const [historico, setHistorico] = useState(false);
   const [comoTemplate, setComoTemplate] = useState(false);
+  // "Sair" não gravou: pergunta antes de fechar.
+  const [sairSemSalvar, setSairSemSalvar] = useState(false);
   // Aba do painel direito: a mesma ao trocar de widget selecionado.
   const [abaDireita, setAbaDireita] = useState<AbaDoWidget>('style');
   const exportRef = useRef<HTMLDivElement>(null);
@@ -373,7 +378,7 @@ function Editor({ draft, settings, onExit, displayUrl, variables }: EditorProps)
         }}
         // Sem seleção de widget no blueprint: o atalho de excluir não pode apagar widget escondido.
         onBlueprint={() => { setBlueprint((b) => !b); setPreview(false); store.select([]); }}
-        settings={settings} onExit={onExit && (async () => { await saveNow(); onExit(); })} onHelp={() => setHelp(true)}
+        settings={settings} onExit={onExit && (async () => { if (await saveBeforeExit()) onExit(); else setSairSemSalvar(true); })} onHelp={() => setHelp(true)}
         onFilters={() => setFiltros(true)} filterCount={(doc.filters ?? []).length}
         onHistory={() => setHistorico(true)} onPublish={() => setPublicar(true)} onSaveTemplate={() => setComoTemplate(true)}
         exportButton={settings['export.image.enabled'] !== false
@@ -488,6 +493,15 @@ function Editor({ draft, settings, onExit, displayUrl, variables }: EditorProps)
         canvas={canvas ? { w: doc.layout.width ?? 1920, h: doc.layout.height ?? 1080, zoom, snap: typeof settings['layout.canvas.snap'] === 'number' ? settings['layout.canvas.snap'] : 8, onZoom: setZoom } : undefined}
         onRetry={() => { void saveNow(); }} onReload={() => { void reload(); }} />
 
+      <Dialogo opened={sairSemSalvar} onClose={() => setSairSemSalvar(false)} title={t('editor.sair-sem-salvar.titulo')}>
+        <Stack gap="md" data-testid="unsaved-exit">
+          <Text size="sm">{t(status === 'conflict' ? 'editor.sair-sem-salvar.conflito' : 'editor.sair-sem-salvar.falha')}</Text>
+          <Group justify="flex-end" gap="xs">
+            <Button size="xs" variant="default" onClick={() => setSairSemSalvar(false)}>{t('editor.sair-sem-salvar.continuar')}</Button>
+            <Button size="xs" color="red" onClick={() => { discard(); onExit?.(); }}>{t('editor.sair-sem-salvar.sair')}</Button>
+          </Group>
+        </Stack>
+      </Dialogo>
       <Dialogo opened={help} onClose={() => setHelp(false)} title={t('editor.atalho.titulo')}>
         <Table data-testid="shortcuts-help">
           <Table.Tbody>
