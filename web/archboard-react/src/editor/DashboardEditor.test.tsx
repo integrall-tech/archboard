@@ -114,9 +114,9 @@ function servidor({ conflito = false, tipos, extras = [], ajuste = (d) => d, dir
   return { fetch: fetch as unknown as typeof globalThis.fetch, chamadas, mudarNoServidor: (nome: string) => { atual = { ...atual, name: nome }; revisao++; } };
 }
 
-const montar = (fetch: typeof globalThis.fetch, extra: { widgets?: typeof builtinWidgets; fieldEditors?: Record<string, FieldEditor>; icons?: ArchBoardIcons } = {}) => render(
+const montar = (fetch: typeof globalThis.fetch, extra: { widgets?: typeof builtinWidgets; fieldEditors?: Record<string, FieldEditor>; icons?: ArchBoardIcons; variables?: Record<string, unknown> } = {}) => render(
   <MantineProvider>
-    <ArchBoardProvider baseUrl="/api" widgets={extra.widgets ?? builtinWidgets} fieldEditors={extra.fieldEditors} icons={extra.icons} fetch={fetch}><DashboardEditor dashboardId="d1" /></ArchBoardProvider>
+    <ArchBoardProvider baseUrl="/api" widgets={extra.widgets ?? builtinWidgets} fieldEditors={extra.fieldEditors} icons={extra.icons} fetch={fetch}><DashboardEditor dashboardId="d1" variables={extra.variables} /></ArchBoardProvider>
   </MantineProvider>,
 );
 const esperar = (ms = 60) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
@@ -145,6 +145,25 @@ describe('DashboardEditor', () => {
     // Prévia de dados do rascunho: pelo id do painel, não de publicação.
     const dados = s.chamadas.find((c) => c.url.endsWith('/data'));
     expect(dados?.corpo).toMatchObject({ dashboardId: 'd1', widgetId: 'w1', dataset: 'vendas.total' });
+  });
+
+  // Cenário: CD escolhido fora do painel.
+  it('as variáveis do hospedeiro valem nos dados, acima do padrão, na edição e na pré-visualização, e não vão para o rascunho', async () => {
+    const s = servidor();
+    montar(s.fetch, { variables: { filial: 'ctba' } });
+    await esperar();
+    const dados = () => s.chamadas.filter((c) => c.url.endsWith('/data')).map((c) => (c.corpo as { params: unknown }).params);
+    expect(dados()).toEqual([{ filial: 'ctba' }]);
+    await renomear('Outro nome');
+    await esperar(120);
+    const gravado = s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)!.corpo as Dashboard;
+    expect(gravado.variables).toEqual([{ key: 'filial', type: 'string', default: 'mga' }]);
+    expect(JSON.stringify(gravado)).not.toContain('ctba');
+    fireEvent.click(screen.getByRole('button', { name: 'Pré-visualizar' }));
+    await screen.findByTestId('editor-preview');
+    await esperar();
+    expect(dados().length).toBeGreaterThan(1);
+    expect(dados().every((p) => (p as { filial: string }).filial === 'ctba')).toBe(true);
   });
 
   it('renomear é um comando: desfazer pelo botão e por Ctrl+Z, refazer por Ctrl+Shift+Z', async () => {
@@ -708,6 +727,24 @@ describe('DashboardEditor', () => {
       fireEvent.click(within(lista).getByRole('option', { name: 'Supervisor de vendas · SUPERVISOR', hidden: true }));
       expect(papel.value).toBe('SUPERVISOR');
       expect(s.chamadas.some((c) => c.url.includes('/release-targets?kind=role&q=SUP'))).toBe(true);
+    }, 15_000);
+
+    // Cenário: Slots do tenant.
+    it('sem diretório, sugere os slots de publish.slots', async () => {
+      const s = servidor({ ajuste: valido, parametros: { 'publish.slots': ['cargo.cd', 'home'] } });
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('open-publish'));
+      const destinos = await screen.findByTestId('publish-targets');
+      const slot = within(destinos).getByLabelText('Slot') as HTMLInputElement;
+      fireEvent.change(slot, { target: { value: 'CARGO' } });
+      await esperar(300);
+      fireEvent.focus(slot);
+      fireEvent.click(slot);
+      const lista = await waitFor(() => document.getElementById(slot.getAttribute('aria-controls') ?? '')!);
+      expect(within(lista).getAllByRole('option', { hidden: true }).map((o) => o.textContent)).toEqual(['cargo.cd']);
+      fireEvent.click(within(lista).getByRole('option', { name: 'cargo.cd', hidden: true }));
+      expect(slot.value).toBe('cargo.cd');
     }, 15_000);
 
     it('histórico: salvar versão, restaurar (troca o rascunho) e reverter publicação', async () => {

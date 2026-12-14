@@ -1,4 +1,5 @@
-// Formato de números (RFC-003, seção 4.1; spec widgets, "Formato de números"), no idioma do provider.
+// Formato de números e de datas (RFC-003, seção 4.1; spec widgets, "Formato de números" e "Datas nas
+// tabelas"), no idioma do provider.
 
 export type NumberFormat = 'number' | 'integer' | 'currency' | 'percent' | 'compact';
 
@@ -60,4 +61,29 @@ export function formatNumber(value: unknown, o: FormatOptions, locale: string): 
     cache.set(key, nf);
   }
   return nf.format(o.format === 'percent' ? n / 100 : n);
+}
+
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+const dateCache = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * Data de um campo `date` ou `datetime` do contrato de saída; null quando o tipo é outro ou o valor não é uma
+ * data. A data sem hora é montada no fuso local: `new Date('2026-12-13')` seria a meia-noite em UTC, e o dia
+ * mudaria a oeste de Greenwich.
+ */
+export function formatDate(value: unknown, type: string | null | undefined, locale: string): string | null {
+  if ((type !== 'date' && type !== 'datetime') || typeof value !== 'string') return null;
+  const day = DATE_ONLY.exec(value);
+  if (!day && !DATE_TIME.test(value)) return null;
+  const d = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(value);
+  if (Number.isNaN(d.getTime()) || (day && d.getDate() !== Number(day[3]))) return null;
+  const time = type === 'datetime' && !day;
+  const key = `${locale}|${time}`;
+  let f = dateCache.get(key);
+  if (!f) {
+    f = new Intl.DateTimeFormat(locale, time ? { dateStyle: 'short', timeStyle: 'short' } : { dateStyle: 'short' });
+    dateCache.set(key, f);
+  }
+  return f.format(d);
 }

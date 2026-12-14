@@ -51,6 +51,8 @@ Os links são criados no editor, pelo histórico de publicações (botão "Links
 
 O token vem do fragmento do endereço (`https://exemplo.com/telao#t=<token>`), que o navegador não envia ao servidor, e vai à API só no cabeçalho `Authorization: Display`. O componente retira o token da barra de endereço e o guarda na sessão da aba, para a TV que recarrega a página continuar exibindo. A exibição ocupa a janela, sem barra de filtros; o cursor some depois de 3 segundos parado, e o botão de tela cheia aparece quando o mouse se move. Se o link for revogado ou vencer, a tela troca pelo aviso de acesso encerrado.
 
+Quando o hospedeiro escolhe um valor fora do painel (a filial, o CD) e o passa em `variables` ao `DashboardViewer`, passe o mesmo `variables` ao `DashboardEditor`: o autor edita com dados, e o valor não é gravado no rascunho.
+
 Idiomas incluídos: pt-BR, en-US e es.
 
 ## Licença

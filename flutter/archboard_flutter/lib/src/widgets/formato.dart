@@ -2,6 +2,7 @@
 /// 71 é 71%) e `compact`, no idioma do app.
 library;
 
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
 final _moeda = RegExp(r'^[A-Z]{3}$');
@@ -67,4 +68,25 @@ String formatarNumero(Object? valor, {String? formato, int? casas, String? unida
       f.minimumFractionDigits = 0;
   }
   return f.format(n);
+}
+
+final _soData = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
+final _dataEHora = RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}');
+var _datasCarregadas = false;
+
+/// A data de um campo `date` ou `datetime` do contrato de saída, no idioma e no fuso do aparelho, como no web; null
+/// quando o tipo é outro ou o valor não é uma data. A data sem hora não muda de dia com o fuso.
+String? formatarData(Object? v, {required String? tipo, required String idioma}) {
+  if ((tipo != 'date' && tipo != 'datetime') || v is! String) return null;
+  final dia = _soData.firstMatch(v);
+  if (dia == null && !_dataEHora.hasMatch(v)) return null;
+  final d = DateTime.tryParse(v)?.toLocal();
+  if (d == null || (dia != null && d.day != int.parse(dia[3]!))) return null;
+  if (!_datasCarregadas) {
+    initializeDateFormatting();
+    _datasCarregadas = true;
+  }
+  final local = idioma.replaceAll('-', '_');
+  final data = DateFormat.yMd(local).format(d);
+  return tipo == 'datetime' && dia == null ? '$data, ${DateFormat.jm(local).format(d)}' : data;
 }

@@ -83,6 +83,17 @@ describe('data-table', () => {
     expect(screen.getByText('3 linhas')).toBeTruthy();
   });
 
+  it('data pelo tipo do campo, e o select com o valor original', async () => {
+    const onEvent = vi.fn();
+    const saida = new Date(2026, 11, 13, 16, 17, 47).toISOString();
+    await exibir(w('t', 'data-table', { columns: [{ field: 'dia' }, { field: 'saidaEm' }, { field: 'texto' }] }), { status: 'ready', updatedAt: 't',
+      fields: [{ field: 'dia', type: 'date' }, { field: 'saidaEm', type: 'datetime' }, { field: 'texto', type: 'string' }],
+      rows: [{ dia: '2026-12-13', saidaEm: saida, texto: '2026-12-13' }, { dia: 'ontem', saidaEm: null, texto: '' }] }, onEvent);
+    expect(linhas()).toEqual([['13/12/2026', '13/12/2026, 16:17', '2026-12-13'], ['ontem', '', '']]);
+    fireEvent.click(screen.getByText('13/12/2026, 16:17'));
+    expect(onEvent).toHaveBeenCalledWith('t', 'select', { field: 'saidaEm', value: saida });
+  });
+
   it('clique na célula emite select com o campo e o valor', async () => {
     const onEvent = vi.fn();
     await exibir(w('t', 'data-table', {}), dados, onEvent);
