@@ -1,6 +1,6 @@
 ## 1. React
 
-- [ ] 1.1 Campo de destino sem a sugestão idêntica ao texto do campo, nos três campos, com testes
+- [x] 1.1 Campo de destino sem a sugestão idêntica ao texto do campo, nos três campos, com testes
 
 ## 2. Publicação
 
