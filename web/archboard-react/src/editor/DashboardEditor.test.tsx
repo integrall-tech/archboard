@@ -810,6 +810,26 @@ describe('DashboardEditor', () => {
       expect(slot.value).toBe('cargo.cd');
     }, 15_000);
 
+    // Cenário: Valor já completo.
+    it('com o slot já completo, a lista não traz a sugestão idêntica', async () => {
+      const s = servidor({ ajuste: valido, parametros: { 'publish.slots': ['cargo.cd', 'cargo.cd.norte'] } });
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('open-publish'));
+      const destinos = await screen.findByTestId('publish-targets');
+      const slot = within(destinos).getByLabelText('Slot') as HTMLInputElement;
+      fireEvent.change(slot, { target: { value: 'Cargo.CD ' } });
+      await esperar(300);
+      fireEvent.focus(slot);
+      fireEvent.click(slot);
+      const lista = await waitFor(() => document.getElementById(slot.getAttribute('aria-controls') ?? '')!);
+      expect(within(lista).getAllByRole('option', { hidden: true }).map((o) => o.textContent)).toEqual(['cargo.cd.norte']);
+
+      fireEvent.change(slot, { target: { value: 'cargo.cd.norte' } });
+      await esperar(300);
+      expect(document.getElementById(slot.getAttribute('aria-controls') ?? '')?.querySelectorAll('[role=option]').length ?? 0).toBe(0);
+    }, 15_000);
+
     it('histórico: salvar versão, restaurar (troca o rascunho) e reverter publicação', async () => {
       const s = servidor({ ajuste: valido });
       montar(s.fetch);

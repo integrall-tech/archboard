@@ -57,7 +57,9 @@ function CampoDestino({ kind, value, onChange, label, extra = NO_SLOTS }: {
   const labels = new Map(options.map((o) => [o.value, o.label === o.value ? o.value : `${o.label} · ${o.value}`]));
   const query = value.trim().toLowerCase();
   for (const s of extra) if (!labels.has(s) && s.toLowerCase().includes(query)) labels.set(s, s);
-  return <Autocomplete size="xs" style={{ flex: 1 }} label={label} value={value} data={[...labels.keys()]} filter={({ options: o }) => o}
+  // Sem a sugestão idêntica ao texto do campo: com o valor completo, a lista ficava aberta por cima do botão de publicar.
+  const data = [...labels.keys()].filter((k) => k.toLowerCase() !== query);
+  return <Autocomplete size="xs" style={{ flex: 1 }} label={label} value={value} data={data} filter={({ options: o }) => o}
     renderOption={({ option }) => labels.get(option.value) ?? option.value} onChange={onChange} />;
 }
 
