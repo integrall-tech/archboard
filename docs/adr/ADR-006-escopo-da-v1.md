@@ -26,7 +26,7 @@ Ficam fora do núcleo da v1 [decidido]:
 
 - componentes 3D, vídeo ao vivo e mapas com camadas GIS: entram depois como pacotes de widgets opcionais, pelo contrato de widget, sem mudar o núcleo;
 - SQL livre digitado pelo usuário final: não existe; quem pode criar datasets é configuração por tenant (ADR-015);
-- exportação em PDF, exportação agendada e alertas por limite;
+- exportação em PDF, exportação agendada e alertas por limite (revisto em 21/12/2026 pelo ADR-031: o envio agendado entra, em imagem ou PDF; a exportação manual em PDF e os alertas continuam fora);
 - editor de painéis em Flutter: o app só exibe;
 - compatibilidade com pacotes do DataVisool ou do LightChaser.
 

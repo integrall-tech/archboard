@@ -51,6 +51,13 @@ Este é o catálogo dos parâmetros do ArchBoard, por nível. Os valores padrão
 | `data.pool.max-size` | inteiro | `5` | Conexões por conexão de dataset; não se aplica a DataSource do hospedeiro |
 | `data.pool.idle-timeout` | duração | `5m` | Tempo ocioso antes de fechar conexão do pool |
 | `data.max-list-size` | inteiro | `1000` | Tamanho máximo da lista `IN` de atributo de escopo do tipo lista, em bancos que não são PostgreSQL; acima dele a execução é recusada |
+| `schedule.available` | booleano | `false` | Se o envio agendado existe na instalação (ADR-031) |
+| `schedule.poll-interval` | duração | `1m` | Intervalo da verificação de agendas vencidas (ADR-031) |
+| `schedule.history-days` | inteiro | `180` | Retenção do histórico de envios (ADR-031) |
+| `render.chromium-path` | texto | — | Caminho do Chromium usado pela implementação padrão do `DashboardRenderer`; sem ele, a implementação padrão não sobe (ADR-031) |
+| `render.page-url` | texto | — | Endereço da rota do hospedeiro com o `DashboardSnapshot`, chamado pelo Chromium da instalação (ADR-031) |
+| `render.timeout` | duração | `60s` | Tempo máximo de um desenho, e validade do tíquete de desenho (ADR-031) |
+| `render.max-concurrent` | inteiro | `2` | Desenhos ao mesmo tempo por instância (ADR-031) |
 
 ## 3. Tenant (`tenant_setting`)
 
@@ -121,6 +128,20 @@ Este é o catálogo dos parâmetros do ArchBoard, por nível. Os valores padrão
 | `packages.export-enabled` | booleano | `true` | Permite exportar pacotes |
 | `mobile.unsupported-widget` | `notice`, `hide` ou `webview` | `notice` | O que o app faz com widget sem versão nativa |
 | `mobile.offline-cache` | booleano | `true` | Guarda a última publicação e os últimos dados no aparelho |
+
+### Envio agendado (ADR-031)
+
+| Chave | Tipo | Padrão | Efeito |
+| --- | --- | --- | --- |
+| `schedule.enabled` | booleano | `false` | Liga o envio agendado no tenant; só vale com `schedule.available` ligado na instalação |
+| `schedule.timezone` | texto (fuso IANA) | `America/Sao_Paulo` | Fuso das horas das agendas do tenant |
+| `schedule.formats` | lista (`png`, `pdf`) | `png, pdf` | Formatos que a agenda pode usar |
+| `schedule.open-url` | texto | vazio | Endereço para abrir o painel na mensagem, com `{dashboardId}` e `{releaseId}`; vazio impede criar agenda |
+| `schedule.max-per-tenant` | inteiro | `20` | Agendas ativas por tenant |
+| `schedule.max-recipients` | inteiro | `500` | Destinatários por ocorrência, somando os grupos; acima disso a ocorrência falha com o código e não envia |
+| `schedule.max-attempts` | inteiro | `3` | Tentativas por ocorrência e por desenho; mínimo 1, máximo 10 |
+| `schedule.retry-interval` | duração | `10m` | Espera entre tentativas; mínimo 1 minuto |
+| `render.viewport-width` | inteiro | `1280` | Largura do desenho de painel em grade, em pixels; o painel em canvas usa o próprio tamanho |
 
 ## 4. Painel (JSON)
 
