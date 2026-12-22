@@ -247,6 +247,51 @@ public class ArchBoardAutoConfiguration {
                 availability, permissions, settings, audit, clock.getIfAvailable(Clock::systemUTC));
     }
 
+    /** Execução das ocorrências e das novas tentativas (ADR-031, itens 3, 8 e 9). */
+    @Bean
+    @ConditionalOnMissingBean
+    tech.integrall.archboard.core.agenda.ScheduleRunner archBoardScheduleRunner(
+            ObjectProvider<tech.integrall.archboard.core.agenda.ScheduleStore> store,
+            ObjectProvider<tech.integrall.archboard.core.agenda.DeliveryStore> deliveries, DashboardStore dashboards,
+            DashboardService access, DatasetService datasets, tech.integrall.archboard.core.agenda.ScheduleAvailability availability,
+            tech.integrall.archboard.core.agenda.RenderTicketService tickets,
+            tech.integrall.archboard.core.agenda.ScheduleService service, TenantSettings settings, AuditSink audit,
+            ObjectProvider<Clock> clock) {
+        return new tech.integrall.archboard.core.agenda.ScheduleRunner(
+                store.getIfAvailable(() -> tech.integrall.archboard.core.agenda.ScheduleStore.UNAVAILABLE),
+                deliveries.getIfAvailable(() -> tech.integrall.archboard.core.agenda.DeliveryStore.UNAVAILABLE), dashboards,
+                access, datasets, availability, tickets, service, settings, audit, clock.getIfAvailable(Clock::systemUTC));
+    }
+
+    /** Verificação periódica ({@code schedule.poll-interval}), só com {@code schedule.available} na instalação. */
+    @Bean
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "archboard.schedule.available",
+            havingValue = "true")
+    ScheduleWorker archBoardScheduleWorker(tech.integrall.archboard.core.agenda.ScheduleRunner runner,
+                                           InstallationSettings installation, ObjectProvider<Clock> clock) {
+        return new ScheduleWorker(runner, installation.get(SettingsCatalog.SCHEDULE_POLL_INTERVAL),
+                clock.getIfAvailable(Clock::systemUTC));
+    }
+
+    /**
+     * Desenho padrão, quando o módulo {@code archboard-render} está no classpath, o hospedeiro não fornece um
+     * {@code DashboardRenderer} e a instalação informa {@code render.chromium-path} e {@code render.page-url}.
+     */
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass(name = "tech.integrall.archboard.render.ChromiumRenderer")
+    static class DesenhoDoModulo {
+
+        @Bean
+        @ConditionalOnMissingBean(tech.integrall.archboard.core.agenda.DashboardRenderer.class)
+        @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = {"archboard.render.chromium-path",
+                "archboard.render.page-url"})
+        tech.integrall.archboard.core.agenda.DashboardRenderer archBoardDashboardRenderer(InstallationSettings installation) {
+            return new tech.integrall.archboard.render.ChromiumRenderer(
+                    java.nio.file.Path.of(installation.get(SettingsCatalog.RENDER_CHROMIUM_PATH)),
+                    installation.get(SettingsCatalog.RENDER_PAGE_URL), installation.get(SettingsCatalog.RENDER_MAX_CONCURRENT));
+        }
+    }
+
     /** Tíquetes de desenho (ADR-031, item 6), no mesmo {@code CacheStore} dos dados. */
     @Bean
     @ConditionalOnMissingBean
