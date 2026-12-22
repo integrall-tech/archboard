@@ -1,6 +1,6 @@
 ## 1. Protótipo e contrato
 
-- [ ] 1.1 Protótipo: coluna "Detalhe" no histórico da gaveta de agendas (`schedule-history`), com fixture de um envio que falhou com `widget.needs-config`; fixtures iguais no `index.html` e em `prototype/fixtures.json`
+- [x] 1.1 Protótipo: coluna "Detalhe" no histórico da gaveta de agendas (`schedule-history`), com fixture de um envio que falhou com `widget.needs-config`; fixtures iguais no `index.html` e em `prototype/fixtures.json`
 
 ## 2. Núcleo
 

@@ -592,7 +592,8 @@
       "destinatarios": 4,
       "tentativa": 1,
       "resultado": "Enviado",
-      "codigo": ""
+      "codigo": "",
+      "detalhe": ""
     },
     {
       "quando": "23/11/2026 07:00",
@@ -601,7 +602,18 @@
       "destinatarios": 3,
       "tentativa": 3,
       "resultado": "Falhou",
-      "codigo": "schedule.channel.failed"
+      "codigo": "schedule.channel.failed",
+      "detalhe": ""
+    },
+    {
+      "quando": "16/11/2026 07:00",
+      "grupo": "Revenda Londrina",
+      "versao": "v2",
+      "destinatarios": 3,
+      "tentativa": 2,
+      "resultado": "Falhou",
+      "codigo": "render.widget-failed",
+      "detalhe": "widget.needs-config"
     },
     {
       "quando": "16/11/2026 07:00",
@@ -610,7 +622,8 @@
       "destinatarios": 4,
       "tentativa": 1,
       "resultado": "Enviado",
-      "codigo": ""
+      "codigo": "",
+      "detalhe": ""
     }
   ]
 }
