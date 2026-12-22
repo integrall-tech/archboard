@@ -219,6 +219,42 @@ public class ArchBoardAutoConfiguration {
     }
 
     /**
+     * Envio agendado (ADR-031): disponível só com {@code schedule.available}, {@code schedule.enabled} no tenant e as
+     * interfaces do hospedeiro ({@code RecipientDirectory}, {@code UserScopeResolver}, ao menos um {@code DeliveryChannel}
+     * e um {@code DashboardRenderer}). Sem elas, as rotas respondem {@code schedule.unavailable}.
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    tech.integrall.archboard.core.agenda.ScheduleAvailability archBoardScheduleAvailability(TenantSettings settings,
+            ObjectProvider<tech.integrall.archboard.core.agenda.RecipientDirectory> directory,
+            ObjectProvider<tech.integrall.archboard.core.agenda.UserScopeResolver> users,
+            ObjectProvider<tech.integrall.archboard.core.agenda.DeliveryChannel> channels,
+            ObjectProvider<tech.integrall.archboard.core.agenda.DashboardRenderer> renderer) {
+        return new tech.integrall.archboard.core.agenda.ScheduleAvailability(settings, directory.getIfAvailable(),
+                users.getIfAvailable(), channels.orderedStream().toList(), renderer.getIfAvailable());
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    tech.integrall.archboard.core.agenda.ScheduleService archBoardScheduleService(
+            ObjectProvider<tech.integrall.archboard.core.agenda.ScheduleStore> store,
+            ObjectProvider<tech.integrall.archboard.core.agenda.DeliveryStore> deliveries, DashboardStore dashboards,
+            tech.integrall.archboard.core.agenda.ScheduleAvailability availability, PermissionEvaluator permissions,
+            TenantSettings settings, AuditSink audit, ObjectProvider<Clock> clock) {
+        return new tech.integrall.archboard.core.agenda.ScheduleService(
+                store.getIfAvailable(() -> tech.integrall.archboard.core.agenda.ScheduleStore.UNAVAILABLE),
+                deliveries.getIfAvailable(() -> tech.integrall.archboard.core.agenda.DeliveryStore.UNAVAILABLE), dashboards,
+                availability, permissions, settings, audit, clock.getIfAvailable(Clock::systemUTC));
+    }
+
+    /** Tíquetes de desenho (ADR-031, item 6), no mesmo {@code CacheStore} dos dados. */
+    @Bean
+    @ConditionalOnMissingBean
+    tech.integrall.archboard.core.agenda.RenderTicketService archBoardRenderTicketService(CacheStore cache) {
+        return new tech.integrall.archboard.core.agenda.RenderTicketService(cache);
+    }
+
+    /**
      * Repositório de arquivos (RFC-003, seção 4). {@code assets.store = database} usa a tabela do ArchBoard;
      * {@code custom} exige um {@code AssetStore} do hospedeiro. {@code disk} e {@code s3} ainda não existem e impedem a
      * subida, como o {@code stream.transport}. Sem loja, o recurso fica desligado com {@code asset.store.unavailable}.
@@ -430,6 +466,18 @@ public class ArchBoardAutoConfiguration {
         @ConditionalOnMissingBean
         tech.integrall.archboard.core.painel.exibicao.DisplayLinkStore archBoardDisplayLinkStore(ArchBoardPersistence persistence) {
             return new tech.integrall.archboard.jpa.JpaDisplayLinkStore(persistence);
+        }
+
+        @Bean
+        @ConditionalOnMissingBean
+        tech.integrall.archboard.core.agenda.ScheduleStore archBoardScheduleStore(ArchBoardPersistence persistence) {
+            return new tech.integrall.archboard.jpa.JpaScheduleStore(persistence);
+        }
+
+        @Bean
+        @ConditionalOnMissingBean
+        tech.integrall.archboard.core.agenda.DeliveryStore archBoardDeliveryStore(ArchBoardPersistence persistence) {
+            return new tech.integrall.archboard.jpa.JpaDeliveryStore(persistence);
         }
 
         @Bean

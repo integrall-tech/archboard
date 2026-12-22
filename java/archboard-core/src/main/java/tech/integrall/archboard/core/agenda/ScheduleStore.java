@@ -9,6 +9,48 @@ import java.util.Optional;
  */
 public interface ScheduleStore {
 
+    /** Sem armazenamento (hospedeiro com as próprias lojas e sem esta): a agenda fica indisponível. */
+    ScheduleStore UNAVAILABLE = new ScheduleStore() {
+        private ScheduleException off() {
+            return new ScheduleException(ScheduleException.UNAVAILABLE, java.util.Map.of());
+        }
+
+        @Override
+        public Schedule save(Schedule schedule) {
+            throw off();
+        }
+
+        @Override
+        public Optional<Schedule> find(String tenantId, String id) {
+            throw off();
+        }
+
+        @Override
+        public List<Schedule> list(String tenantId, String dashboardId) {
+            throw off();
+        }
+
+        @Override
+        public int countActive(String tenantId) {
+            throw off();
+        }
+
+        @Override
+        public boolean delete(String tenantId, String id) {
+            throw off();
+        }
+
+        @Override
+        public List<Schedule> due(java.time.Instant now, int limit) {
+            return List.of();
+        }
+
+        @Override
+        public boolean advance(String tenantId, String id, java.time.Instant expected, java.time.Instant next) {
+            return false;
+        }
+    };
+
     /** Grava (cria ou substitui) a agenda. */
     Schedule save(Schedule schedule);
 

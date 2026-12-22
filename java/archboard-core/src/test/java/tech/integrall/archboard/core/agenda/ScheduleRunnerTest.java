@@ -116,7 +116,7 @@ class ScheduleRunnerTest {
         DatasetService catalogo = new DatasetService(new InMemoryDatasetStore(), List.of(), (t, k) -> Optional.empty(),
                 permissoes, cfg, auditoria, relogio);
         DashboardService acesso = new DashboardService(paineis, permissoes, auditoria, new DashboardFormat(), cfg, relogio);
-        servico = new ScheduleService(agendas, paineis, disp, permissoes, cfg, auditoria, relogio);
+        servico = new ScheduleService(agendas, historico, paineis, disp, permissoes, cfg, auditoria, relogio);
         executor = new ScheduleRunner(agendas, historico, paineis, acesso, catalogo, disp, tiquetes, servico, cfg, auditoria,
                 relogio);
         paineis.insert("t1", new DashboardDraft("d1", "Devoluções do mês", "{}", AGORA, "pia", AGORA, "pia", null));

@@ -38,7 +38,11 @@ public final class ScheduleService {
     /** Tipo de recurso nos erros e na auditoria. */
     public static final String RESOURCE = "schedule";
 
+    /** Linhas do histórico devolvidas de uma vez. */
+    public static final int HISTORY_LIMIT = 200;
+
     private final ScheduleStore store;
+    private final DeliveryStore deliveries;
     private final DashboardStore dashboards;
     private final ScheduleAvailability availability;
     private final PermissionEvaluator permissions;
@@ -46,9 +50,11 @@ public final class ScheduleService {
     private final AuditSink audit;
     private final Clock clock;
 
-    public ScheduleService(ScheduleStore store, DashboardStore dashboards, ScheduleAvailability availability,
-                           PermissionEvaluator permissions, TenantSettings settings, AuditSink audit, Clock clock) {
+    public ScheduleService(ScheduleStore store, DeliveryStore deliveries, DashboardStore dashboards,
+                           ScheduleAvailability availability, PermissionEvaluator permissions, TenantSettings settings,
+                           AuditSink audit, Clock clock) {
         this.store = Objects.requireNonNull(store, "store");
+        this.deliveries = Objects.requireNonNull(deliveries, "deliveries");
         this.dashboards = Objects.requireNonNull(dashboards, "dashboards");
         this.availability = Objects.requireNonNull(availability, "availability");
         this.permissions = Objects.requireNonNull(permissions, "permissions");
@@ -79,6 +85,20 @@ public final class ScheduleService {
         Schedule s = find(scope, id);
         requireDashboard(scope, s.dashboardId());
         return s;
+    }
+
+    /** Histórico da agenda, do mais recente ao mais antigo (spec scheduled-delivery, "Consulta do histórico"). */
+    public List<DeliveryRecord> deliveries(Scope scope, String id) {
+        requireAvailable(scope.tenantId());
+        Schedule s = find(scope, id);
+        requireDashboard(scope, s.dashboardId());
+        return deliveries.list(scope.tenantId(), id, HISTORY_LIMIT);
+    }
+
+    /** Se a agenda está disponível no tenant: para {@code /settings/effective} (spec, "Disponibilidade"). */
+    public boolean available(String tenantId) {
+        return availability.installed() && availability.available(tenantId) && store != ScheduleStore.UNAVAILABLE
+                && deliveries != DeliveryStore.UNAVAILABLE;
     }
 
     public Schedule create(Scope scope, String dashboardId, ScheduleInput input) {
@@ -221,7 +241,7 @@ public final class ScheduleService {
     }
 
     private void requireAvailable(String tenantId) {
-        if (!availability.installed()) {
+        if (!availability.installed() || store == ScheduleStore.UNAVAILABLE || deliveries == DeliveryStore.UNAVAILABLE) {
             throw new ScheduleException(ScheduleException.UNAVAILABLE, Map.of());
         }
         if (!availability.available(tenantId)) {
