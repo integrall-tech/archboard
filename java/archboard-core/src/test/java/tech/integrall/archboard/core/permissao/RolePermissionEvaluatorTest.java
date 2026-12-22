@@ -46,6 +46,16 @@ class RolePermissionEvaluatorTest {
         assertThat(pode(s, Action.EDIT, ResourceType.DASHBOARD)).isTrue();
     }
 
+    // Spec scheduled-delivery, "Rotas e permissão da agenda": só quem publica agenda (ADR-031, item 10).
+    @Test
+    void soPublicadorEAdministradorAgendamEnvio() {
+        assertThat(pode(com(Roles.DASH_PUBLISHER), Action.SCHEDULE, ResourceType.DASHBOARD)).isTrue();
+        assertThat(pode(com(Roles.DASH_ADMIN), Action.SCHEDULE, ResourceType.DASHBOARD)).isTrue();
+        assertThat(pode(com(Roles.DASH_AUTHOR), Action.SCHEDULE, ResourceType.DASHBOARD)).isFalse();
+        assertThat(pode(com(Roles.DASH_VIEWER), Action.SCHEDULE, ResourceType.DASHBOARD)).isFalse();
+        assertThat(pode(com(Roles.DASH_PUBLISHER), Action.SCHEDULE, ResourceType.DATASET)).isFalse();
+    }
+
     @Test
     void administradorDeDatasetsGereDatasetsEConexoes() {
         Scope s = com(Roles.DATASET_ADMIN);
