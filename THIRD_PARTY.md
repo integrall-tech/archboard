@@ -211,6 +211,14 @@ Além das dependências da biblioteca, listadas acima. O servidor usa Log4j 2 no
 | GitHub Actions `subosito/flutter-action`, `dart-lang/setup-dart` | v2, v1 | MIT, BSD-3-Clause | — | LICENSE dos repositórios, 2026-12-07 [confirmado] |
 | `@fission-ai/openspec` (CLI, via npx no CI) | 1.13.2 | MIT | — | LICENSE de github.com/Fission-AI/OpenSpec, 2026-11-29 [confirmado] |
 
+### Requisitos de instalação (não distribuídos, ADR-031)
+
+Programas que o hospedeiro instala e o ArchBoard só chama, como o banco. Nenhum é baixado em tempo de execução nem vai em artefato publicado; por isso ficam fora do ADR-017.
+
+| Programa | Quem usa | Licença | Observação |
+| --- | --- | --- | --- |
+| Chromium (sem tela) | `archboard-render`, implementação padrão do `DashboardRenderer`, pelo caminho em `render.chromium-path` | BSD-3-Clause no código do Chromium, com componentes de terceiros sob outras licenças [inferência: arquivo `LICENSE` e `about:credits` do projeto Chromium] | O hospedeiro escolhe e instala a distribuição (pacote do sistema, imagem). No CI, o teste do módulo usa o Google Chrome que já vem no runner do GitHub (`ARCHBOARD_CHROMIUM`), só para teste. |
+
 ### Aplicação de exemplo (`examples/`, não distribuída)
 
 O exemplo usa o Spring Boot como um hospedeiro usaria. Fora das dependências já listadas acima (todas MIT, Apache-2.0, BSD ou EDL-1.0), só estas pedem exceção:

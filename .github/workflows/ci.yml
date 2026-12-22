@@ -213,8 +213,11 @@ jobs:
           path: ~/.m2/repository
           key: maven-testes-${{ runner.os }}-${{ hashFiles('java/**/pom.xml') }}
           restore-keys: maven-testes-${{ runner.os }}-
-      # O runner tem Docker: os testes com Testcontainers rodam de verdade, sem ser pulados.
+      # O runner tem Docker: os testes com Testcontainers rodam de verdade, sem ser pulados. Tem também o Google
+      # Chrome, usado pelo teste do archboard-render (ADR-031); no CI, a falta dele é falha.
       - run: mvn -B -f java/pom.xml verify
+        env:
+          ARCHBOARD_CHROMIUM: /usr/bin/google-chrome
       - if: always()
         uses: actions/upload-artifact@v7
         with:

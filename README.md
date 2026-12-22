@@ -104,6 +104,7 @@ O acesso de quem usa, como o servidor o resolveu, e o que cada papel do ArchBoar
 | `archboard-rest` | API `/api/archboard/v1` | Publicado |
 | `archboard-mqtt` | Conector MQTT dos datasets de tempo real, opcional (ADR-025) | Publicado |
 | `archboard-assistant` | Implementação padrão do assistente de IA, por API compatível com a da OpenAI (OpenRouter), opcional (ADR-026) | Publicado |
+| `archboard-render` | Implementação padrão do desenho do envio agendado, com o Chromium da instalação pelo protocolo de depuração (CDP), opcional (ADR-031) | Publicado a partir da 0.10.0 |
 | `archboard-spring-boot-starter` | Autoconfiguração do modo embarcado | Publicado |
 | `archboard-archbase` | Adaptadores para o Archbase (Java 25) | Publicado |
 | `archboard-server` | Aplicação do modo serviço: a API, a aplicação web `web/archboard-web` (login OIDC com PKCE) e as migrações, com identidade por JWT e incorporação por iframe (ADR-027). Distribuída como imagem, fora do Maven Central | Imagem publicada |
