@@ -29,8 +29,8 @@
 
 ## 6. Módulo `archboard-render`
 
-- [ ] 6.1 Módulo com JDK 17 e Jackson; Chromium por `render.chromium-path`, CDP pelo cliente WebSocket do JDK, espera do sinal de pronto, PNG da página inteira e PDF; `render.timeout` e `render.max-concurrent`, com teste contra o Chromium do CI
-- [ ] 6.2 Registro do Chromium como requisito de instalação no `THIRD_PARTY.md` e verificação de licenças do módulo
+- [x] 6.1 Módulo com JDK 17 e Jackson; Chromium por `render.chromium-path`, CDP pelo cliente WebSocket do JDK, espera do sinal de pronto, PNG da página inteira e PDF; `render.timeout` e `render.max-concurrent`, com teste contra o Chromium do CI
+- [x] 6.2 Registro do Chromium como requisito de instalação no `THIRD_PARTY.md` e verificação de licenças do módulo
 
 ## 7. React
 
