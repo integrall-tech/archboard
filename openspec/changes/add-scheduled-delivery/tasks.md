@@ -15,8 +15,8 @@
 
 ## 3. JPA
 
-- [ ] 3.1 Tabelas `dashboard_schedule` e `dashboard_delivery` com `tenant_id` e índices, migração e repositórios; reserva da ocorrência por atualização condicional, com teste de duas instâncias concorrentes no PostgreSQL
-- [ ] 3.2 Limpeza do histórico por `schedule.history-days`, com teste
+- [x] 3.1 Tabelas `dashboard_schedule` e `dashboard_delivery` com `tenant_id` e índices, migração e repositórios; reserva da ocorrência por atualização condicional, com teste de duas instâncias concorrentes no PostgreSQL
+- [x] 3.2 Limpeza do histórico por `schedule.history-days`, com teste
 
 ## 4. API
 
