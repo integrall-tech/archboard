@@ -45,8 +45,8 @@
 
 ## 9. Aceite
 
-- [ ] 9.1 Teste de ponta a ponta com o Chromium: painel publicado enviado no horário do fuso do tenant a dois grupos de revendas diferentes, cada grupo só com a sua revenda
-- [ ] 9.2 Teste de ponta a ponta: envio que falha fica no histórico com o código e não é repetido além do limite
+- [x] 9.1 Teste de ponta a ponta com o Chromium: painel publicado enviado no horário do fuso do tenant a dois grupos de revendas diferentes, cada grupo só com a sua revenda
+- [x] 9.2 Teste de ponta a ponta: envio que falha fica no histórico com o código e não é repetido além do limite
 
 ## 10. Publicação
 

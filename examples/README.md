@@ -76,3 +76,10 @@ Tudo o que chega ao Spring com o prefixo `archboard.` é lido pelo catálogo de 
 ### Testes
 
 `mvn -f examples/archboard-exemplo/pom.xml verify` sobe a aplicação com PostgreSQL em contêiner (Testcontainers; precisa de Docker) e confere, pela API: ranking e famílias com os valores do protótipo, carteira por vendedor, dois tenants sem cruzamento, recusas, e as suítes de contrato do `ScopeResolver` e do `DatasetProvider` do exemplo.
+
+`EnvioAgendadoPontaAPontaTest` é o aceite do envio agendado (ADR-031), com o Chromium de verdade abrindo a `desenho.html` da aplicação web:
+- uma agenda diária às 07:00 no fuso `America/Manaus` não sai às 10:59 UTC e sai às 11:00 UTC, para os grupos `carteira-v1` e `carteira-v2`;
+- a Ana e o Bruno recebem cada um a sua imagem, e cada desenho lê só a própria carteira;
+- num canal que falha, o histórico guarda as duas tentativas com `schedule.channel.failed`, e não há terceira.
+
+Ele precisa do Chromium (`ARCHBOARD_CHROMIUM`, ou o Chrome do macOS) e da aplicação web construída (`npm run build` em `web/archboard-react` e depois em `web/archboard-web`). Sem eles, o teste falha.
