@@ -26,6 +26,8 @@ export type { DashboardViewerProps } from './visualizador/DashboardViewer';
 export type { NavigateRequest } from './blueprint/motor';
 export { DashboardDisplay, tokenFromHash, DISPLAY_ENDED_CODES } from './visualizador/DashboardDisplay';
 export type { DashboardDisplayProps } from './visualizador/DashboardDisplay';
+export { DashboardSnapshot, ticketFromHash, SNAPSHOT_READY_ATTRIBUTE, SNAPSHOT_ERROR_ATTRIBUTE } from './visualizador/DashboardSnapshot';
+export type { DashboardSnapshotProps } from './visualizador/DashboardSnapshot';
 export { interpolate, resolveParams } from './visualizador/variaveis';
 export type { VariableValues } from './visualizador/variaveis';
 

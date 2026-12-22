@@ -34,7 +34,7 @@
 
 ## 7. React
 
-- [ ] 7.1 `DashboardSnapshot`: tíquete no fragmento, chamadas com `Authorization: Render`, sem animações, marca de pronto quando todos os widgets terminam, com teste
+- [x] 7.1 `DashboardSnapshot`: tíquete no fragmento, chamadas com `Authorization: Render`, sem animações, marca de pronto quando todos os widgets terminam, com teste
 - [ ] 7.2 `DashboardSchedules` e a ação "Agendar envio" na lista de painéis, conforme o protótipo; textos em pt-BR, en-US e es, com teste
 - [ ] 7.3 README e RFC-003 com os dois componentes
 
