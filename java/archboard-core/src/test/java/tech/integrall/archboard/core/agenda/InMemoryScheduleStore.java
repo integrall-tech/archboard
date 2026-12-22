@@ -37,4 +37,21 @@ public final class InMemoryScheduleStore implements ScheduleStore {
     public synchronized boolean delete(String tenantId, String id) {
         return find(tenantId, id).map(s -> byId.remove(id) != null).orElse(false);
     }
+
+    @Override
+    public synchronized List<Schedule> due(java.time.Instant now, int limit) {
+        return byId.values().stream().filter(s -> s.active() && s.nextRunAt() != null && !s.nextRunAt().isAfter(now))
+                .sorted(Comparator.comparing(Schedule::nextRunAt)).limit(limit).toList();
+    }
+
+    @Override
+    public synchronized boolean advance(String tenantId, String id, java.time.Instant expected, java.time.Instant next) {
+        Schedule s = find(tenantId, id).orElse(null);
+        if (s == null || !s.active() || !expected.equals(s.nextRunAt())) {
+            return false;
+        }
+        byId.put(id, new Schedule(s.id(), s.tenantId(), s.dashboardId(), s.recurrence(), s.format(), s.groups(), s.channel(),
+                true, next, s.createdBy(), s.createdAt(), s.updatedAt()));
+        return true;
+    }
 }

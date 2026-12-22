@@ -21,4 +21,14 @@ public interface ScheduleStore {
     int countActive(String tenantId);
 
     boolean delete(String tenantId, String id);
+
+    /** Agendas ativas de todos os tenants com a ocorrência vencida ({@code nextRunAt <= now}), da mais antiga. */
+    List<Schedule> due(java.time.Instant now, int limit);
+
+    /**
+     * Reserva a ocorrência (spec scheduled-delivery, "Uma execução por ocorrência"): troca {@code nextRunAt} de
+     * {@code expected} para {@code next} numa atualização condicional. Só uma instância consegue; as demais recebem
+     * {@code false} e não enviam.
+     */
+    boolean advance(String tenantId, String id, java.time.Instant expected, java.time.Instant next);
 }
