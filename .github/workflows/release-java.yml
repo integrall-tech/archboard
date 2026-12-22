@@ -76,9 +76,21 @@ jobs:
           fi
           echo "$V não está no Central: seguindo."
 
+      # O aceite do envio agendado no exemplo (ADR-031) abre a desenho.html da aplicação web no Chrome do runner.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Aplicação web (dist)
+        working-directory: web
+        run: |
+          (cd archboard-react && npm ci --ignore-scripts && npm run build)
+          (cd archboard-web && npm ci --ignore-scripts && npm run build)
+
       # Com testes, de propósito: a biblioteca inteira e o hospedeiro de exemplo contra os artefatos
       # ACHATADOS, que é o que o consumidor do Central recebe.
       - name: Build e testes
+        env:
+          ARCHBOARD_CHROMIUM: /usr/bin/google-chrome
         run: |
           mvn -B -Pmaven-central -Dgpg.skip=true clean install
           mvn -B -f ../examples/archboard-exemplo/pom.xml verify -DarchboardVersion="${{ steps.version.outputs.VERSION }}"
