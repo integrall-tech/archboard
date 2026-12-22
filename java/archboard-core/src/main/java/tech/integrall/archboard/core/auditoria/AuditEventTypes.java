@@ -32,6 +32,14 @@ public final class AuditEventTypes {
     public static final String PACKAGE_EXPORTED = "package.exported";
     /** Pacote importado, com o que foi criado, substituído, copiado e ignorado. */
     public static final String PACKAGE_IMPORTED = "package.imported";
+    /** Agenda de envio criada, alterada, pausada, retomada ou excluída (ADR-031, item 10). */
+    public static final String SCHEDULE_CREATED = "schedule.created";
+    public static final String SCHEDULE_UPDATED = "schedule.updated";
+    public static final String SCHEDULE_PAUSED = "schedule.paused";
+    public static final String SCHEDULE_RESUMED = "schedule.resumed";
+    public static final String SCHEDULE_DELETED = "schedule.deleted";
+    /** Uma tentativa de envio de um desenho, sem conteúdo nem destinatários. */
+    public static final String SCHEDULE_DELIVERY = "schedule.delivery";
 
     private AuditEventTypes() {
     }
