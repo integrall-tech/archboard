@@ -30,6 +30,7 @@ public final class SettingsCatalog {
     public static final String GROUP_EDITOR = G_EDITOR;
     private static final String G_INTERACOES = "interacoes";
     private static final String G_PUBLICACAO = "publicacao";
+    private static final String G_ENVIO = "envio";
 
     private static final Map<String, SettingKey<?>> BY_KEY = new LinkedHashMap<>();
 
@@ -118,6 +119,24 @@ public final class SettingsCatalog {
             "data.pool.idle-timeout", "5m", "1s", null);
     public static final SettingKey<Integer> DATA_MAX_LIST_SIZE = integer(INSTALLATION, G_INSTALACAO,
             "data.max-list-size", 1000, 1, null);
+
+    // Envio agendado e desenho no servidor (ADR-031)
+
+    /** Se o envio agendado existe na instalação; desligado por padrão. */
+    public static final SettingKey<Boolean> SCHEDULE_AVAILABLE = bool(INSTALLATION, G_INSTALACAO, "schedule.available", false);
+    public static final SettingKey<Duration> SCHEDULE_POLL_INTERVAL = duration(INSTALLATION, G_INSTALACAO,
+            "schedule.poll-interval", "1m", "10s", null);
+    public static final SettingKey<Integer> SCHEDULE_HISTORY_DAYS = integer(INSTALLATION, G_INSTALACAO,
+            "schedule.history-days", 180, 1, null);
+    /** Caminho do Chromium da implementação padrão do {@code DashboardRenderer}. */
+    public static final SettingKey<String> RENDER_CHROMIUM_PATH = text(INSTALLATION, G_INSTALACAO, "render.chromium-path", null);
+    /** Rota do hospedeiro com o {@code DashboardSnapshot}, chamada pelo Chromium da instalação. */
+    public static final SettingKey<String> RENDER_PAGE_URL = text(INSTALLATION, G_INSTALACAO, "render.page-url", null);
+    /** Tempo máximo de um desenho; também a validade do tíquete de desenho. */
+    public static final SettingKey<Duration> RENDER_TIMEOUT = duration(INSTALLATION, G_INSTALACAO, "render.timeout", "60s",
+            "5s", null);
+    public static final SettingKey<Integer> RENDER_MAX_CONCURRENT = integer(INSTALLATION, G_INSTALACAO,
+            "render.max-concurrent", 2, 1, null);
 
     // ---------------------------------------------------------------------------------------------
     // Tenant, dados (RFC-005, seção 3)
@@ -220,6 +239,26 @@ public final class SettingsCatalog {
     public static final SettingKey<String> MOBILE_UNSUPPORTED_WIDGET = choice(TENANT, G_PUBLICACAO,
             "mobile.unsupported-widget", "notice", "notice", "hide", "webview");
     public static final SettingKey<Boolean> MOBILE_OFFLINE_CACHE = bool(TENANT, G_PUBLICACAO, "mobile.offline-cache", true);
+
+    // Tenant, envio agendado (ADR-031)
+
+    public static final SettingKey<Boolean> SCHEDULE_ENABLED = bool(TENANT, G_ENVIO, "schedule.enabled", false);
+    /** Fuso IANA das horas das agendas; conferido por {@code ScheduleSettingsValidator}. */
+    public static final SettingKey<String> SCHEDULE_TIMEZONE = text(TENANT, G_ENVIO, "schedule.timezone", "America/Sao_Paulo");
+    public static final SettingKey<List<String>> SCHEDULE_FORMATS = list(TENANT, G_ENVIO, "schedule.formats",
+            List.of("png", "pdf"), Set.of("png", "pdf"));
+    /** Endereço para abrir o painel, com {@code {dashboardId}} e {@code {releaseId}}; vazio impede criar agenda. */
+    public static final SettingKey<String> SCHEDULE_OPEN_URL = text(TENANT, G_ENVIO, "schedule.open-url", null);
+    public static final SettingKey<Integer> SCHEDULE_MAX_PER_TENANT = integer(TENANT, G_ENVIO, "schedule.max-per-tenant", 20, 1, null);
+    public static final SettingKey<Integer> SCHEDULE_MAX_RECIPIENTS = integer(TENANT, G_ENVIO, "schedule.max-recipients", 500, 1, null);
+    /** Tentativas por ocorrência e por desenho; acima de {@link #SCHEDULE_MAX_ATTEMPTS_CAP}, vale o teto. */
+    public static final SettingKey<Integer> SCHEDULE_MAX_ATTEMPTS = integer(TENANT, G_ENVIO, "schedule.max-attempts", 3, 1, null);
+    /** Teto de {@code schedule.max-attempts} (RFC-005). */
+    public static final int SCHEDULE_MAX_ATTEMPTS_CAP = 10;
+    public static final SettingKey<Duration> SCHEDULE_RETRY_INTERVAL = duration(TENANT, G_ENVIO, "schedule.retry-interval",
+            "10m", "1m", null);
+    /** Largura do desenho de painel em grade; o painel em canvas usa o próprio tamanho. */
+    public static final SettingKey<Integer> RENDER_VIEWPORT_WIDTH = integer(TENANT, G_ENVIO, "render.viewport-width", 1280, 320, null);
 
     /** Prefixo, dentro de {@code archboard.}, dos padrões de instalação para chaves de tenant (RFC-005, seção 3.1). */
     public static final String TENANT_DEFAULTS_PREFIX = "tenant-defaults.";

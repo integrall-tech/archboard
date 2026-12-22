@@ -30,7 +30,11 @@ class SettingsCatalogTest {
                 "assistant.max-tokens-per-message", "assistant.max-tool-calls", "assistant.send-data-samples",
                 "publish.self-publish", "publish.slots", "display.token-max-days", "export.image.enabled",
                 "templates.product-enabled", "packages.import-enabled", "packages.export-enabled",
-                "mobile.unsupported-widget", "mobile.offline-cache");
+                "mobile.unsupported-widget", "mobile.offline-cache",
+                "schedule.available", "schedule.poll-interval", "schedule.history-days", "render.chromium-path",
+                "render.page-url", "render.timeout", "render.max-concurrent", "schedule.enabled", "schedule.timezone",
+                "schedule.formats", "schedule.open-url", "schedule.max-per-tenant", "schedule.max-recipients",
+                "schedule.max-attempts", "schedule.retry-interval", "render.viewport-width");
     }
 
     @Test

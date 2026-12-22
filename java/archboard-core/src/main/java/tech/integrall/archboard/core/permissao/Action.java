@@ -10,6 +10,8 @@ public enum Action {
     QUERY,
     /** Publicar, reverter, definir destino. */
     PUBLISH,
+    /** Criar, alterar, pausar e excluir agendas de envio de um painel, e ver o histórico (ADR-031). */
+    SCHEDULE,
     /** Criar e alterar datasets e conexões. */
     MANAGE_DATASETS,
     /** Alterar parâmetros do tenant. */
