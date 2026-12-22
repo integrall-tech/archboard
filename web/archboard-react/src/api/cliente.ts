@@ -5,6 +5,7 @@ import { lerSse, type StreamEvent } from './sse';
 import type {
   ConnectionInfo, DashboardDraft, DashboardSummary, DatasetDocument, DashboardVersionInfo, DataRequest, DataResponse, DatasetInfo, EditorSettings, Release, ReleaseSummary,
   ReleaseTarget, SettingInfo, TargetKind, TargetOption, DisplayLinkInfo, DisplayLinkRequest, CreatedDisplayLink, ConnectionRequest,
+  ScheduleInfo, ScheduleRequest, ScheduleOptions, DeliveryInfo,
   AssistantDraftView, AssistantEvent, AssistantMessageBody, AssistantSessionView, AssistantWidgetType, AssetInfo,
   TemplateSummary, AppliedTemplate, SaveTemplateRequest, TemplateInfo, PackageReport, PackageChoice, PackageImportResult, MeInfo,
 } from './tipos';
@@ -81,6 +82,15 @@ export interface ApiClient {
   /** Cria o link; o token só vem nesta resposta. */
   createDisplayLink(dashboardId: string, releaseId: string, body: DisplayLinkRequest, options?: RequestOptions): Promise<CreatedDisplayLink>;
   revokeDisplayLink(dashboardId: string, releaseId: string, linkId: string, options?: RequestOptions): Promise<void>;
+  /** Envio agendado (ADR-031): grupos, canais, formatos e fuso; 403 para quem não pode agendar. */
+  getScheduleOptions(options?: RequestOptions): Promise<ScheduleOptions>;
+  listSchedules(dashboardId: string, options?: RequestOptions): Promise<ScheduleInfo[]>;
+  createSchedule(dashboardId: string, body: ScheduleRequest, options?: RequestOptions): Promise<ScheduleInfo>;
+  updateSchedule(id: string, body: ScheduleRequest, options?: RequestOptions): Promise<ScheduleInfo>;
+  pauseSchedule(id: string, options?: RequestOptions): Promise<ScheduleInfo>;
+  resumeSchedule(id: string, options?: RequestOptions): Promise<ScheduleInfo>;
+  deleteSchedule(id: string, options?: RequestOptions): Promise<void>;
+  listDeliveries(scheduleId: string, options?: RequestOptions): Promise<DeliveryInfo[]>;
   /**
    * Cliente da exibição por link (ADR-024): `getRelease` e `queryData` vão a `/display/release` e
    * `/display/data` com `Authorization: Display <token>`; o token nunca entra na URL. As demais chamadas
@@ -312,6 +322,14 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     revokeDisplayLink: async (id, rid, linkId, ro) => {
       await call<unknown>('DELETE', `${displayLinksPath(id, rid)}/${encodeURIComponent(linkId)}`, undefined, ro);
     },
+    getScheduleOptions: (ro) => call<ScheduleOptions>('GET', '/schedules/options', undefined, ro),
+    listSchedules: (id, ro) => call<ScheduleInfo[]>('GET', `/schedules?${new URLSearchParams({ dashboardId: id }).toString()}`, undefined, ro),
+    createSchedule: (id, body, ro) => call<ScheduleInfo>('POST', '/schedules', { dashboardId: id, ...body }, ro),
+    updateSchedule: (id, body, ro) => call<ScheduleInfo>('PUT', `/schedules/${encodeURIComponent(id)}`, body, ro),
+    pauseSchedule: (id, ro) => call<ScheduleInfo>('POST', `/schedules/${encodeURIComponent(id)}/pause`, undefined, ro),
+    resumeSchedule: (id, ro) => call<ScheduleInfo>('POST', `/schedules/${encodeURIComponent(id)}/resume`, undefined, ro),
+    deleteSchedule: async (id, ro) => { await call<unknown>('DELETE', `/schedules/${encodeURIComponent(id)}`, undefined, ro); },
+    listDeliveries: (id, ro) => call<DeliveryInfo[]>('GET', `/schedules/${encodeURIComponent(id)}/deliveries`, undefined, ro),
     forDisplay: (token) => createDisplayClient(options, token),
     forRender: (ticket) => createDisplayClient(options, ticket, 'Render'),
     previewDataset: (key, params, ro) => call<DataResponse>('POST', `/datasets/${encodeURIComponent(key)}/preview`, { params: params ?? {} }, ro),

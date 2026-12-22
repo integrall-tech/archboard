@@ -369,3 +369,59 @@ export interface MeInfo {
   /** Todos os papéis que o ArchBoard reconhece. */
   recognizedRoles: string[];
 }
+
+/** Agenda de envio de um painel (ADR-031; `/schedules`). Hora no fuso do tenant. */
+export interface ScheduleInfo {
+  id: string;
+  dashboardId: string;
+  frequency: 'daily' | 'weekly' | 'monthly';
+  /** Na semanal: `monday` a `sunday`. */
+  dayOfWeek: string | null;
+  /** Na mensal: 1 a 28, ou 0 para o último dia. */
+  dayOfMonth: number | null;
+  /** `HH:mm`. */
+  time: string;
+  format: 'png' | 'pdf';
+  groups: string[];
+  channel: string;
+  active: boolean;
+  nextRunAt: string | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Corpo de criação ou alteração de uma agenda. */
+export interface ScheduleRequest {
+  frequency: ScheduleInfo['frequency'];
+  dayOfWeek?: string | null;
+  dayOfMonth?: number | null;
+  time: string;
+  format: ScheduleInfo['format'];
+  groups: string[];
+  channel: string;
+}
+
+/** O que o formulário da agenda oferece no tenant (`/schedules/options`). */
+export interface ScheduleOptions {
+  groups: { id: string; name: string }[];
+  channels: { key: string; name: string }[];
+  formats: string[];
+  timezone: string;
+}
+
+/** Linha do histórico de envios: sem arquivo, escopo, endereços nem usuários. */
+export interface DeliveryInfo {
+  id: string;
+  occurrence: string;
+  startedAt: string;
+  finishedAt: string;
+  releaseId: string | null;
+  releaseNumber: number | null;
+  groupId: string | null;
+  recipients: number;
+  attempt: number;
+  status: 'sent' | 'partial' | 'failed' | 'skipped';
+  errorCode: string | null;
+  retryAt: string | null;
+}

@@ -1,9 +1,11 @@
 // Lista de painéis (tarefa 7.1; contrato de telas, `dashboards-list`): busca, modo, estado, destino,
 // alteração e autor, com abrir, duplicar e excluir. "Novo painel" cria o rascunho com a grade do tenant
-// (`layout.grid.*`) e só nos modos liberados (`layout.modes-enabled`) que este editor sabe editar.
+// (`layout.grid.*`) e só nos modos liberados (`layout.modes-enabled`) que este editor sabe editar. "Agendar envio"
+// (ADR-031) abre a gaveta das agendas de um painel publicado, com a agenda disponível no tenant (`schedule.enabled`).
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActionIcon, Badge, Button, Center, Group, Loader, Menu, Radio, Select, Stack, Table, Text, TextInput, Title, UnstyledButton, VisuallyHidden } from '@mantine/core';
+import { ActionIcon, Badge, Button, Center, Drawer, Group, Loader, Menu, Radio, Select, Stack, Table, Text, TextInput, Title, UnstyledButton, VisuallyHidden } from '@mantine/core';
 import { Dialogo } from './Dialogo';
+import { DashboardSchedules } from './AgendasDoPainel';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { problemMessage } from '../api/cliente';
 import type { DashboardSummary, EditorSettings } from '../api/tipos';
@@ -66,6 +68,7 @@ export function DashboardList({ onOpen, onTemplates }: DashboardListProps) {
   const [creating, setCreating] = useState(false);
   const [confirm, setConfirm] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [agendas, setAgendas] = useState<DashboardSummary | null>(null);
 
   const reload = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -81,6 +84,7 @@ export function DashboardList({ onOpen, onTemplates }: DashboardListProps) {
     return () => c.abort();
   }, [reload]);
 
+  const agendar = load.status === 'ready' && load.settings['schedule.enabled'] === true;
   const rows = useMemo(() => {
     if (load.status !== 'ready') return [];
     const q = query.trim().toLocaleLowerCase(i18n.locale);
@@ -136,7 +140,11 @@ export function DashboardList({ onOpen, onTemplates }: DashboardListProps) {
                       </Button>
                       <Button size="compact-xs" variant="default" onClick={() => setConfirm(null)}>{t('editor.cancelar')}</Button>
                     </Group>
-                  : <Menu position="bottom-end" withinPortal>
+                  : <Group gap={4} wrap="nowrap" justify="flex-end">
+                    {agendar && d.activeReleaseId && (
+                      <Button size="compact-xs" variant="default" data-testid="open-schedules" onClick={() => setAgendas(d)}>{t('telas.paineis.agendar')}</Button>
+                    )}
+                    <Menu position="bottom-end" withinPortal>
                       <Menu.Target>
                         <ActionIcon variant="subtle" aria-label={t('telas.paineis.acoes-de', { name: d.name })}><span aria-hidden>⋯</span></ActionIcon>
                       </Menu.Target>
@@ -148,7 +156,8 @@ export function DashboardList({ onOpen, onTemplates }: DashboardListProps) {
                         })}>{t('telas.paineis.duplicar')}</Menu.Item>
                         <Menu.Item color="red.9" onClick={() => setConfirm(d.id)}>{t('telas.paineis.excluir')}</Menu.Item>
                       </Menu.Dropdown>
-                    </Menu>}
+                    </Menu>
+                    </Group>}
               </Table.Td>
             </Table.Tr>
           ))}
@@ -174,6 +183,10 @@ export function DashboardList({ onOpen, onTemplates }: DashboardListProps) {
       </Group>
       {error !== null && <Text size="sm" role="alert">{problemMessage(error, t)}</Text>}
       <div style={{ overflowX: 'auto', border: `1px solid ${chrome.border}`, borderRadius: 8 }}>{body}</div>
+      <Drawer opened={agendas !== null} onClose={() => setAgendas(null)} position="right" size="xl" data-testid="schedules-drawer"
+        title={agendas ? t('agenda.titulo', { name: agendas.name }) : ''}>
+        {agendas && <DashboardSchedules dashboardId={agendas.id} />}
+      </Drawer>
       {load.status === 'ready' && (
         <NovoPainel opened={creating} onClose={() => setCreating(false)} settings={load.settings}
           onCreate={async (name, mode, tela) => {

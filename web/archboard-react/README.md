@@ -53,6 +53,22 @@ O token vem do fragmento do endereço (`https://exemplo.com/telao#t=<token>`), q
 
 Quando o hospedeiro escolhe um valor fora do painel (a filial, o CD) e o passa em `variables` ao `DashboardViewer`, passe o mesmo `variables` ao `DashboardEditor`: o autor edita com dados, e o valor não é gravado no rascunho.
 
+### Envio agendado
+
+Com a agenda disponível no tenant (`schedule.enabled` e as interfaces do hospedeiro, ADR-031), a lista de painéis (`DashboardList`) mostra "Agendar envio" em cada painel publicado. A ação abre a gaveta `DashboardSchedules`, que também pode ser usada sozinha: `<DashboardSchedules dashboardId={id} />`. Ela lista as agendas, cria e altera (frequência, dia, hora no fuso do tenant, formato, grupos e canal), pausa, retoma e exclui, e mostra o histórico de envios da agenda escolhida. Quem não tem a ação de agendar recebe a recusa do servidor.
+
+A imagem ou o PDF que vai na mensagem é desenhado por um navegador sem tela, que abre a página de desenho do hospedeiro (`archboard.render.page-url`). Essa página monta só o `DashboardSnapshot`, sem `getToken`:
+
+```tsx
+<MantineProvider forceColorScheme="light">
+  <ArchBoardProvider baseUrl="/api/archboard/v1" widgets={builtinWidgets}>
+    <DashboardSnapshot />
+  </ArchBoardProvider>
+</MantineProvider>
+```
+
+O tíquete de uso único vem do fragmento (`#ticket=…`) e vai à API só no cabeçalho `Authorization: Render`. O painel aparece sem barra de filtros nem botões, na altura natural. Quando todos os widgets terminam, o elemento raiz recebe `data-archboard-snapshot="ready"`; se algum falhar, `"error"`, com o código em `data-archboard-snapshot-error`, e o envio vai para o histórico como falha. Imagens do repositório de arquivos não aparecem no painel enviado.
+
 Idiomas incluídos: pt-BR, en-US e es.
 
 Na aba Dados do editor, cada parâmetro do dataset aparece pelo tipo: lista de escolha quando a fonte declara `options` (escolha múltipla em `stringList`, na ordem escolhida), interruptor em `boolean`, e texto nos demais. Um valor ligado a variável (`{{variavel}}`) continua como referência.
