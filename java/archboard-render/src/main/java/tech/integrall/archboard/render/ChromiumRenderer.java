@@ -2,13 +2,17 @@ package tech.integrall.archboard.render;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.io.InputStreamReader;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -126,15 +130,7 @@ public final class ChromiumRenderer implements DashboardRenderer {
             throw new RenderException(RenderException.FAILED, Map.of());
         } finally {
             if (process != null) {
-                process.destroy();
-                try {
-                    if (!process.waitFor(5, TimeUnit.SECONDS)) {
-                        process.destroyForcibly();
-                    }
-                } catch (InterruptedException e) {
-                    process.destroyForcibly();
-                    Thread.currentThread().interrupt();
-                }
+                stop(process);
             }
             deleteQuietly(profile);
         }
@@ -255,20 +251,77 @@ public final class ChromiumRenderer implements DashboardRenderer {
         }
     }
 
-    private static void deleteQuietly(Path dir) {
+    /**
+     * Encerra o Chromium e os processos filhos dele, que também gravam no perfil, antes de apagá-lo.
+     */
+    private static void stop(Process process) {
+        List<ProcessHandle> children = process.descendants().toList();
+        process.destroy();
+        children.forEach(ProcessHandle::destroy);
+        try {
+            if (!process.waitFor(5, TimeUnit.SECONDS)) {
+                process.destroyForcibly();
+            }
+            for (ProcessHandle child : children) {
+                try {
+                    child.onExit().get(2, TimeUnit.SECONDS);
+                } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+                    child.destroyForcibly();
+                }
+            }
+        } catch (InterruptedException e) {
+            process.destroyForcibly();
+            children.forEach(ProcessHandle::destroyForcibly);
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /**
+     * Apaga o perfil temporário sem nunca falhar o desenho: um arquivo que some durante o percurso (o Chromium ainda
+     * fechando) é ignorado, e a pasta tem mais duas tentativas. O que sobrar o sistema limpa depois.
+     */
+    static void deleteQuietly(Path dir) {
         if (dir == null) {
             return;
         }
-        try (Stream<Path> walk = Files.walk(dir)) {
-            walk.sorted(Comparator.reverseOrder()).forEach(p -> {
+        for (int attempt = 0; attempt < 3 && Files.exists(dir); attempt++) {
+            if (attempt > 0) {
                 try {
-                    Files.deleteIfExists(p);
-                } catch (IOException e) {
-                    // perfil temporário; o sistema limpa depois
+                    Thread.sleep(100);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
                 }
-            });
-        } catch (IOException e) {
-            // idem
+            }
+            try {
+                Files.walkFileTree(dir, new SimpleFileVisitor<>() {
+                    @Override
+                    public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
+                        try {
+                            Files.deleteIfExists(file);
+                        } catch (IOException e) {
+                            // tenta de novo na próxima passada
+                        }
+                        return FileVisitResult.CONTINUE;
+                    }
+
+                    @Override
+                    public FileVisitResult visitFileFailed(Path file, IOException e) {
+                        return FileVisitResult.CONTINUE;
+                    }
+
+                    @Override
+                    public FileVisitResult postVisitDirectory(Path d, IOException e) {
+                        try {
+                            Files.deleteIfExists(d);
+                        } catch (IOException ignored) {
+                            // pasta ainda com arquivo novo: próxima passada
+                        }
+                        return FileVisitResult.CONTINUE;
+                    }
+                });
+            } catch (IOException | UncheckedIOException e) {
+                // próxima passada
+            }
         }
-    }
-}
+    }}

@@ -241,9 +241,23 @@ jobs:
           path: ~/.m2/repository
           key: maven-exemplo-${{ runner.os }}-${{ hashFiles('java/**/pom.xml', 'examples/**/pom.xml') }}
           restore-keys: maven-exemplo-${{ runner.os }}-
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            web/archboard-react/package-lock.json
+            web/archboard-web/package-lock.json
+      # A página de desenho (desenho.html) do aceite do envio agendado (ADR-031), aberta pelo Chrome do runner.
+      - name: Aplicação web (dist)
+        run: |
+          (cd web/archboard-react && npm ci --ignore-scripts && npm run build)
+          (cd web/archboard-web && npm ci --ignore-scripts && npm run build)
       - run: mvn -B -f java/pom.xml install -DskipTests
       # Sobe o hospedeiro de exemplo com PostgreSQL em contêiner e confere o painel fixo pela API.
       - run: mvn -B -f examples/archboard-exemplo/pom.xml verify
+        env:
+          ARCHBOARD_CHROMIUM: /usr/bin/google-chrome
 
   licencas:
     name: Licenças (ADR-010, ADR-017)
