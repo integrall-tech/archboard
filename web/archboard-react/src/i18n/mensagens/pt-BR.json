@@ -275,6 +275,7 @@
   "editor.datasets.parametros": "Parâmetros",
   "editor.datasets.sem-parametros": "Sem parâmetros",
   "editor.datasets.obrigatorio": "obrigatório",
+  "editor.datasets.opcoes": "opções: {opcoes}",
   "editor.datasets.saida": "Campos de saída",
   "editor.papel.dimension": "dimensão",
   "editor.papel.measure": "medida",

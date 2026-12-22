@@ -72,6 +72,22 @@ class DatasetApiTest {
         });
     }
 
+    // Cenário (data-access): Opções no catálogo.
+    @Test
+    void catalogoDevolveAsOpcoesDoParametro() {
+        comApi(mvc -> {
+            mvc.perform(como(put(BASE + "/datasets/metas.fixas"), "t1", "root", "PLATFORM_ADMIN")
+                    .content(ESTATICO.replace("{\"name\": \"mes\", \"type\": \"string\"}",
+                            "{\"name\": \"dimensoes\", \"type\": \"stringList\", \"options\": [{\"value\": \"cidade\","
+                                    + " \"label\": \"Cidade\"}, {\"value\": \"supervisor\", \"label\": \"Supervisor\"}]}")))
+                    .andExpect(status().isOk());
+            mvc.perform(como(get(BASE + "/datasets"), "t1", "abel", "DASH_AUTHOR"))
+                    .andExpect(jsonPath("$[0].params[0].type").value("stringList"))
+                    .andExpect(jsonPath("$[0].params[0].options[0].value").value("cidade"))
+                    .andExpect(jsonPath("$[0].params[0].options[1].label").value("Supervisor"));
+        });
+    }
+
     // Cenário: Chave da plataforma usada pelo tenant — 409.
     @Test
     void datasetDaPlataformaEChaveReservada() {

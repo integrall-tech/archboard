@@ -22,6 +22,8 @@ public class DataQueryException extends ArchBoardException {
     public static final String PARAM_REQUIRED = "data.param.required";
     /** Parâmetro com valor do tipo errado. 400. */
     public static final String PARAM_INVALID = "data.param.invalid";
+    /** Valor fora das opções declaradas do parâmetro (spec data-access, "Opções de parâmetro"). */
+    public static final String PARAM_INVALID_OPTION = "data.param.invalid-option";
     /** Usuário sem o atributo de escopo e sem papel que o dispense. 403. */
     public static final String SCOPE_ATTRIBUTE_MISSING = "data.scope.attribute-missing";
     /** Lista de escopo maior que {@code archboard.data.max-list-size}. 400. */

@@ -17,6 +17,7 @@ O produto é um núcleo Java sem dependência de framework de produto, exposto p
 | `archboard-rest` | Controladores | core, Spring MVC |
 | `archboard-archbase` | Adaptadores para o Archbase (ADR-003, revisão de 29/11/2026) | core, Archbase (`provided`); Java 25 |
 | `archboard-spring-boot-starter` | Autoconfiguração do modo embarcado | core, jpa, rest |
+| `archboard-render` | Implementação padrão do `DashboardRenderer` pelo Chromium sem tela, por CDP (ADR-031); opcional | core, JDK e Jackson |
 | `archboard-server` | Aplicação do modo serviço | starter |
 | `archboard-react` (npm) | Editor, visualizador, registro de widgets, cliente da API | React, Mantine, ECharts, TanStack Table (ADR-020) |
 | `archboard_flutter` (Dart) | Visualizador nativo para os apps (ADR-014) | Flutter |
@@ -60,7 +61,13 @@ public interface SettingsProvider { /* parâmetros de tenant, ver RFC-005 */ }
 public interface SecretCipher   { /* cifra de segredos de conexão, ver RFC-005 */ }
 public interface AccessDeniedListener { void denied(String path, String action, String resourceType); }
 public interface TargetDirectory { List<TargetOption> search(Scope scope, TargetKind kind, String query, int limit); } // opcional, ADR-023
+public interface RecipientDirectory { /* grupos do tenant e membros de um grupo */ }        // opcional, ADR-031
+public interface UserScopeResolver  { Scope resolve(String tenantId, String userId); }       // opcional, ADR-031
+public interface DeliveryChannel    { /* chave, nome e entrega de um envio */ }              // opcional, ADR-031
+public interface DashboardRenderer  { /* desenho de uma publicação com um escopo */ }        // opcional, ADR-031
 ```
+
+`RecipientDirectory`, `UserScopeResolver`, `DeliveryChannel` e `DashboardRenderer` são opcionais: sem eles, o envio agendado fica indisponível no tenant (ADR-031).
 
 `TargetDirectory` é opcional: fornece papéis, usuários e slots ao diálogo de publicação (ADR-023). Sem ele, o diálogo aceita valores digitados.
 
@@ -103,6 +110,7 @@ Base: `/api/archboard/v1`. Mesma nos dois modos.
 | `/packages` | Exportar, analisar importação, importar |
 | `/assistant/sessions` | Conversa com o agente de IA (RFC-004) |
 | `/assets` | Imagens e fontes |
+| `/schedules` | Agendas de envio, histórico (`/schedules/{id}/deliveries`) e opções (`/schedules/options`) (ADR-031) |
 | `/settings` | Catálogo e valores de parâmetros (RFC-005); `/settings/effective`, valores efetivos para o editor (ADR-023) |
 
 O rascunho do painel usa gravação otimista: `GET /dashboards/{id}` devolve `ETag`, e `PUT` com `If-Match` desatualizado responde 409 (`dashboard.conflict`) (ADR-023).
@@ -152,7 +160,7 @@ Uma imagem Docker com API, aplicação web e migrações. Identidade por JWT de 
 
 PostgreSQL 15 ou superior. Schema próprio `archboard` (configurável), com tabela de histórico de migração separada da do hospedeiro. Toda tabela de tenant tem `tenant_id` não nulo e índice começando por ele.
 
-Tabelas de tenant: `dashboard`, `dashboard_version`, `dashboard_release`, `release_target`, `dataset`, `connection`, `template`, `asset`, `assistant_session`, `tenant_setting`, `audit_event`.
+Tabelas de tenant: `dashboard`, `dashboard_version`, `dashboard_release`, `release_target`, `dataset`, `connection`, `template`, `asset`, `assistant_session`, `tenant_setting`, `audit_event`, `dashboard_schedule` e `dashboard_delivery` (ADR-031).
 
 Tabelas da plataforma, sem `tenant_id` e gravadas só por `PLATFORM_ADMIN`: `platform_dataset` e `platform_template`.
 

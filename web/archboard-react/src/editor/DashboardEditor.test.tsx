@@ -103,7 +103,9 @@ function servidor({ conflito = false, falhaAoGravar = () => false, tipos, extras
       return json(200, [
         { key: 'vendas.total', name: 'Totais de venda', type: 'sql', params: [{ name: 'periodo', type: 'dateRange', required: true }],
           output: [{ field: 'total', role: 'measure', unit: 'BRL' }, { field: 'pedidos', role: 'measure' }] },
-        { key: 'vendas.por-dia', name: 'Faturamento por dia', type: 'sql', params: [{ name: 'filial', type: 'string', required: false }],
+        { key: 'vendas.por-dia', name: 'Faturamento por dia', type: 'sql', params: [{ name: 'filial', type: 'string', required: false },
+          { name: 'dimensoes', type: 'stringList', required: false, options: [{ value: 'cidade', label: 'Cidade' }, { value: 'supervisor', label: 'Supervisor' }] },
+          { name: 'somenteAtivos', type: 'boolean', required: false }],
           output: [{ field: 'dia', role: 'time' }, { field: 'valor', role: 'measure', unit: 'BRL' }] },
       ]);
     }
@@ -380,6 +382,10 @@ describe('DashboardEditor', () => {
       expect(lista.textContent).toContain('total');
       expect(lista.textContent).toContain('medida');
       expect(lista.textContent).toContain('BRL');
+      // Opções declaradas pela fonte (spec data-access, "Opções de parâmetro").
+      fireEvent.click(within(lista).getByRole('button', { name: /Faturamento por dia/ }));
+      await esperar(20);
+      expect(lista.textContent).toContain('dimensoes · stringList · opções: Cidade, Supervisor');
     });
 
     it('variáveis: criar com validação da chave, editar o padrão e excluir junto com o filtro', async () => {
@@ -602,6 +608,41 @@ describe('DashboardEditor', () => {
       expect(s.chamadas.filter((c) => c.url.endsWith('/data')).at(-1)!.corpo).toMatchObject({ dashboardId: 'd1', widgetId: 'line-1', dataset: 'vendas.por-dia' });
       // Depois de gravado, o widget passa a exibir os dados.
       await waitFor(() => expect(screen.getByTestId('widget-line-1').dataset.state).toBe('ready'));
+    }, 15_000);
+
+    // Cenários (spec designer, "Parâmetro pelo tipo"): Dimensões escolhidas da lista; Sim ou não.
+    it('parâmetro com opções vira lista de escolha, na ordem escolhida, e boolean vira interruptor', async () => {
+      const s = servidor();
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(within(screen.getByTestId('widget-library')).getByRole('button', { name: 'Linha' }));
+      await act(async () => {});
+      fireEvent.click(screen.getByRole('tab', { name: 'Dados' }));
+      await esperar(20);
+      await escolher('Dataset', 'Faturamento por dia · vendas.por-dia');
+      await escolher('dimensoes', 'Supervisor');
+      // A lista da escolha múltipla continua aberta depois da primeira escolha.
+      fireEvent.click(screen.getByRole('option', { name: 'Cidade', hidden: true }));
+      await act(async () => {});
+      fireEvent.click(within(screen.getByTestId('widget-data')).getByLabelText('somenteAtivos'));
+      await esperar();
+      const put = s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)!.corpo as Dashboard;
+      expect(put.widgets.find((w) => w.id === 'line-1')!.data!.params)
+        .toEqual({ filial: '{{filial}}', dimensoes: ['supervisor', 'cidade'], somenteAtivos: true });
+    }, 15_000);
+
+    // Cenário (spec designer, "Parâmetro pelo tipo"): Parâmetro ligado a variável.
+    it('parâmetro ligado a variável continua como referência, mesmo com opções', async () => {
+      const s = servidor({ extras: [{ id: 'lv', type: 'line', typeVersion: 1, placement: { lg: { x: 12, y: 0, w: 6, h: 6 } },
+        data: { dataset: 'vendas.por-dia', params: { dimensoes: '{{dimensoes}}' }, mapping: { category: 'dia', value: 'valor' } } } as never] });
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('widget-lv'));
+      await act(async () => {});
+      fireEvent.click(screen.getByRole('tab', { name: 'Dados' }));
+      await esperar(20);
+      const campo = within(screen.getByTestId('widget-data')).getByTestId('param-dimensoes') as HTMLInputElement;
+      expect(campo.value).toBe('{{dimensoes}}');
     }, 15_000);
 
     it('widget de conteúdo avisa que não usa dados', async () => {

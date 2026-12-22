@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import tech.integrall.archboard.core.dados.definicao.DatasetDefinition;
 import tech.integrall.archboard.core.dados.definicao.DatasetDefinitions;
 import tech.integrall.archboard.core.dados.definicao.DatasetType;
+import tech.integrall.archboard.core.dados.definicao.ParamOption;
 import tech.integrall.archboard.core.dados.definicao.ParamType;
 import tech.integrall.archboard.core.dados.definicao.TenantRule;
 import tech.integrall.archboard.core.dados.sql.SqlDialect;
@@ -138,5 +139,36 @@ class DatasetDefinitionsTest {
     @Test
     void limitesPositivos() {
         recusa(VENDAS_POR_VENDEDOR.replace("\"maxRows\": 500", "\"maxRows\": 0"), false, "$.limits.maxRows", "minimum");
+    }
+
+    // spec data-access, "Opções de parâmetro"
+    private static String estaticoComParametros(String params) {
+        return "{\"key\": \"m\", \"name\": \"M\", \"type\": \"static\", \"scope\": {\"tenant\": \"required\"},"
+                + " \"params\": " + params + ", \"definition\": {\"rows\": [{\"a\": 1}]}}";
+    }
+
+    @Test
+    void opcoesDeclaradasNaDefinicao() {
+        DatasetDefinition d = ler(estaticoComParametros("[{\"name\": \"dimensoes\", \"type\": \"stringList\","
+                + " \"options\": [{\"value\": \"cidade\", \"label\": \"Cidade\"}, {\"value\": \"supervisor\"}]}]"), false);
+        assertThat(d.params().get(0).options())
+                .containsExactly(new ParamOption("cidade", "Cidade"), new ParamOption("supervisor", null));
+    }
+
+    // Cenário: Opção em parâmetro numérico.
+    @Test
+    void opcaoEmParametroNumericoERecusada() {
+        recusa(estaticoComParametros("[{\"name\": \"limite\", \"type\": \"integer\", \"options\": [{\"value\": \"1\"}]}]"),
+                false, "$.params[0].options", "dataset.param.options-not-allowed");
+    }
+
+    @Test
+    void opcaoVaziaOuRepetidaERecusada() {
+        recusa(estaticoComParametros("[{\"name\": \"d\", \"type\": \"string\", \"options\": [{\"value\": \"\"}]}]"),
+                false, "$.params[0].options[0].value", "required");
+        recusa(estaticoComParametros("[{\"name\": \"d\", \"type\": \"string\","
+                + " \"options\": [{\"value\": \"a\"}, {\"value\": \"a\"}]}]"), false, "$.params[0].options[1].value", "duplicate");
+        recusa(estaticoComParametros("[{\"name\": \"d\", \"type\": \"string\", \"options\": []}]"),
+                false, "$.params[0].options", "type");
     }
 }

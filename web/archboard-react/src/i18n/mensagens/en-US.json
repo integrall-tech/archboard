@@ -275,6 +275,7 @@
   "editor.datasets.parametros": "Parameters",
   "editor.datasets.sem-parametros": "No parameters",
   "editor.datasets.obrigatorio": "required",
+  "editor.datasets.opcoes": "options: {opcoes}",
   "editor.datasets.saida": "Output fields",
   "editor.papel.dimension": "dimension",
   "editor.papel.measure": "measure",
