@@ -12,4 +12,4 @@
 
 ## 3. Publicação
 
-- [ ] 3.1 Java e `@archbase/archboard-react` 0.9.0 (tags `java-v0.9.0` e `react-v0.9.0`, com a confirmação do decisor)
+- [x] 3.1 Java e `@archbase/archboard-react` 0.9.0 (tags `java-v0.9.0` e `react-v0.9.0`, com a confirmação do decisor, 21/12/2026)
