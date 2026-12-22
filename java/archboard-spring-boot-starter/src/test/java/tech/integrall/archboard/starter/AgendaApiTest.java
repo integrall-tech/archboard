@@ -45,7 +45,7 @@ class AgendaApiTest {
         void run(MockMvc mvc, org.springframework.context.ApplicationContext ctx) throws Exception;
     }
 
-    private static WebApplicationContextRunner comAgenda() {
+    static WebApplicationContextRunner comAgenda() {
         return ApiDeTeste.runner()
                 .withPropertyValues("archboard.schedule.available=true", "archboard.tenant-defaults.schedule.enabled=true",
                         "archboard.tenant-defaults.schedule.open-url=https://erp.exemplo/paineis/{dashboardId}")

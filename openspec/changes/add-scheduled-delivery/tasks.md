@@ -25,7 +25,7 @@
 
 ## 5. Starter
 
-- [ ] 5.1 Autoconfiguração da verificação periódica (`schedule.poll-interval`), dos beans opcionais e do renderizador padrão quando o `archboard-render` está no classpath, com teste
+- [x] 5.1 Autoconfiguração da verificação periódica (`schedule.poll-interval`), dos beans opcionais e do renderizador padrão quando o `archboard-render` está no classpath, com teste
 
 ## 6. Módulo `archboard-render`
 
