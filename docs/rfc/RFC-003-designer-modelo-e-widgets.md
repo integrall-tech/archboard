@@ -263,6 +263,13 @@ Na biblioteca (pacote `add-library-icons`), cada tipo de widget aparece em ladri
 
 Um store por instância de editor, criado no `DashboardEditor` e descartado ao desmontar. Toda alteração é um comando com `apply` e `revert`. O assistente de IA produz os mesmos comandos, agrupados num patch.
 
+### 7.1 Envio agendado (detalhado em 22/12/2026, pacote `add-scheduled-delivery`)
+
+Dois componentes atendem o envio agendado do ADR-031 [confirmado: `web/archboard-react/src/telas/AgendasDoPainel.tsx` e `src/visualizador/DashboardSnapshot.tsx`]:
+
+- `DashboardSchedules`: a gaveta das agendas de um painel (`schedules-drawer`), aberta por "Agendar envio" (`open-schedules`) na lista de painéis. Aparece só em painel publicado e com `schedule.enabled` efetivo no tenant. Tem a tabela das agendas (`schedules-table`), o formulário de criação e alteração (`schedule-form`) e o histórico da agenda escolhida (`schedule-history`), com o código de cada falha. Os grupos, os canais, os formatos e o fuso vêm de `GET /schedules/options`. O formulário manda só o dia da frequência escolhida.
+- `DashboardSnapshot`: a página de desenho, sem estado de editor. Lê o tíquete do fragmento, chama as rotas `/display/*` com `Authorization: Render` e marca o elemento raiz com `data-archboard-snapshot` (`ready` ou `error`) e `data-archboard-snapshot-error` com o código. Painel com widget em erro, de tipo desconhecido ou sem configuração não fica pronto [confirmado: `DashboardSnapshot.test.tsx`]. O renderizador do servidor espera essa marca (`archboard-render`).
+
 ## 8. Contrato de tela
 
 O protótipo HTML em `prototype/index.html` é o contrato de tela do designer e do visualizador. Cada tela tem `data-screen`, cada região tem `data-testid`, e os dados falsos estão em `prototype/fixtures.json`. A implementação usa os mesmos identificadores e os mesmos dados falsos nos testes E2E. Ver `docs/prototipo/contrato-de-telas.md`.

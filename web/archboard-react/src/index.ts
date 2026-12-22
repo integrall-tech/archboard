@@ -43,6 +43,9 @@ export type { DashboardDraft, EditorSettings } from './api/tipos';
 
 export { DashboardList, newGridDashboard } from './telas/ListaDePaineis';
 export type { DashboardListProps } from './telas/ListaDePaineis';
+export { DashboardSchedules } from './telas/AgendasDoPainel';
+export type { DashboardSchedulesProps } from './telas/AgendasDoPainel';
+export type { ScheduleInfo, ScheduleRequest, ScheduleOptions, DeliveryInfo } from './api/tipos';
 export type { DashboardSummary, DisplayLinkInfo, DisplayLinkRequest, CreatedDisplayLink, AssetInfo,
   TemplateSummary, AppliedTemplate, SaveTemplateRequest, TemplateInfo, PackageReport, PackageChoice, PackageImportResult, MeInfo } from './api/tipos';
 export { DatasetCatalog } from './telas/CatalogoDeDatasets';

@@ -114,4 +114,23 @@ describe('lista de painéis', () => {
     });
     expect(onOpen).toHaveBeenCalledWith('novo');
   });
+
+  it('"Agendar envio" só em painel publicado e com a agenda disponível no tenant', async () => {
+    montar(servidor().fetch);
+    await esperar();
+    expect(screen.queryByTestId('open-schedules')).toBeNull();
+  });
+
+  it('com a agenda disponível, "Agendar envio" abre a gaveta do painel publicado', async () => {
+    const s = servidor({ 'schedule.enabled': true });
+    montar(s.fetch);
+    await esperar();
+    const botoes = screen.getAllByTestId('open-schedules');
+    expect(botoes).toHaveLength(1);
+    expect(botoes[0]!.closest('[data-dashboard]')!.getAttribute('data-dashboard')).toBe('d1');
+    fireEvent.click(botoes[0]!);
+    await esperar();
+    expect(screen.getByText('Envios agendados · Vendas do mês')).toBeTruthy();
+    expect(s.chamadas.some((c) => c.url === '/api/schedules?dashboardId=d1')).toBe(true);
+  });
 });
