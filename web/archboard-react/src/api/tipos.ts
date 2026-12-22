@@ -72,8 +72,15 @@ export interface DatasetInfo {
   attribute?: string | null;
   /** Definição completa (com o SQL): só para quem gere datasets; para os demais, `null`. */
   document?: DatasetDocument | null;
-  params: { name: string; type: string; required: boolean }[];
+  /** `options`: valores aceitos, declarados pela fonte, só em `string` e `stringList` (spec data-access, "Opções de parâmetro"). */
+  params: { name: string; type: string; required: boolean; options?: DatasetParamOption[] }[];
   output: { field: string; type?: string | null; role?: string | null; unit?: string | null; format?: string | null }[];
+}
+
+/** Valor aceito por um parâmetro de dataset, com o rótulo do designer. */
+export interface DatasetParamOption {
+  value: string;
+  label?: string | null;
 }
 
 /** Versão nomeada do rascunho (lista sem o documento). */

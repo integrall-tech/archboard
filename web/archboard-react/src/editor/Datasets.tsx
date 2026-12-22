@@ -28,6 +28,7 @@ export function Datasets({ chrome, state }: { chrome: ThemeTokens; state: Datase
                 : d.params.map((p) => (
                   <Text key={p.name} size="xs" style={{ fontFamily: 'monospace' }}>
                     {p.name} · {p.type}{p.required ? ` · ${t('editor.datasets.obrigatorio')}` : ''}
+                    {p.options && p.options.length > 0 ? ` · ${t('editor.datasets.opcoes', { opcoes: p.options.map((o) => o.label ?? o.value).join(', ') })}` : ''}
                   </Text>
                 ))}
               <Text size="xs" fw={600}>{t('editor.datasets.saida')}</Text>

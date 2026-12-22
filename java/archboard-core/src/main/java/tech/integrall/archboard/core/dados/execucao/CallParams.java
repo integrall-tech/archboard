@@ -53,7 +53,7 @@ public final class CallParams {
     private static Object convert(ParamSpec spec, JsonNode node) {
         try {
             return switch (spec.type()) {
-                case STRING -> require(node.isString(), spec, node).asString();
+                case STRING -> option(spec, require(node.isString(), spec, node).asString());
                 case INTEGER -> {
                     require(node.isIntegralNumber() && node.canConvertToLong(), spec, node);
                     yield node.longValue();
@@ -77,7 +77,7 @@ public final class CallParams {
                     require(node.isArray(), spec, node);
                     List<String> items = new ArrayList<>();
                     for (JsonNode item : node) {
-                        items.add(require(item.isString(), spec, item).asString());
+                        items.add(option(spec, require(item.isString(), spec, item).asString()));
                     }
                     yield List.copyOf(items);
                 }
@@ -85,6 +85,14 @@ public final class CallParams {
         } catch (DateTimeParseException e) {
             throw invalid(spec);
         }
+    }
+
+    private static String option(ParamSpec spec, String value) {
+        if (!spec.allows(value)) {
+            throw new DataQueryException(DataQueryException.PARAM_INVALID_OPTION,
+                    Map.of("name", spec.name(), "value", value));
+        }
+        return value;
     }
 
     private static JsonNode require(boolean ok, ParamSpec spec, JsonNode node) {

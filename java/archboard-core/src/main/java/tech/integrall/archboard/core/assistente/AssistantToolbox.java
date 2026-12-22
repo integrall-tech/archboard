@@ -221,7 +221,12 @@ public final class AssistantToolbox implements AssistantTools {
             o.put("type", d.type().value());
             ArrayNode params = o.putArray("params");
             for (ParamSpec p : d.params()) {
-                params.addObject().put("name", p.name()).put("type", p.type().value()).put("required", p.required());
+                ObjectNode param = params.addObject().put("name", p.name()).put("type", p.type().value())
+                        .put("required", p.required());
+                if (!p.options().isEmpty()) {
+                    ArrayNode options = param.putArray("options");
+                    p.options().forEach(opcao -> options.add(opcao.value()));
+                }
             }
             ArrayNode output = o.putArray("output");
             for (OutputField f : d.output()) {

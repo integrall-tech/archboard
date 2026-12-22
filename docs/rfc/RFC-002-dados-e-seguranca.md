@@ -33,6 +33,16 @@ O navegador pede dados por chave de dataset. O núcleo valida, injeta o escopo e
 }
 ```
 
+Parâmetro `string` ou `stringList` pode declarar os valores aceitos em `options`, cada um com `value` e `label` opcional (ADR-031, item 13). O designer mostra a lista de escolha, e a chamada de dados recusa valor fora dela com `data.param.invalid-option`. Parâmetro `boolean` aparece no designer como interruptor. Num dataset em processo, as opções vão no `ParamSpec` do `DatasetContract`.
+
+```json
+"params": [
+  { "name": "dimensoes", "type": "stringList",
+    "options": [{ "value": "cidade", "label": "Cidade" }, { "value": "supervisor", "label": "Supervisor" }] },
+  { "name": "somenteAtivos", "type": "boolean" }
+]
+```
+
 ## 3. Tipos
 
 | Tipo | `definition` | Execução |

@@ -55,6 +55,8 @@ Quando o hospedeiro escolhe um valor fora do painel (a filial, o CD) e o passa e
 
 Idiomas incluídos: pt-BR, en-US e es.
 
+Na aba Dados do editor, cada parâmetro do dataset aparece pelo tipo: lista de escolha quando a fonte declara `options` (escolha múltipla em `stringList`, na ordem escolhida), interruptor em `boolean`, e texto nos demais. Um valor ligado a variável (`{{variavel}}`) continua como referência.
+
 ## Licença
 
 Apache-2.0. O recorte das Unidades da Federação embutido é a malha territorial do IBGE (Fonte: IBGE); ver `NOTICE`.

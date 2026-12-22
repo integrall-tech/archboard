@@ -2,10 +2,10 @@
 // compatível com o contrato do widget, ligação dos campos por papel, parâmetros (valor ou {{variável}})
 // e prévia das primeiras linhas, pela chamada de dados do rascunho.
 import { useState } from 'react';
-import { Autocomplete, Button, Loader, MultiSelect, Select, Stack, Table, Text } from '@mantine/core';
+import { Autocomplete, Button, Loader, MultiSelect, Select, Stack, Switch, Table, Text } from '@mantine/core';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { problemMessage } from '../api/cliente';
-import type { DataResponse } from '../api/tipos';
+import type { DataResponse, DatasetInfo } from '../api/tipos';
 import { resolveText } from '../contrato/texto';
 import type { ThemeTokens } from '../contrato/widget';
 import type { Dashboard, DashboardWidget } from '../modelo';
@@ -62,9 +62,10 @@ export function AbaDados({ store, doc, widget, datasets, chrome, dashboardId, sa
     if (fields.length === 0) delete next[role]; else next[role] = fields.join(',');
     setData({ ...widget.data!, mapping: next });
   };
-  const setParam = (name: string, value: string) => {
+  const setParam = (name: string, value: unknown) => {
     const next = { ...params };
-    if (value === '') delete next[name]; else next[name] = value;
+    if (value === '' || value === undefined || value === null || (Array.isArray(value) && value.length === 0)) delete next[name];
+    else next[name] = value;
     setData({ ...widget.data!, params: next });
   };
   const suggestions = (doc.variables ?? []).map((v) => `{{${v.key}}}`);
@@ -108,10 +109,7 @@ export function AbaDados({ store, doc, widget, datasets, chrome, dashboardId, sa
         <Stack gap={6}>
           <Text size="xs" fw={600} style={{ color: chrome.dimmed }}>{t('editor.dados.parametros')}</Text>
           {dataset.params.map((p) => (
-            <Autocomplete key={p.name} size="xs" label={`${p.name}${p.required ? ' *' : ''}`} description={p.type} data={suggestions}
-              defaultValue={params[p.name] === undefined ? '' : String(params[p.name])}
-              onBlur={(e) => { if (e.currentTarget.value !== String(params[p.name] ?? '')) setParam(p.name, e.currentTarget.value); }}
-              onOptionSubmit={(v) => setParam(p.name, v)} />
+            <CampoParametro key={p.name} param={p} value={params[p.name]} suggestions={suggestions} onChange={(v) => setParam(p.name, v)} />
           ))}
         </Stack>
       )}
@@ -139,5 +137,46 @@ export function AbaDados({ store, doc, widget, datasets, chrome, dashboardId, sa
         </Stack>
       )}
     </Stack>
+  );
+}
+
+type ParamInfo = DatasetInfo['params'][number];
+
+/** Valor que é referência a variável, como `{{periodo}}`: fica como está (spec designer, "Parâmetro pelo tipo"). */
+const isReference = (value: unknown) => typeof value === 'string' && /^\{\{[^{}]+\}\}$/.test(value.trim());
+
+/** Lista gravada antes como texto ("cidade, supervisor") ou já como lista. */
+const asList = (value: unknown): string[] =>
+  Array.isArray(value) ? value.map(String)
+    : typeof value === 'string' ? value.split(',').map((s) => s.trim()).filter(Boolean) : [];
+
+/**
+ * Campo de um parâmetro pelo tipo (spec designer, "Parâmetro pelo tipo"): lista de escolha para `string` e
+ * `stringList` com opções, interruptor para `boolean`; os demais, e qualquer referência a variável, em texto.
+ */
+function CampoParametro({ param, value, suggestions, onChange }: {
+  param: ParamInfo; value: unknown; suggestions: string[]; onChange: (value: unknown) => void;
+}) {
+  const label = `${param.name}${param.required ? ' *' : ''}`;
+  const options = (param.options ?? []).map((o) => ({ value: o.value, label: o.label ?? o.value }));
+  if (!isReference(value)) {
+    if (param.type === 'boolean') {
+      return <Switch size="xs" label={label} checked={value === true || value === 'true'}
+        onChange={(e) => onChange(e.currentTarget.checked)} data-testid={`param-${param.name}`} />;
+    }
+    if (param.type === 'stringList' && options.length > 0) {
+      return <MultiSelect size="xs" label={label} description={param.type} data={options} value={asList(value)}
+        onChange={onChange} clearable data-testid={`param-${param.name}`} />;
+    }
+    if (param.type === 'string' && options.length > 0) {
+      return <Select size="xs" label={label} description={param.type} data={options}
+        value={typeof value === 'string' ? value : null} onChange={(v) => onChange(v ?? '')} clearable data-testid={`param-${param.name}`} />;
+    }
+  }
+  const text = value === undefined ? '' : Array.isArray(value) ? value.join(', ') : String(value);
+  return (
+    <Autocomplete size="xs" label={label} description={param.type} data={suggestions} defaultValue={text}
+      onBlur={(e) => { if (e.currentTarget.value !== text) onChange(e.currentTarget.value); }}
+      onOptionSubmit={(v) => onChange(v)} data-testid={`param-${param.name}`} />
   );
 }
