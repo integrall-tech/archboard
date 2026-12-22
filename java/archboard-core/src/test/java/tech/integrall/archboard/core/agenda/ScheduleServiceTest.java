@@ -38,6 +38,7 @@ class ScheduleServiceTest {
 
     private final Clock relogio = Clock.fixed(AGORA, ZoneOffset.UTC);
     private final InMemoryScheduleStore agendas = new InMemoryScheduleStore();
+    private final InMemoryDeliveryStore historico = new InMemoryDeliveryStore();
     private final InMemoryDashboardStore paineis = new InMemoryDashboardStore();
     private final RecordingAuditSink auditoria = new RecordingAuditSink();
 
@@ -79,7 +80,7 @@ class ScheduleServiceTest {
                 new RolePermissionEvaluator(), auditoria, relogio, List.of());
         ScheduleAvailability disp = new ScheduleAvailability(cfg, diretorio, (t, u) -> Optional.empty(), List.of(email),
                 r -> new RenderedFile(new byte[0], "image/png"));
-        return new ScheduleService(agendas, paineis, disp, new RolePermissionEvaluator(), cfg, auditoria, relogio);
+        return new ScheduleService(agendas, historico, paineis, disp, new RolePermissionEvaluator(), cfg, auditoria, relogio);
     }
 
     private final ScheduleService servico;
@@ -195,6 +196,18 @@ class ScheduleServiceTest {
         assertThatThrownBy(() -> servico.create(OUTRO_TENANT, "d1", diaria("png", List.of("rev-a"), "email")))
                 .isInstanceOf(NotFoundException.class);
         assertThat(servico.get(PUBLICADOR, s.id())).isEqualTo(s);
+    }
+
+    // Cenário: Consulta do histórico; e armazenamento ausente.
+    @Test
+    void historicoPeloPublicadorEArmazenamentoAusente() {
+        Schedule s = servico.create(PUBLICADOR, "d1", diaria("png", List.of("rev-a"), "email"));
+        historico.append(new DeliveryRecord("h1", "t1", s.id(), AGORA, AGORA, AGORA, "r1", 1, "rev-a", 2, 1, DeliveryStatus.SENT,
+                null, null, null));
+        assertThat(servico.deliveries(PUBLICADOR, s.id())).extracting(DeliveryRecord::id).containsExactly("h1");
+        assertThatThrownBy(() -> servico.deliveries(AUTOR, s.id())).isInstanceOf(PermissionDeniedException.class);
+        assertThatThrownBy(() -> servico.deliveries(OUTRO_TENANT, s.id())).isInstanceOf(NotFoundException.class);
+        assertThat(servico.available("t1")).isTrue();
     }
 
     @Test

@@ -151,6 +151,22 @@ public abstract class ApiSuiteContract {
         assertThat(svg.status()).isEqualTo(415);
     }
 
+    /** Agenda de envio (ADR-031): disponível com as interfaces do hospedeiro; sem elas, 501 com código estável. */
+    @Test
+    void agendaRespondeOuDizQueEstaIndisponivel() {
+        Resposta r = json("GET", "/schedules/options", Perfil.PUBLICADOR_A, null);
+        if (r.status() == 501) {
+            assertThat(r.json().path("code").asString()).isEqualTo("schedule.unavailable");
+            assertThat(json("GET", "/settings/effective", Perfil.PUBLICADOR_A, null).json().path("schedule.enabled").asBoolean())
+                    .isFalse();
+            return;
+        }
+        assertThat(r.status()).isIn(200, 403);
+        if (r.status() == 200) {
+            assertThat(json("GET", "/schedules/options", Perfil.LEITOR_A, null).status()).isEqualTo(403);
+        }
+    }
+
     @Test
     void galeriaDeTemplatesResponde() {
         Resposta r = json("GET", "/templates", Perfil.PUBLICADOR_A, null);

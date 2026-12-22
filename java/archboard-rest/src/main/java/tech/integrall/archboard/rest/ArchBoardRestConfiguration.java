@@ -33,8 +33,9 @@ public class ArchBoardRestConfiguration {
 
     @Bean
     SettingsController archBoardSettingsController(TenantSettings settings,
-            org.springframework.beans.factory.ObjectProvider<tech.integrall.archboard.core.assistente.AssistantService> assistants) {
-        return new SettingsController(settings, assistants.getIfAvailable());
+            org.springframework.beans.factory.ObjectProvider<tech.integrall.archboard.core.assistente.AssistantService> assistants,
+            org.springframework.beans.factory.ObjectProvider<tech.integrall.archboard.core.agenda.ScheduleService> schedules) {
+        return new SettingsController(settings, assistants.getIfAvailable()).withSchedules(schedules.getIfAvailable());
     }
 
     @Bean
@@ -99,8 +100,16 @@ public class ArchBoardRestConfiguration {
                                                  @org.springframework.beans.factory.annotation.Qualifier("archBoardStreamScheduler")
                                                  java.util.concurrent.ScheduledExecutorService agenda,
                                                  TenantSettings settings,
-                                                 tech.integrall.archboard.core.arquivos.AssetService assets) {
-        return new DisplayController(links, data, streams, agenda, settings, assets);
+                                                 tech.integrall.archboard.core.arquivos.AssetService assets,
+                                                 org.springframework.beans.factory.ObjectProvider<tech.integrall.archboard.core.agenda.RenderTicketService> tickets,
+                                                 tech.integrall.archboard.core.painel.armazenamento.DashboardStore dashboards) {
+        return new DisplayController(links, data, streams, agenda, settings, assets, tickets.getIfAvailable(), dashboards);
+    }
+
+    /** Agendas de envio (ADR-031). */
+    @Bean
+    ScheduleController archBoardScheduleController(tech.integrall.archboard.core.agenda.ScheduleService schedules) {
+        return new ScheduleController(schedules);
     }
 
     @Bean
