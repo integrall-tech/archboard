@@ -126,6 +126,8 @@ export function WidgetFrame(p: WidgetFrameProps) {
       data-testid={`widget-${widget.id}`}
       data-widget-type={widget.type}
       data-state={state!}
+      // Código do erro de dados, para a página de desenho (ADR-031, item 5) não enviar um painel incompleto.
+      data-error-code={state! === 'error' && data.status === 'error' ? data.error.code : undefined}
       aria-busy={state! === 'loading' || undefined}
       style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative', ...p.style }}
     >

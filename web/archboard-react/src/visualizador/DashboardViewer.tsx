@@ -195,13 +195,18 @@ interface PainelEmGradeProps {
    */
   exibicao?: boolean;
   /**
+   * Página de desenho do envio agendado (ADR-031, item 5): sem barra de filtros nem botões, na altura natural do
+   * painel, para a captura da página inteira.
+   */
+  desenho?: boolean;
+  /**
    * Parâmetros do visualizador já lidos por quem monta o painel (`null` enquanto chegam). Sem a propriedade, o
    * blueprint busca os dele, e só se o painel tiver nós.
    */
   viewerSettings?: EditorSettings | null;
 }
 
-export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEvent, onNavigate, onBlueprintLog, exportable = false, exibicao = false, viewerSettings }: PainelEmGradeProps) {
+export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEvent, onNavigate, onBlueprintLog, exportable = false, exibicao = false, desenho = false, viewerSettings }: PainelEmGradeProps) {
   const exportRef = useRef<HTMLDivElement>(null);
   const canvas = doc.layout?.mode === 'canvas';
   const telaCheia = useTelaCheia(exportRef);
@@ -418,7 +423,7 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
           {i18n.t('visualizador.tela-cheia')}
         </Button>
       )}
-      {!exibicao && (
+      {!exibicao && !desenho && (
       <Group data-testid="viewer-filters" gap="xs" p="xs" align="flex-end" style={telaCheia.ativa ? { display: 'none' } : undefined}>
         <BarraDeFiltros doc={doc} values={values} raw={raw} setVariable={setVariable} today={dateOf(today)} />
         {releaseNumber !== undefined && (
@@ -436,8 +441,8 @@ export function PainelEmGrade({ doc, source, releaseNumber, hostVariables, onEve
       <StructureProvider value={structure}>
         {canvas
           ? <TelaFixa layout={doc.layout} items={topLevel} renderItem={cell} background={fundo ?? theme.tokens.body} preencherAltura={ocupaTudo}
-              testId={exibicao ? 'display-stage' : 'viewer-grid'} />
-          : <Grade layout={doc.layout} items={topLevel} renderItem={cell} testId={exibicao ? 'display-stage' : 'viewer-grid'} />}
+              testId={exibicao ? 'display-stage' : desenho ? 'snapshot-stage' : 'viewer-grid'} />
+          : <Grade layout={doc.layout} items={topLevel} renderItem={cell} testId={exibicao ? 'display-stage' : desenho ? 'snapshot-stage' : 'viewer-grid'} />}
         {popups.map((p) => {
           const group = p.kind === 'group' ? widgetById.get(p.widgetId) : undefined;
           if (p.kind === 'group' && !group) return null;
