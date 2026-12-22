@@ -544,5 +544,73 @@
       "clientes.cobertura"
     ],
     "migracoes": 0
-  }
+  },
+  "agendas": [
+    {
+      "id": "a1",
+      "painel": "Vendas do mês",
+      "frequencia": "Semanal · segunda-feira",
+      "hora": "07:00",
+      "formato": "PDF",
+      "grupos": [
+        "Revenda Maringá",
+        "Revenda Londrina"
+      ],
+      "canal": "E-mail",
+      "estado": "Ativa",
+      "proximo": "30/11/2026 07:00"
+    },
+    {
+      "id": "a2",
+      "painel": "Vendas do mês",
+      "frequencia": "Mensal · último dia",
+      "hora": "18:00",
+      "formato": "Imagem",
+      "grupos": [
+        "Diretoria"
+      ],
+      "canal": "E-mail",
+      "estado": "Pausada",
+      "proximo": "—"
+    }
+  ],
+  "gruposEnvio": [
+    "Revenda Maringá",
+    "Revenda Londrina",
+    "Diretoria",
+    "Comercial"
+  ],
+  "canaisEnvio": [
+    "E-mail",
+    "WhatsApp"
+  ],
+  "envios": [
+    {
+      "quando": "23/11/2026 07:00",
+      "grupo": "Revenda Maringá",
+      "versao": "v3",
+      "destinatarios": 4,
+      "tentativa": 1,
+      "resultado": "Enviado",
+      "codigo": ""
+    },
+    {
+      "quando": "23/11/2026 07:00",
+      "grupo": "Revenda Londrina",
+      "versao": "v3",
+      "destinatarios": 3,
+      "tentativa": 3,
+      "resultado": "Falhou",
+      "codigo": "schedule.channel.failed"
+    },
+    {
+      "quando": "16/11/2026 07:00",
+      "grupo": "Revenda Maringá",
+      "versao": "v2",
+      "destinatarios": 4,
+      "tentativa": 1,
+      "resultado": "Enviado",
+      "codigo": ""
+    }
+  ]
 }

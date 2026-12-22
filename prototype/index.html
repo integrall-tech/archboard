@@ -164,6 +164,15 @@ tbody tr{cursor:pointer}
 /* assistente e diálogos */
 .drawer{position:fixed;right:0;top:0;bottom:0;width:min(380px,100%);background:var(--surface);border-left:1px solid var(--line);display:none;flex-direction:column;z-index:20;box-shadow:-8px 0 24px rgb(0 0 0/.18)}
 .drawer.on{display:flex}
+.drawer.wide{width:min(640px,100%)}
+.sched{flex:1;overflow:auto;padding:14px;display:grid;gap:12px;align-content:start}
+.sched h3{margin:6px 0 0;font-size:14px}
+.drawer form.sched-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.sched-form h3,.sched-form .lead,.sched-form .acts,.sched-form .field.full{grid-column:1/-1}
+.sched-form select,.sched-form input[type=time]{width:100%}
+.drawer .sched-form input[type=checkbox]{flex:none;width:auto;padding:0}
+.sched-form .checks{display:flex;flex-wrap:wrap;gap:6px 16px}
+.sched-form .checks label{display:flex;gap:6px;align-items:center}
 .drawer header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:600}
 .chat{flex:1;overflow:auto;padding:14px;display:grid;gap:10px;align-content:start}
 .msg{padding:8px 10px;border-radius:var(--r);max-width:92%}
@@ -213,7 +222,7 @@ pre{background:var(--surface-2);padding:10px;border-radius:var(--r);overflow-x:a
     <h1>Painéis</h1>
     <p class="lead">Rascunhos e publicações do tenant. Abra um painel para editar ou crie um novo escolhendo o modo de layout.</p>
     <p><button class="btn primary" data-testid="new-dashboard" id="btn-new">Novo painel</button></p>
-    <div class="card tablewrap"><table data-testid="dashboards-table"><thead><tr><th>Nome</th><th>Modo</th><th>Estado</th><th>Destino</th><th>Alterado</th><th>Autor</th></tr></thead><tbody id="list-body"></tbody></table></div>
+    <div class="card tablewrap"><table data-testid="dashboards-table"><thead><tr><th>Nome</th><th>Modo</th><th>Estado</th><th>Destino</th><th>Alterado</th><th>Autor</th><th>Envio</th></tr></thead><tbody id="list-body"></tbody></table></div>
   </div>
 </section>
 
@@ -321,6 +330,11 @@ pre{background:var(--surface-2);padding:10px;border-radius:var(--r);overflow-x:a
   <form id="ai-form"><input id="ai-input" aria-label="Pedido ao assistente" value="Adicione um medidor com o atingimento da meta do mês"><button class="btn primary">Enviar</button></form>
 </aside>
 
+<aside class="drawer wide" id="sched-drawer" data-testid="schedules-drawer" aria-label="Envios agendados">
+  <header><span id="sched-title">Envios agendados</span><button class="btn sm ghost" id="close-sched">Fechar</button></header>
+  <div class="sched" id="sched-body"></div>
+</aside>
+
 <div class="scrim" id="scrim"><div class="dialog" id="dialog" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -329,91 +343,617 @@ pre{background:var(--surface-2);padding:10px;border-radius:var(--r);overflow-x:a
   "empresa": "Distribuidora Aurora",
   "periodo": "Novembro de 2026",
   "filiais": [
-    { "id": "todas", "nome": "Todas as filiais", "fator": 1 },
-    { "id": "mga", "nome": "Maringá", "fator": 0.58 },
-    { "id": "ldb", "nome": "Londrina", "fator": 0.42 }
+    {
+      "id": "todas",
+      "nome": "Todas as filiais",
+      "fator": 1
+    },
+    {
+      "id": "mga",
+      "nome": "Maringá",
+      "fator": 0.58
+    },
+    {
+      "id": "ldb",
+      "nome": "Londrina",
+      "fator": 0.42
+    }
   ],
   "kpis": {
-    "faturamento": { "titulo": "Faturamento", "valor": 1284300, "formato": "moeda", "variacao": 8.4 },
-    "pedidos": { "titulo": "Pedidos", "valor": 3412, "formato": "inteiro", "variacao": 5.1 },
-    "ticket": { "titulo": "Ticket médio", "valor": 376.41, "formato": "moeda2", "variacao": 3.1, "fixo": true },
-    "positivacao": { "titulo": "Positivação", "valor": 71, "formato": "pct", "variacao": -1.8, "fixo": true }
+    "faturamento": {
+      "titulo": "Faturamento",
+      "valor": 1284300,
+      "formato": "moeda",
+      "variacao": 8.4
+    },
+    "pedidos": {
+      "titulo": "Pedidos",
+      "valor": 3412,
+      "formato": "inteiro",
+      "variacao": 5.1
+    },
+    "ticket": {
+      "titulo": "Ticket médio",
+      "valor": 376.41,
+      "formato": "moeda2",
+      "variacao": 3.1,
+      "fixo": true
+    },
+    "positivacao": {
+      "titulo": "Positivação",
+      "valor": 71,
+      "formato": "pct",
+      "variacao": -1.8,
+      "fixo": true
+    }
   },
   "porDia": [
-    { "dia": "15", "valor": 41200 }, { "dia": "16", "valor": 44850 }, { "dia": "17", "valor": 39900 }, { "dia": "18", "valor": 47300 },
-    { "dia": "19", "valor": 52100 }, { "dia": "20", "valor": 49800 }, { "dia": "21", "valor": 28400 }, { "dia": "22", "valor": 45600 },
-    { "dia": "23", "valor": 51900 }, { "dia": "24", "valor": 55200 }, { "dia": "25", "valor": 58700 }, { "dia": "26", "valor": 61300 },
-    { "dia": "27", "valor": 57900 }, { "dia": "28", "valor": 33500 }
+    {
+      "dia": "15",
+      "valor": 41200
+    },
+    {
+      "dia": "16",
+      "valor": 44850
+    },
+    {
+      "dia": "17",
+      "valor": 39900
+    },
+    {
+      "dia": "18",
+      "valor": 47300
+    },
+    {
+      "dia": "19",
+      "valor": 52100
+    },
+    {
+      "dia": "20",
+      "valor": 49800
+    },
+    {
+      "dia": "21",
+      "valor": 28400
+    },
+    {
+      "dia": "22",
+      "valor": 45600
+    },
+    {
+      "dia": "23",
+      "valor": 51900
+    },
+    {
+      "dia": "24",
+      "valor": 55200
+    },
+    {
+      "dia": "25",
+      "valor": 58700
+    },
+    {
+      "dia": "26",
+      "valor": 61300
+    },
+    {
+      "dia": "27",
+      "valor": 57900
+    },
+    {
+      "dia": "28",
+      "valor": 33500
+    }
   ],
   "porFamilia": [
-    { "familia": "Bebidas", "valor": 436662 }, { "familia": "Frios", "valor": 295389 }, { "familia": "Mercearia", "valor": 269703 },
-    { "familia": "Limpeza", "valor": 154116 }, { "familia": "Congelados", "valor": 128430 }
+    {
+      "familia": "Bebidas",
+      "valor": 436662
+    },
+    {
+      "familia": "Frios",
+      "valor": 295389
+    },
+    {
+      "familia": "Mercearia",
+      "valor": 269703
+    },
+    {
+      "familia": "Limpeza",
+      "valor": 154116
+    },
+    {
+      "familia": "Congelados",
+      "valor": 128430
+    }
   ],
   "ranking": [
-    { "vendedor": "Ana Prado", "total": 184320 }, { "vendedor": "Bruno Tavares", "total": 171905 }, { "vendedor": "Carla Nunes", "total": 158440 },
-    { "vendedor": "Diego Rocha", "total": 142310 }, { "vendedor": "Elisa Moraes", "total": 131275 }, { "vendedor": "Fábio Lins", "total": 118960 }
+    {
+      "vendedor": "Ana Prado",
+      "total": 184320
+    },
+    {
+      "vendedor": "Bruno Tavares",
+      "total": 171905
+    },
+    {
+      "vendedor": "Carla Nunes",
+      "total": 158440
+    },
+    {
+      "vendedor": "Diego Rocha",
+      "total": 142310
+    },
+    {
+      "vendedor": "Elisa Moraes",
+      "total": 131275
+    },
+    {
+      "vendedor": "Fábio Lins",
+      "total": 118960
+    }
   ],
   "metas": [
-    { "supervisor": "Equipe Norte", "realizado": 412000, "meta": 480000 }, { "supervisor": "Equipe Sul", "realizado": 388500, "meta": 410000 },
-    { "supervisor": "Equipe Oeste", "realizado": 301800, "meta": 390000 }, { "supervisor": "Equipe Centro", "realizado": 182000, "meta": 200000 }
+    {
+      "supervisor": "Equipe Norte",
+      "realizado": 412000,
+      "meta": 480000
+    },
+    {
+      "supervisor": "Equipe Sul",
+      "realizado": 388500,
+      "meta": 410000
+    },
+    {
+      "supervisor": "Equipe Oeste",
+      "realizado": 301800,
+      "meta": 390000
+    },
+    {
+      "supervisor": "Equipe Centro",
+      "realizado": 182000,
+      "meta": 200000
+    }
   ],
   "paineis": [
-    { "nome": "Vendas do mês", "modo": "Grade", "estado": "Publicado · v3", "destino": "Gestor comercial · home.gestor", "alterado": "28/11/2026 17:42", "autor": "Marina Reis", "rota": "designer" },
-    { "nome": "Telão da sala de vendas", "modo": "Canvas livre", "estado": "Publicado · v1", "destino": "Link de exibição", "alterado": "27/11/2026 10:05", "autor": "Marina Reis", "rota": "canvas" },
-    { "nome": "Carteira do vendedor", "modo": "Grade", "estado": "Rascunho", "destino": "—", "alterado": "26/11/2026 15:20", "autor": "Otávio Pires", "rota": "designer" },
-    { "nome": "Diretoria · visão semanal", "modo": "Grade", "estado": "Publicado · v7", "destino": "Diretoria · home.diretoria", "alterado": "21/11/2026 09:12", "autor": "Otávio Pires", "rota": "designer" }
+    {
+      "nome": "Vendas do mês",
+      "modo": "Grade",
+      "estado": "Publicado · v3",
+      "destino": "Gestor comercial · home.gestor",
+      "alterado": "28/11/2026 17:42",
+      "autor": "Marina Reis",
+      "rota": "designer"
+    },
+    {
+      "nome": "Telão da sala de vendas",
+      "modo": "Canvas livre",
+      "estado": "Publicado · v1",
+      "destino": "Link de exibição",
+      "alterado": "27/11/2026 10:05",
+      "autor": "Marina Reis",
+      "rota": "canvas"
+    },
+    {
+      "nome": "Carteira do vendedor",
+      "modo": "Grade",
+      "estado": "Rascunho",
+      "destino": "—",
+      "alterado": "26/11/2026 15:20",
+      "autor": "Otávio Pires",
+      "rota": "designer"
+    },
+    {
+      "nome": "Diretoria · visão semanal",
+      "modo": "Grade",
+      "estado": "Publicado · v7",
+      "destino": "Diretoria · home.diretoria",
+      "alterado": "21/11/2026 09:12",
+      "autor": "Otávio Pires",
+      "rota": "designer"
+    }
   ],
   "datasets": [
-    { "chave": "vendas.total", "nome": "Totais de venda do período", "tipo": "sql", "escopo": "Tenant + vendedor", "cache": "5 min", "usos": 4,
-      "params": ["periodo (dateRange, obrigatório)", "filial (string)"], "saida": ["total · medida · BRL", "pedidos · medida", "ticket · medida · BRL", "positivacao · medida · %"] },
-    { "chave": "vendas.por-dia", "nome": "Faturamento por dia", "tipo": "sql", "escopo": "Tenant + vendedor", "cache": "5 min", "usos": 2,
-      "params": ["periodo (dateRange, obrigatório)", "filial (string)"], "saida": ["dia · tempo", "valor · medida · BRL"] },
-    { "chave": "vendas.por-familia", "nome": "Vendas por família de produto", "tipo": "sql", "escopo": "Tenant + vendedor", "cache": "5 min", "usos": 2,
-      "params": ["periodo (dateRange, obrigatório)", "filial (string)"], "saida": ["familia · dimensão", "valor · medida · BRL"] },
-    { "chave": "vendas.por-vendedor", "nome": "Vendas por vendedor", "tipo": "sql", "escopo": "Tenant + vendedor", "cache": "5 min", "usos": 2,
-      "params": ["periodo (dateRange, obrigatório)", "filial (string)"], "saida": ["vendedor · dimensão", "total · medida · BRL"] },
-    { "chave": "metas.supervisor", "nome": "Meta e realizado por supervisor", "tipo": "provider", "escopo": "Tenant + equipe", "cache": "15 min", "usos": 2,
-      "params": ["periodo (dateRange, obrigatório)"], "saida": ["supervisor · dimensão", "realizado · medida · BRL", "meta · medida · BRL"] },
-    { "chave": "pedidos.ao-vivo", "nome": "Pedidos entrando agora", "tipo": "stream", "escopo": "Tenant", "cache": "—", "usos": 1,
-      "params": [], "saida": ["pedidos · medida", "hora · tempo"],
-      "definicao": { "conexao": "fabrica", "topico": "aurora/pedidos/+", "modo": "replace", "campoTenant": "$.tenant" } },
-    { "chave": "erp.metas", "nome": "Metas do ERP por equipe", "tipo": "http", "escopo": "Tenant", "cache": "15 min", "usos": 0,
-      "params": [], "saida": ["equipe · dimensão", "meta · medida · BRL"],
-      "definicao": { "conexao": "erp.api", "metodo": "GET", "caminho": "/metas?empresa={{tenantId}}", "resultPath": "$.data[*]" } }
+    {
+      "chave": "vendas.total",
+      "nome": "Totais de venda do período",
+      "tipo": "sql",
+      "escopo": "Tenant + vendedor",
+      "cache": "5 min",
+      "usos": 4,
+      "params": [
+        "periodo (dateRange, obrigatório)",
+        "filial (string)"
+      ],
+      "saida": [
+        "total · medida · BRL",
+        "pedidos · medida",
+        "ticket · medida · BRL",
+        "positivacao · medida · %"
+      ]
+    },
+    {
+      "chave": "vendas.por-dia",
+      "nome": "Faturamento por dia",
+      "tipo": "sql",
+      "escopo": "Tenant + vendedor",
+      "cache": "5 min",
+      "usos": 2,
+      "params": [
+        "periodo (dateRange, obrigatório)",
+        "filial (string)"
+      ],
+      "saida": [
+        "dia · tempo",
+        "valor · medida · BRL"
+      ]
+    },
+    {
+      "chave": "vendas.por-familia",
+      "nome": "Vendas por família de produto",
+      "tipo": "sql",
+      "escopo": "Tenant + vendedor",
+      "cache": "5 min",
+      "usos": 2,
+      "params": [
+        "periodo (dateRange, obrigatório)",
+        "filial (string)"
+      ],
+      "saida": [
+        "familia · dimensão",
+        "valor · medida · BRL"
+      ]
+    },
+    {
+      "chave": "vendas.por-vendedor",
+      "nome": "Vendas por vendedor",
+      "tipo": "sql",
+      "escopo": "Tenant + vendedor",
+      "cache": "5 min",
+      "usos": 2,
+      "params": [
+        "periodo (dateRange, obrigatório)",
+        "filial (string)"
+      ],
+      "saida": [
+        "vendedor · dimensão",
+        "total · medida · BRL"
+      ]
+    },
+    {
+      "chave": "metas.supervisor",
+      "nome": "Meta e realizado por supervisor",
+      "tipo": "provider",
+      "escopo": "Tenant + equipe",
+      "cache": "15 min",
+      "usos": 2,
+      "params": [
+        "periodo (dateRange, obrigatório)"
+      ],
+      "saida": [
+        "supervisor · dimensão",
+        "realizado · medida · BRL",
+        "meta · medida · BRL"
+      ]
+    },
+    {
+      "chave": "pedidos.ao-vivo",
+      "nome": "Pedidos entrando agora",
+      "tipo": "stream",
+      "escopo": "Tenant",
+      "cache": "—",
+      "usos": 1,
+      "params": [],
+      "saida": [
+        "pedidos · medida",
+        "hora · tempo"
+      ],
+      "definicao": {
+        "conexao": "fabrica",
+        "topico": "aurora/pedidos/+",
+        "modo": "replace",
+        "campoTenant": "$.tenant"
+      }
+    },
+    {
+      "chave": "erp.metas",
+      "nome": "Metas do ERP por equipe",
+      "tipo": "http",
+      "escopo": "Tenant",
+      "cache": "15 min",
+      "usos": 0,
+      "params": [],
+      "saida": [
+        "equipe · dimensão",
+        "meta · medida · BRL"
+      ],
+      "definicao": {
+        "conexao": "erp.api",
+        "metodo": "GET",
+        "caminho": "/metas?empresa={{tenantId}}",
+        "resultPath": "$.data[*]"
+      }
+    }
   ],
   "conexoes": [
-    { "chave": "erp-leitura", "tipo": "jdbc", "endereco": "jdbc:postgresql://erp/aurora", "usuario": "leitor", "segredo": true },
-    { "chave": "erp.api", "tipo": "http", "endereco": "https://api.aurora.com.br/v1", "usuario": "—", "segredo": true },
-    { "chave": "fabrica", "tipo": "mqtt", "endereco": "ssl://broker.aurora.com.br:8883", "usuario": "painel", "segredo": true }
+    {
+      "chave": "erp-leitura",
+      "tipo": "jdbc",
+      "endereco": "jdbc:postgresql://erp/aurora",
+      "usuario": "leitor",
+      "segredo": true
+    },
+    {
+      "chave": "erp.api",
+      "tipo": "http",
+      "endereco": "https://api.aurora.com.br/v1",
+      "usuario": "—",
+      "segredo": true
+    },
+    {
+      "chave": "fabrica",
+      "tipo": "mqtt",
+      "endereco": "ssl://broker.aurora.com.br:8883",
+      "usuario": "painel",
+      "segredo": true
+    }
   ],
   "templates": [
-    { "nome": "Visão do gestor comercial", "modo": "Grade", "widgets": 8, "faltam": 0 },
-    { "nome": "Carteira do vendedor", "modo": "Grade", "widgets": 6, "faltam": 1 },
-    { "nome": "Telão de vendas", "modo": "Canvas livre", "widgets": 7, "faltam": 0 },
-    { "nome": "Diretoria semanal", "modo": "Grade", "widgets": 10, "faltam": 2 }
+    {
+      "nome": "Visão do gestor comercial",
+      "modo": "Grade",
+      "widgets": 8,
+      "faltam": 0
+    },
+    {
+      "nome": "Carteira do vendedor",
+      "modo": "Grade",
+      "widgets": 6,
+      "faltam": 1
+    },
+    {
+      "nome": "Telão de vendas",
+      "modo": "Canvas livre",
+      "widgets": 7,
+      "faltam": 0
+    },
+    {
+      "nome": "Diretoria semanal",
+      "modo": "Grade",
+      "widgets": 10,
+      "faltam": 2
+    }
   ],
   "parametros": [
-    { "grupo": "Dados", "itens": [
-      { "chave": "datasets.authoring", "rotulo": "Quem cria datasets", "tipo": "opcao", "opcoes": ["platform", "tenant-admin"], "valor": "platform", "padrao": "platform" },
-      { "chave": "data.max-rows", "rotulo": "Linhas por consulta", "tipo": "numero", "valor": 5000, "padrao": 5000, "limite": "teto da instalação: 50.000" },
-      { "chave": "data.timeout", "rotulo": "Tempo por consulta (s)", "tipo": "numero", "valor": 10, "padrao": 15, "limite": "teto da instalação: 60" },
-      { "chave": "data.min-refresh", "rotulo": "Menor atualização de painel (s)", "tipo": "numero", "valor": 30, "padrao": 30, "limite": "piso da instalação: 10" } ] },
-    { "grupo": "Editor e layout", "itens": [
-      { "chave": "layout.modes-enabled", "rotulo": "Modos de layout", "tipo": "opcao", "opcoes": ["grid, canvas", "grid", "canvas"], "valor": "grid, canvas", "padrao": "grid, canvas" },
-      { "chave": "theme.default-scheme", "rotulo": "Esquema de painéis novos", "tipo": "opcao", "opcoes": ["inherit", "light", "dark"], "valor": "inherit", "padrao": "inherit" },
-      { "chave": "export.image.enabled", "rotulo": "Exportar painel como imagem", "tipo": "booleano", "valor": true, "padrao": true } ] },
-    { "grupo": "Interações e IA", "itens": [
-      { "chave": "blueprint.enabled", "rotulo": "Blueprint", "tipo": "booleano", "valor": true, "padrao": true },
-      { "chave": "blueprint.max-steps", "rotulo": "Passos por disparo", "tipo": "numero", "valor": 200, "padrao": 200 },
-      { "chave": "assistant.enabled", "rotulo": "Assistente de IA", "tipo": "booleano", "valor": true, "padrao": true },
-      { "chave": "assistant.send-data-samples", "rotulo": "Enviar amostras de dados ao modelo", "tipo": "booleano", "valor": false, "padrao": false } ] },
-    { "grupo": "Publicação e app", "itens": [
-      { "chave": "publish.self-publish", "rotulo": "Autor publica sem publicador", "tipo": "booleano", "valor": false, "padrao": false },
-      { "chave": "display.token-max-days", "rotulo": "Validade máxima de link de telão (dias)", "tipo": "numero", "valor": 30, "padrao": 90 },
-      { "chave": "mobile.unsupported-widget", "rotulo": "Widget sem versão nativa no app", "tipo": "opcao", "opcoes": ["notice", "hide", "webview"], "valor": "notice", "padrao": "notice" },
-      { "chave": "stream.max-subscriptions", "rotulo": "Assinaturas de tempo real", "tipo": "numero", "valor": 20, "padrao": 20 } ] }
+    {
+      "grupo": "Dados",
+      "itens": [
+        {
+          "chave": "datasets.authoring",
+          "rotulo": "Quem cria datasets",
+          "tipo": "opcao",
+          "opcoes": [
+            "platform",
+            "tenant-admin"
+          ],
+          "valor": "platform",
+          "padrao": "platform"
+        },
+        {
+          "chave": "data.max-rows",
+          "rotulo": "Linhas por consulta",
+          "tipo": "numero",
+          "valor": 5000,
+          "padrao": 5000,
+          "limite": "teto da instalação: 50.000"
+        },
+        {
+          "chave": "data.timeout",
+          "rotulo": "Tempo por consulta (s)",
+          "tipo": "numero",
+          "valor": 10,
+          "padrao": 15,
+          "limite": "teto da instalação: 60"
+        },
+        {
+          "chave": "data.min-refresh",
+          "rotulo": "Menor atualização de painel (s)",
+          "tipo": "numero",
+          "valor": 30,
+          "padrao": 30,
+          "limite": "piso da instalação: 10"
+        }
+      ]
+    },
+    {
+      "grupo": "Editor e layout",
+      "itens": [
+        {
+          "chave": "layout.modes-enabled",
+          "rotulo": "Modos de layout",
+          "tipo": "opcao",
+          "opcoes": [
+            "grid, canvas",
+            "grid",
+            "canvas"
+          ],
+          "valor": "grid, canvas",
+          "padrao": "grid, canvas"
+        },
+        {
+          "chave": "theme.default-scheme",
+          "rotulo": "Esquema de painéis novos",
+          "tipo": "opcao",
+          "opcoes": [
+            "inherit",
+            "light",
+            "dark"
+          ],
+          "valor": "inherit",
+          "padrao": "inherit"
+        },
+        {
+          "chave": "export.image.enabled",
+          "rotulo": "Exportar painel como imagem",
+          "tipo": "booleano",
+          "valor": true,
+          "padrao": true
+        }
+      ]
+    },
+    {
+      "grupo": "Interações e IA",
+      "itens": [
+        {
+          "chave": "blueprint.enabled",
+          "rotulo": "Blueprint",
+          "tipo": "booleano",
+          "valor": true,
+          "padrao": true
+        },
+        {
+          "chave": "blueprint.max-steps",
+          "rotulo": "Passos por disparo",
+          "tipo": "numero",
+          "valor": 200,
+          "padrao": 200
+        },
+        {
+          "chave": "assistant.enabled",
+          "rotulo": "Assistente de IA",
+          "tipo": "booleano",
+          "valor": true,
+          "padrao": true
+        },
+        {
+          "chave": "assistant.send-data-samples",
+          "rotulo": "Enviar amostras de dados ao modelo",
+          "tipo": "booleano",
+          "valor": false,
+          "padrao": false
+        }
+      ]
+    },
+    {
+      "grupo": "Publicação e app",
+      "itens": [
+        {
+          "chave": "publish.self-publish",
+          "rotulo": "Autor publica sem publicador",
+          "tipo": "booleano",
+          "valor": false,
+          "padrao": false
+        },
+        {
+          "chave": "display.token-max-days",
+          "rotulo": "Validade máxima de link de telão (dias)",
+          "tipo": "numero",
+          "valor": 30,
+          "padrao": 90
+        },
+        {
+          "chave": "mobile.unsupported-widget",
+          "rotulo": "Widget sem versão nativa no app",
+          "tipo": "opcao",
+          "opcoes": [
+            "notice",
+            "hide",
+            "webview"
+          ],
+          "valor": "notice",
+          "padrao": "notice"
+        },
+        {
+          "chave": "stream.max-subscriptions",
+          "rotulo": "Assinaturas de tempo real",
+          "tipo": "numero",
+          "valor": 20,
+          "padrao": 20
+        }
+      ]
+    }
   ],
-  "pacote": { "arquivo": "paineis-homologacao.zip", "novos": ["Cobertura de clientes"], "conflitos": ["Vendas do mês"], "datasetsAusentes": ["clientes.cobertura"], "migracoes": 0 }
+  "pacote": {
+    "arquivo": "paineis-homologacao.zip",
+    "novos": [
+      "Cobertura de clientes"
+    ],
+    "conflitos": [
+      "Vendas do mês"
+    ],
+    "datasetsAusentes": [
+      "clientes.cobertura"
+    ],
+    "migracoes": 0
+  },
+  "agendas": [
+    {
+      "id": "a1",
+      "painel": "Vendas do mês",
+      "frequencia": "Semanal · segunda-feira",
+      "hora": "07:00",
+      "formato": "PDF",
+      "grupos": [
+        "Revenda Maringá",
+        "Revenda Londrina"
+      ],
+      "canal": "E-mail",
+      "estado": "Ativa",
+      "proximo": "30/11/2026 07:00"
+    },
+    {
+      "id": "a2",
+      "painel": "Vendas do mês",
+      "frequencia": "Mensal · último dia",
+      "hora": "18:00",
+      "formato": "Imagem",
+      "grupos": [
+        "Diretoria"
+      ],
+      "canal": "E-mail",
+      "estado": "Pausada",
+      "proximo": "—"
+    }
+  ],
+  "gruposEnvio": [
+    "Revenda Maringá",
+    "Revenda Londrina",
+    "Diretoria",
+    "Comercial"
+  ],
+  "canaisEnvio": [
+    "E-mail",
+    "WhatsApp"
+  ],
+  "envios": [
+    {
+      "quando": "23/11/2026 07:00",
+      "grupo": "Revenda Maringá",
+      "versao": "v3",
+      "destinatarios": 4,
+      "tentativa": 1,
+      "resultado": "Enviado",
+      "codigo": ""
+    },
+    {
+      "quando": "23/11/2026 07:00",
+      "grupo": "Revenda Londrina",
+      "versao": "v3",
+      "destinatarios": 3,
+      "tentativa": 3,
+      "resultado": "Falhou",
+      "codigo": "schedule.channel.failed"
+    },
+    {
+      "quando": "16/11/2026 07:00",
+      "grupo": "Revenda Maringá",
+      "versao": "v2",
+      "destinatarios": 4,
+      "tentativa": 1,
+      "resultado": "Enviado",
+      "codigo": ""
+    }
+  ]
 }
 </script>
 <script>
@@ -529,8 +1069,39 @@ $('#btn-new').onclick = () => openDialog(`<div data-testid="new-dialog"><h2>Novo
 $('#btn-import').onclick = () => { const p = FX.pacote; openDialog(`<div data-testid="import-report"><h2>Relatório de importação</h2><p class="num">${p.arquivo}</p><ul class="vlist"><li>Novo: ${p.novos.join(', ')}</li><li class="miss">Conflito: ${p.conflitos.join(', ')}</li><li class="miss">Dataset ausente: ${p.datasetsAusentes.join(', ')}</li><li>${p.migracoes} migrações de formato</li></ul><div class="field"><label for="conf">Para "Vendas do mês"</label><select id="conf"><option>Criar cópia</option><option>Substituir</option><option>Ignorar</option></select></div><div class="acts"><button class="btn" data-close>Cancelar</button><button class="btn primary" data-close data-toast="Importação concluída (simulada)">Importar</button></div></div>`); };
 
 /* ---------- listas ---------- */
-$('#list-body').innerHTML = FX.paineis.map(p => `<tr data-go="${p.rota}"><td>${p.nome}</td><td>${p.modo}</td><td><span class="chip ${p.estado.startsWith('Pub') ? 'ok' : 'draft'}">${p.estado}</span></td><td>${p.destino}</td><td class="num">${p.alterado}</td><td>${p.autor}</td></tr>`).join('');
-$('#list-body').onclick = e => { const r = e.target.closest('tr'); if (r) location.hash = r.dataset.go; };
+$('#list-body').innerHTML = FX.paineis.map(p => `<tr data-go="${p.rota}"><td>${p.nome}</td><td>${p.modo}</td><td><span class="chip ${p.estado.startsWith('Pub') ? 'ok' : 'draft'}">${p.estado}</span></td><td>${p.destino}</td><td class="num">${p.alterado}</td><td>${p.autor}</td><td>${p.estado.startsWith('Pub') ? `<button class="btn sm" data-testid="open-schedules" data-sched="${p.nome}">Agendar envio</button>` : ''}</td></tr>`).join('');
+$('#list-body').onclick = e => {
+  const b = e.target.closest('[data-sched]');
+  if (b) { openSchedules(b.dataset.sched); return; }
+  const r = e.target.closest('tr'); if (r) location.hash = r.dataset.go;
+};
+// Envio agendado (ADR-031; pacote add-scheduled-delivery): agendas do painel, formulário e histórico, numa gaveta.
+function openSchedules(nome) {
+  const ag = FX.agendas.filter(a => a.painel === nome);
+  $('#sched-title').textContent = `Envios agendados · ${nome}`;
+  $('#sched-body').innerHTML = `
+    <div class="tablewrap"><table data-testid="schedules-table"><thead><tr><th>Quando</th><th>Formato</th><th>Grupos</th><th>Canal</th><th>Estado</th><th>Próximo</th></tr></thead><tbody>
+    ${ag.map(a => `<tr><td>${a.frequencia} · ${a.hora}</td><td>${a.formato}</td><td>${a.grupos.join(', ')}</td><td>${a.canal}</td><td><span class="chip ${a.estado === 'Ativa' ? 'ok' : 'draft'}">${a.estado}</span></td><td class="num">${a.proximo}</td></tr>`).join('')}
+    </tbody></table></div>
+    <form data-testid="schedule-form" class="sched-form" onsubmit="return false">
+      <h3>Nova agenda</h3>
+      <div class="field"><label for="sf-freq">Frequência</label><select id="sf-freq"><option>Diária</option><option selected>Semanal</option><option>Mensal</option></select></div>
+      <div class="field"><label for="sf-dia">Dia</label><select id="sf-dia"><option>segunda-feira</option><option>terça-feira</option><option>quarta-feira</option><option>quinta-feira</option><option>sexta-feira</option><option>sábado</option><option>domingo</option></select></div>
+      <div class="field"><label for="sf-hora">Hora (fuso do tenant: America/Sao_Paulo)</label><input id="sf-hora" type="time" value="07:00"></div>
+      <div class="field"><label for="sf-formato">Formato</label><select id="sf-formato"><option>Imagem</option><option selected>PDF</option></select></div>
+      <div class="field full"><label>Grupos</label><div class="checks">${FX.gruposEnvio.map((g, i) => `<label><input type="checkbox" ${i < 2 ? 'checked' : ''}> ${g}</label>`).join('')}</div></div>
+      <div class="field"><label for="sf-canal">Canal</label><select id="sf-canal">${FX.canaisEnvio.map(c => `<option>${c}</option>`).join('')}</select></div>
+      <p class="lead">A mensagem leva o painel e o link para abri-lo. Cada pessoa recebe só o que o próprio acesso permite.</p>
+      <div class="acts"><button class="btn primary" data-toast="Agenda criada (simulado)">Salvar agenda</button></div>
+    </form>
+    <h3>Histórico</h3>
+    <div class="tablewrap"><table data-testid="schedule-history"><thead><tr><th>Quando</th><th>Grupo</th><th>Versão</th><th>Destinatários</th><th>Tentativa</th><th>Resultado</th><th>Código</th></tr></thead><tbody>
+    ${FX.envios.map(v => `<tr><td class="num">${v.quando}</td><td>${v.grupo}</td><td>${v.versao}</td><td class="num">${v.destinatarios}</td><td class="num">${v.tentativa}</td><td><span class="chip ${v.resultado === 'Enviado' ? 'ok' : 'draft'}">${v.resultado}</span></td><td><code>${v.codigo}</code></td></tr>`).join('')}
+    </tbody></table></div>`;
+  $('#sched-drawer').classList.add('on');
+}
+$('#close-sched').onclick = () => $('#sched-drawer').classList.remove('on');
+$('#sched-body').onclick = e => { const t = e.target.closest('[data-toast]'); if (t) toast(t.dataset.toast); };
 let dsSel = 0;
 function drawDs() {
   $('#ds-body').innerHTML = FX.datasets.map((d, i) => `<tr class="${i === dsSel ? 'sel' : ''}" data-i="${i}"><td class="num">${d.chave}</td><td><span class="chip type">${d.tipo}</span></td><td>${d.escopo}</td><td>${d.cache}</td><td class="num">${d.usos} widgets</td></tr>`).join('');
@@ -625,6 +1196,7 @@ function route() {
   $$('section[data-screen]').forEach(s => s.classList.toggle('on', s.id === ROUTES[key]));
   $$('.nav a').forEach(a => a.getAttribute('href') === '#' + key ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (key !== 'designer') $('#drawer').classList.remove('on');
+  if (key !== 'paineis') $('#sched-drawer').classList.remove('on');
   fitStages();
 }
 addEventListener('hashchange', route); addEventListener('resize', fitStages);
