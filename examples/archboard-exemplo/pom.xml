@@ -37,6 +37,12 @@
             <artifactId>archboard-mqtt</artifactId>
             <version>${archboardVersion}</version>
         </dependency>
+        <!-- Desenho do envio agendado por Chromium (ADR-031): sobe com archboard.render.chromium-path e page-url. -->
+        <dependency>
+            <groupId>tech.integrall.archboard</groupId>
+            <artifactId>archboard-render</artifactId>
+            <version>${archboardVersion}</version>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>

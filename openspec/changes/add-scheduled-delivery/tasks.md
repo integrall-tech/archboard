@@ -40,8 +40,8 @@
 
 ## 8. Exemplo e documentação
 
-- [ ] 8.1 `examples/`: implementações de exemplo das três interfaces do hospedeiro e a rota com o `DashboardSnapshot`
-- [ ] 8.2 Guia do hospedeiro no site de documentação: Chromium, rota de desenho, interfaces e parâmetros
+- [x] 8.1 `examples/`: implementações de exemplo das três interfaces do hospedeiro e a rota com o `DashboardSnapshot`
+- [x] 8.2 Guia do hospedeiro no site de documentação: Chromium, rota de desenho, interfaces e parâmetros
 
 ## 9. Aceite
 
