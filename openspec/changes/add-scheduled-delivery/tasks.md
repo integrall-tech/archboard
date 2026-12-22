@@ -4,14 +4,14 @@
 
 ## 2. Núcleo
 
-- [ ] 2.1 Interfaces `RecipientDirectory`, `UserScopeResolver`, `DeliveryChannel` e `DashboardRenderer`; disponibilidade da função pelos dois parâmetros e pela presença das interfaces, com teste
-- [ ] 2.2 Modelo da agenda e cálculo da próxima ocorrência (diária, semanal, mensal com último dia) no fuso do tenant, com horário de verão, com teste
+- [x] 2.1 Interfaces `RecipientDirectory`, `UserScopeResolver`, `DeliveryChannel` e `DashboardRenderer`; disponibilidade da função pelos dois parâmetros e pela presença das interfaces, com teste
+- [x] 2.2 Modelo da agenda e cálculo da próxima ocorrência (diária, semanal, mensal com último dia) no fuso do tenant, com horário de verão, com teste
 - [ ] 2.3 Validação da agenda: painel do tenant, formato liberado, grupos e canal existentes, `schedule.open-url` preenchido, limite de agendas ativas; erros `problem+json` com código estável em pt-BR, en-US e es, com teste
 - [ ] 2.4 Execução de uma ocorrência: publicação vigente, membros dos grupos, limite de destinatários, escopo por usuário, conferência de acesso como no visualizador, agrupamento por escopo idêntico (por usuário quando um dataset usa `:scope.userId`), desenho e entrega, com teste
 - [ ] 2.5 Tíquete de desenho no `CacheStore`, aceito só em `/display/*` para a publicação e o escopo dele, apagado ao fim, com teste
 - [ ] 2.6 Repetição até `schedule.max-attempts`, espera de `schedule.retry-interval`, ocorrência mais recente depois de parada e as anteriores como puladas, com teste
 - [ ] 2.7 Histórico sem conteúdo e auditoria das alterações e dos envios, com teste
-- [ ] 2.8 Ação `SCHEDULE` sobre `DASHBOARD`, permitida a `DASH_PUBLISHER` na implementação padrão, com teste
+- [x] 2.8 Ação `SCHEDULE` sobre `DASHBOARD`, permitida a `DASH_PUBLISHER` na implementação padrão, com teste
 
 ## 3. JPA
 
