@@ -1,6 +1,6 @@
 ## 1. Protótipo e contrato
 
-- [ ] 1.1 Protótipo com a ação "Agendar envio" na lista de painéis e a gaveta de agendas (lista, formulário e histórico); contrato de telas com `open-schedules`, `schedules-drawer`, `schedules-table`, `schedule-form` e `schedule-history`
+- [x] 1.1 Protótipo com a ação "Agendar envio" na lista de painéis e a gaveta de agendas (lista, formulário e histórico); contrato de telas com `open-schedules`, `schedules-drawer`, `schedules-table`, `schedule-form` e `schedule-history`
 
 ## 2. Núcleo
 
