@@ -29,6 +29,7 @@ const sidebars: SidebarsConfig = {
     'integrar/embarcar-o-starter',
     'integrar/modo-servico',
     'integrar/incorporacao-por-iframe',
+    'integrar/envio-agendado',
     'integrar/seguranca',
   ],
   referencia: ['referencia/api', 'referencia/decisoes'],

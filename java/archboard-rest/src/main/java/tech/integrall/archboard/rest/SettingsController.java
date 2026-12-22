@@ -27,8 +27,17 @@ public class SettingsController {
     /** Sem assistente na instalação, o editor recebe {@code assistant.enabled} falso (ADR-026, item 5). */
     private final tech.integrall.archboard.core.assistente.AssistantService assistants;
 
+    /** Sem agenda disponível, {@code schedule.enabled} efetivo vai falso (spec scheduled-delivery, "Disponibilidade"). */
+    private tech.integrall.archboard.core.agenda.ScheduleService schedules;
+
     public SettingsController(TenantSettings settings) {
         this(settings, null);
+    }
+
+    /** Liga a informação da agenda em {@code /settings/effective}. */
+    public SettingsController withSchedules(tech.integrall.archboard.core.agenda.ScheduleService schedules) {
+        this.schedules = schedules;
+        return this;
     }
 
     public SettingsController(TenantSettings settings, tech.integrall.archboard.core.assistente.AssistantService assistants) {
@@ -48,6 +57,8 @@ public class SettingsController {
         if (assistants != null) {
             assistants.applyAvailability(scope.tenantId(), values);
         }
+        values.put(tech.integrall.archboard.core.configuracao.SettingsCatalog.SCHEDULE_ENABLED.key(),
+                tools.jackson.databind.node.BooleanNode.valueOf(schedules != null && schedules.available(scope.tenantId())));
         return values;
     }
 

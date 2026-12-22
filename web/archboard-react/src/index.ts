@@ -26,6 +26,8 @@ export type { DashboardViewerProps } from './visualizador/DashboardViewer';
 export type { NavigateRequest } from './blueprint/motor';
 export { DashboardDisplay, tokenFromHash, DISPLAY_ENDED_CODES } from './visualizador/DashboardDisplay';
 export type { DashboardDisplayProps } from './visualizador/DashboardDisplay';
+export { DashboardSnapshot, ticketFromHash, SNAPSHOT_READY_ATTRIBUTE, SNAPSHOT_ERROR_ATTRIBUTE } from './visualizador/DashboardSnapshot';
+export type { DashboardSnapshotProps } from './visualizador/DashboardSnapshot';
 export { interpolate, resolveParams } from './visualizador/variaveis';
 export type { VariableValues } from './visualizador/variaveis';
 
@@ -41,6 +43,9 @@ export type { DashboardDraft, EditorSettings } from './api/tipos';
 
 export { DashboardList, newGridDashboard } from './telas/ListaDePaineis';
 export type { DashboardListProps } from './telas/ListaDePaineis';
+export { DashboardSchedules } from './telas/AgendasDoPainel';
+export type { DashboardSchedulesProps } from './telas/AgendasDoPainel';
+export type { ScheduleInfo, ScheduleRequest, ScheduleOptions, DeliveryInfo } from './api/tipos';
 export type { DashboardSummary, DisplayLinkInfo, DisplayLinkRequest, CreatedDisplayLink, AssetInfo,
   TemplateSummary, AppliedTemplate, SaveTemplateRequest, TemplateInfo, PackageReport, PackageChoice, PackageImportResult, MeInfo } from './api/tipos';
 export { DatasetCatalog } from './telas/CatalogoDeDatasets';

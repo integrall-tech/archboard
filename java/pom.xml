@@ -49,6 +49,7 @@
         <module>archboard-rest</module>
         <module>archboard-mqtt</module>
         <module>archboard-assistant</module>
+        <module>archboard-render</module>
         <module>archboard-spring-boot-starter</module>
         <module>archboard-archbase</module>
         <module>archboard-server</module>
@@ -128,6 +129,11 @@
             <dependency>
                 <groupId>tech.integrall.archboard</groupId>
                 <artifactId>archboard-assistant</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>tech.integrall.archboard</groupId>
+                <artifactId>archboard-render</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <!-- Cliente MQTT do archboard-mqtt (ADR-025), Apache-2.0. -->

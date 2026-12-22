@@ -47,6 +47,7 @@ public final class TenantSettings {
         // Regras do próprio núcleo vêm antes das do hospedeiro e valem sempre.
         List<SettingValidator> todas = new java.util.ArrayList<>();
         todas.add(tech.integrall.archboard.core.painel.IframeOrigins.VALIDATOR);
+        todas.add(tech.integrall.archboard.core.agenda.ScheduleSettingsValidator.VALIDATOR);
         todas.addAll(validators);
         this.validators = List.copyOf(todas);
         this.provider = Objects.requireNonNull(provider, "provider");

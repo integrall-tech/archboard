@@ -138,7 +138,10 @@ public class ArchBoardExceptionHandler {
             Map.entry("display.link.revoked", HttpStatus.UNAUTHORIZED),
             Map.entry("display.link.expired", HttpStatus.UNAUTHORIZED),
             Map.entry("display.link.other-release", HttpStatus.FORBIDDEN),
-            Map.entry("display.link.unavailable", HttpStatus.NOT_IMPLEMENTED));
+            Map.entry("display.link.unavailable", HttpStatus.NOT_IMPLEMENTED),
+            Map.entry("schedule.unavailable", HttpStatus.NOT_IMPLEMENTED),
+            Map.entry("schedule.disabled", HttpStatus.FORBIDDEN),
+            Map.entry("schedule.limit", HttpStatus.CONFLICT));
 
     private void notifyDenied(String path, String action, String type) {
         for (var listener : deniedListeners) {

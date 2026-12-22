@@ -27,6 +27,12 @@ import tools.jackson.databind.JsonNode;
 public class DisplayController {
 
     static final String SCHEME = "Display ";
+    /** Tíquete de desenho do envio agendado (ADR-031, item 6): só release, settings, data e streams. */
+    static final String RENDER_SCHEME = "Render ";
+
+    /** O que a chamada pode ver: o escopo e a publicação, do link de telão ou do tíquete de desenho. */
+    private record Exibicao(tech.integrall.archboard.core.escopo.Scope scope, DashboardRelease release) {
+    }
 
     private final DisplayLinkService links;
     private final DataService data;
@@ -34,12 +40,26 @@ public class DisplayController {
     private final java.util.concurrent.ScheduledExecutorService agenda;
     private final tech.integrall.archboard.core.configuracao.TenantSettings settings;
     private final tech.integrall.archboard.core.arquivos.AssetService assets;
+    private final tech.integrall.archboard.core.agenda.RenderTicketService tickets;
+    private final tech.integrall.archboard.core.painel.armazenamento.DashboardStore dashboards;
 
     public DisplayController(DisplayLinkService links, DataService data,
                              tech.integrall.archboard.core.dados.stream.StreamService streams,
                              java.util.concurrent.ScheduledExecutorService agenda,
                              tech.integrall.archboard.core.configuracao.TenantSettings settings,
                              tech.integrall.archboard.core.arquivos.AssetService assets) {
+        this(links, data, streams, agenda, settings, assets, null, null);
+    }
+
+    public DisplayController(DisplayLinkService links, DataService data,
+                             tech.integrall.archboard.core.dados.stream.StreamService streams,
+                             java.util.concurrent.ScheduledExecutorService agenda,
+                             tech.integrall.archboard.core.configuracao.TenantSettings settings,
+                             tech.integrall.archboard.core.arquivos.AssetService assets,
+                             tech.integrall.archboard.core.agenda.RenderTicketService tickets,
+                             tech.integrall.archboard.core.painel.armazenamento.DashboardStore dashboards) {
+        this.tickets = tickets;
+        this.dashboards = dashboards;
         this.links = links;
         this.data = data;
         this.streams = streams;
@@ -61,8 +81,8 @@ public class DisplayController {
     /** Parâmetros do visualizador para o telão (ADR-024, adendo de 03/12/2026): os do tenant do link. */
     @GetMapping("/display/settings")
     public ResponseEntity<Map<String, JsonNode>> settings(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        DisplaySession sessao = sessao(authorization);
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(settings.effectiveForDisplay(sessao.scope().tenantId()));
+        Exibicao e = exibicao(authorization);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(settings.effectiveForDisplay(e.scope().tenantId()));
     }
 
     /** Tempo real no telão pelo link (ADR-024, adendo): a publicação e o escopo são os do link. */
@@ -72,28 +92,44 @@ public class DisplayController {
             @org.springframework.web.bind.annotation.PathVariable("dataset") String dataset,
             @org.springframework.web.bind.annotation.RequestParam(value = "widgetId", required = false) String widgetId,
             @RequestHeader(value = "Last-Event-ID", required = false) String lastEventId) {
-        DisplaySession sessao = sessao(authorization);
-        DashboardRelease release = links.release(sessao);
-        return CanalSse.abrir(agenda, viewer -> streams.openForDisplay(sessao.scope(), release.id(), release.documentJson(),
+        Exibicao e = exibicao(authorization);
+        DashboardRelease release = e.release();
+        return CanalSse.abrir(agenda, viewer -> streams.openForDisplay(e.scope(), release.id(), release.documentJson(),
                 widgetId, dataset, CanalSse.ultimoEvento(lastEventId), viewer));
     }
 
     @GetMapping("/display/release")
     public ResponseEntity<Views.ReleaseView> release(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        DisplaySession sessao = sessao(authorization);
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Views.release(links.release(sessao), true));
+        Exibicao e = exibicao(authorization);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Views.release(e.release(), true));
     }
 
     /** Corpo: {@code {"widgetId", "dataset", "params"}}; a publicação é a do link. */
     @PostMapping("/display/data")
     public ResponseEntity<DataResponse> query(@RequestHeader(value = "Authorization", required = false) String authorization,
                                               @RequestBody JsonNode body) {
-        DisplaySession sessao = sessao(authorization);
-        DashboardRelease release = links.release(sessao);
-        DataResponse resposta = data.queryForDisplay(sessao.scope(), release.id(), release.documentJson(),
+        Exibicao e = exibicao(authorization);
+        DashboardRelease release = e.release();
+        DataResponse resposta = data.queryForDisplay(e.scope(), release.id(), release.documentJson(),
                 new DataRequest(text(body, "releaseId"), text(body, "dashboardId"), text(body, "widgetId"), text(body, "dataset"),
                         body.get("params")));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(resposta);
+    }
+
+    /** Link de telão ({@code Display}) ou tíquete de desenho ({@code Render}). */
+    private Exibicao exibicao(String authorization) {
+        if (authorization != null && authorization.regionMatches(true, 0, RENDER_SCHEME, 0, RENDER_SCHEME.length())) {
+            if (tickets == null || dashboards == null) {
+                throw new tech.integrall.archboard.core.erro.UnauthenticatedException();
+            }
+            tech.integrall.archboard.core.agenda.RenderTicket t = tickets.resolve(authorization.substring(RENDER_SCHEME.length()).strip())
+                    .orElseThrow(tech.integrall.archboard.core.erro.UnauthenticatedException::new);
+            DashboardRelease release = dashboards.release(t.tenantId(), t.releaseId())
+                    .orElseThrow(tech.integrall.archboard.core.erro.UnauthenticatedException::new);
+            return new Exibicao(t.scope(), release);
+        }
+        DisplaySession sessao = sessao(authorization);
+        return new Exibicao(sessao.scope(), links.release(sessao));
     }
 
     private DisplaySession sessao(String authorization) {

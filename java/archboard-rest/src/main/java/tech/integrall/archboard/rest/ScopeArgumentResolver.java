@@ -36,6 +36,12 @@ public final class ScopeArgumentResolver implements HandlerMethodArgumentResolve
     public Object resolveArgument(MethodParameter parameter, ModelAndViewContainer mav, NativeWebRequest web,
                                   WebDataBinderFactory binderFactory) {
         HttpServletRequest request = web.getNativeRequest(HttpServletRequest.class);
+        // O tíquete de desenho (ADR-031, item 6) só vale nas rotas de exibição, que não recebem Scope.
+        String authorization = request.getHeader("Authorization");
+        if (authorization != null && authorization.regionMatches(true, 0, DisplayController.RENDER_SCHEME, 0,
+                DisplayController.RENDER_SCHEME.length())) {
+            throw new tech.integrall.archboard.core.erro.UnauthenticatedException();
+        }
         return resolver.resolve(context(request));
     }
 

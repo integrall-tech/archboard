@@ -13,4 +13,4 @@ npm run dev        # proxy de /api e /config.json para http://localhost:8080
 npm test && npm run typecheck && npm run build
 ```
 
-O servidor serve o `dist` por `ARCHBOARD_WEB_DIR`. O telão por link fica em `telao.html#t=<token>`, sem login.
+O servidor serve o `dist` por `ARCHBOARD_WEB_DIR`. O telão por link fica em `telao.html#t=<token>`, sem login. A página de desenho do envio agendado fica em `desenho.html#ticket=<tíquete>`, aberta só pelo Chromium do servidor (ADR-031).

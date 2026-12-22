@@ -85,7 +85,7 @@
           "periodo": "{{periodo}}"
         },
         "mapping": {
-          "label": "vendedor",
+          "category": "vendedor",
           "value": "total"
         }
       },

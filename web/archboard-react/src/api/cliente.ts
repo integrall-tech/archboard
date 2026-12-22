@@ -5,6 +5,7 @@ import { lerSse, type StreamEvent } from './sse';
 import type {
   ConnectionInfo, DashboardDraft, DashboardSummary, DatasetDocument, DashboardVersionInfo, DataRequest, DataResponse, DatasetInfo, EditorSettings, Release, ReleaseSummary,
   ReleaseTarget, SettingInfo, TargetKind, TargetOption, DisplayLinkInfo, DisplayLinkRequest, CreatedDisplayLink, ConnectionRequest,
+  ScheduleInfo, ScheduleRequest, ScheduleOptions, DeliveryInfo,
   AssistantDraftView, AssistantEvent, AssistantMessageBody, AssistantSessionView, AssistantWidgetType, AssetInfo,
   TemplateSummary, AppliedTemplate, SaveTemplateRequest, TemplateInfo, PackageReport, PackageChoice, PackageImportResult, MeInfo,
 } from './tipos';
@@ -20,8 +21,11 @@ export interface ApiClientOptions {
   locale?: string;
   /** Implementação de fetch; padrão, a do navegador. */
   fetch?: typeof fetch;
-  /** Esquema do cabeçalho Authorization; `Display` só no cliente da exibição por link. */
-  scheme?: 'Bearer' | 'Display';
+  /**
+   * Esquema do cabeçalho Authorization; `Display` só no cliente da exibição por link e `Render` só no da página de
+   * desenho do envio agendado.
+   */
+  scheme?: 'Bearer' | 'Display' | 'Render';
 }
 
 export interface RequestOptions {
@@ -78,12 +82,26 @@ export interface ApiClient {
   /** Cria o link; o token só vem nesta resposta. */
   createDisplayLink(dashboardId: string, releaseId: string, body: DisplayLinkRequest, options?: RequestOptions): Promise<CreatedDisplayLink>;
   revokeDisplayLink(dashboardId: string, releaseId: string, linkId: string, options?: RequestOptions): Promise<void>;
+  /** Envio agendado (ADR-031): grupos, canais, formatos e fuso; 403 para quem não pode agendar. */
+  getScheduleOptions(options?: RequestOptions): Promise<ScheduleOptions>;
+  listSchedules(dashboardId: string, options?: RequestOptions): Promise<ScheduleInfo[]>;
+  createSchedule(dashboardId: string, body: ScheduleRequest, options?: RequestOptions): Promise<ScheduleInfo>;
+  updateSchedule(id: string, body: ScheduleRequest, options?: RequestOptions): Promise<ScheduleInfo>;
+  pauseSchedule(id: string, options?: RequestOptions): Promise<ScheduleInfo>;
+  resumeSchedule(id: string, options?: RequestOptions): Promise<ScheduleInfo>;
+  deleteSchedule(id: string, options?: RequestOptions): Promise<void>;
+  listDeliveries(scheduleId: string, options?: RequestOptions): Promise<DeliveryInfo[]>;
   /**
    * Cliente da exibição por link (ADR-024): `getRelease` e `queryData` vão a `/display/release` e
    * `/display/data` com `Authorization: Display <token>`; o token nunca entra na URL. As demais chamadas
    * não existem para o link e são recusadas sem ir ao servidor.
    */
   forDisplay(token: string): ApiClient;
+  /**
+   * Cliente da página de desenho do envio agendado (ADR-031, item 6): as mesmas rotas `/display/*`, com
+   * `Authorization: Render <tíquete>`. Imagens (`/display/assets`) não são servidas com o tíquete.
+   */
+  forRender(ticket: string): ApiClient;
   /** Prévia do dataset gravado, para quem gere datasets (RFC-002, seção 4.1). */
   previewDataset(key: string, params?: Record<string, unknown>, options?: RequestOptions): Promise<DataResponse>;
   /**
@@ -304,7 +322,16 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     revokeDisplayLink: async (id, rid, linkId, ro) => {
       await call<unknown>('DELETE', `${displayLinksPath(id, rid)}/${encodeURIComponent(linkId)}`, undefined, ro);
     },
+    getScheduleOptions: (ro) => call<ScheduleOptions>('GET', '/schedules/options', undefined, ro),
+    listSchedules: (id, ro) => call<ScheduleInfo[]>('GET', `/schedules?${new URLSearchParams({ dashboardId: id }).toString()}`, undefined, ro),
+    createSchedule: (id, body, ro) => call<ScheduleInfo>('POST', '/schedules', { dashboardId: id, ...body }, ro),
+    updateSchedule: (id, body, ro) => call<ScheduleInfo>('PUT', `/schedules/${encodeURIComponent(id)}`, body, ro),
+    pauseSchedule: (id, ro) => call<ScheduleInfo>('POST', `/schedules/${encodeURIComponent(id)}/pause`, undefined, ro),
+    resumeSchedule: (id, ro) => call<ScheduleInfo>('POST', `/schedules/${encodeURIComponent(id)}/resume`, undefined, ro),
+    deleteSchedule: async (id, ro) => { await call<unknown>('DELETE', `/schedules/${encodeURIComponent(id)}`, undefined, ro); },
+    listDeliveries: (id, ro) => call<DeliveryInfo[]>('GET', `/schedules/${encodeURIComponent(id)}/deliveries`, undefined, ro),
     forDisplay: (token) => createDisplayClient(options, token),
+    forRender: (ticket) => createDisplayClient(options, ticket, 'Render'),
     previewDataset: (key, params, ro) => call<DataResponse>('POST', `/datasets/${encodeURIComponent(key)}/preview`, { params: params ?? {} }, ro),
     openStream: (target, onEvent, ro) => abrirCanal(options, baseUrl, streamPath(target), onEvent, ro),
     createAssistantSession: (dashboardId, widgetTypes, ro) =>
@@ -351,11 +378,11 @@ function displayLinksPath(dashboardId: string, releaseId: string): string {
 }
 
 /** Cliente da exibição por link: só a publicação e os dados do link, com `Authorization: Display`. */
-function createDisplayClient(options: ApiClientOptions, token: string): ApiClient {
-  const base = createApiClient({ ...options, token, scheme: 'Display' });
+function createDisplayClient(options: ApiClientOptions, token: string, scheme: 'Display' | 'Render' = 'Display'): ApiClient {
+  const base = createApiClient({ ...options, token, scheme });
   const recusar = () => Promise.reject(new ArchBoardProblem({ status: 0, code: CLIENT_ERROR.DISPLAY_UNSUPPORTED }));
   const client = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, typeof v === 'function' ? recusar : v])) as unknown as ApiClient;
-  const call = makeCall({ ...options, token, scheme: 'Display' }, base.baseUrl);
+  const call = makeCall({ ...options, token, scheme }, base.baseUrl);
   // A publicação é sempre a do link: id e slot pedidos não vão ao servidor.
   const release = (ro?: RequestOptions) => call<Release>('GET', '/display/release', undefined, ro);
   return {
@@ -367,12 +394,13 @@ function createDisplayClient(options: ApiClientOptions, token: string): ApiClien
     getViewerSettings: (ro) => call<EditorSettings>('GET', '/display/settings', undefined, ro),
     // Tempo real no telão pelo link (ADR-024, adendo): a publicação é a do link.
     openStream: (target, onEvent, ro) => (target.preview ? recusar()
-      : abrirCanal({ ...options, token, scheme: 'Display' }, base.baseUrl,
+      : abrirCanal({ ...options, token, scheme }, base.baseUrl,
         `/display/streams/${encodeURIComponent(target.dataset)}?${new URLSearchParams({ widgetId: target.widgetId }).toString()}`, onEvent, ro)),
     // Imagens do telão: só as que a publicação do link mostra (RFC-003, seção 4.1).
-    getAssetContent: async (id, ro) =>
-      (await makeRaw({ ...options, token, scheme: 'Display' }, base.baseUrl)('GET', `/display/assets/${encodeURIComponent(id)}`, undefined, ro)).blob(),
+    getAssetContent: scheme === 'Render' ? recusar : async (id, ro) =>
+      (await makeRaw({ ...options, token, scheme }, base.baseUrl)('GET', `/display/assets/${encodeURIComponent(id)}`, undefined, ro)).blob(),
     forDisplay: (t) => createDisplayClient(options, t),
+    forRender: (t) => createDisplayClient(options, t, 'Render'),
   };
 }
 
