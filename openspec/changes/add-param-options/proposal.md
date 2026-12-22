@@ -12,7 +12,7 @@ O pedido ArchBoard-001 do VendaX Delivery (21/12/2026), item 6: no designer, tod
 - `ParamSpec` ganha `options`: lista de valores aceitos, cada um com `value` e `label` opcional. Vale para `string` e `stringList`.
   - Dataset `sql`, `static`, `http` e `stream`: `params[].options` na definição.
   - Dataset em processo: `DatasetContract` declara as opções no `ParamSpec`.
-- O núcleo valida: opção vazia, repetida ou em tipo que não a aceita é recusada na definição; valor fora das opções é recusado na chamada de dados com `dataset.param.invalid-option`.
+- O núcleo valida: opção vazia, repetida ou em tipo que não a aceita é recusada na definição; valor fora das opções é recusado na chamada de dados com `data.param.invalid-option`.
 - O catálogo `/datasets` devolve as opções.
 - Designer, aba de dados do widget:
   - `string` com opções: lista de escolha única;
@@ -26,6 +26,6 @@ O pedido ArchBoard-001 do VendaX Delivery (21/12/2026), item 6: no designer, tod
 
 - Specs: `data-access` (requisito novo "Opções de parâmetro") e `designer` (requisito novo "Parâmetro pelo tipo").
 - Código: `archboard-core` (definição, contrato e validação), `archboard-rest` (catálogo), `web/archboard-react` (aba de dados e tela de datasets). Sem mudança no formato do painel, no catálogo de parâmetros (RFC-005) nem no Flutter.
-- Compatibilidade: `options` é opcional. Um painel salvo com valor fora das opções passa a receber `dataset.param.invalid-option` e aparece com o erro no widget, como outro parâmetro inválido.
+- Compatibilidade: `options` é opcional. Um painel salvo com valor fora das opções passa a receber `data.param.invalid-option` e aparece com o erro no widget, como outro parâmetro inválido.
 - Publicação: Java e `@archbase/archboard-react` 0.9.0, com a confirmação do decisor.
 - Decisão: ADR-031, item 13.

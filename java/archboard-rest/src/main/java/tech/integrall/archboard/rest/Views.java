@@ -5,6 +5,7 @@ import java.util.List;
 import tech.integrall.archboard.core.dados.catalogo.CatalogEntry;
 import tech.integrall.archboard.core.dados.definicao.DatasetDefinition;
 import tech.integrall.archboard.core.dados.definicao.OutputField;
+import tech.integrall.archboard.core.dados.definicao.ParamOption;
 import tech.integrall.archboard.core.dados.definicao.ParamSpec;
 import tech.integrall.archboard.core.painel.armazenamento.DashboardDraft;
 import tech.integrall.archboard.core.painel.armazenamento.DashboardRelease;
@@ -38,7 +39,7 @@ final class Views {
                        Instant publishedAt, String publishedBy, JsonNode document) {
     }
 
-    record ParamView(String name, String type, boolean required) {
+    record ParamView(String name, String type, boolean required, List<ParamOption> options) {
     }
 
     record DatasetView(String key, String name, String type, String origin, String tenantRule, boolean byAttribute,
@@ -79,6 +80,6 @@ final class Views {
     }
 
     private static ParamView param(ParamSpec p) {
-        return new ParamView(p.name(), p.type().value(), p.required());
+        return new ParamView(p.name(), p.type().value(), p.required(), p.options());
     }
 }

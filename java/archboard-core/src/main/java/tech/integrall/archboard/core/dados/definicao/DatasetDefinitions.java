@@ -190,9 +190,51 @@ public final class DatasetDefinitions {
                 v.add(Violation.of(path + ".type", typeText == null ? "required" : "enum"));
                 continue;
             }
-            params.add(new ParamSpec(name, type, p.path("required").asBoolean(false)));
+            List<ParamOption> options = options(p.get("options"), type, path, v);
+            if (options == null) {
+                continue;
+            }
+            params.add(new ParamSpec(name, type, p.path("required").asBoolean(false), options));
         }
         return params;
+    }
+
+    /**
+     * Opções declaradas de um parâmetro; {@code null} quando há violação (spec data-access, "Opções de
+     * parâmetro").
+     */
+    private static List<ParamOption> options(JsonNode node, ParamType type, String path, List<Violation> v) {
+        if (node == null || node.isNull()) {
+            return List.of();
+        }
+        String at = path + ".options";
+        if (!ParamSpec.acceptsOptions(type)) {
+            v.add(Violation.of(at, "dataset.param.options-not-allowed", "type", type.value()));
+            return null;
+        }
+        if (!node.isArray() || node.isEmpty()) {
+            v.add(Violation.of(at, "type", "expected", "array"));
+            return null;
+        }
+        List<ParamOption> options = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        boolean ok = true;
+        for (int i = 0; i < node.size(); i++) {
+            JsonNode o = node.get(i);
+            String value = o.path("value").isString() ? o.path("value").asString() : null;
+            if (value == null || value.isBlank()) {
+                v.add(Violation.of(at + "[" + i + "].value", "required"));
+                ok = false;
+                continue;
+            }
+            if (!seen.add(value)) {
+                v.add(Violation.of(at + "[" + i + "].value", "duplicate", "value", value));
+                ok = false;
+                continue;
+            }
+            options.add(new ParamOption(value, o.path("label").isString() ? o.path("label").asString() : null));
+        }
+        return ok ? options : null;
     }
 
     private static List<OutputField> output(JsonNode node, List<Violation> v) {
