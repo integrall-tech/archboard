@@ -10,8 +10,8 @@
 
 ## 3. Persistência e API
 
-- [ ] 3.1 Migração JPA com `detail_code` em `dashboard_delivery` e o campo na entidade, com teste
-- [ ] 3.2 `detailCode` em `/schedules/{id}/deliveries`; tíquete `Render` em `/display/assets/{id}` só para os arquivos da publicação dele, com teste
+- [x] 3.1 Migração JPA com `detail_code` em `dashboard_delivery` e o campo na entidade, com teste
+- [x] 3.2 `detailCode` em `/schedules/{id}/deliveries`; tíquete `Render` em `/display/assets/{id}` só para os arquivos da publicação dele, com teste
 
 ## 4. Desenho
 

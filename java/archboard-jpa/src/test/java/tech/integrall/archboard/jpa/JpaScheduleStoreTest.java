@@ -44,7 +44,7 @@ class JpaScheduleStoreTest {
     private static DeliveryRecord linha(String tenant, String id, Instant fim, Instant retryAt) {
         return new DeliveryRecord(id, tenant, "s1", T0, fim.minusSeconds(5), fim, "r1", 3, "rev-a", 2, 1,
                 retryAt == null ? DeliveryStatus.SENT : DeliveryStatus.FAILED, retryAt == null ? null : "render.timeout",
-                "f".repeat(64), retryAt);
+                "f".repeat(64), retryAt, retryAt == null ? null : "widget.needs-config");
     }
 
     @Test
@@ -126,6 +126,9 @@ class JpaScheduleStoreTest {
         assertThat(falha.errorCode()).isEqualTo("render.timeout");
         assertThat(falha.releaseNumber()).isEqualTo(3);
         assertThat(falha.renderKey()).hasSize(64);
+        // Código de detalhe (migração V11): gravado na falha, vazio no envio que deu certo.
+        assertThat(falha.detailCode()).isEqualTo("widget.needs-config");
+        assertThat(historico.list("t1", "s1", 10).get(1).detailCode()).isNull();
 
         assertThat(historico.dueRetries(T0, 10)).isEmpty();
         assertThat(historico.dueRetries(T0.plusSeconds(600), 10)).extracting(DeliveryRecord::id).containsExactly("h2");
