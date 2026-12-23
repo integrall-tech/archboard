@@ -151,8 +151,12 @@ public final class ChromiumRenderer implements DashboardRenderer {
         media.putArray("features").addObject().put("name", "prefers-reduced-motion").put("value", "reduce");
         cdp.send(session, "Emulation.setEmulatedMedia", media, deadline);
 
+        if (request.locale() != null) {
+            locale(cdp, session, request.locale(), deadline);
+        }
+
         ObjectNode nav = CdpConnection.params();
-        nav.put("url", url(request.ticket()));
+        nav.put("url", url(request.ticket(), request.locale()));
         JsonNode navigated = cdp.send(session, "Page.navigate", nav, deadline);
         if (navigated.hasNonNull("errorText") && !navigated.path("errorText").asString().isEmpty()) {
             throw new RenderException(RenderException.FAILED, Map.of());
@@ -203,7 +207,7 @@ public final class ChromiumRenderer implements DashboardRenderer {
             }
             if ("error".equals(state)) {
                 String code = value.path(1).isString() ? value.path(1).asString() : RenderException.WIDGET_FAILED;
-                throw new RenderException(RenderException.WIDGET_FAILED, Map.of("code", code));
+                throw new RenderException(RenderException.WIDGET_FAILED, Map.of(RenderException.DETAIL_PARAM, code));
             }
             try {
                 Thread.sleep(POLL_MILLIS);
@@ -217,7 +221,29 @@ public final class ChromiumRenderer implements DashboardRenderer {
 
     /** Página de desenho com o tíquete no fragmento: o fragmento não vai para o servidor nem para os logs dele. */
     String url(String ticket) {
-        return pageUrl + (pageUrl.contains("#") ? "&" : "#") + "ticket=" + URLEncoder.encode(ticket, StandardCharsets.UTF_8);
+        return url(ticket, null);
+    }
+
+    /** Com o idioma do desenho também no fragmento, para o {@code DashboardSnapshot} (ADR-031, adendo de 22/12/2026). */
+    String url(String ticket, String locale) {
+        String url = pageUrl + (pageUrl.contains("#") ? "&" : "#") + "ticket=" + URLEncoder.encode(ticket, StandardCharsets.UTF_8);
+        return locale == null ? url : url + "&locale=" + URLEncoder.encode(locale, StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Idioma do navegador para o {@code Intl} da página. Um idioma que o Chromium não conhece não falha o desenho: a
+     * página ainda recebe o idioma pelo fragmento.
+     */
+    private static void locale(CdpConnection cdp, String session, String locale, Instant deadline) throws CdpConnection.CdpException {
+        ObjectNode p = CdpConnection.params();
+        p.put("locale", locale.replace('-', '_'));
+        try {
+            cdp.send(session, "Emulation.setLocaleOverride", p, deadline);
+        } catch (CdpConnection.CdpException e) {
+            if (e.timeout()) {
+                throw e;
+            }
+        }
     }
 
     /** Lê da saída de erro do Chromium o endereço do protocolo de depuração. */
