@@ -15,6 +15,9 @@ public class RenderException extends ArchBoardException {
     /** O navegador não abriu ou a página não respondeu. */
     public static final String FAILED = "render.failed";
 
+    /** Parâmetro com o código que a página de desenho informou, que vai para o histórico como código de detalhe. */
+    public static final String DETAIL_PARAM = "code";
+
     public RenderException(String code, Map<String, Object> params) {
         super(code, params);
     }

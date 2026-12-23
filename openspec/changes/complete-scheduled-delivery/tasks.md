@@ -4,9 +4,9 @@
 
 ## 2. Núcleo
 
-- [ ] 2.1 `RecipientDirectory.locale` com padrão vazio; escolha do idioma entre `locales` (código inteiro, depois a língua) e `default-locale`, com teste
-- [ ] 2.2 Agrupamento dos desenhos por escopo e idioma, `RenderRequest.locale` (com o construtor antigo) e `Delivery.locales` preenchido, com teste
-- [ ] 2.3 Código de detalhe: o `RenderException` leva o código da página, validado pelo formato dos códigos e com até 100 caracteres, e o histórico o grava em `detailCode`, com teste
+- [x] 2.1 `RecipientDirectory.locale` com padrão vazio; escolha do idioma entre `locales` (código inteiro, depois a língua) e `default-locale`, com teste
+- [x] 2.2 Agrupamento dos desenhos por escopo e idioma, `RenderRequest.locale` (com o construtor antigo) e `Delivery.locales` preenchido, com teste
+- [x] 2.3 Código de detalhe: o `RenderException` leva o código da página, validado pelo formato dos códigos e com até 100 caracteres, e o histórico o grava em `detailCode`, com teste
 
 ## 3. Persistência e API
 
