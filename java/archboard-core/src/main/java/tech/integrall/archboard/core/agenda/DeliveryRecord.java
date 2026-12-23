@@ -23,10 +23,12 @@ import java.util.Objects;
  * @param renderKey     resumo SHA-256 do escopo do desenho, para a nova tentativa achar o mesmo desenho sem guardar o
  *                      escopo; {@code null} quando não houve desenho
  * @param retryAt       quando tentar de novo; {@code null} sem nova tentativa
+ * @param detailCode    código que a página de desenho informou, como {@code widget.needs-config}; {@code null} sem ele
  */
 public record DeliveryRecord(String id, String tenantId, String scheduleId, Instant occurrence, Instant startedAt,
                              Instant finishedAt, String releaseId, Integer releaseNumber, String groupId, int recipients,
-                             int attempt, DeliveryStatus status, String errorCode, String renderKey, Instant retryAt) {
+                             int attempt, DeliveryStatus status, String errorCode, String renderKey, Instant retryAt,
+                             String detailCode) {
 
     public DeliveryRecord {
         Objects.requireNonNull(id, "id");
@@ -36,5 +38,19 @@ public record DeliveryRecord(String id, String tenantId, String scheduleId, Inst
         Objects.requireNonNull(startedAt, "startedAt");
         Objects.requireNonNull(finishedAt, "finishedAt");
         Objects.requireNonNull(status, "status");
+    }
+
+    /** Sem código de detalhe. */
+    public DeliveryRecord(String id, String tenantId, String scheduleId, Instant occurrence, Instant startedAt, Instant finishedAt,
+                          String releaseId, Integer releaseNumber, String groupId, int recipients, int attempt,
+                          DeliveryStatus status, String errorCode, String renderKey, Instant retryAt) {
+        this(id, tenantId, scheduleId, occurrence, startedAt, finishedAt, releaseId, releaseNumber, groupId, recipients, attempt,
+                status, errorCode, renderKey, retryAt, null);
+    }
+
+    /** O mesmo registro com o código de detalhe. */
+    public DeliveryRecord withDetailCode(String code) {
+        return new DeliveryRecord(id, tenantId, scheduleId, occurrence, startedAt, finishedAt, releaseId, releaseNumber, groupId,
+                recipients, attempt, status, errorCode, renderKey, retryAt, code);
     }
 }

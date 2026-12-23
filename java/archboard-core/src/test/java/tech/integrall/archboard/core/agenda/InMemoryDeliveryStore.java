@@ -35,7 +35,7 @@ public final class InMemoryDeliveryStore implements DeliveryStore {
             if (r.id().equals(id) && r.tenantId().equals(tenantId) && r.retryAt() != null) {
                 rows.set(i, new DeliveryRecord(r.id(), r.tenantId(), r.scheduleId(), r.occurrence(), r.startedAt(),
                         r.finishedAt(), r.releaseId(), r.releaseNumber(), r.groupId(), r.recipients(), r.attempt(), r.status(),
-                        r.errorCode(), r.renderKey(), null));
+                        r.errorCode(), r.renderKey(), null, r.detailCode()));
                 return true;
             }
         }
