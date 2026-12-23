@@ -45,6 +45,12 @@ class ChromiumRendererTest {
                 marcar('ready');
               }, 300);
             } else if (caso === 'erro') { setTimeout(() => marcar('error', 'data.query.failed'), 100); }
+            else if (caso === 'idioma') {
+              const pedido = new URLSearchParams(location.hash.slice(1)).get('locale');
+              const intl = Intl.DateTimeFormat().resolvedOptions().locale;
+              if (pedido === 'es' && intl.startsWith('es')) marcar('ready');
+              else marcar('error', 'idioma.' + pedido + '.' + intl.toLowerCase());
+            }
             </script></body></html>
             """;
 
@@ -133,9 +139,18 @@ class ChromiumRendererTest {
                 .isInstanceOfSatisfying(RenderException.class, e -> assertThat(e.code()).isEqualTo(RenderException.TIMEOUT));
     }
 
+    // Adendo de 22/12/2026 ao ADR-031: o desenho sai no idioma de quem recebe.
+    @Test
+    void idiomaNoFragmentoENoNavegador() {
+        RenderedFile f = renderizador("idioma", 1).render(new RenderRequest("t1", "r1", "tq-123", ScheduleFormat.PNG, 800,
+                Duration.ofSeconds(30), "es"));
+        assertThat(f.contentType()).isEqualTo("image/png");
+    }
+
     @Test
     void tiqueteVaiNoFragmento() {
         assertThat(renderizador("pronto", 1).url("a b")).endsWith("/pronto#ticket=a+b");
+        assertThat(renderizador("pronto", 1).url("t", "pt-BR")).endsWith("/pronto#ticket=t&locale=pt-BR");
         assertThat(new ChromiumRenderer(Path.of("x"), "https://h/snap#v=1", 1).url("t")).isEqualTo("https://h/snap#v=1&ticket=t");
     }
 }
