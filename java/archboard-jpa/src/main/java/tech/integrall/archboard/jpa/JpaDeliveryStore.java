@@ -35,6 +35,7 @@ public final class JpaDeliveryStore implements DeliveryStore {
             e.errorCode = r.errorCode();
             e.renderKey = r.renderKey();
             e.retryAt = r.retryAt();
+            e.detailCode = r.detailCode();
             em.persist(e);
         });
         return r;
@@ -73,6 +74,6 @@ public final class JpaDeliveryStore implements DeliveryStore {
     private static DeliveryRecord toRecord(DeliveryEntity e) {
         return new DeliveryRecord(e.id, e.tenantId, e.scheduleId, e.occurrence, e.startedAt, e.finishedAt, e.releaseId,
                 e.releaseNumber, e.groupId, e.recipients, e.attempt, DeliveryStatus.of(e.status), e.errorCode, e.renderKey,
-                e.retryAt);
+                e.retryAt, e.detailCode);
     }
 }

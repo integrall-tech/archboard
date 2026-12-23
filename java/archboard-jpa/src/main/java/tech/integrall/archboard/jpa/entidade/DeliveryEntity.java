@@ -59,4 +59,7 @@ public class DeliveryEntity {
 
     @Column(name = "retry_at")
     public Instant retryAt;
+
+    @Column(name = "detail_code", length = 100)
+    public String detailCode;
 }
