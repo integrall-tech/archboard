@@ -5,6 +5,7 @@ import { ArchBoardProvider } from '../provider/ArchBoardProvider';
 import { builtinWidgets } from '../registro/catalogo';
 import { DashboardEditor } from './DashboardEditor';
 import type { Dashboard } from '../modelo';
+import type { DatasetInfo } from '../api/tipos';
 import type { FieldEditor } from '../contrato/widget';
 import type { ArchBoardIcons } from '../icones/nomes';
 import { DEFAULT_ICONS } from '../icones/nomes';
@@ -36,9 +37,11 @@ interface Opcoes {
   violacoes?: unknown[];
   /** Quantas vezes o catálogo de datasets falha antes de responder. */
   falhasDatasets?: number;
+  /** Datasets a mais no catálogo. */
+  datasets?: DatasetInfo[];
 }
 
-function servidor({ conflito = false, falhaAoGravar = () => false, tipos, extras = [], ajuste = (d) => d, diretorio = {}, violacoes, parametros = {}, falhasDatasets = 0 }: Opcoes = {}) {
+function servidor({ conflito = false, falhaAoGravar = () => false, tipos, extras = [], ajuste = (d) => d, diretorio = {}, violacoes, parametros = {}, falhasDatasets = 0, datasets = [] }: Opcoes = {}) {
   let falhas = falhasDatasets;
   const atrasoPut = () => {};
   const chamadas: { metodo: string; url: string; headers: Record<string, string>; corpo?: unknown }[] = [];
@@ -107,6 +110,7 @@ function servidor({ conflito = false, falhaAoGravar = () => false, tipos, extras
           { name: 'dimensoes', type: 'stringList', required: false, options: [{ value: 'cidade', label: 'Cidade' }, { value: 'supervisor', label: 'Supervisor' }] },
           { name: 'somenteAtivos', type: 'boolean', required: false }],
           output: [{ field: 'dia', role: 'time' }, { field: 'valor', role: 'measure', unit: 'BRL' }] },
+        ...datasets,
       ]);
     }
     if (u.endsWith('/data')) {
@@ -643,6 +647,33 @@ describe('DashboardEditor', () => {
       await esperar(20);
       const campo = within(screen.getByTestId('widget-data')).getByTestId('param-dimensoes') as HTMLInputElement;
       expect(campo.value).toBe('{{dimensoes}}');
+    }, 15_000);
+
+    // Cenários (spec designer, "Troca de dataset"): Mesmo parâmetro; Parâmetro que não existe mais.
+    it('trocar o dataset mantém o parâmetro no documento; o que não vale mais some do documento e da tela', async () => {
+      const metrica = (key: string, tipo: 'date' | 'string') => ({ key, name: key, type: 'provider' as const,
+        params: [{ name: 'de', type: tipo, required: true }], output: [{ field: 'mes', role: 'time' as const }, { field: 'valor', role: 'measure' as const }] });
+      const s = servidor({ datasets: [metrica('faturamento', 'date'), metrica('clientes', 'date'), metrica('avulso', 'string')],
+        extras: [{ id: 'lt', type: 'line', typeVersion: 1, placement: { lg: { x: 12, y: 0, w: 6, h: 6 } },
+          data: { dataset: 'faturamento', params: { de: '2026-01-01' }, mapping: { category: 'mes', value: 'valor' } } } as never] });
+      montar(s.fetch);
+      await esperar();
+      fireEvent.click(screen.getByTestId('widget-lt'));
+      await act(async () => {});
+      fireEvent.click(screen.getByRole('tab', { name: 'Dados' }));
+      await esperar(20);
+      const campo = () => within(screen.getByTestId('widget-data')).getByTestId('param-de') as HTMLInputElement;
+      const gravado = () => (s.chamadas.filter((c) => c.metodo === 'PUT').at(-1)!.corpo as Dashboard).widgets.find((w) => w.id === 'lt')!.data!;
+
+      await escolher('Dataset', 'clientes · clientes');
+      await esperar();
+      expect(campo().value).toBe('2026-01-01');
+      expect(gravado()).toEqual({ dataset: 'clientes', params: { de: '2026-01-01' }, mapping: { category: 'mes', value: 'valor' } });
+
+      await escolher('Dataset', 'avulso · avulso');
+      await esperar();
+      expect(campo().value).toBe('');
+      expect(gravado().params).toEqual({});
     }, 15_000);
 
     it('widget de conteúdo avisa que não usa dados', async () => {

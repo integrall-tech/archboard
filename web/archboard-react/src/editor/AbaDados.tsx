@@ -1,7 +1,7 @@
 // Aba Dados do widget (tarefa 4.2; spec designer, "Datasets compatíveis com o widget"): dataset
 // compatível com o contrato do widget, ligação dos campos por papel, parâmetros (valor ou {{variável}})
 // e prévia das primeiras linhas, pela chamada de dados do rascunho.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Autocomplete, Button, Loader, MultiSelect, Select, Stack, Switch, Table, Text } from '@mantine/core';
 import { useArchBoard } from '../provider/ArchBoardProvider';
 import { problemMessage } from '../api/cliente';
@@ -11,7 +11,7 @@ import type { ThemeTokens } from '../contrato/widget';
 import type { Dashboard, DashboardWidget } from '../modelo';
 import { resolveParams, winningValues } from '../visualizador/variaveis';
 import { updateWidget } from './comandos';
-import { autoMapping, autoParams, fieldsFor, isCompatible } from './compatibilidade';
+import { fieldsFor, isCompatible, switchDataset } from './compatibilidade';
 import type { EditorStore } from './store';
 import { ErroDoCatalogo, type DatasetsState } from './useDatasets';
 
@@ -55,7 +55,7 @@ export function AbaDados({ store, doc, widget, datasets, chrome, dashboardId, sa
     setPreview({ status: 'idle' });
     const d = datasets.list.find((x) => x.key === key);
     if (!d) { setData(undefined); return; }
-    setData({ dataset: d.key, params: autoParams(d, doc.variables), mapping: autoMapping(contract, d) });
+    setData(switchDataset(contract, widget.data && { data: widget.data, dataset }, d, doc.variables));
   };
   const setMapping = (role: string, fields: string[]) => {
     const next = { ...mapping };
@@ -109,7 +109,7 @@ export function AbaDados({ store, doc, widget, datasets, chrome, dashboardId, sa
         <Stack gap={6}>
           <Text size="xs" fw={600} style={{ color: chrome.dimmed }}>{t('editor.dados.parametros')}</Text>
           {dataset.params.map((p) => (
-            <CampoParametro key={p.name} param={p} value={params[p.name]} suggestions={suggestions} onChange={(v) => setParam(p.name, v)} />
+            <CampoParametro key={`${widget.id}:${p.name}`} param={p} value={params[p.name]} suggestions={suggestions} onChange={(v) => setParam(p.name, v)} />
           ))}
         </Stack>
       )}
@@ -158,6 +158,10 @@ function CampoParametro({ param, value, suggestions, onChange }: {
   param: ParamInfo; value: unknown; suggestions: string[]; onChange: (value: unknown) => void;
 }) {
   const label = `${param.name}${param.required ? ' *' : ''}`;
+  const text = value === undefined ? '' : Array.isArray(value) ? value.join(', ') : String(value);
+  // O campo acompanha o documento: valor que mudou por fora (troca de dataset, desfazer) aparece na tela.
+  const [draft, setDraft] = useState(text);
+  useEffect(() => { setDraft(text); }, [text]);
   const options = (param.options ?? []).map((o) => ({ value: o.value, label: o.label ?? o.value }));
   if (!isReference(value)) {
     if (param.type === 'boolean') {
@@ -173,9 +177,8 @@ function CampoParametro({ param, value, suggestions, onChange }: {
         value={typeof value === 'string' ? value : null} onChange={(v) => onChange(v ?? '')} clearable data-testid={`param-${param.name}`} />;
     }
   }
-  const text = value === undefined ? '' : Array.isArray(value) ? value.join(', ') : String(value);
   return (
-    <Autocomplete size="xs" label={label} description={param.type} data={suggestions} defaultValue={text}
+    <Autocomplete size="xs" label={label} description={param.type} data={suggestions} value={draft} onChange={setDraft}
       onBlur={(e) => { if (e.currentTarget.value !== text) onChange(e.currentTarget.value); }}
       onOptionSubmit={(v) => onChange(v)} data-testid={`param-${param.name}`} />
   );
