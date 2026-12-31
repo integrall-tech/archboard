@@ -15,7 +15,7 @@
 
 ## 4. Desenho
 
-- [ ] 4.1 `ChromiumRenderer`: `&locale=` no fragmento e `Emulation.setLocaleOverride`, com teste
+- [x] 4.1 `ChromiumRenderer`: `&locale=` no fragmento e `Emulation.setLocaleOverride`, com teste
 
 ## 5. React
 
