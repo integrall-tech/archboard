@@ -159,7 +159,7 @@ public final class ScheduleRunner {
     private record Unit(String groupId, String renderKey) {
     }
 
-    private record Target(Unit unit, Scope scope, List<String> users) {
+    private record Target(Unit unit, Scope scope, String locale, List<String> users) {
     }
 
     /**
@@ -209,11 +209,12 @@ public final class ScheduleRunner {
                 if (scope.isEmpty() || !canSee(scope.get(), rel)) {
                     continue;
                 }
-                String key = renderKey(scope.get(), perUser);
+                String locale = localeOf(directory, tenant, user);
+                String key = renderKey(scope.get(), perUser, locale);
                 if (only != null && !key.equals(only.renderKey())) {
                     continue;
                 }
-                targets.computeIfAbsent(key, k -> new Target(new Unit(g.getKey(), k), scope.get(), new ArrayList<>()))
+                targets.computeIfAbsent(key, k -> new Target(new Unit(g.getKey(), k), scope.get(), locale, new ArrayList<>()))
                         .users().add(user);
             }
             if (targets.isEmpty()) {
@@ -234,9 +235,10 @@ public final class ScheduleRunner {
         String token = tickets.issue(tenant, rel.id(), t.scope(), timeout);
         DeliveryStatus status;
         String code = null;
+        String detail = null;
         try {
             RenderedFile file = availability.renderer().orElseThrow().render(new RenderRequest(tenant, rel.id(), token,
-                    s.format(), settings.get(tenant, SettingsCatalog.RENDER_VIEWPORT_WIDTH), timeout));
+                    s.format(), settings.get(tenant, SettingsCatalog.RENDER_VIEWPORT_WIDTH), timeout, t.locale()));
             DeliveryChannel channel = availability.channel(s.channel()).orElse(null);
             if (channel == null) {
                 status = DeliveryStatus.FAILED;
@@ -244,7 +246,9 @@ public final class ScheduleRunner {
             } else {
                 DeliveryResult result;
                 try {
-                    result = channel.deliver(new Delivery(tenant, s.id(), occurrence, attempt, t.users(), Map.of(), title,
+                    Map<String, String> locales = new LinkedHashMap<>();
+                    t.users().forEach(u -> locales.put(u, t.locale()));
+                    result = channel.deliver(new Delivery(tenant, s.id(), occurrence, attempt, t.users(), locales, title,
                             link(tenant, s.dashboardId(), rel.id()), file, fileName(title, occurrence, s), MESSAGE_KEY));
                 } catch (RuntimeException e) {
                     result = DeliveryResult.failed(CHANNEL_FAILED);
@@ -265,6 +269,9 @@ public final class ScheduleRunner {
         } catch (ArchBoardException e) {
             status = DeliveryStatus.FAILED;
             code = e.code();
+            if (e instanceof RenderException) {
+                detail = detailCode(e.params().get(RenderException.DETAIL_PARAM));
+            }
         } catch (RuntimeException e) {
             status = DeliveryStatus.FAILED;
             code = FAILED;
@@ -276,7 +283,57 @@ public final class ScheduleRunner {
             retryAt = clock.instant().plus(settings.get(tenant, SettingsCatalog.SCHEDULE_RETRY_INTERVAL));
         }
         record(s, occurrence, started, rel.id(), rel.number(), t.unit().groupId(), t.users().size(), attempt, status, code,
-                t.unit().renderKey(), retryAt);
+                t.unit().renderKey(), retryAt, detail);
+    }
+
+    /** Formato dos códigos do ArchBoard: minúsculas, dígitos e hífen, em partes separadas por ponto. */
+    private static final java.util.regex.Pattern CODE = java.util.regex.Pattern.compile("[a-z0-9-]+(\\.[a-z0-9-]+)+");
+
+    /**
+     * O código que a página de desenho informou, só no formato dos códigos e com até 100 caracteres; qualquer outra
+     * coisa fica {@code null} (ADR-031, adendo de 22/12/2026, item 4).
+     */
+    static String detailCode(Object value) {
+        if (!(value instanceof String code) || code.length() > 100 || !CODE.matcher(code).matches()) {
+            return null;
+        }
+        return code;
+    }
+
+    /** Idioma do destinatário pelo diretório do hospedeiro, entre os da instalação; falha do diretório vale o padrão. */
+    private String localeOf(RecipientDirectory directory, String tenant, String user) {
+        Optional<String> requested;
+        try {
+            requested = directory.locale(tenant, user);
+        } catch (RuntimeException e) {
+            requested = Optional.empty();
+        }
+        return chooseLocale(requested == null ? null : requested.orElse(null),
+                settings.installation().get(SettingsCatalog.LOCALES),
+                settings.installation().get(SettingsCatalog.DEFAULT_LOCALE));
+    }
+
+    /**
+     * O idioma pedido, se estiver em {@code available}: primeiro o código inteiro, depois só a língua ({@code es-AR}
+     * casa com o primeiro que começa por {@code es}). Sem ele, {@code fallback}.
+     */
+    static String chooseLocale(String requested, List<String> available, String fallback) {
+        if (requested == null || requested.isBlank() || available == null) {
+            return fallback;
+        }
+        String wanted = requested.trim().replace('_', '-');
+        for (String a : available) {
+            if (a.equalsIgnoreCase(wanted)) {
+                return a;
+            }
+        }
+        String language = wanted.split("-", 2)[0];
+        for (String a : available) {
+            if (a.split("-", 2)[0].equalsIgnoreCase(language)) {
+                return a;
+            }
+        }
+        return fallback;
     }
 
     private int maxAttempts(String tenantId) {
@@ -311,10 +368,13 @@ public final class ScheduleRunner {
         return false;
     }
 
-    /** Resumo SHA-256 do escopo: tenant, papéis e atributos (e o usuário, quando o desenho é por pessoa). */
-    static String renderKey(Scope scope, boolean perUser) {
+    /**
+     * Resumo SHA-256 do escopo e do idioma: tenant, papéis, atributos e idioma (e o usuário, quando o desenho é por
+     * pessoa).
+     */
+    static String renderKey(Scope scope, boolean perUser, String locale) {
         StringBuilder sb = new StringBuilder(scope.tenantId()).append('|').append(new TreeSet<>(scope.roles())).append('|')
-                .append(new TreeMap<>(scope.attributes()));
+                .append(new TreeMap<>(scope.attributes())).append('|').append(locale);
         if (perUser) {
             sb.append('|').append(scope.userId());
         }
@@ -345,9 +405,17 @@ public final class ScheduleRunner {
     private void record(Schedule s, Instant occurrence, Instant started, String releaseId, Integer releaseNumber,
                         String groupId, int recipients, int attempt, DeliveryStatus status, String code, String renderKey,
                         Instant retryAt) {
+        record(s, occurrence, started, releaseId, releaseNumber, groupId, recipients, attempt, status, code, renderKey, retryAt,
+                null);
+    }
+
+    private void record(Schedule s, Instant occurrence, Instant started, String releaseId, Integer releaseNumber,
+                        String groupId, int recipients, int attempt, DeliveryStatus status, String code, String renderKey,
+                        Instant retryAt, String detail) {
         Instant finished = clock.instant();
         DeliveryRecord r = deliveries.append(new DeliveryRecord(UUID.randomUUID().toString(), s.tenantId(), s.id(), occurrence,
-                started, finished, releaseId, releaseNumber, groupId, recipients, attempt, status, code, renderKey, retryAt));
+                started, finished, releaseId, releaseNumber, groupId, recipients, attempt, status, code, renderKey, retryAt,
+                detail));
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("occurrence", occurrence.toString());
         details.put("status", status.value());
@@ -361,6 +429,9 @@ public final class ScheduleRunner {
         }
         if (code != null) {
             details.put("code", code);
+        }
+        if (detail != null) {
+            details.put("detailCode", detail);
         }
         audit.record(new AuditEvent(AuditEventTypes.SCHEDULE_DELIVERY, s.tenantId(), AUDIT_USER_PREFIX + s.id(), finished,
                 ScheduleService.RESOURCE, s.id(), details));

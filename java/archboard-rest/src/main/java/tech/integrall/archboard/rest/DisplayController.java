@@ -68,14 +68,17 @@ public class DisplayController {
         this.assets = assets;
     }
 
-    /** Imagem de um widget {@code image} da publicação do link (RFC-003, seção 4.1); outros arquivos, 404. */
+    /**
+     * Imagem de um widget {@code image} da publicação do link ou do tíquete de desenho (RFC-003, seção 4.1; ADR-031,
+     * adendo de 22/12/2026, item 3); outros arquivos, 404.
+     */
     @GetMapping("/display/assets/{id}")
     public ResponseEntity<byte[]> asset(@RequestHeader(value = "Authorization", required = false) String authorization,
                                         @org.springframework.web.bind.annotation.PathVariable("id") String id) {
-        DisplaySession sessao = sessao(authorization);
-        String doc = links.release(sessao).documentJson();
-        tech.integrall.archboard.core.arquivos.StoredAsset a = assets.infoForDisplay(sessao.scope(), doc, id);
-        return AssetController.conteudo(a, assets.contentForDisplay(sessao.scope(), doc, id), CacheControl.noStore());
+        Exibicao e = exibicao(authorization);
+        String doc = e.release().documentJson();
+        tech.integrall.archboard.core.arquivos.StoredAsset a = assets.infoForDisplay(e.scope(), doc, id);
+        return AssetController.conteudo(a, assets.contentForDisplay(e.scope(), doc, id), CacheControl.noStore());
     }
 
     /** Parâmetros do visualizador para o telão (ADR-024, adendo de 03/12/2026): os do tenant do link. */

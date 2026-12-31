@@ -61,6 +61,12 @@ class ScheduleRunnerTest {
     private RuntimeException falhaDoDesenho;
     private final List<Delivery> entregas = new ArrayList<>();
     private DeliveryResult resultadoDoCanal;
+    /** Destinatários com quem o canal falha. */
+    private final Set<String> falhamNoCanal = new java.util.HashSet<>();
+
+    /** Idioma de cada usuário no diretório; ausente, o diretório não informa. */
+    private final Map<String, String> idiomas = new HashMap<>();
+    private final List<String> idiomasDosDesenhos = new ArrayList<>();
 
     private final RecipientDirectory diretorio = new RecipientDirectory() {
         @Override
@@ -71,6 +77,14 @@ class ScheduleRunnerTest {
         @Override
         public List<String> members(String tenantId, String groupId) {
             return membros.getOrDefault(groupId, List.of());
+        }
+
+        @Override
+        public Optional<String> locale(String tenantId, String userId) {
+            if ("quebra".equals(idiomas.get(userId))) {
+                throw new IllegalStateException("diretório fora do ar");
+            }
+            return Optional.ofNullable(idiomas.get(userId));
         }
     };
     private final DeliveryChannel email = new DeliveryChannel() {
@@ -87,11 +101,15 @@ class ScheduleRunnerTest {
         @Override
         public DeliveryResult deliver(Delivery d) {
             entregas.add(d);
+            if (d.recipients().stream().anyMatch(falhamNoCanal::contains)) {
+                return DeliveryResult.failed("canal.fora");
+            }
             return resultadoDoCanal != null ? resultadoDoCanal : DeliveryResult.sent(d.recipients().size());
         }
     };
     private final DashboardRenderer desenhista = r -> {
         tiquetesUsados.add(r.ticket());
+        idiomasDosDesenhos.add(r.locale());
         desenhos.add(tiquetes.resolve(r.ticket()).orElseThrow());
         if (falhaDoDesenho != null) {
             throw falhaDoDesenho;
@@ -297,5 +315,109 @@ class ScheduleRunnerTest {
         relogio.agora = relogio.agora.plusSeconds(31L * 86_400);
         assertThat(executor.purgeHistory()).isEqualTo(1);
         assertThat(historico.all()).isEmpty();
+    }
+
+    // Adendo de 22/12/2026 ao ADR-031: idioma de quem recebe e código de detalhe.
+
+    @Test
+    void escolheOIdiomaPeloCodigoInteiroDepoisPelaLinguaSenaoOPadrao() {
+        List<String> locales = List.of("pt-BR", "en-US", "es");
+        assertThat(ScheduleRunner.chooseLocale("en-US", locales, "pt-BR")).isEqualTo("en-US");
+        assertThat(ScheduleRunner.chooseLocale("EN_us", locales, "pt-BR")).isEqualTo("en-US");
+        assertThat(ScheduleRunner.chooseLocale("es-AR", locales, "pt-BR")).isEqualTo("es");
+        assertThat(ScheduleRunner.chooseLocale("pt", locales, "en-US")).isEqualTo("pt-BR");
+        assertThat(ScheduleRunner.chooseLocale("fr-FR", locales, "pt-BR")).isEqualTo("pt-BR");
+        assertThat(ScheduleRunner.chooseLocale(null, locales, "pt-BR")).isEqualTo("pt-BR");
+        assertThat(ScheduleRunner.chooseLocale(" ", locales, "pt-BR")).isEqualTo("pt-BR");
+    }
+
+    @Test
+    void mesmoEscopoComIdiomasDiferentesGeraUmDesenhoPorIdioma() {
+        montar(Map.of(), List.of());
+        idiomas.put("a1", "pt-BR");
+        idiomas.put("a2", "es-AR");
+        Schedule s = agendaDiaria(List.of("rev-a"));
+        chegarNaOcorrencia(s);
+        executor.runDue();
+
+        assertThat(idiomasDosDesenhos).containsExactlyInAnyOrder("pt-BR", "es");
+        assertThat(entregas).hasSize(2);
+        for (Delivery d : entregas) {
+            assertThat(d.recipients()).hasSize(1);
+            String quem = d.recipients().get(0);
+            assertThat(d.locales()).containsExactly(Map.entry(quem, "a1".equals(quem) ? "pt-BR" : "es"));
+        }
+        assertThat(historico.list("t1", s.id(), 10)).extracting(DeliveryRecord::renderKey).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void semIdiomaOuComDiretorioQueFalhaValeOPadraoDaInstalacao() {
+        montar(Map.of("default-locale", "en-US"), List.of());
+        idiomas.put("a2", "quebra");
+        Schedule s = agendaDiaria(List.of("rev-a"));
+        chegarNaOcorrencia(s);
+        executor.runDue();
+
+        // a1 sem idioma e a2 com o diretório falhando: mesmo escopo e mesmo idioma, um desenho só.
+        assertThat(idiomasDosDesenhos).containsExactly("en-US");
+        assertThat(entregas).singleElement().satisfies(d -> {
+            assertThat(d.recipients()).containsExactlyInAnyOrder("a1", "a2");
+            assertThat(d.locales()).containsOnly(Map.entry("a1", "en-US"), Map.entry("a2", "en-US"));
+        });
+    }
+
+    @Test
+    void novaTentativaRefazOMesmoDesenhoNoMesmoIdioma() {
+        montar(Map.of(), List.of());
+        idiomas.put("a1", "es");
+        Schedule s = agendaDiaria(List.of("rev-a"));
+        chegarNaOcorrencia(s);
+        falhamNoCanal.add("a1");
+        executor.runDue();
+        falhamNoCanal.clear();
+        idiomasDosDesenhos.clear();
+        relogio.agora = relogio.agora.plusSeconds(11 * 60);
+        executor.runRetries();
+
+        // Só o desenho em espanhol (a1) falhou e é refeito; o de a2 (português) já tinha saído.
+        assertThat(idiomasDosDesenhos).containsExactly("es");
+    }
+
+    @Test
+    void codigoDaPaginaVaiParaOHistoricoComoDetalhe() {
+        montar(Map.of(), List.of());
+        falhaDoDesenho = new RenderException(RenderException.WIDGET_FAILED, Map.of(RenderException.DETAIL_PARAM, "widget.needs-config"));
+        Schedule s = agendaDiaria(List.of("rev-b"));
+        chegarNaOcorrencia(s);
+        executor.runDue();
+
+        assertThat(historico.list("t1", s.id(), 10)).singleElement().satisfies(r -> {
+            assertThat(r.errorCode()).isEqualTo(RenderException.WIDGET_FAILED);
+            assertThat(r.detailCode()).isEqualTo("widget.needs-config");
+        });
+        assertThat(auditoria.events()).filteredOn(e -> AuditEventTypes.SCHEDULE_DELIVERY.equals(e.type()))
+                .extracting(e -> e.details().get("detailCode")).containsExactly("widget.needs-config");
+    }
+
+    @Test
+    void codigoForaDoFormatoNaoVaiParaOHistorico() {
+        assertThat(ScheduleRunner.detailCode("data.timeout")).isEqualTo("data.timeout");
+        assertThat(ScheduleRunner.detailCode("dataset.stream.wrong-type")).isEqualTo("dataset.stream.wrong-type");
+        assertThat(ScheduleRunner.detailCode("<script>alert(1)</script>")).isNull();
+        assertThat(ScheduleRunner.detailCode("Widget.Erro")).isNull();
+        assertThat(ScheduleRunner.detailCode("semponto")).isNull();
+        assertThat(ScheduleRunner.detailCode("a." + "b".repeat(100))).isNull();
+        assertThat(ScheduleRunner.detailCode(42)).isNull();
+        assertThat(ScheduleRunner.detailCode(null)).isNull();
+
+        montar(Map.of(), List.of());
+        falhaDoDesenho = new RenderException(RenderException.WIDGET_FAILED, Map.of(RenderException.DETAIL_PARAM, "Erro qualquer"));
+        Schedule s = agendaDiaria(List.of("rev-b"));
+        chegarNaOcorrencia(s);
+        executor.runDue();
+        assertThat(historico.list("t1", s.id(), 10)).singleElement().satisfies(r -> {
+            assertThat(r.errorCode()).isEqualTo(RenderException.WIDGET_FAILED);
+            assertThat(r.detailCode()).isNull();
+        });
     }
 }

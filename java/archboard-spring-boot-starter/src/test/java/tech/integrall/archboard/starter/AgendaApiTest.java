@@ -136,6 +136,14 @@ class AgendaApiTest {
                     .andExpect(status().isOk()).andExpect(jsonPath("$.dayOfMonth").value(0));
             mvc.perform(como(get(uma + "/deliveries"), "t1", "ana", PUB)).andExpect(status().isOk())
                     .andExpect(jsonPath("$.length()").value(0));
+            // Código de detalhe no histórico (ADR-031, adendo de 22/12/2026, item 4).
+            java.time.Instant t0 = java.time.Instant.parse("2026-12-22T10:00:00Z");
+            ctx.getBean(DeliveryStore.class).append(new tech.integrall.archboard.core.agenda.DeliveryRecord("h1", "t1", id, t0, t0,
+                    t0.plusSeconds(3), null, null, "rev-a", 2, 1, tech.integrall.archboard.core.agenda.DeliveryStatus.FAILED,
+                    "render.widget-failed", "f".repeat(64), null, "widget.needs-config"));
+            mvc.perform(como(get(uma + "/deliveries"), "t1", "ana", PUB)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$[0].errorCode").value("render.widget-failed"))
+                    .andExpect(jsonPath("$[0].detailCode").value("widget.needs-config"));
 
             // Validação com código estável e o campo.
             mvc.perform(como(post(BASE + "/schedules"), "t1", "ana", PUB).content(agenda(d).replace("rev-b", "rev-z")))
@@ -198,12 +206,42 @@ class AgendaApiTest {
             // Outras rotas recusam o tíquete, mesmo com os cabeçalhos de escopo.
             mvc.perform(como(get(BASE + "/dashboards"), "t1", "ana", PUB).header("Authorization", render))
                     .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("scope.unauthenticated"));
-            mvc.perform(get(BASE + "/display/assets/x").header("Authorization", render)).andExpect(status().isUnauthorized());
+            // Imagens: o tíquete vale, mas só para os arquivos da publicação (teste abaixo); este não está nela.
+            mvc.perform(get(BASE + "/display/assets/x").header("Authorization", render)).andExpect(status().isNotFound());
 
             tiquetes.revoke(t);
             mvc.perform(post(BASE + "/display/data").header("Authorization", render).contentType(MediaType.APPLICATION_JSON)
                     .content("{\"widgetId\": \"w1\", \"dataset\": \"fixo.x\"}")).andExpect(status().isUnauthorized());
             mvc.perform(get(BASE + "/display/release").header("Authorization", "Render inventado")).andExpect(status().isUnauthorized());
+        });
+    }
+
+    // ADR-031, adendo de 22/12/2026, item 3: spec "Tíquete de desenho", cenários "Imagem da publicação" e "Arquivo fora
+    // da publicação".
+    @Test
+    void tiqueteLeSoAsImagensDaPublicacao() {
+        com(comAgenda(), (mvc, ctx) -> {
+            byte[] png = ArquivosApiTest.PNG;
+            String logo = JsonPath.read(mvc.perform(como(post(BASE + "/assets").param("name", "logo.png"), "t1", "ana", PUB)
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM).content(png)).andReturn().getResponse().getContentAsString(), "$.id");
+            String outro = JsonPath.read(mvc.perform(como(post(BASE + "/assets").param("name", "outro.png"), "t1", "ana", PUB)
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM).content(png)).andReturn().getResponse().getContentAsString(), "$.id");
+            String doc = "{\"schemaVersion\": 1, \"name\": \"Com logo\","
+                    + " \"layout\": {\"mode\": \"grid\", \"columns\": 24, \"rowHeight\": 16, \"gap\": 8, \"breakpoints\": {}},"
+                    + " \"widgets\": [{\"id\": \"w1\", \"type\": \"image\", \"typeVersion\": 1,"
+                    + " \"placement\": {\"lg\": {\"x\": 0, \"y\": 0, \"w\": 6, \"h\": 3}}, \"props\": {\"asset\": \"" + logo + "\"}}]}";
+            String d = JsonPath.read(mvc.perform(como(post(BASE + "/dashboards"), "t1", "ana", PUB).content(doc))
+                    .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+            String release = JsonPath.read(mvc.perform(como(post(BASE + "/dashboards/" + d + "/releases"), "t1", "ana", PUB).content("{}"))
+                    .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+            RenderTicketService tiquetes = ctx.getBean(RenderTicketService.class);
+            String t = tiquetes.issue("t1", release, new Scope("t1", "a1", Set.of("DASH_VIEWER"), Map.of()), Duration.ofSeconds(60));
+
+            mvc.perform(get(BASE + "/display/assets/" + logo).header("Authorization", "Render " + t)).andExpect(status().isOk())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().bytes(png));
+            mvc.perform(get(BASE + "/display/assets/" + outro).header("Authorization", "Render " + t)).andExpect(status().isNotFound());
+            tiquetes.revoke(t);
+            mvc.perform(get(BASE + "/display/assets/" + logo).header("Authorization", "Render " + t)).andExpect(status().isUnauthorized());
         });
     }
 }

@@ -1,6 +1,7 @@
 package tech.integrall.archboard.core.agenda;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Grupos de destinatários do tenant, implementados pelo hospedeiro (ADR-031, item 2). O ArchBoard guarda só o
@@ -15,4 +16,12 @@ public interface RecipientDirectory {
      * Identificadores dos usuários do grupo no momento do envio. Grupo desconhecido devolve lista vazia.
      */
     List<String> members(String tenantId, String groupId);
+
+    /**
+     * Idioma do usuário (BCP 47, como {@code pt-BR}), para o desenho e a mensagem (ADR-031, adendo de 22/12/2026).
+     * Vazio, ou fora de {@code locales}, vale {@code default-locale}.
+     */
+    default Optional<String> locale(String tenantId, String userId) {
+        return Optional.empty();
+    }
 }

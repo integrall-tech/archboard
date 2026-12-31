@@ -933,7 +933,8 @@ pre{background:var(--surface-2);padding:10px;border-radius:var(--r);overflow-x:a
       "destinatarios": 4,
       "tentativa": 1,
       "resultado": "Enviado",
-      "codigo": ""
+      "codigo": "",
+      "detalhe": ""
     },
     {
       "quando": "23/11/2026 07:00",
@@ -942,7 +943,18 @@ pre{background:var(--surface-2);padding:10px;border-radius:var(--r);overflow-x:a
       "destinatarios": 3,
       "tentativa": 3,
       "resultado": "Falhou",
-      "codigo": "schedule.channel.failed"
+      "codigo": "schedule.channel.failed",
+      "detalhe": ""
+    },
+    {
+      "quando": "16/11/2026 07:00",
+      "grupo": "Revenda Londrina",
+      "versao": "v2",
+      "destinatarios": 3,
+      "tentativa": 2,
+      "resultado": "Falhou",
+      "codigo": "render.widget-failed",
+      "detalhe": "widget.needs-config"
     },
     {
       "quando": "16/11/2026 07:00",
@@ -951,7 +963,8 @@ pre{background:var(--surface-2);padding:10px;border-radius:var(--r);overflow-x:a
       "destinatarios": 4,
       "tentativa": 1,
       "resultado": "Enviado",
-      "codigo": ""
+      "codigo": "",
+      "detalhe": ""
     }
   ]
 }
@@ -1095,8 +1108,8 @@ function openSchedules(nome) {
       <div class="acts"><button class="btn primary" data-toast="Agenda criada (simulado)">Salvar agenda</button></div>
     </form>
     <h3>Histórico</h3>
-    <div class="tablewrap"><table data-testid="schedule-history"><thead><tr><th>Quando</th><th>Grupo</th><th>Versão</th><th>Destinatários</th><th>Tentativa</th><th>Resultado</th><th>Código</th></tr></thead><tbody>
-    ${FX.envios.map(v => `<tr><td class="num">${v.quando}</td><td>${v.grupo}</td><td>${v.versao}</td><td class="num">${v.destinatarios}</td><td class="num">${v.tentativa}</td><td><span class="chip ${v.resultado === 'Enviado' ? 'ok' : 'draft'}">${v.resultado}</span></td><td><code>${v.codigo}</code></td></tr>`).join('')}
+    <div class="tablewrap"><table data-testid="schedule-history"><thead><tr><th>Quando</th><th>Grupo</th><th>Versão</th><th>Destinatários</th><th>Tentativa</th><th>Resultado</th><th>Código</th><th>Detalhe</th></tr></thead><tbody>
+    ${FX.envios.map(v => `<tr><td class="num">${v.quando}</td><td>${v.grupo}</td><td>${v.versao}</td><td class="num">${v.destinatarios}</td><td class="num">${v.tentativa}</td><td><span class="chip ${v.resultado === 'Enviado' ? 'ok' : 'draft'}">${v.resultado}</span></td><td><code>${v.codigo}</code></td><td>${v.detalhe ? `<code>${v.detalhe}</code>` : ''}</td></tr>`).join('')}
     </tbody></table></div>`;
   $('#sched-drawer').classList.add('on');
 }

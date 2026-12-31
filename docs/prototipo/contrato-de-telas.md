@@ -38,7 +38,7 @@ Regiões sobrepostas, presentes em mais de uma tela:
 | `import-dashboards`, `import-choice-{id}`, `import-missing`, `import-migrations`, `import-confirm`, `import-result` | No relatório de importação: painéis com a escolha (criar, cópia, substituir, ignorar), datasets ausentes, migrações, importar e o resultado | add-templates-packages-server |
 | `open-export`, `export-dialog`, `export-confirm` | Exportar painéis marcados como pacote ZIP | add-templates-packages-server |
 | `save-template`, `save-template-dialog` | Salvar o painel como template do tenant, no editor | add-templates-packages-server |
-| `open-schedules`, `schedules-drawer`, `schedules-table`, `schedule-form`, `schedule-history` | Na lista de painéis, "Agendar envio" de um painel publicado, com a gaveta das agendas (lista, formulário de criação e histórico de envios); aparece só com a agenda disponível no tenant (ADR-031) | add-scheduled-delivery |
+| `open-schedules`, `schedules-drawer`, `schedules-table`, `schedule-form`, `schedule-history` | Na lista de painéis, "Agendar envio" de um painel publicado, com a gaveta das agendas (lista, formulário de criação e histórico de envios, com o código do erro e o código de detalhe que a página de desenho informou); aparece só com a agenda disponível no tenant (ADR-031 e adendo) | add-scheduled-delivery, complete-scheduled-delivery |
 
 ## Conteúdo dos widgets
 

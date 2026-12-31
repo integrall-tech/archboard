@@ -4,6 +4,7 @@
 - **Data:** 21/12/2026
 - **Decisor:** Edson Martins
 - **Altera:** ADR-006 (a exportação em PDF e a exportação agendada saem da lista "fora da v1")
+- **Adendo:** 22/12/2026, idioma de quem recebe, imagens no painel enviado e código do erro de desenho no histórico
 
 ## Contexto
 
@@ -92,3 +93,51 @@
 | Reaproveitar o token de incorporação | Só existe no modo serviço e exige `embed.signing-key` |
 | Um desenho por destinatário sempre | Custo proporcional ao número de pessoas sem ganho de isolamento, já que escopos idênticos veem os mesmos dados |
 | Canal de e-mail dentro do ArchBoard | Poria credencial de envio e endereço de pessoas no ArchBoard; o canal é do tenant e do produto |
+
+## Adendo de 22/12/2026 — Idioma de quem recebe, imagens e código do erro de desenho
+
+Três lacunas apareceram na implementação e no aceite do pacote `add-scheduled-delivery` (versão 0.10.0). Proposto no PR de especificação; o merge do PR vale como aceite.
+
+### Contexto
+
+1. O item 7 diz que o canal recebe "o idioma de cada destinatário", mas nenhuma interface do hospedeiro informa esse idioma. O envio sai com `Delivery.locales` vazio. [confirmado: `ScheduleRunner` monta o `Delivery` com o mapa vazio]
+2. Sem idioma, a página de desenho usa o idioma do navegador do servidor. O Chromium sem tela costuma vir em `en-US`, e então números, datas e textos do painel saem em inglês para uma pessoa do Brasil. [inferência: depende da imagem da instalação; o `desenho.html` da aplicação web usa o idioma do navegador]
+3. O item 6 aceita o tíquete `Render` só em `/display/release`, `/display/settings`, `/display/data` e `/display/streams/{dataset}`. O widget `image` busca o arquivo em `/display/assets/{id}`, e por isso não aparece no painel enviado. [confirmado: `DisplayController` aceita só `Display` nessa rota]
+4. O link de exibição já limita `/display/assets/{id}` aos arquivos que os widgets `image` da própria publicação referenciam, no tenant dela. [confirmado: `AssetService.infoForDisplay`]
+5. Quando um widget falha, a página de desenho informa o código (por exemplo, `widget.needs-config` ou `data.timeout`), mas o histórico guarda só `render.widget-failed`. O código mais preciso fica só no parâmetro da exceção e se perde. No aceite, foi preciso depurar à mão para descobrir que o ranking do exemplo pedia configuração. [confirmado: `ChromiumRenderer` e `ScheduleRunner`]
+6. O catálogo já tem `locales` e `default-locale` na instalação (RFC-005). [confirmado]
+
+### Decisão
+
+1. **O hospedeiro informa o idioma de cada pessoa.** O `RecipientDirectory` ganha o método `Optional<String> locale(String tenantId, String userId)`, com implementação padrão que devolve vazio. Assim, os hospedeiros que já existem continuam compilando e funcionando como hoje.
+   - O idioma vale quando está em `locales`. Primeiro tenta o código inteiro (`pt-BR`), depois só a língua (`pt` casa com o primeiro de `locales` que começa por `pt`). Sem idioma, ou com um idioma fora da lista, vale `default-locale`.
+   - O idioma escolhido entra na chave do agrupamento dos desenhos (item 3), junto com o escopo. Duas pessoas com o mesmo escopo e idiomas diferentes recebem desenhos diferentes, porque números, datas e textos do painel mudam com o idioma.
+   - O `Delivery` passa a levar o idioma de cada destinatário em `locales`, e o canal escolhe o texto da mensagem por ele.
+2. **O desenho sai no idioma escolhido.** A `RenderRequest` ganha o campo `locale`.
+   - O `ChromiumRenderer` acrescenta `&locale=<idioma>` ao fragmento da página e fixa o idioma do navegador pelo protocolo do Chrome (`Emulation.setLocaleOverride`), para que o `Intl` da página siga o mesmo idioma.
+   - O `DashboardSnapshot` usa o idioma do fragmento, quando ele estiver entre os idiomas do pacote, no lugar do idioma do `ArchBoardProvider`.
+   - O idioma não é segredo e não amplia o acesso: o tíquete continua sendo a única credencial.
+3. **Imagens no painel enviado.** O tíquete `Render` passa a valer também em `/display/assets/{id}`, com a mesma regra do link de exibição: só os arquivos que os widgets `image` da publicação do tíquete referenciam, no tenant do tíquete. O resto da API continua recusando o tíquete. Esta decisão muda a lista de rotas do item 6.
+4. **O histórico guarda o código do widget.** A linha do histórico (item 9) ganha o campo `detail_code`, com o código que a página de desenho informou. O `errorCode` continua com o código estável do desenho (`render.widget-failed`), para quem já o consome.
+   - O campo só aceita um código no formato dos códigos do ArchBoard (letras minúsculas, dígitos, hífen e pontos, como `widget.needs-config`), com até 100 caracteres. Qualquer outra coisa fica vazia. O histórico continua sem conteúdo, escopo e endereços.
+   - A rota `/schedules/{id}/deliveries` devolve `detailCode`, e a tabela de histórico da gaveta mostra esse código ao lado do código do erro.
+   - O mesmo vale para o código do erro de dados que a página informa (`data.*`).
+
+### Consequências
+
+- As interfaces mudam só por acréscimo: o método novo do `RecipientDirectory` tem implementação padrão, e a `RenderRequest` ganha um campo. Um `DashboardRenderer` próprio do hospedeiro pode ignorar o idioma. [inferência: a `RenderRequest` é um record; o construtor antigo continua como sobrecarga]
+- Nova migração JPA para `detail_code` em `dashboard_delivery`.
+- Um envio a pessoas com o mesmo escopo e idiomas diferentes custa um desenho por idioma. `render.max-concurrent` continua limitando o custo.
+- Nenhum parâmetro novo no catálogo: valem `locales` e `default-locale`.
+- O trabalho entra num change package novo, proposto depois do aceite deste adendo, com o aceite estendido: a mesma agenda envia em `pt-BR` e em `es` a pessoas de idiomas diferentes; um painel com imagem sai com a imagem; um widget sem configuração deixa `widget.needs-config` no histórico.
+
+### Alternativas consideradas
+
+| Alternativa | Por que não |
+| --- | --- |
+| Idioma no `UserScopeResolver` ou num atributo do escopo | O escopo decide o que a pessoa vê, e o idioma não muda isso. Pôr o idioma no escopo mudaria a chave do cache de dados sem necessidade |
+| Interface nova só para o idioma | Mais uma peça para o hospedeiro implementar. O `RecipientDirectory` já é quem conhece as pessoas |
+| Um desenho só, no idioma padrão do tenant, para todos | A pessoa que lê em espanhol recebe números e datas no formato de outro idioma, e a mensagem do canal fica num idioma e o painel em outro |
+| Idioma só no texto da mensagem, sem mudar o desenho | O painel continuaria no idioma do navegador do servidor |
+| Imagem embutida no documento enviado ao Chromium | Muda o caminho do widget `image` só para o desenho, e o painel enviado deixaria de ser o mesmo que a pessoa vê |
+| Trocar `render.widget-failed` pelo código da página em `errorCode` | Quebra quem trata os códigos estáveis do desenho. Um campo à parte mantém os dois |

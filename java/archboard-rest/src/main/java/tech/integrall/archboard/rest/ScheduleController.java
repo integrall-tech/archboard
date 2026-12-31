@@ -42,7 +42,7 @@ public class ScheduleController {
     /** Linha do histórico na API: sem arquivo, escopo, endereços nem usuários. */
     public record DeliveryView(String id, Instant occurrence, Instant startedAt, Instant finishedAt, String releaseId,
                                Integer releaseNumber, String groupId, int recipients, int attempt, String status,
-                               String errorCode, Instant retryAt) {
+                               String errorCode, Instant retryAt, String detailCode) {
     }
 
     private final ScheduleService schedules;
@@ -116,7 +116,7 @@ public class ScheduleController {
 
     static DeliveryView view(DeliveryRecord d) {
         return new DeliveryView(d.id(), d.occurrence(), d.startedAt(), d.finishedAt(), d.releaseId(), d.releaseNumber(),
-                d.groupId(), d.recipients(), d.attempt(), d.status().value(), d.errorCode(), d.retryAt());
+                d.groupId(), d.recipients(), d.attempt(), d.status().value(), d.errorCode(), d.retryAt(), d.detailCode());
     }
 
     private static ScheduleInput input(JsonNode body) {

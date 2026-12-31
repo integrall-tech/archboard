@@ -50,4 +50,4 @@
 
 ## 10. Publicação
 
-- [ ] 10.1 Java e `@archbase/archboard-react` 0.10.0 (tags `java-v0.10.0` e `react-v0.10.0`, com a confirmação do decisor)
+- [x] 10.1 Java e `@archbase/archboard-react` 0.10.0 (tags `java-v0.10.0` e `react-v0.10.0`, com a confirmação do decisor)

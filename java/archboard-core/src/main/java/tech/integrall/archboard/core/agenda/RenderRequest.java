@@ -13,9 +13,10 @@ import java.util.Objects;
  * @param format    formato do arquivo
  * @param width     largura em pixels do painel em grade; o painel em canvas usa o próprio tamanho
  * @param timeout   tempo máximo do desenho
+ * @param locale    idioma do desenho (BCP 47), entre os {@code locales} da instalação; {@code null} deixa o da página
  */
 public record RenderRequest(String tenantId, String releaseId, String ticket, ScheduleFormat format, int width,
-                            Duration timeout) {
+                            Duration timeout, String locale) {
 
     public RenderRequest {
         Objects.requireNonNull(tenantId, "tenantId");
@@ -25,10 +26,15 @@ public record RenderRequest(String tenantId, String releaseId, String ticket, Sc
         Objects.requireNonNull(timeout, "timeout");
     }
 
+    /** Sem idioma: a página de desenho usa o próprio. */
+    public RenderRequest(String tenantId, String releaseId, String ticket, ScheduleFormat format, int width, Duration timeout) {
+        this(tenantId, releaseId, ticket, format, width, timeout, null);
+    }
+
     /** Não mostra o tíquete em log nem em mensagem de erro. */
     @Override
     public String toString() {
         return "RenderRequest[tenantId=" + tenantId + ", releaseId=" + releaseId + ", format=" + format + ", width=" + width
-                + ", timeout=" + timeout + "]";
+                + ", timeout=" + timeout + ", locale=" + locale + "]";
     }
 }
