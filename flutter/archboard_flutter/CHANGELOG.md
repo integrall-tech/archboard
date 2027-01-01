@@ -1,6 +1,8 @@
 ## Próxima versão
 
 - Tabela de dados: campo `date` ou `datetime` sai como data, ou data e hora, no idioma e no fuso do aparelho, como no web.
+- Ranking: `asReceived` mostra as linhas como vieram, sem somar nem ordenar, com a posição do papel `position`.
+- Widget novo `goal-bar`: barra de zero até a meta, com uma marca no valor esperado.
 
 ## 0.2.0
 

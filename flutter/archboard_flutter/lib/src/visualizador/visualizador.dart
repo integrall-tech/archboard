@@ -47,6 +47,7 @@ final widgetsNativos = RegistroDeWidgets([
   contador,
   medidor,
   anelDeProgresso,
+  barraDeMeta,
   ...graficos,
   ranking,
   tabelaDeDados,

@@ -342,3 +342,163 @@ const anelDeProgresso = DefinicaoDeWidget(tipo: 'ring-progress', papeis: _papeis
 
 Widget _construirMedidor(BuildContext context, ContextoDoWidget ctx) => _progresso(context, ctx, meio: true);
 Widget _construirAnel(BuildContext context, ContextoDoWidget ctx) => _progresso(context, ctx, meio: false);
+
+// ── goal-bar ─────────────────────────────────────────────────────────────────
+
+/// Os percentuais de `value` e de `expected` sobre `target`, e os textos, como no web. Sem `value`, ou com meta que não é
+/// maior que zero, não há percentual.
+({num? percentual, num? esperado, String textoDoPercentual, String? textoDoEsperado, String? textoDaMeta})
+leituraDaBarraDeMeta(ContextoDoWidget ctx) {
+  final modo = _modo(ctx);
+  final campoMeta = ctx.papeis.campo('target');
+  final meta = agregar(ctx.dados.rows, campoMeta, modo);
+  num? sobreAMeta(String papel) {
+    final v = agregar(ctx.dados.rows, ctx.papeis.campo(papel), modo);
+    return v != null && meta != null && meta > 0 ? v * 100 / meta : null;
+  }
+
+  String texto(num? p) => formatarNumero(p, formato: 'percent', idioma: ctx.idioma);
+  final percentual = sobreAMeta('value');
+  final esperado = sobreAMeta('expected');
+  return (
+    percentual: percentual,
+    esperado: esperado,
+    textoDoPercentual: texto(percentual),
+    textoDoEsperado: esperado == null ? null : ctx.traducao('widget.meta.esperado', {'percent': texto(esperado)}),
+    textoDaMeta: meta == null
+        ? null
+        : ctx.traducao('widget.meta.da-meta', {
+            'target': formatarNumero(
+              meta,
+              formato: _formato(ctx),
+              casas: _casas(ctx),
+              unidade: _unidade(ctx, campoMeta),
+              idioma: ctx.idioma,
+            ),
+          }),
+  );
+}
+
+class _Barra extends CustomPainter {
+  _Barra({required this.fracao, required this.esperado, required this.cheio, required this.vazio, required this.marca});
+
+  final double fracao;
+  final double? esperado;
+  final Color cheio, vazio, marca;
+
+  /// Quanto a marca do esperado passa da barra, em cima e embaixo.
+  static const sobra = 5.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final trilho = RRect.fromLTRBR(
+      0,
+      sobra,
+      size.width,
+      size.height - sobra,
+      Radius.circular((size.height - 2 * sobra) / 2),
+    );
+    canvas.drawRRect(trilho, Paint()..color = vazio);
+    if (fracao > 0) {
+      canvas
+        ..save()
+        ..clipRRect(trilho)
+        ..drawRRect(
+          RRect.fromLTRBR(0, trilho.top, size.width * fracao, trilho.bottom, trilho.tlRadius),
+          Paint()..color = cheio,
+        )
+        ..restore();
+    }
+    final e = esperado;
+    if (e != null) canvas.drawRect(Rect.fromLTWH(size.width * e - 1.5, 0, 3, size.height), Paint()..color = marca);
+  }
+
+  @override
+  bool shouldRepaint(_Barra o) =>
+      o.fracao != fracao || o.esperado != esperado || o.cheio != cheio || o.vazio != vazio || o.marca != marca;
+}
+
+Widget _construirBarraDeMeta(BuildContext context, ContextoDoWidget ctx) {
+  final tema = TemaDoPainelEscopo.of(context);
+  final l = leituraDaBarraDeMeta(ctx);
+  final titulo = _titulo(ctx, tema);
+  final menor = TextStyle(color: tema.secundario, fontSize: 13, fontFeatures: const [FontFeature.tabularFigures()]);
+  return Padding(
+    padding: const EdgeInsets.all(12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ?titulo,
+        Expanded(
+          child: Semantics(
+            label: [l.textoDoPercentual, ?l.textoDaMeta, ?l.textoDoEsperado].join(', '),
+            excludeSemantics: true,
+            child: LayoutBuilder(
+              builder: (context, c) {
+                final barra = (c.maxHeight * 0.14).clamp(10.0, 28.0);
+                return Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Flexible(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.bottomLeft,
+                              child: Text(
+                                l.textoDoPercentual,
+                                style: TextStyle(
+                                  color: tema.texto,
+                                  fontSize: 32,
+                                  fontWeight: FontWeight.w700,
+                                  fontFeatures: const [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (l.textoDoEsperado != null)
+                            Expanded(
+                              child: Text(
+                                l.textoDoEsperado!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.end,
+                                style: menor,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    CustomPaint(
+                      size: Size(c.maxWidth, barra + 2 * _Barra.sobra),
+                      painter: _Barra(
+                        fracao: _fracao(l.percentual),
+                        esperado: l.esperado == null ? null : _fracao(l.esperado),
+                        cheio: tema.paleta.isNotEmpty ? tema.paleta.first : tema.primaria,
+                        vazio: tema.borda,
+                        marca: tema.texto,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    if (l.textoDaMeta != null)
+                      Text(l.textoDaMeta!, maxLines: 1, overflow: TextOverflow.ellipsis, style: menor),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+const barraDeMeta = DefinicaoDeWidget(
+  tipo: 'goal-bar',
+  papeis: [Papel('value', obrigatorio: true), Papel('target', obrigatorio: true), Papel('expected')],
+  construir: _construirBarraDeMeta,
+);
