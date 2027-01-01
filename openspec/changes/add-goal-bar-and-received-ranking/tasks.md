@@ -11,7 +11,7 @@
 
 ## 3. Flutter
 
-- [ ] 3.1 `ranking` e `goal-bar` com as mesmas regras, com teste
+- [x] 3.1 `ranking` e `goal-bar` com as mesmas regras, com teste
 
 ## 4. Publicação
 

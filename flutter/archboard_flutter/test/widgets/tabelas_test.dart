@@ -74,6 +74,27 @@ void main() {
       expect(find.text('R\$ 350,00'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
     });
+
+    test('na ordem recebida: não soma, não ordena, e a posição é a do campo ou a da linha', () {
+      const linhas = <Map<String, dynamic>>[
+        {'lugar': 1, 'nome': 'Ana', 'ritmo': 98},
+        {'lugar': 1, 'nome': 'Ana', 'ritmo': 104},
+        {'lugar': null, 'nome': 'Média da equipe', 'ritmo': null},
+      ];
+      expect(linhasRecebidas(linhas, 'nome', 'ritmo', 'lugar', 10), [
+        (posicao: 1, nome: 'Ana', valor: 98),
+        (posicao: 1, nome: 'Ana', valor: 104),
+        (posicao: null, nome: 'Média da equipe', valor: null),
+      ]);
+      expect(linhasRecebidas(linhas, 'nome', 'ritmo', null, 2).map((l) => l.posicao), [1, 2]);
+    });
+
+    testWidgets('na ordem recebida, a linha sem valor aparece com travessão', (tester) async {
+      await montar(tester, ctx('ranking', {'asReceived': true}, {'category': 'vendedor', 'value': 'valor'}));
+      expect(find.text('Ana'), findsNWidgets(2));
+      expect(find.text('—'), findsOneWidget);
+      expect(find.text('5'), findsOneWidget);
+    });
   });
 
   group('tabela de dados', () {

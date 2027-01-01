@@ -28,6 +28,24 @@ List<({String nome, num valor})> itensDoRanking(
   return itens.take(math.max(1, limite)).toList();
 }
 
+/// Uma linha do ranking: posição nula não mostra número, e valor nulo aparece como "—".
+typedef LinhaDoRanking = ({num? posicao, String nome, num? valor});
+
+/// Com `asReceived`, as linhas como vieram, sem somar nem ordenar: a posição é a do campo [posicao] ou, sem ele, a ordem
+/// da linha. Quem calculou a ordem foi o servidor.
+List<LinhaDoRanking> linhasRecebidas(
+    List<Map<String, dynamic>> linhas, String? categoria, String? valor, String? posicao, int limite) {
+  if (categoria == null || valor == null) return const [];
+  return [
+    for (final (i, r) in linhas.take(math.max(1, limite)).indexed)
+      (
+        posicao: posicao == null ? i + 1 : paraNumero(r[posicao]),
+        nome: '${r[categoria] ?? ''}',
+        valor: paraNumero(r[valor]),
+      ),
+  ];
+}
+
 String? _formato(Map<String, dynamic> p) => p['format'] is String ? p['format'] as String : null;
 int? _casas(Map<String, dynamic> p) => p['decimals'] is num ? (p['decimals'] as num).toInt() : null;
 String? _unidade(ContextoDoWidget ctx, String? campo) =>
@@ -51,8 +69,13 @@ Widget _ranking(BuildContext context, ContextoDoWidget ctx) {
   final cat = ctx.papeis.campo('category');
   final val = ctx.papeis.campo('value');
   final limite = p['limit'] is num ? (p['limit'] as num).floor() : 10;
-  final itens = itensDoRanking(ctx.dados.rows, cat, val, limite);
-  final maior = itens.fold<num>(0, (m, i) => math.max(m, i.valor));
+  final List<LinhaDoRanking> itens = p['asReceived'] == true
+      ? linhasRecebidas(ctx.dados.rows, cat, val, ctx.papeis.campo('position'), limite)
+      : [
+          for (final (i, it) in itensDoRanking(ctx.dados.rows, cat, val, limite).indexed)
+            (posicao: i + 1, nome: it.nome, valor: it.valor),
+        ];
+  final maior = itens.fold<num>(0, (m, i) => math.max(m, i.valor ?? 0));
   final barras = p['bars'] != false;
   final titulo = _titulo(ctx, tema);
   final cor = tema.paleta.isEmpty ? tema.primaria : tema.paleta.first;
@@ -67,7 +90,7 @@ Widget _ranking(BuildContext context, ContextoDoWidget ctx) {
             final it = itens[i];
             final valor = formatarNumero(it.valor,
                 formato: _formato(p) ?? 'number', casas: _casas(p), unidade: _unidade(ctx, val), idioma: ctx.idioma);
-            final posicao = formatarNumero(i + 1, formato: 'integer', idioma: ctx.idioma);
+            final posicao = it.posicao == null ? '' : formatarNumero(it.posicao, formato: 'integer', idioma: ctx.idioma);
             return MergeSemantics(
               child: InkWell(
                 onTap: () => ctx.emitir('select', it.nome),
@@ -91,7 +114,7 @@ Widget _ranking(BuildContext context, ContextoDoWidget ctx) {
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(4),
                             child: LinearProgressIndicator(
-                              value: maior > 0 ? math.max(0, it.valor / maior).toDouble() : 0,
+                              value: maior > 0 ? math.max(0, (it.valor ?? 0) / maior).toDouble() : 0,
                               minHeight: 8,
                               color: cor,
                               backgroundColor: tema.borda,
@@ -114,7 +137,7 @@ Widget _ranking(BuildContext context, ContextoDoWidget ctx) {
 
 const ranking = DefinicaoDeWidget(
   tipo: 'ranking',
-  papeis: [Papel('category', obrigatorio: true), Papel('value', obrigatorio: true)],
+  papeis: [Papel('category', obrigatorio: true), Papel('value', obrigatorio: true), Papel('position')],
   construir: _ranking,
 );
 

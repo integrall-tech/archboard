@@ -29,7 +29,7 @@ final api = ArchBoardApi(
 ArchBoardViewer(api: api, slot: 'vendax.comercial', idioma: 'pt-BR');
 ```
 
-Widgets nativos: `kpi-card`, `counter`, `gauge` e `ring-progress`; os doze gráficos da v1 (`line`, `area`, `column`,
+Widgets nativos: `kpi-card`, `counter`, `gauge`, `ring-progress` e `goal-bar`; os doze gráficos da v1 (`line`, `area`, `column`,
 `bar`, `stacked`, `grouped`, `pie`, `donut`, `radar`, `scatter`, `funnel` e `combo`, com o `fl_chart`; o funil é
 desenho próprio); `data-table` e `ranking`; os de conteúdo `rich-text`, `date-time`, `marquee` e `image`; os controles
 `select`, `date-range`, `search`, `button` e `switch`; e as estruturas `container`, `group`, `tabs` e `carousel`; e os widgets de telão `panel-title` (com relógio), `frame`
