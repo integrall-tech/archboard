@@ -40,6 +40,39 @@ describe('ranking', () => {
     fireEvent.click(rows[1]!);
     expect(onEvent).toHaveBeenCalledWith('r', 'select', { field: 'vendedor', value: 'Bruno Tavares' });
   });
+
+  describe('na ordem recebida', () => {
+    const textos = () => within(screen.getByTestId('r')).getAllByRole('row').map((r) => within(r).getAllByRole('cell').map((c) => norm(c.textContent)));
+    const ritmo = [
+      { lugar: 1, nome: 'Ana', ritmo: 104 },
+      { lugar: 2, nome: 'Beto', ritmo: 98 },
+      { lugar: 2, nome: 'Caio', ritmo: 98 },
+      { lugar: null, nome: 'Média da equipe', ritmo: 95 },
+    ];
+    const ligacao = { category: 'nome', value: 'ritmo', position: 'lugar' };
+
+    it('empate repete a posição e a linha sem posição fica sem número', async () => {
+      await exibir(w('r', 'ranking', { asReceived: true, bars: false, format: 'percent' }, ligacao), pronto(ritmo));
+      expect(textos()).toEqual([['1', 'Ana', '104%'], ['2', 'Beto', '98%'], ['2', 'Caio', '98%'], ['', 'Média da equipe', '95%']]);
+    });
+
+    it('nome repetido são duas linhas, e sem o papel a posição é a ordem', async () => {
+      const dados = pronto([{ nome: 'Ana', ritmo: 91 }, { nome: 'Ana', ritmo: 104 }]);
+      await exibir(w('r', 'ranking', { asReceived: true, bars: false }, { category: 'nome', value: 'ritmo' }), dados);
+      expect(textos()).toEqual([['1', 'Ana', '91'], ['2', 'Ana', '104']]);
+    });
+
+    it('linha sem valor fica no lugar dela, com travessão', async () => {
+      const dados = pronto([{ nome: 'Ana', ritmo: null }, { nome: 'Beto', ritmo: 98 }]);
+      await exibir(w('r', 'ranking', { asReceived: true, bars: false, limit: 5 }, { category: 'nome', value: 'ritmo' }), dados);
+      expect(textos()).toEqual([['1', 'Ana', '—'], ['2', 'Beto', '98']]);
+    });
+
+    it('desligada, soma, ordena e numera mesmo com a posição ligada', async () => {
+      await exibir(w('r', 'ranking', { bars: false }, ligacao), pronto([{ lugar: 9, nome: 'Ana', ritmo: 40 }, { lugar: 8, nome: 'Beto', ritmo: 60 }, { lugar: 7, nome: 'Ana', ritmo: 50 }]));
+      expect(textos()).toEqual([['1', 'Ana', '90'], ['2', 'Beto', '60']]);
+    });
+  });
 });
 
 describe('teclado', () => {

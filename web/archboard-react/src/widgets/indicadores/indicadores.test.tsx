@@ -75,6 +75,48 @@ describe('gauge e ring-progress', () => {
   });
 });
 
+describe('goal-bar', () => {
+  const papeis = { value: 'realizado', target: 'meta', expected: 'esperado' };
+  const parte = (nome: string) => screen.getByTestId('b').querySelector<HTMLElement>(`[data-part="${nome}"]`);
+
+  // Cenário: Atrás do esperado.
+  it('preenche até o realizado e marca o esperado na mesma escala', async () => {
+    await exibir(widget('b', 'goal-bar', { format: 'currency', decimals: 0 }, papeis),
+      pronto([{ realizado: 58000, meta: 100000, esperado: 62000 }], { meta: 'BRL' }));
+    expect(parte('fill')!.style.width).toBe('58%');
+    expect(parte('expected')!.style.left).toBe('62%');
+    expect(norm(screen.getByRole('img').getAttribute('aria-label'))).toBe('58%, da meta de R$ 100.000, esperado 62%');
+    expect(norm(screen.getByTestId('b').textContent)).toBe('58%esperado 62%da meta de R$ 100.000');
+  });
+
+  // Cenário: Sem esperado.
+  it.each([
+    ['não ligado', { realizado: 58, meta: 100 }],
+    ['nulo', { realizado: 58, meta: 100, esperado: null }],
+  ])('esperado %s: sem marca e sem texto', async (_, linha) => {
+    await exibir(widget('b', 'goal-bar', {}, papeis), pronto([linha]));
+    expect(parte('expected')).toBeNull();
+    expect(screen.getByTestId('b').textContent).toBe('58%da meta de 100');
+  });
+
+  // Cenário: Acima da meta.
+  it('acima da meta, a barra fica cheia e o texto diz o percentual real', async () => {
+    await exibir(widget('b', 'goal-bar', {}, papeis), pronto([{ realizado: 120, meta: 100 }]));
+    expect(parte('fill')!.style.width).toBe('100%');
+    expect(screen.getByTestId('b').textContent).toContain('120%');
+  });
+
+  // Cenário: Sem leitura.
+  it.each([
+    ['sem realizado', { realizado: null, meta: 100 }],
+    ['meta zero', { realizado: 58, meta: 0 }],
+  ])('%s: barra vazia e travessão, e não 0%%', async (_, linha) => {
+    await exibir(widget('b', 'goal-bar', {}, papeis), pronto([linha]));
+    expect(parte('fill')!.style.width).toBe('0%');
+    expect(screen.getByTestId('b').textContent).toMatch(/^—/);
+  });
+});
+
 describe('counter', () => {
   it('mostra o valor somado; o leitor de tela recebe o valor final', async () => {
     await exibir(widget('kpi-ao-vivo', 'counter', {}, { value: 'pedidos' }), pronto([{ pedidos: 3000 }, { pedidos: 412 }]));

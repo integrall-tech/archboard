@@ -15,6 +15,7 @@ describe('plataformas dos widgets do catálogo', () => {
     const comFlutter = builtinWidgets.filter((d) => d.platforms.includes('flutter')).map((d) => d.type).sort();
     expect(comFlutter).toEqual([...nativos.tipos].sort());
     const soWeb = builtinWidgets.filter((d) => !d.platforms.includes('flutter')).map((d) => d.type).sort();
-    expect(soWeb).toEqual(['iframe', 'pivot']);
+    // O goal-bar sai daqui na tarefa 3.1 do add-goal-bar-and-received-ranking.
+    expect(soWeb).toEqual(['goal-bar', 'iframe', 'pivot']);
   });
 });
