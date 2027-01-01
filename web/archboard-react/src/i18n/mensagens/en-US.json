@@ -101,6 +101,8 @@
   "widget.config.listrada": "Striped rows",
   "widget.config.limite": "Number of items",
   "widget.config.barras": "Proportional bars",
+  "widget.config.como-recebido": "Keep the received order, without summing",
+  "widget.papel.position": "Position",
   "widget.config.totais": "Totals",
   "widget.tabela.ordenar": "Sort by {column}",
   "widget.tabela.linhas": "{n} rows",

@@ -101,6 +101,8 @@
   "widget.config.listrada": "Linhas alternadas",
   "widget.config.limite": "Quantidade de itens",
   "widget.config.barras": "Barras proporcionais",
+  "widget.config.como-recebido": "Manter a ordem recebida, sem somar",
+  "widget.papel.position": "Posição",
   "widget.config.totais": "Totais",
   "widget.tabela.ordenar": "Ordenar por {column}",
   "widget.tabela.linhas": "{n} linhas",
