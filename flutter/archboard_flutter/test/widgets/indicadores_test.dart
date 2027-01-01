@@ -102,6 +102,41 @@ void main() {
       });
     }
   });
+
+  group('barra de meta', () {
+    const papeis = {'value': 'realizado', 'target': 'meta', 'expected': 'esperado'};
+    DataResponse linha(Map<String, Object?> r) =>
+        DataResponse(fields: [for (final c in r.keys) DataField(field: c)], rows: [r]);
+
+    test('realizado e esperado sobre a meta', () {
+      final l = leituraDaBarraDeMeta(
+        ctx('goal-bar', {}, linha({'realizado': 58, 'meta': 100, 'esperado': 62}), ligacao: papeis),
+      );
+      expect((l.percentual, l.esperado), (58, 62));
+      expect((l.textoDoPercentual, l.textoDoEsperado, l.textoDaMeta), ('58%', 'esperado 62%', 'da meta de 100'));
+    });
+
+    test('sem esperado não há texto dele; sem realizado ou com meta zero, travessão e não 0%', () {
+      final sem = leituraDaBarraDeMeta(ctx('goal-bar', {}, linha({'realizado': 120, 'meta': 100}), ligacao: papeis));
+      expect((sem.textoDoPercentual, sem.esperado, sem.textoDoEsperado), ('120%', null, null));
+      for (final r in [
+        {'realizado': null, 'meta': 100},
+        {'realizado': 58, 'meta': 0},
+      ]) {
+        expect(leituraDaBarraDeMeta(ctx('goal-bar', {}, linha(r), ligacao: papeis)).textoDoPercentual, '—');
+      }
+    });
+
+    testWidgets('desenha os textos, com o nome para o leitor de tela', (tester) async {
+      await tester.pumpWidget(
+        _montar(ctx('goal-bar', {}, linha({'realizado': 58, 'meta': 100, 'esperado': 62}), ligacao: papeis)),
+      );
+      expect(find.text('58%'), findsOneWidget);
+      expect(find.text('esperado 62%'), findsOneWidget);
+      expect(find.bySemanticsLabel('58%, da meta de 100, esperado 62%'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }
 
 Widget _montar(ContextoDoWidget ctx) {

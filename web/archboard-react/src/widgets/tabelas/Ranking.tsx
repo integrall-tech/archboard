@@ -1,4 +1,5 @@
-// ranking (RFC-003, seção 4.1): soma por categoria, do maior para o menor, com barra proporcional.
+// ranking (RFC-003, seção 4.1): soma por categoria, do maior para o menor, com barra proporcional. Com
+// `asReceived`, as linhas aparecem como vieram: quem calculou a ordem e as posições foi o servidor.
 import { useMemo } from 'react';
 import { Stack, Table } from '@mantine/core';
 import { useArchBoard } from '../../provider/ArchBoardProvider';
@@ -15,9 +16,24 @@ export interface RankingProps {
   format?: NumberFormat;
   decimals?: number;
   bars?: boolean;
+  /** Uma linha por linha recebida, na ordem recebida, sem somar nem ordenar. Padrão falso. */
+  asReceived?: boolean;
 }
 
 export interface RankingItem { name: string; value: number }
+
+/** Linha desenhada: `position` nula não mostra número, e `value` nulo aparece como "—". */
+export interface RankingRow { name: string; value: number | null; position: number | null }
+
+/** As linhas como vieram; a posição é a do campo `pos` ou, sem ele, a ordem da linha. */
+export function receivedRows(rows: readonly Readonly<Record<string, unknown>>[], cat: string | undefined, val: string | undefined, pos: string | undefined, limit: number): RankingRow[] {
+  if (!cat || !val) return [];
+  return rows.slice(0, Math.max(1, limit)).map((r, i) => ({
+    name: String(r[cat] ?? ''),
+    value: toNumber(r[val]),
+    position: pos ? toNumber(r[pos]) : i + 1,
+  }));
+}
 
 export function rankingItems(rows: readonly Readonly<Record<string, unknown>>[], cat: string | undefined, val: string | undefined, limit: number): RankingItem[] {
   if (!cat || !val) return [];
@@ -35,8 +51,14 @@ function Ranking({ props, data, size, theme, emit }: WidgetRenderProps<RankingPr
   const { locale } = useArchBoard();
   const cat = fieldOf(data, 'category');
   const val = fieldOf(data, 'value');
-  const items = useMemo(() => rankingItems(data.rows ?? [], cat, val, Math.floor(props.limit ?? 10)), [data.rows, cat, val, props.limit]);
-  const max = Math.max(0, ...items.map((i) => i.value));
+  const pos = fieldOf(data, 'position');
+  const items = useMemo<RankingRow[]>(() => {
+    const limit = Math.floor(props.limit ?? 10);
+    return props.asReceived === true
+      ? receivedRows(data.rows ?? [], cat, val, pos, limit)
+      : rankingItems(data.rows ?? [], cat, val, limit).map((it, i) => ({ ...it, position: i + 1 }));
+  }, [data.rows, cat, val, pos, props.limit, props.asReceived]);
+  const max = Math.max(0, ...items.map((i) => i.value ?? 0));
   const fmt = { format: props.format, decimals: props.decimals, unit: unitOf(data, val) };
   const bars = props.bars !== false;
   return (
@@ -46,13 +68,14 @@ function Ranking({ props, data, size, theme, emit }: WidgetRenderProps<RankingPr
         <Table {...tableStyles(theme)} withRowBorders={false}>
           <Table.Tbody>
             {items.map((it, i) => (
-              <Table.Tr key={it.name} {...selectable(() => emit('select', { field: cat, value: it.name }))}>
-                <Table.Td style={{ width: '2.5em', color: theme.table.dimmed, fontVariantNumeric: 'tabular-nums' }}>{formatNumber(i + 1, { format: 'integer' }, locale)}</Table.Td>
+              // Com `asReceived` o nome pode repetir: a chave é a linha.
+              <Table.Tr key={props.asReceived === true ? i : it.name}{...selectable(() => emit('select', { field: cat, value: it.name }))}>
+                <Table.Td style={{ width: '2.5em', color: theme.table.dimmed, fontVariantNumeric: 'tabular-nums' }}>{it.position === null ? '' : formatNumber(it.position, { format: 'integer' }, locale)}</Table.Td>
                 <Table.Td style={{ whiteSpace: 'nowrap' }}>{it.name}</Table.Td>
                 {bars && (
                   <Table.Td style={{ width: '40%' }} aria-hidden>
                     <div style={{ height: 8, borderRadius: 4, background: theme.tokens.grid }}>
-                      <div style={{ height: 8, borderRadius: 4, width: `${max > 0 ? Math.max(0, (it.value / max) * 100) : 0}%`, background: theme.palette[0] }} />
+                      <div style={{ height: 8, borderRadius: 4, width: `${max > 0 ? Math.max(0, ((it.value ?? 0) / max) * 100) : 0}%`, background: theme.palette[0] }} />
                     </div>
                   </Table.Td>
                 )}
@@ -73,10 +96,11 @@ export const ranking = catalogWidget<RankingProps>({
   defaultSize: { grid: { w: 8, h: 12 }, canvas: { w: 400, h: 300 } },
   minSize: { grid: { w: 4, h: 6 }, canvas: { w: 200, h: 140 } },
   defaultProps: { limit: 10, format: 'number', bars: true },
-  roles: [role('category', 'dimension', true), role('value', 'measure', true)],
+  roles: [role('category', 'dimension', true), role('value', 'measure', true), role('position', 'measure', false)],
   fields: [FIELD.title, FIELD.format, FIELD.decimals,
     { path: 'limit', label: 'widget.config.limite', kind: 'number' },
-    { path: 'bars', label: 'widget.config.barras', kind: 'boolean' }],
+    { path: 'bars', label: 'widget.config.barras', kind: 'boolean' },
+    { path: 'asReceived', label: 'widget.config.como-recebido', kind: 'boolean' }],
   events: [SELECT_EVENT],
   render: Ranking,
 });

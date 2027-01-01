@@ -4,6 +4,7 @@ import type { AnyWidgetDefinition } from './registro';
 import { kpiCard } from '../widgets/indicadores/KpiCard';
 import { counter } from '../widgets/indicadores/Counter';
 import { gauge, ringProgress } from '../widgets/indicadores/progresso';
+import { goalBar } from '../widgets/indicadores/BarraDeMeta';
 import { chartWidgets } from '../widgets/graficos/graficos';
 import { dataTable } from '../widgets/tabelas/DataTable';
 import { ranking } from '../widgets/tabelas/Ranking';
@@ -16,4 +17,4 @@ import { controlWidgets } from '../widgets/controles/controles';
 import { structureWidgets } from '../widgets/estrutura/estrutura';
 import { telaoWidgets } from '../widgets/telao/telao';
 
-export const builtinWidgets: readonly AnyWidgetDefinition[] = Object.freeze([kpiCard, counter, gauge, ringProgress, ...chartWidgets, dataTable, ranking, pivotTable, richText, image, dateTime, marquee, iframe, choroplethBr, ...controlWidgets, ...structureWidgets, ...telaoWidgets]);
+export const builtinWidgets: readonly AnyWidgetDefinition[] = Object.freeze([kpiCard, counter, gauge, ringProgress, goalBar, ...chartWidgets, dataTable, ranking, pivotTable, richText, image, dateTime, marquee, iframe, choroplethBr, ...controlWidgets, ...structureWidgets, ...telaoWidgets]);

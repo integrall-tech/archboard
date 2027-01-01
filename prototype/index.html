@@ -129,6 +129,11 @@ tbody tr{cursor:pointer}
 .track{height:8px;background:var(--surface-2);border-radius:4px;position:relative}
 .track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--c1)}
 .track b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.goal{display:grid;gap:10px}
+.goal .kpi{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.goal .track{height:16px;border-radius:8px}
+.goal .track i{border-radius:8px}
+.goal .track b{top:-5px;bottom:-5px;width:3px}
 .gauge{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1}
 .gauge svg{width:100%;max-width:200px}
 /* canvas livre */
@@ -515,6 +520,11 @@ pre{background:var(--surface-2);padding:10px;border-radius:var(--r);overflow-x:a
       "meta": 200000
     }
   ],
+  "metaComEsperado": {
+    "realizado": 1284300,
+    "meta": 1480000,
+    "esperado": 1376400
+  },
   "paineis": [
     {
       "nome": "Vendas do mês",
@@ -996,11 +1006,13 @@ const R = {
     return `<div class="rows" data-testid="metas-supervisor">${FX.metas.map(m => `<div class="row meta"><span>${m.supervisor}</span><span class="track"><i style="width:${m.realizado / max * 100}%"></i><b style="left:${m.meta / max * 100}%" title="Meta"></b></span><span class="num">${Math.round(m.realizado / m.meta * 100)}%</span></div>`).join('')}</div>`; },
   gauge() { const p = metaTotal(), L = Math.PI * 40, len = p / 100 * L;
     return `<div class="gauge" data-testid="gauge-meta"><svg viewBox="0 0 100 58" aria-hidden="true"><path d="M10 50A40 40 0 0 1 90 50" fill="none" stroke="var(--surface-2)" stroke-width="10" stroke-linecap="round"/><path d="M10 50A40 40 0 0 1 90 50" fill="none" stroke="var(--c4)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)} ${L.toFixed(1)}"/></svg><div class="kpi"><div class="v">${nf.format(p)}%</div></div><div class="delta">da meta de R$ 1.480.000</div></div>`; },
+  goal() { const g = FX.metaComEsperado, pct = v => Math.round(v / g.meta * 1000) / 10, p = pct(g.realizado), e = pct(g.esperado);
+    return `<div class="goal" data-testid="barra-meta" role="img" aria-label="${nf.format(p)}% da meta, esperado ${nf.format(e)}%"><div class="kpi"><span class="v">${nf.format(p)}%</span><span class="delta">esperado ${nf.format(e)}%</span></div><span class="track"><i style="width:${Math.min(100, p)}%"></i><b style="left:${Math.min(100, e)}%"></b></span><span class="delta">da meta de R$ 1.480.000</span></div>`; },
   title() { return `<span>${FX.empresa} · vendas ao vivo</span><small>${FX.periodo}</small>`; },
   live() { return `<div class="body kpi" data-testid="kpi-ao-vivo"><div class="v" data-live>${nf.format(live)}</div><div class="live">● fluxo pedidos.ao-vivo (simulado)</div></div>`; }
 };
-const TYPES = { kpi: 'Cartão de KPI', line: 'Linha', donut: 'Rosca', ranking: 'Ranking', bar: 'Barras com meta', gauge: 'Medidor', title: 'Título de painel', live: 'Contador' };
-const DS = { kpi: 'vendas.total', line: 'vendas.por-dia', donut: 'vendas.por-familia', ranking: 'vendas.por-vendedor', bar: 'metas.supervisor', gauge: 'metas.supervisor', live: 'pedidos.ao-vivo' };
+const TYPES = { kpi: 'Cartão de KPI', line: 'Linha', donut: 'Rosca', ranking: 'Ranking', bar: 'Barras com meta', gauge: 'Medidor', goal: 'Barra de meta', title: 'Título de painel', live: 'Contador' };
+const DS = { kpi: 'vendas.total', line: 'vendas.por-dia', donut: 'vendas.por-familia', ranking: 'vendas.por-vendedor', bar: 'metas.supervisor', gauge: 'metas.supervisor', goal: 'metas.supervisor', live: 'pedidos.ao-vivo' };
 let live = 3412;
 const widgetHtml = (w, extra = '', style = '') => `<div class="w ${extra}" data-id="${w.id}" data-testid="widget-${w.id}" style="${style}">${w.type === 'title' ? '' : `<h4><span>${w.title}</span></h4>`}${w.type === 'title' ? R.title() : (w.type === 'kpi' || w.type === 'live' || w.type === 'gauge' ? R[w.type](w) : `<div class="body">${R[w.type](w)}</div>`)}</div>`;
 
@@ -1026,7 +1038,7 @@ function drawGrid() {
 function drawLeft() {
   $$('[data-lt]').forEach(b => b.setAttribute('aria-selected', b.dataset.lt === S.lt));
   const el = $('#left-body');
-  if (S.lt === 'lib') el.innerHTML = `<h3>Indicadores</h3><div class="lib"><button data-add="kpi"><span class="ico">kpi-card</span>Cartão de KPI</button><button data-add="gauge"><span class="ico">gauge</span>Medidor</button></div><h3>Gráficos</h3><div class="lib"><button data-add="line"><span class="ico">line</span>Linha</button><button data-add="donut"><span class="ico">donut</span>Rosca</button><button data-add="bar"><span class="ico">bar</span>Barras</button></div><h3>Tabelas</h3><div class="lib"><button data-add="ranking"><span class="ico">ranking</span>Ranking</button></div><p style="color:var(--ink-2);font-size:12px">No protótipo, clicar adiciona o widget ao fim da grade. No produto, o widget é arrastado.</p>`;
+  if (S.lt === 'lib') el.innerHTML = `<h3>Indicadores</h3><div class="lib"><button data-add="kpi"><span class="ico">kpi-card</span>Cartão de KPI</button><button data-add="gauge"><span class="ico">gauge</span>Medidor</button><button data-add="goal"><span class="ico">goal-bar</span>Barra de meta</button></div><h3>Gráficos</h3><div class="lib"><button data-add="line"><span class="ico">line</span>Linha</button><button data-add="donut"><span class="ico">donut</span>Rosca</button><button data-add="bar"><span class="ico">bar</span>Barras</button></div><h3>Tabelas</h3><div class="lib"><button data-add="ranking"><span class="ico">ranking</span>Ranking</button></div><p style="color:var(--ink-2);font-size:12px">No protótipo, clicar adiciona o widget ao fim da grade. No produto, o widget é arrastado.</p>`;
   else if (S.lt === 'layers') el.innerHTML = `<ul class="layers" data-testid="layers">${S.widgets.map(w => `<li data-pick="${w.id}" class="${w.id === S.sel ? 'sel' : ''}"><span>${w.title}</span><small>${w.id}</small></li>`).join('')}</ul>`;
   else el.innerHTML = `<h3>Variáveis globais</h3><dl class="kv"><dt>periodo</dt><dd>dateRange · mês atual</dd><dt>filial</dt><dd>string · todas</dd></dl><h3>Filtros globais</h3><dl class="kv"><dt>Período</dt><dd>afeta 8 widgets</dd><dt>Filial</dt><dd>afeta 7 widgets</dd></dl>`;
 }
@@ -1136,7 +1148,7 @@ $('#tpl-cards').innerHTML = FX.templates.map(t => `<div class="card tpl"><div cl
 
 /* ---------- visualizador ---------- */
 $('#f-filial').innerHTML = FX.filiais.map(f => `<option value="${f.fator}">${f.nome}</option>`).join('');
-const drawViewer = () => { $('#vgrid').innerHTML = grid0().concat({ id: 'w9', type: 'gauge', title: 'Meta do mês', x: 0, y: 19, w: 8, h: 7 }).map(w => widgetHtml(w, '', place(w))).join(''); };
+const drawViewer = () => { $('#vgrid').innerHTML = grid0().concat({ id: 'w9', type: 'gauge', title: 'Meta do mês', x: 0, y: 19, w: 8, h: 7 }, { id: 'w10', type: 'goal', title: 'Meta e esperado até hoje', x: 8, y: 19, w: 16, h: 5 }).map(w => widgetHtml(w, '', place(w))).join(''); };
 $('#f-filial').onchange = e => { fator = +e.target.value; drawViewer(); };
 
 /* ---------- canvas livre ---------- */

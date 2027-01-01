@@ -14,7 +14,7 @@ trap 'docker rm -f "$NOME" >/dev/null 2>&1' EXIT
 XATTR=""
 tar --version 2>/dev/null | grep -q bsdtar && XATTR="--no-xattrs --no-mac-metadata"
 COPYFILE_DISABLE=1 tar $XATTR -C "$RAIZ" -cf - --exclude node_modules --exclude dist --exclude test-results --exclude playwright-report \
-  web/archboard-react prototype/fixtures.json schema/generated/ts | docker cp - "$NOME":/work
+  web/archboard-react prototype/fixtures.json schema/generated/ts schema/plataformas | docker cp - "$NOME":/work
 STATUS=0
 docker start -a "$NOME" || STATUS=$?
 rm -rf e2e/visual/__screenshots__ test-results
