@@ -53,6 +53,7 @@ Regiões sobrepostas, presentes em mais de uma tela:
 | `ranking-vendedores` | Ranking | `vendas.por-vendedor` | 6 linhas, de Ana Prado (R$ 184 mil) a Fábio Lins (R$ 119 mil) |
 | `metas-supervisor` | Barras com meta | `metas.supervisor` | Norte 86%, Sul 95%, Oeste 77%, Centro 91% |
 | `gauge-meta` | Medidor | `metas.supervisor` | 86,8% da meta de R$ 1.480.000 |
+| `barra-meta` | Barra de meta | `metas.supervisor` | 86,8% da meta de R$ 1.480.000, com a marca do esperado em 93% |
 | `kpi-ao-vivo` | Contador | `pedidos.ao-vivo` | Começa em 3.412 e cresce com o fluxo |
 
 Conferência dos dados falsos: as famílias somam R$ 1.284.300, o realizado por supervisor soma R$ 1.284.300 e as metas somam R$ 1.480.000.
