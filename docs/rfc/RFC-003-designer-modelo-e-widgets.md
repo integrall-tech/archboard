@@ -97,7 +97,7 @@ Regras:
 
 | Categoria | Tipos |
 | --- | --- |
-| Indicadores | `kpi-card`, `counter`, `gauge`, `ring-progress` |
+| Indicadores | `kpi-card`, `counter`, `gauge`, `ring-progress`, `goal-bar` |
 | Gráficos | `line`, `area`, `column`, `bar`, `stacked`, `grouped`, `pie`, `donut`, `radar`, `scatter`, `funnel`, `combo` |
 | Tabelas | `data-table`, `ranking`, `pivot` |
 | Conteúdo | `rich-text`, `image`, `date-time`, `marquee`, `iframe` |
@@ -133,6 +133,7 @@ O `iframe` só aceita origens da lista permitida do tenant.
 | `counter` | `value` (medida, obrigatório) | `durationMs` (padrão 600): anima do valor anterior ao novo; sem animação com `prefers-reduced-motion`. `acceptsStream: true` |
 | `gauge` | `value` (obrigatório), `target` | `max` (usado sem `target`), `targetLabel`. Mostra o percentual de `value` sobre `target` ou `max` |
 | `ring-progress` | `value` (obrigatório), `target` | Iguais ao `gauge` |
+| `goal-bar` | `value` (obrigatório), `target` (obrigatório), `expected` | Barra de zero até `target`, com uma marca em `expected`. Mostra o percentual da meta e, com `expected`, o percentual esperado |
 
 **Gráficos** (ECharts, ADR-020)
 
@@ -154,7 +155,7 @@ O `iframe` só aceita origens da lista permitida do tenant.
 | Tipo | Papéis | Props além de `title` |
 | --- | --- | --- |
 | `data-table` | — (todas as colunas dos dados) | `columns` (lista de `{ field, label, format, decimals }`, opcional), `pageSize` (padrão 10), `sortable` (padrão `true`), `striped`. Campo de tipo `date` ou `datetime` sai como data, ou data e hora, no idioma do provider e no fuso de quem vê |
-| `ranking` | `category` (obrigatório), `value` (obrigatório) | `limit` (padrão 10), `format`, `decimals`, `bars` (padrão `true`). Ordena do maior para o menor |
+| `ranking` | `category` (obrigatório), `value` (obrigatório), `position` (medida) | `limit` (padrão 10), `format`, `decimals`, `bars` (padrão `true`), `asReceived` (padrão `false`). Soma por categoria e ordena do maior para o menor; com `asReceived`, mostra as linhas como vieram, com a posição de `position` ou, sem ele, a ordem da linha |
 | `pivot` | `rows` (dimensão, obrigatório, vários), `columns` (dimensão), `value` (medida, obrigatório) | `format`, `decimals`, `totals` (padrão `true`). Soma os valores de cada célula |
 
 **Conteúdo**
