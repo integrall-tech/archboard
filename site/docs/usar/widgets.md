@@ -8,7 +8,7 @@ Cada widget tem um tipo, propriedades e, quando mostra dados, um contrato: os pa
 
 | Categoria | Tipos |
 | --- | --- |
-| Indicadores | `kpi-card`, `counter`, `gauge`, `ring-progress` |
+| Indicadores | `kpi-card`, `counter`, `gauge`, `ring-progress`, `goal-bar` |
 | Gráficos | `line`, `area`, `column`, `bar`, `stacked`, `grouped`, `pie`, `donut`, `radar`, `scatter`, `funnel`, `combo` |
 | Tabelas | `data-table`, `ranking`, `pivot` |
 | Conteúdo | `rich-text`, `image`, `date-time`, `marquee`, `iframe` |
@@ -18,6 +18,11 @@ Cada widget tem um tipo, propriedades e, quando mostra dados, um contrato: os pa
 | Mapa | `choropleth-br` |
 
 O produto pode registrar widgets próprios ao lado dos do catálogo.
+
+## Quando o servidor já calculou
+
+- **`goal-bar`:** ligue `value` ao realizado, `target` à meta e, se houver, `expected` ao esperado até hoje. A marca do esperado fica na mesma escala da barra.
+- **`ranking`:** por padrão, soma as linhas de mesmo nome e ordena do maior para o menor. Se a ordem e as posições já vêm prontas, ou se o valor é um percentual, ligue "Manter a ordem recebida, sem somar" e, se houver, o papel `position`.
 
 ## Regras de segurança dos widgets de conteúdo
 

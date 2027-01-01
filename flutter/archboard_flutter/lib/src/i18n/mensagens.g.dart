@@ -141,6 +141,8 @@ const Map<String, Map<String, String>> mensagens = {
         "Etapas sucessivas de um processo, da maior para a menor.",
     "widget.ia.gauge":
         "Meio círculo com o percentual de um valor sobre a meta ou um máximo.",
+    "widget.ia.goal-bar":
+        "Barra com o percentual de um valor sobre a meta e, se houver, uma marca no esperado até agora.",
     "widget.ia.group":
         "Agrupa widgets para mover e selecionar juntos, sem moldura.",
     "widget.ia.grouped":
@@ -200,9 +202,11 @@ const Map<String, Map<String, String>> mensagens = {
         "O recorte de municípios não foi informado pela aplicação.",
     "widget.mapa.uf": "Unidades da Federação",
     "widget.meta.da-meta": "da meta de {target}",
+    "widget.meta.esperado": "esperado {percent}",
     "widget.papel.category": "Categoria",
     "widget.papel.columns": "Colunas",
     "widget.papel.compare": "Comparação",
+    "widget.papel.expected": "Esperado",
     "widget.papel.line": "Linhas",
     "widget.papel.position": "Posição",
     "widget.papel.region": "Região",
@@ -243,6 +247,7 @@ const Map<String, Map<String, String>> mensagens = {
     "widget.tipo.frame": "Moldura",
     "widget.tipo.funnel": "Funil",
     "widget.tipo.gauge": "Medidor",
+    "widget.tipo.goal-bar": "Barra de meta",
     "widget.tipo.group": "Grupo",
     "widget.tipo.grouped": "Colunas agrupadas",
     "widget.tipo.iframe": "Página incorporada",
@@ -404,6 +409,8 @@ const Map<String, Map<String, String>> mensagens = {
         "Successive stages of a process, from largest to smallest.",
     "widget.ia.gauge":
         "Half circle showing a value as a percentage of a target or maximum.",
+    "widget.ia.goal-bar":
+        "Bar showing a value as a percentage of a target, with an optional mark at the value expected so far.",
     "widget.ia.group":
         "Groups widgets to move and select together, without a frame.",
     "widget.ia.grouped":
@@ -462,9 +469,11 @@ const Map<String, Map<String, String>> mensagens = {
         "The municipality boundaries were not provided by the application.",
     "widget.mapa.uf": "States",
     "widget.meta.da-meta": "of the {target} target",
+    "widget.meta.esperado": "expected {percent}",
     "widget.papel.category": "Category",
     "widget.papel.columns": "Columns",
     "widget.papel.compare": "Comparison",
+    "widget.papel.expected": "Expected",
     "widget.papel.line": "Lines",
     "widget.papel.position": "Position",
     "widget.papel.region": "Region",
@@ -505,6 +514,7 @@ const Map<String, Map<String, String>> mensagens = {
     "widget.tipo.frame": "Frame",
     "widget.tipo.funnel": "Funnel",
     "widget.tipo.gauge": "Gauge",
+    "widget.tipo.goal-bar": "Goal bar",
     "widget.tipo.group": "Group",
     "widget.tipo.grouped": "Grouped columns",
     "widget.tipo.iframe": "Embedded page",
@@ -669,6 +679,8 @@ const Map<String, Map<String, String>> mensagens = {
         "Etapas sucesivas de un proceso, de la mayor a la menor.",
     "widget.ia.gauge":
         "Medio círculo con el porcentaje de un valor sobre la meta o un máximo.",
+    "widget.ia.goal-bar":
+        "Barra con el porcentaje de un valor sobre la meta y, si existe, una marca en lo esperado hasta ahora.",
     "widget.ia.group":
         "Agrupa widgets para moverlos y seleccionarlos juntos, sin marco.",
     "widget.ia.grouped":
@@ -728,9 +740,11 @@ const Map<String, Map<String, String>> mensagens = {
         "La aplicación no proporcionó el recorte de municipios.",
     "widget.mapa.uf": "Estados",
     "widget.meta.da-meta": "de la meta de {target}",
+    "widget.meta.esperado": "esperado {percent}",
     "widget.papel.category": "Categoría",
     "widget.papel.columns": "Columnas",
     "widget.papel.compare": "Comparación",
+    "widget.papel.expected": "Esperado",
     "widget.papel.line": "Líneas",
     "widget.papel.position": "Posición",
     "widget.papel.region": "Región",
@@ -771,6 +785,7 @@ const Map<String, Map<String, String>> mensagens = {
     "widget.tipo.frame": "Marco",
     "widget.tipo.funnel": "Embudo",
     "widget.tipo.gauge": "Indicador de aguja",
+    "widget.tipo.goal-bar": "Barra de meta",
     "widget.tipo.group": "Grupo",
     "widget.tipo.grouped": "Columnas agrupadas",
     "widget.tipo.iframe": "Página incrustada",
